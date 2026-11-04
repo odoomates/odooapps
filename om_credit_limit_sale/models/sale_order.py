@@ -1,6 +1,6 @@
 from collections import defaultdict
 
-from odoo import _, models
+from odoo import models
 from odoo.exceptions import UserError
 
 
@@ -32,11 +32,11 @@ class SaleOrder(models.Model):
             if not warning:
                 continue
             if not can_override:
-                raise UserError(_(
+                raise UserError(self.env._(
                     '%(warning)s\n\nThis sales order cannot be confirmed: ask an accounting manager to confirm it, '
                     'or collect what the customer owes first.', warning=warning,
                 ))
-            order.message_post(body=_('Confirmed over the credit limit of the customer.\n%(warning)s',
+            order.message_post(body=self.env._('Confirmed over the credit limit of the customer.\n%(warning)s',
                                       warning=warning))
 
     def action_confirm(self):
