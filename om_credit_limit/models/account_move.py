@@ -1,6 +1,6 @@
 from collections import defaultdict
 
-from odoo import _, models
+from odoo import models
 from odoo.exceptions import UserError
 
 # the documents that add to what a customer owes
@@ -37,11 +37,11 @@ class AccountMove(models.Model):
             if not warning:
                 continue
             if not can_override:
-                raise UserError(_(
+                raise UserError(self.env._(
                     '%(warning)s\n\nThis invoice cannot be posted: ask an accounting manager to post it, or '
                     'collect what the customer owes first.', warning=warning,
                 ))
-            move.message_post(body=_('Posted over the credit limit of the customer.\n%(warning)s',
+            move.message_post(body=self.env._('Posted over the credit limit of the customer.\n%(warning)s',
                                      warning=warning))
 
     def _post(self, soft=True):
