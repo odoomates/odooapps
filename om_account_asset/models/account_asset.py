@@ -408,8 +408,10 @@ class AccountAssetAsset(models.Model):
             max_day_in_month = calendar.monthrange(depreciation_date.year, depreciation_date.month)[1]
             depreciation_date = depreciation_date.replace(day=min(max_day_in_month, month_day))
 
-        # datetime doesn't take into account that the number of days is not the same for each month
-        if not self.prorata and self.method_period % 12 != 0 and self.date_first_depreciation == 'last_day_period':
+        # datetime doesn't take into account that the number of days is not the same
+        # for each month: without this, relativedelta clamps 31-Jan to 28-Feb and the
+        # whole board then stays on the 28th (this must apply with prorata too)
+        if self.method_period % 12 != 0 and self.date_first_depreciation == 'last_day_period':
             max_day_in_month = calendar.monthrange(depreciation_date.year, depreciation_date.month)[1]
             depreciation_date = depreciation_date.replace(day=max_day_in_month)
 
