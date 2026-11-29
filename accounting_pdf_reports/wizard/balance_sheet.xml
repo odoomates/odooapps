@@ -107,6 +107,13 @@
         <field name="arch" type="xml">
             <field name="target_move" position="before">
                 <field name="account_report_id" domain="[('parent_id','=',False)]"/>
+                <field name="is_balance_sheet" invisible="1"/>
+            </field>
+            <field name="date_from" position="attributes">
+                <attribute name="attrs">{'invisible': [('is_balance_sheet', '=', True)]}</attribute>
+            </field>
+            <field name="date_to" position="attributes">
+                <attribute name="string">As of</attribute>
             </field>
             <field name="target_move" position="after">
                 <field name="enable_filter"/>
@@ -120,7 +127,8 @@
                             <field name="filter_cmp"/>
                         </group>
                         <group string="Dates" attrs="{'invisible': [('filter_cmp', '!=', 'filter_date')]}">
-                            <field name="date_from_cmp" attrs="{'required': [('filter_cmp', '=', 'filter_date')]}"/>
+                            <field name="date_from_cmp"
+                                   attrs="{'required': [('filter_cmp', '=', 'filter_date'), ('is_balance_sheet', '=', False)], 'invisible': [('is_balance_sheet', '=', True)]}"/>
                             <field name="date_to_cmp" attrs="{'required': [('filter_cmp', '=', 'filter_date')]}"/>
                         </group>
                     </page>
