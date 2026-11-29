@@ -10,7 +10,7 @@ from odoo.tools.misc import formatLang
 
 from .account_budget_position import BUDGET_TYPES
 
-COMPUTED_AMOUNT_FIELDS = {'practical_amount', 'theoretical_amount', 'achievement'}
+COMPUTED_AMOUNT_FIELDS = {'practical_amount', 'theoretical_amount', 'achievement', 'budget_achievement'}
 
 
 class AccountBudgetLine(models.Model):
@@ -51,7 +51,10 @@ class AccountBudgetLine(models.Model):
         help="Amount you are supposed to have spent or earned at this date.")
     achievement = fields.Float(
         compute='_compute_achievement', string='Achievement',
-        help="Actual amount compared with the theoretical amount.")
+        help="Actual amount compared with the theoretical amount, what the budget allows at this date.")
+    budget_achievement = fields.Float(
+        compute='_compute_achievement', string='Achievement of Budget',
+        help="Actual amount compared with the planned amount of the whole budget period.")
     company_id = fields.Many2one(related='budget_id.company_id', comodel_name='res.company',
                                  string='Company', store=True, readonly=True)
     is_above_budget = fields.Boolean(compute='_compute_is_above_budget')
@@ -87,8 +90,10 @@ class AccountBudgetLine(models.Model):
         accounts = tuple(sorted(self.position_id.account_ids.ids))
         period = (self.date_from, self.date_to, self.company_id.id)
         if self.analytic_account_id:
-            # since the analytic plans, each root plan stores its accounts in its own column
-            return ('analytic', self.analytic_account_id.plan_id._column_name(), accounts, *period)
+            # since the analytic plans, each root plan stores its accounts in its own column; without accounts of
+            # a budgetary position, a line counts the items of its side only
+            side = False if accounts else self.budget_type
+            return ('analytic', self.analytic_account_id.plan_id._column_name(), accounts, side, *period)
         return ('journal', accounts, *period)
 
     def _compute_practical_amount(self):
@@ -101,7 +106,7 @@ class AccountBudgetLine(models.Model):
 
         for key, lines in lines_by_key.items():
             if key[0] == 'analytic':
-                dummy, column, accounts, date_from, date_to, company_id = key
+                dummy, column, accounts, side, date_from, date_to, company_id = key
                 domain = [
                     (column, 'in', lines.analytic_account_id.ids),
                     ('date', '>=', date_from),
@@ -110,6 +115,13 @@ class AccountBudgetLine(models.Model):
                 ]
                 if accounts:
                     domain.append(('general_account_id', 'in', list(accounts)))
+                elif side == 'revenue':
+                    domain.append(('general_account_id.internal_group', '=', 'income'))
+                elif side == 'expense':
+                    # what is spent: the costs and the purchases of assets, and the analytic items without journal
+                    # item (e.g. timesheets); not the balance sheet items of the other side, e.g. a deferred income
+                    domain += ['|', ('general_account_id', '=', False),
+                               ('general_account_id.internal_group', 'in', ('expense', 'asset'))]
                 amounts = dict(self.env['account.analytic.line']._read_group(
                     domain, groupby=[column], aggregates=['amount:sum']))
                 for line in lines:
@@ -149,6 +161,7 @@ class AccountBudgetLine(models.Model):
     def _compute_achievement(self):
         for line in self:
             line.achievement = line.practical_amount / line.theoretical_amount if line.theoretical_amount else 0.0
+            line.budget_achievement = line.practical_amount / line.planned_amount if line.planned_amount else 0.0
 
     def _compute_is_above_budget(self):
         for line in self:
@@ -204,11 +217,13 @@ class AccountBudgetLine(models.Model):
         for group_line, lines in zip(groups, lines_by_group):
             practical_amount = sum(lines.mapped('practical_amount'))
             theoretical_amount = sum(lines.mapped('theoretical_amount'))
+            planned_amount = sum(lines.mapped('planned_amount'))
             values = {
                 'practical_amount': practical_amount,
                 'theoretical_amount': theoretical_amount,
-                # same ratio as on the lines, weighted by the theoretical amounts
+                # same ratios as on the lines, weighted by the theoretical and the planned amounts
                 'achievement': practical_amount / theoretical_amount if theoretical_amount else 0.0,
+                'budget_achievement': practical_amount / planned_amount if planned_amount else 0.0,
             }
             for spec, field_name in computed_specs.items():
                 group_line[spec] = values[field_name]

@@ -162,7 +162,9 @@
                                            column_invisible="parent.state == 'draft'"/>
                                     <field name="practical_amount" string="Achieved" sum="Achieved"
                                            column_invisible="parent.state == 'draft'"/>
-                                    <field name="achievement" string="%" widget="percentage" optional="show"
+                                    <field name="achievement" string="% to Date" widget="percentage" optional="show"
+                                           column_invisible="parent.state == 'draft'"/>
+                                    <field name="budget_achievement" string="% of Budget" widget="percentage" optional="show"
                                            column_invisible="parent.state == 'draft'"/>
                                     <button type="object" name="action_open_budget_entries" string="Audit"
                                             class="btn-link" column_invisible="parent.state == 'draft'"/>
@@ -372,6 +374,7 @@
                 <field name="theoretical_amount" sum="Theoretical Amount"/>
                 <field name="practical_amount" sum="Actual Amount"/>
                 <field name="achievement" widget="percentage"/>
+                <field name="budget_achievement" widget="percentage" optional="show"/>
                 <field name="is_above_budget" column_invisible="1"/>
                 <field name="is_over_budget" column_invisible="1"/>
             </list>
@@ -410,6 +413,7 @@
                             <field name="theoretical_amount"/>
                             <field name="practical_amount"/>
                             <field name="achievement" widget="percentage"/>
+                            <field name="budget_achievement" widget="percentage"/>
                         </group>
                     </group>
                 </sheet>
@@ -427,6 +431,7 @@
                 <field name="planned_amount" type="measure"/>
                 <field name="practical_amount" string="Achieved" type="measure"/>
                 <field name="achievement" type="measure" widget="percentage"/>
+                <field name="budget_achievement" type="measure" widget="percentage"/>
             </pivot>
         </field>
     </record>
