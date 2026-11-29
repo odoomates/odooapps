@@ -642,7 +642,7 @@ class AccountAssetAsset(models.Model):
                                 segment_start, sign * (residual_amount - degressive), daily)
                             year_left = sign * year_left
                         segment_end = min(period_end, year_end)
-                        weight = _degressive_weight(segment_start, segment_end, daily)
+                        weight = self._get_degressive_weight(cursor, period_end, segment_start, segment_end, daily)
                         # what is left of the year, spread evenly over what is left of it
                         part = year_left * weight / year_weight if year_weight > 1e-6 else year_left
                         part = max(part, 0.0)
@@ -702,20 +702,43 @@ class AccountAssetAsset(models.Model):
         self.ensure_one()
         dates = self.company_id.compute_fiscalyear_dates(cursor + timedelta(days=1))
         year_start, year_end = dates['date_from'] - timedelta(days=1), dates['date_to']
-        life_start = self._get_lifetime_start()
+        life_start, life_end = self._get_lifetime_start(), self._get_lifetime_end()
         moves = self._get_board_moves().filtered(
             lambda move: move.state != 'cancel' and year_start < move.date <= cursor)
         booked = sum(moves.mapped('asset_depreciation_amount'))
         # the part of the year the depreciation entries of the year cover, a pause left out
-        covered = sum(
-            _degressive_weight(max(move.asset_period_start or life_start, year_start, life_start), move.date, daily)
-            for move in moves
-            if move.asset_entry_type == 'depreciation' and not move.reversed_entry_id and not move.reversal_move_ids
-        )
-        left = _degressive_weight(cursor, min(year_end, self._get_lifetime_end()), daily)
+        covered = 0.0
+        for move in moves:
+            if move.asset_entry_type == 'depreciation' and not move.reversed_entry_id and not move.reversal_move_ids:
+                start = max(move.asset_period_start or life_start, life_start)
+                covered += self._get_degressive_weight(start, move.date, max(start, year_start), move.date, daily)
+        # the periods still to come in the year
+        left = 0.0
+        period_start = cursor
+        while period_start < min(year_end, life_end):
+            period_end = min(self._get_period_end_after(period_start), life_end)
+            left += self._get_degressive_weight(period_start, period_end, period_start, min(period_end, year_end), daily)
+            period_start = period_end
         year_value = residual_amount + booked
         allowance = year_value * self.method_progress_factor * (covered + left) / (365.0 if daily else 12.0)
         return year_end, allowance - booked, left
+
+    def _get_degressive_weight(self, start, end, part_start, part_end, daily):
+        """ Weight of the part from `part_start` to `part_end` of the period from `start` to `end`, for the
+        degressive method by fiscal year: a period of the calendar of the asset weighs its number of months, every
+        one counting the same; a shorter one (e.g. the first one of a prorata temporis asset) the months it covers;
+        with the computation based on days, a period weighs its days. A period running over the end of a fiscal year
+        weighs in each year in proportion to its time in it. """
+        total = _degressive_weight(start, end, daily)
+        if total <= 1e-9:
+            return 0.0
+        weight = total
+        if not daily:
+            first = start == self._get_lifetime_start() and not self.prorata
+            regular = first or self._get_period_end_after(start - timedelta(days=1)) == start
+            if regular and self._get_period_end_after(start) == end:
+                weight = float(self.method_period)
+        return weight * _degressive_weight(part_start, part_end, daily) / total
 
     def _get_degressive_year_start(self, start, cursor, elapsed_months, residual_amount):
         """ The months already gone in the current year of the life of the asset, and the residual value at its start:
