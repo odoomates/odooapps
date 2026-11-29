@@ -65,10 +65,22 @@ class ReportTax(models.AbstractModel):
         query = sql2 % (tables, where_clause)
         self.env.cr.execute(query, where_params)
         results = self.env.cr.fetchall()
-        for result in results:
-            if result[0] in taxes:
+        members = self._get_tax_members([result[0] for result in results], taxes)
+        for tax_id, amount in results:
+            # the base of a group of taxes is the one of each of its taxes
+            for member in members.get(tax_id, ()):
                 # the withholding module of 18 books the base of a withholding on the side of the tax withheld
-                taxes[result[0]]['net'] = self._amount_sign(taxes[result[0]]) * (result[1] or 0.0)
+                taxes[member]['net'] += self._amount_sign(taxes[member]) * (amount or 0.0)
+
+    def _get_tax_members(self, tax_ids, taxes):
+        """ {tax id of a base: ids of the taxes of the report it is the base of}: a tax of the report is its own
+        member, a group of taxes has the taxes it groups, the report listing those instead of the group. """
+        members = {tax_id: [tax_id] for tax_id in tax_ids if tax_id in taxes}
+        groups = self.env['account.tax'].with_context(active_test=False).browse(
+            [tax_id for tax_id in tax_ids if tax_id not in taxes])
+        for group in groups.exists():
+            members[group.id] = [child.id for child in group.children_tax_ids if child.id in taxes]
+        return members
 
     @api.model
     def get_lines(self, options):

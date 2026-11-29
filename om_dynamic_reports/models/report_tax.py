@@ -79,6 +79,19 @@ class OmDynamicReportTax(models.AbstractModel):
         return taxes
 
     @api.model
+    def _odr_tax_members(self, taxes):
+        """{tax id of a base: ids of the taxes of the report it is the base of}: a tax of the report is its own
+        member, a group of taxes has the taxes it groups, the report listing those instead of the group."""
+        members = {tax_id: [tax_id] for tax_id in taxes}
+        groups = self.env['account.tax'].with_context(active_test=False).search([
+            ('amount_type', '=', 'group'), ('children_tax_ids', 'in', list(taxes))])
+        for group in groups:
+            members.setdefault(group.id, [])
+            members[group.id] += [child.id for child in group.children_tax_ids
+                                  if child.id in taxes and child.id != group.id]
+        return members
+
+    @api.model
     def _odr_tax_domain(self, options):
         return (self._odr_domain(options) + self._odr_period_domain(options)
                 + list(self.env['account.move.line']._get_tax_exigible_domain()))
@@ -102,10 +115,13 @@ class OmDynamicReportTax(models.AbstractModel):
         domain = self._odr_tax_domain(options)
         figures = defaultdict(lambda: {'base': 0.0, 'tax': 0.0})
         withholding = {tax_id for tax_id, spec in taxes.items() if spec[0] == 'withholding'}
+        members = self._odr_tax_members(taxes)
         for (tax_id, account_id), balance in self._odr_grouped(domain + [('tax_ids', '!=', False)],
                                                                'tax_ids').items():
-            if tax_id in taxes and tax_id not in withholding:
-                figures[(tax_id, account_id)]['base'] += balance * taxes[tax_id][1]
+            # the base of a group of taxes is the one of each of its taxes
+            for member in members.get(tax_id, ()):
+                if member not in withholding:
+                    figures[(member, account_id)]['base'] += balance * taxes[member][1]
         if withholding:
             # the base of a withholding tax is the one of the payment that withholds it: the invoice or the
             # bill only carries the tax that will be withheld
@@ -198,7 +214,13 @@ class OmDynamicReportTax(models.AbstractModel):
             return False
         tax = self.env['account.tax'].browse(tax_id)
         domain = self._odr_tax_domain(options)
-        domain.append(('tax_line_id', '=', tax_id) if figure == 'tax' else ('tax_ids', 'in', [tax_id]))
+        if figure == 'tax':
+            domain.append(('tax_line_id', '=', tax_id))
+        else:
+            # the base of a tax of a group is on the items of the group
+            groups = self.env['account.tax'].with_context(active_test=False).search([
+                ('amount_type', '=', 'group'), ('children_tax_ids', 'in', [tax_id])])
+            domain.append(('tax_ids', 'in', [tax_id] + groups.ids))
         account_id = self._odr_line_id_part(line_id, 'account')
         if account_id:
             domain.append(('account_id', '=', account_id))
