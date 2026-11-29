@@ -31,6 +31,10 @@ Features
   the lines get their type without the encoder choosing it. The Asset Category
   column of the bill lines is hidden by default: show it from the optional
   columns when a category has to be chosen by hand.
+* Set the asset category of a fixed asset account in the chart of accounts (Assets
+  page of the account), with the state of the assets created (draft or running)
+  and one asset for the line or one per unit: the vendor bill lines booked on
+  that account create their assets so when the bill is posted.
 * Open the assets of a vendor bill, and the assets of an asset category, from a
   smart button on the bill and on the category.
 * Set an Asset Type and a Deferred Revenue Type on a product so that bill and
@@ -122,6 +126,16 @@ Asset Analysis.
 
 Release Notes
 =============
+
+2.4.0
+-----
+
+* Assets page on the fixed asset accounts of the chart of accounts: the asset
+  category of the vendor bill lines booked on the account, whether their assets
+  are created as drafts or running, and one asset for the line or one per unit.
+  A category given by the product of the line comes first; the categories
+  creating their assets from the bills booked on their asset account work as
+  before.
 
 2.3.0
 -----
