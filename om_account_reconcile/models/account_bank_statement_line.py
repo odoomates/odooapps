@@ -622,7 +622,8 @@ class AccountBankStatementLine(models.Model):
     # -------------------------------------------------------------------------
 
     def _om_auto_reconcile(self):
-        """ Apply the partner mappings, the automatic reconciliation models and the perfect matches.
+        """ Apply the partner mappings, the automatic reconciliation models, the perfect matches and the exact
+        matches with the open items of the partner.
 
         :return: the reconciled transactions
         """
@@ -668,7 +669,65 @@ class AccountBankStatementLine(models.Model):
                 if proposal:
                     self._om_reconcile(proposal)
                     return True
+            elif not perfect:
+                proposal = self._om_exact_partner_proposal()
+                if proposal and self._om_is_complete(proposal):
+                    self._om_reconcile(proposal)
+                    return True
         return False
+
+    def _om_exact_partner_proposal(self):
+        """ Journal items of the partner of the transaction certain enough to be reconciled automatically, in the
+        currency of the transaction and in its direction:
+
+        - the one payment registered on the journal of the transaction, still on its outstanding account, whose open
+          amount is exactly the amount of the transaction;
+        - else, when no single open item of the partner matches the amount, the oldest open receivable or payable
+          items of the partner whose total is exactly the amount of the transaction.
+
+        :return: a proposal, or an empty dictionary
+        """
+        self.ensure_one()
+        AccountMoveLine = self.env['account.move.line']
+        trans_currency, _company_currency = self._om_currencies()
+        residual = -self.amount_residual  # what the counterparts must cover, as a journal item amount
+        partner = self.partner_id.commercial_partner_id
+        if not partner or trans_currency.is_zero(residual):
+            return {}
+        partner_domain = self._om_candidates_domain() + [('partner_id', 'child_of', partner.id)]
+
+        same_amount = AccountMoveLine.search(partner_domain + [
+            '|', ('amount_residual_currency', '=', residual), ('amount_residual', '=', residual),
+        ])
+        payments = same_amount.filtered(
+            lambda aml: aml.currency_id == trans_currency
+            and trans_currency.compare_amounts(aml.amount_residual_currency, residual) == 0
+            and aml.payment_id.journal_id == self.journal_id
+            and aml.account_id == aml.payment_id.outstanding_account_id)
+        if len(payments) == 1:
+            return {'matches': [{'aml_id': payments.id}]}
+        if same_amount:
+            return {}
+
+        open_items = AccountMoveLine.search(partner_domain + [
+            ('account_id.account_type', 'in', ('asset_receivable', 'liability_payable')),
+            ('amount_residual_currency', '>' if residual > 0 else '<', 0.0),
+        ], order='date_maturity, date, id', limit=200)
+        if any(self._om_amount_matches(aml, residual) for aml in open_items):
+            return {}
+        total = 0.0
+        selected = AccountMoveLine
+        for aml in open_items:
+            if aml.currency_id != trans_currency:
+                return {}
+            total += aml.amount_residual_currency
+            selected |= aml
+            comparison = trans_currency.compare_amounts(abs(total), abs(residual))
+            if comparison == 0:
+                return {'matches': [{'aml_id': aml.id} for aml in selected]} if len(selected) > 1 else {}
+            if comparison > 0:
+                break
+        return {}
 
     def _om_complete_within_tolerance(self, proposal):
         """ :return: a proposal reconciling the transaction in full, or None: the items closed in full when they cover
