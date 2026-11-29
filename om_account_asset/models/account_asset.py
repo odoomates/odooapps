@@ -30,6 +30,17 @@ PRORATA_COMPUTATION_HELP = (
     "  * Based on Days per Period: every day counts the same, so a period of 31 days depreciates more than one "
     "of 28 days."
 )
+DEGRESSIVE_YEARS = [
+    ('fiscal', 'Fiscal Year'),
+    ('asset', '12 Months from the Asset Date'),
+]
+DEGRESSIVE_YEAR_HELP = (
+    "When a year of the degressive method starts: the factor depreciates the value left on that day, spread over "
+    "the periods of the year.\n"
+    "  * Fiscal Year: on the first day of each fiscal year of the company. A first or last year shorter than twelve "
+    "months depreciates for its months only.\n"
+    "  * 12 Months from the Asset Date: every twelve months from the start of the depreciation."
+)
 
 # only these fields change the depreciation board: writing anything else (a note, a
 # partner, active, ...) must not throw away the unposted lines of the board
@@ -37,7 +48,16 @@ BOARD_FIELDS = {
     'value', 'salvage_value', 'date', 'currency_id', 'method', 'method_number',
     'method_period', 'method_end', 'method_time', 'method_progress_factor',
     'prorata', 'date_first_depreciation', 'first_depreciation_manual_date', 'prorata_computation_type',
+    'degressive_year',
 }
+
+
+def _month_fraction(start, end):
+    """ Months from the end of day `start` to the end of day `end`, a part of a month counted in days of that
+    month. """
+    return ((end.year - start.year) * 12 + end.month - start.month
+            + end.day / calendar.monthrange(end.year, end.month)[1]
+            - start.day / calendar.monthrange(start.year, start.month)[1])
 
 
 class AccountAssetCategory(models.Model):
@@ -105,6 +125,9 @@ class AccountAssetCategory(models.Model):
         help='Yearly rate of the degressive method: 0.3 depreciates 30% of the value left at the start of each year, '
              'spread over the periods of the year.'
     )
+    degressive_year = fields.Selection(
+        DEGRESSIVE_YEARS, string='Degressive Year', required=True, default='fiscal', tracking=True,
+        help=DEGRESSIVE_YEAR_HELP)
     method_time = fields.Selection(
         [('number', 'Number of Entries'), ('end', 'Ending Date')],
         string='Time Method', required=True, default='number',
@@ -226,6 +249,9 @@ class AccountAssetAsset(models.Model):
         help='Yearly rate of the degressive method: 0.3 depreciates 30% of the value left at the start of each year, '
              'spread over the periods of the year.'
     )
+    degressive_year = fields.Selection(
+        DEGRESSIVE_YEARS, string='Degressive Year', required=True, default='fiscal', tracking=True,
+        help=DEGRESSIVE_YEAR_HELP)
     value_residual = fields.Monetary(compute='_amount_residual', string='Residual Value')
     method_time = fields.Selection(
         [('number', 'Number of Entries'), ('end', 'Ending Date')],
@@ -396,26 +422,93 @@ class AccountAssetAsset(models.Model):
         :return: {sequence: (days of the period, days left)}
         """
         self.ensure_one()
-        if posted_lines:
-            period_start = posted_lines[-1].depreciation_date
-        elif self.prorata:
+        periods = self._get_board_periods(depreciation_date, month_day, posted_lines,
+                                          undone_dotation_number)[len(posted_lines):]
+        if not periods:
+            return {}
+        life_end = periods[-1][2]
+        return {sequence: ((end - start).days, (life_end - start).days) for sequence, start, end in periods}
+
+    def _get_board_periods(self, depreciation_date, month_day, posted_lines, undone_dotation_number):
+        """ The periods of the lines of the board, the posted ones first, then the ones still to compute.
+
+        :return: [(sequence, day before the period, last day of the period)]
+        """
+        self.ensure_one()
+        if self.prorata:
             # the first period starts on the purchase date
             period_start = self.date - timedelta(days=1)
         else:
-            period_start = depreciation_date - relativedelta(months=self.method_period)
-        ends = []
+            first_end = posted_lines[0].depreciation_date if posted_lines else depreciation_date
+            period_start = first_end - relativedelta(months=self.method_period)
+        periods = []
+        for line in posted_lines:
+            periods.append((line.sequence, period_start, line.depreciation_date))
+            period_start = line.depreciation_date
         cursor = depreciation_date
-        for _sequence in range(len(posted_lines), undone_dotation_number):
-            ends.append(cursor)
+        for sequence in range(len(posted_lines) + 1, undone_dotation_number + 1):
+            periods.append((sequence, period_start, cursor))
+            period_start = cursor
             cursor = self._next_depreciation_date(cursor, month_day)
-        if not ends:
-            return {}
-        life_end = ends[-1]
-        result = {}
-        for index, end in enumerate(ends):
-            result[len(posted_lines) + index + 1] = ((end - period_start).days, (life_end - period_start).days)
-            period_start = end
-        return result
+        return periods
+
+    def _uses_fiscal_degressive_year(self):
+        """ Whether the years of the degressive method are the fiscal years of the company. A period of a year or
+        more stays a year of its own. """
+        self.ensure_one()
+        return self.degressive_year == 'fiscal' and self.method == 'degressive' and self.method_period < 12
+
+    def _get_degressive_fiscal_years(self, periods, posted_lines, sign, daily):
+        """ The lines of the board split by fiscal year, for the degressive method by fiscal year. A line weighs
+        its months (its days with the computation based on days); a line running over the end of a fiscal year
+        takes its share of each year.
+
+        :param periods: the periods of the lines, as `_get_board_periods` gives them
+        :return: ({sequence: [(last day of a fiscal year, weight of the line in it)]},
+                  {last day of a fiscal year: [weight of its lines, weight of its posted lines, posted amount]})
+        """
+        self.ensure_one()
+        fiscal_ends = {}
+
+        def fiscal_end(day):
+            if day not in fiscal_ends:
+                fiscal_ends[day] = self.company_id.compute_fiscalyear_dates(day)['date_to']
+            return fiscal_ends[day]
+
+        def measure(start, end):
+            return float((end - start).days) if daily else _month_fraction(start, end)
+
+        segments = {}
+        years = defaultdict(lambda: [0.0, 0.0, 0.0])
+        for index, (sequence, start, end) in enumerate(periods):
+            if daily:
+                weight = float((end - start).days)
+            elif self.prorata and sequence == 1:
+                # the first period of a prorata temporis asset counts from the purchase date
+                month_days = calendar.monthrange(self.date.year, self.date.month)[1]
+                weight = self.method_period * (month_days - self.date.day + 1) / month_days
+            else:
+                weight = float(self.method_period)
+            total = measure(start, end)
+            parts = []
+            cursor = start
+            while total > 1e-6:
+                year_end = fiscal_end(cursor + timedelta(days=1))
+                if year_end >= end:
+                    parts.append((year_end, weight * measure(cursor, end) / total))
+                    break
+                parts.append((year_end, weight * measure(cursor, year_end) / total))
+                cursor = year_end
+            if not parts:
+                parts = [(fiscal_end(end), weight)]
+            segments[sequence] = parts
+            posted = index < len(posted_lines)
+            for year_end, part in parts:
+                years[year_end][0] += part
+                if posted:
+                    years[year_end][1] += part
+                    years[year_end][2] += sign * posted_lines[index].amount * (part / weight if weight else 1.0)
+        return segments, years
 
     def _compute_board_undone_dotation_nb(self, depreciation_date, total_days):
         undone_dotation_number = self.method_number
@@ -495,20 +588,52 @@ class AccountAssetAsset(models.Model):
                 if self.prorata_computation_type == 'daily_computation' else {}
             # a degressive asset depreciated by periods shorter than a year: the residual value at the start of the
             # current year of its life, and what the year may still depreciate
-            yearly = self.method == 'degressive' and self.method_period < 12
+            fiscal = self._uses_fiscal_degressive_year()
+            yearly = self.method == 'degressive' and self.method_period < 12 and not fiscal
             year, year_residual, year_left = self._get_degressive_year_start(
                 len(posted_depreciation_line_ids) + 1, residual_amount, posted_depreciation_line_ids)
+            if fiscal:
+                # the years are the fiscal years: (last day of the year, depreciation it has left, weight left)
+                daily = self.prorata_computation_type == 'daily_computation'
+                segments, fiscal_years = self._get_degressive_fiscal_years(
+                    self._get_board_periods(depreciation_date, month_day, posted_depreciation_line_ids,
+                                            undone_dotation_number),
+                    posted_depreciation_line_ids, sign, daily)
+                year_end, year_left, year_weight = None, 0.0, 0.0
             for x in range(len(posted_depreciation_line_ids), undone_dotation_number):
                 sequence = x + 1
                 if yearly and self._get_degressive_year(sequence) != year:
                     year = self._get_degressive_year(sequence)
                     year_residual = residual_amount
                     year_left = year_residual * self.method_progress_factor
-                amount = self._compute_board_amount(sequence, residual_amount, amount_to_depr,
-                                                    undone_dotation_number, posted_depreciation_line_ids,
-                                                    total_days, depreciation_date,
-                                                    year_residual=year_residual if yearly else None,
-                                                    days=daily_days.get(sequence))
+                if fiscal and sequence != undone_dotation_number:
+                    taken = 0.0
+                    for segment_year, weight in segments[sequence]:
+                        if segment_year != year_end:
+                            # a new fiscal year: the factor applies to the value left at its start, for the part
+                            # of the year the asset depreciates in, less what the year has posted already
+                            year_end = segment_year
+                            year_total, year_posted, booked = fiscal_years[year_end]
+                            year_value = sign * residual_amount - taken + booked
+                            year_left = year_value * self.method_progress_factor * year_total \
+                                / (365.0 if daily else 12.0) - booked
+                            year_weight = year_total - year_posted
+                        # what is left of the year, spread evenly over what is left of it
+                        part = year_left * weight / year_weight if year_weight > 1e-6 else year_left
+                        part = max(part, 0.0)
+                        taken += part
+                        year_left -= part
+                        year_weight -= weight
+                    amount = self.currency_id.round(min(taken, sign * residual_amount))
+                    # the rounding stays in the year
+                    year_left -= amount - taken
+                    amount = sign * amount
+                else:
+                    amount = self._compute_board_amount(sequence, residual_amount, amount_to_depr,
+                                                        undone_dotation_number, posted_depreciation_line_ids,
+                                                        total_days, depreciation_date,
+                                                        year_residual=year_residual if yearly else None,
+                                                        days=daily_days.get(sequence))
                 if yearly and sequence != undone_dotation_number:
                     # nothing more once the share of the year is reached, e.g. an asset depreciated too much before,
                     # which then follows the method from the next year
@@ -786,6 +911,7 @@ class AccountAssetAsset(models.Model):
                     'method_time': category.method_time,
                     'method_period': category.method_period,
                     'method_progress_factor': category.method_progress_factor,
+                    'degressive_year': category.degressive_year,
                     'method_end': category.method_end,
                     'prorata': category.prorata,
                     'prorata_computation_type': category.prorata_computation_type,
