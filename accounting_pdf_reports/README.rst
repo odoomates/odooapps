@@ -5,6 +5,13 @@ Odoo 17 Accounting Financial Reports
 This Module will provide all the financial reports for odoo 17
 community edition
 
+Financial Reports
+=================
+
+* The Balance Sheet is always computed at its end date (As of): the wizard
+  asks for no start date, and so do the Balance Sheet pages and the total assets
+  of the Annual Report.
+
 Tax Report
 ==========
 

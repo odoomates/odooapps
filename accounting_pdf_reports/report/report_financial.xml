@@ -11,10 +11,12 @@
 
                         <div id="informations" class="row mb-4">
                             <div class="col" t-if="data['date_from'] or data['date_to']">
-                                <strong>Period:</strong>
+                                <strong t-if="data.get('is_balance_sheet')">Date:</strong>
+                                <strong t-else="">Period:</strong>
                                 <div>
                                     <t t-if="data['date_from'] and data['date_to']"><span t-out="data['date_from']" t-options="{'widget': 'date'}"/> - <span t-out="data['date_to']" t-options="{'widget': 'date'}"/></t>
                                     <t t-elif="data['date_from']">From <span t-out="data['date_from']" t-options="{'widget': 'date'}"/></t>
+                                    <t t-elif="data.get('is_balance_sheet')">As of <span t-out="data['date_to']" t-options="{'widget': 'date'}"/></t>
                                     <t t-else="">Until <span t-out="data['date_to']" t-options="{'widget': 'date'}"/></t>
                                 </div>
                             </div>

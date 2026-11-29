@@ -116,6 +116,11 @@ class ReportFinancial(models.AbstractModel):
                         res[report.id][field] += value[field]
         return res
 
+    @api.model
+    def _get_as_of_context(self, context):
+        """ The context of a balance sheet: the balances at the end date, whatever the start date. """
+        return dict(context or {}, date_from=False, strict_range=False)
+
     def get_account_lines(self, data):
         lines = []
         account_report = self.env['account.financial.report'].search(
