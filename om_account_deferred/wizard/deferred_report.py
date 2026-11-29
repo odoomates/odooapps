@@ -40,6 +40,10 @@ class OmDeferredReport(models.TransientModel):
         values = []
         sign = 1 if self.kind == 'expense' else -1
         for line in self.env['account.move.line']._om_deferred_lines(self.kind, grouped_only=False):
+            # only what concerns the period: a document of a later date does not exist yet at its end,
+            # a deferral that ended before it has nothing left to recognise
+            if line.date > self.date_to or line.om_deferred_end_date < self.date_from:
+                continue
             split = line._om_deferral_split(self.date_from, self.date_to)
             values.append({
                 'report_id': self.id,
