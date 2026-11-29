@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- the icon of an app: its picture, else its font icon, else its first letter -->
+    <t t-name="om_theme_pro.AppIcon">
+        <img t-if="app.webIconData" class="o_pro_app_icon" t-att-src="app.webIconData" alt="" draggable="false"/>
+        <span t-elif="app.webIconClass" class="o_pro_app_icon o_pro_app_icon_font"
+              t-att-style="app.webIconColor ? 'color:' + app.webIconColor : ''">
+            <i class="oi" t-att-data-icon="app.webIconClass"/>
+        </span>
+        <span t-else="" class="o_pro_app_icon o_pro_app_icon_letter" t-out="app.name.slice(0, 1)"/>
+    </t>
+
+    <!-- one menu of the panel: a folding group when it has children, else a link -->
+    <t t-name="om_theme_pro.SidebarMenu">
+        <li t-if="menu.childrenTree and menu.childrenTree.length" class="o_pro_menu_group"
+            t-att-class="{'o_pro_folded': this.isFolded(menu)}">
+            <button type="button" class="o_pro_menu_group_title" t-att-data-menu-xmlid="menu.xmlid"
+                    t-on-click="() => this.toggleFolded(menu)">
+                <span t-out="menu.name"/>
+                <i class="oi o_pro_caret" data-icon="expand_more"/>
+            </button>
+            <ul t-if="!this.isFolded(menu)" class="o_pro_menu_list">
+                <t t-foreach="menu.childrenTree" t-as="child" t-key="child.id">
+                    <t t-call="om_theme_pro.SidebarMenu" menu="child" depth="depth + 1"/>
+                </t>
+            </ul>
+        </li>
+        <li t-else="">
+            <a class="o_pro_menu_link" t-att-href="this.href(menu)" t-att-data-menu-xmlid="menu.xmlid"
+               t-att-class="{'o_pro_active': this.isActive(menu), 'o_pro_nested': depth > 0}"
+               draggable="false" t-on-click="(ev) => this.onLinkClick(ev, () => this.openMenu(menu))">
+                <span t-out="menu.name"/>
+            </a>
+        </li>
+    </t>
+
+    <!-- one menu of the flyout: as in the panel, but every link closes the flyout -->
+    <t t-name="om_theme_pro.FlyoutMenu">
+        <li t-if="menu.childrenTree and menu.childrenTree.length" class="o_pro_menu_group">
+            <div class="o_pro_menu_group_title" t-out="menu.name"/>
+            <ul class="o_pro_menu_list">
+                <t t-foreach="menu.childrenTree" t-as="child" t-key="child.id">
+                    <t t-call="om_theme_pro.FlyoutMenu" menu="child" depth="depth + 1"/>
+                </t>
+            </ul>
+        </li>
+        <li t-else="">
+            <a class="o_pro_menu_link" t-att-href="this.href(menu)" t-att-class="{'o_pro_active': this.isActive(menu), 'o_pro_nested': depth > 0}"
+               draggable="false" t-on-click="(ev) => this.onLinkClick(ev, () => this.openFromFlyout(menu))">
+                <span t-out="menu.name"/>
+            </a>
+        </li>
+    </t>
+
+    <!-- an app of the rail: opens on click, pins on right click, shows its menus on hover when the
+         panel is folded -->
+    <t t-name="om_theme_pro.RailApp">
+        <a class="o_pro_rail_app"
+           t-att-class="{'o_pro_active': this.currentApp and this.currentApp.id === app.id, 'o_pro_pinned': this.isPinned(app)}"
+           t-att-href="this.href(app)" t-att-data-menu-xmlid="app.xmlid"
+           t-att-data-tooltip="this.panelVisible ? app.name : ''" data-tooltip-position="right" draggable="false"
+           t-on-click="(ev) => this.onLinkClick(ev, () => this.openApp(app))"
+           t-on-contextmenu="(ev) => this.togglePin(ev, app)"
+           t-on-mouseenter="(ev) => this.onRailEnter(ev, app)"
+           t-on-mouseleave="() => this.onRailLeave()">
+            <t t-call="om_theme_pro.AppIcon" app="app"/>
+        </a>
+    </t>
+
+    <t t-name="om_theme_pro.Sidebar">
+        <aside t-if="this.visible" class="o_pro_sidebar d-print-none">
+            <!-- the rail: home and every app -->
+            <nav class="o_pro_rail" aria-label="Apps">
+                <a class="o_pro_rail_home" href="/odoo" title="Home" data-tooltip="Home" data-tooltip-position="right"
+                   t-att-class="{'o_pro_active': !this.currentApp}"
+                   t-on-click="(ev) => this.onLinkClick(ev, () => this.openHome())">
+                    <i class="oi" data-icon="home"/>
+                </a>
+                <div class="o_pro_rail_apps">
+                    <t t-foreach="this.pinnedApps" t-as="app" t-key="'pin_' + app.id">
+                        <t t-call="om_theme_pro.RailApp"/>
+                    </t>
+                    <span t-if="this.pinnedApps.length" class="o_pro_rail_divider"/>
+                    <t t-foreach="this.otherApps" t-as="app" t-key="app.id">
+                        <t t-call="om_theme_pro.RailApp"/>
+                    </t>
+                </div>
+                <button t-if="this.currentApp" type="button" class="o_pro_rail_toggle"
+                        t-att-data-tooltip="this.collapsed() ? 'Show menus' : 'Hide menus'" data-tooltip-position="right"
+                        t-on-click="() => this.toggleCollapsed()">
+                    <i class="oi" t-att-data-icon="this.collapsed() ? 'right_panel_open' : 'left_panel_close'"/>
+                </button>
+            </nav>
+
+            <!-- the panel: the menus of the open app -->
+            <section t-if="this.panelVisible" class="o_pro_panel" aria-label="Menus">
+                <div class="o_pro_panel_head">
+                    <t t-call="om_theme_pro.AppIcon" app="this.currentApp"/>
+                    <a class="o_pro_panel_title" t-att-href="this.href(this.currentApp)" t-out="this.currentApp.name"
+                       t-on-click="(ev) => this.onLinkClick(ev, () => this.openMenu(this.currentApp))"/>
+                </div>
+                <label class="o_pro_panel_filter">
+                    <i class="oi" data-icon="search"/>
+                    <input type="text" placeholder="Filter menus" t-model="this.filter"
+                           t-on-keydown="(ev) => this.onFilterKeydown(ev)"/>
+                </label>
+                <ul class="o_pro_menu_list o_pro_menu_root">
+                    <t t-foreach="this.sections" t-as="menu" t-key="menu.id">
+                        <t t-call="om_theme_pro.SidebarMenu" menu="menu" depth="0"/>
+                    </t>
+                </ul>
+                <p t-if="!this.sections.length" class="o_pro_panel_empty">No menu matches</p>
+                <div class="o_pro_panel_resizer" title="Drag to resize, double click to reset"
+                     t-on-pointerdown="(ev) => this.onResizeStart(ev)" t-on-dblclick="() => this.resetWidth()"/>
+            </section>
+
+            <!-- the flyout: the menus of the hovered app, while the panel is folded -->
+            <section t-if="this.flyout() and !this.panelVisible" class="o_pro_flyout" t-att-style="this.flyoutStyle"
+                     t-on-mouseenter="() => this.onFlyoutEnter()" t-on-mouseleave="() => this.onRailLeave()">
+                <div class="o_pro_flyout_head" t-out="this.flyout().app.name"/>
+                <ul class="o_pro_menu_list">
+                    <t t-foreach="this.flyoutSections" t-as="menu" t-key="menu.id">
+                        <t t-call="om_theme_pro.FlyoutMenu" menu="menu" depth="0"/>
+                    </t>
+                </ul>
+            </section>
+        </aside>
+    </t>
+
+</templates>
