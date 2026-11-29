@@ -74,5 +74,8 @@ class AccountingReport(models.TransientModel):
     def _print_report(self, data):
         data['form'].update(self.read(['date_from_cmp', 'debit_credit', 'date_to_cmp', 'filter_cmp',
                                        'account_report_id', 'enable_filter', 'label_filter', 'target_move'])[0])
+        if self.is_balance_sheet:
+            # computed at the end date: the start date of the wizard, hidden, is not printed either
+            data['form'].update(date_from=False, is_balance_sheet=True)
         return self.env.ref('accounting_pdf_reports.action_report_financial').report_action(
             self, data=data, config=False)

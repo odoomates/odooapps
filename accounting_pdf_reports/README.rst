@@ -11,10 +11,16 @@ Features
 
 * Print a Balance Sheet and a Profit and Loss report built from an account
   report structure that you can edit yourself.
+* The Balance Sheet is always computed at its end date (As of): the wizard
+  asks for no start date, and so do the Balance Sheet pages and the total assets
+  of the Annual Report.
 * Compare a financial report with another date range and optionally print the
   debit and credit columns next to the balance.
 * Print a Cash Flow Statement split into operating, investing and financing
   activities, either as a summary or detailed by account.
+* A payment of a customer or a supplier follows the invoices and bills it pays
+  in the Cash Flow Statement: the part paid for an asset, a loan or equity goes
+  to the investing or financing activities, the rest stays operating.
 * Set a Cash Flow Activity on an account to place it in another section of the
   cash flow statement than the one derived from its account type.
 * Print a General Ledger with an optional initial balance row, sorted by date
@@ -26,6 +32,8 @@ Features
   that you choose, plus separate Aged Receivable and Aged Payable menus.
 * Print a Tax Report for a period picked from shortcuts (this or last month,
   quarter or fiscal year) or for any custom date range.
+* The taxes of a group of taxes (e.g. a State and a County tax) each show the
+  base of the lines taxed with the group.
 * Count a cash basis tax in the period of the payment, not of the invoice.
 * Print the taxes withheld on payments (Community's
   ``l10n_account_withholding_tax``) in a Withholding section of their own,

@@ -23,6 +23,8 @@ Features
 * Read the Deferred Revenue and Deferred Expense reports for any period: per account and per document, the
   total, the amount of the lines not started yet, and what is recognised before the period, in it and after
   it. Print them, and generate the grouped entries from them.
+* The reports list what concerns their period only: a document dated after its end, or a deferral ended
+  before its start, is left out.
 * Open the deferral entries of a document from its Deferrals button. Resetting the document to draft reverses
   its posted deferral entries and deletes the others; a credit note defers its lines the other way round.
 * The analytic distribution of a line is carried to its deferral entries.
