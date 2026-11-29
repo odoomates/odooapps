@@ -211,6 +211,13 @@ class CurrencyRevaluation(models.TransientModel):
                 "the Accounting settings.",
                 missing=format_list(self.env, missing),
             ))
+        lock_date = self.company_id._get_user_fiscal_lock_date(self.journal_id)
+        if lock_date and self.date <= lock_date:
+            # posted on another date, the revaluation would come after its own reversal
+            raise UserError(_(
+                "The revaluation date %(date)s is in a locked period (up to %(lock_date)s): choose a later date.",
+                date=format_date(self.env, self.date), lock_date=format_date(self.env, lock_date),
+            ))
         move = self.env['account.move'].create(self._get_move_values(values))
         move.action_post()
         if self.reverse:
