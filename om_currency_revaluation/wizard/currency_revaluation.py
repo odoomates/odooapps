@@ -21,14 +21,14 @@ class CurrencyRevaluation(models.TransientModel):
         'res.currency', string='Currencies',
         help="Leave empty to revalue every currency other than the one of the company.")
     journal_id = fields.Many2one(
-        'account.journal', string='Journal', required=True, check_company=True,
+        'account.journal', string='Journal', check_company=True,
         compute='_compute_from_company', store=True, readonly=False, precompute=True,
         domain="[('type', '=', 'general')]")
     gain_account_id = fields.Many2one(
-        'account.account', string='Unrealized Gain Account', required=True, check_company=True,
+        'account.account', string='Unrealized Gain Account', check_company=True,
         compute='_compute_from_company', store=True, readonly=False, precompute=True)
     loss_account_id = fields.Many2one(
-        'account.account', string='Unrealized Loss Account', required=True, check_company=True,
+        'account.account', string='Unrealized Loss Account', check_company=True,
         compute='_compute_from_company', store=True, readonly=False, precompute=True)
     reverse = fields.Boolean(
         string='Reverse Next Period', compute='_compute_from_company', store=True, readonly=False,
@@ -46,9 +46,12 @@ class CurrencyRevaluation(models.TransientModel):
     def _compute_from_company(self):
         for wizard in self:
             company = wizard.company_id
-            wizard.journal_id = company.currency_reval_journal_id
-            wizard.gain_account_id = company.currency_reval_gain_account_id
-            wizard.loss_account_id = company.currency_reval_loss_account_id
+            # the exchange difference journal and accounts of the company when the revaluation ones are not set
+            wizard.journal_id = company.currency_reval_journal_id or company.currency_exchange_journal_id
+            wizard.gain_account_id = (company.currency_reval_gain_account_id
+                                      or company.income_currency_exchange_account_id)
+            wizard.loss_account_id = (company.currency_reval_loss_account_id
+                                      or company.expense_currency_exchange_account_id)
             wizard.reverse = company.currency_reval_reverse
 
     @api.depends('date')
@@ -197,6 +200,19 @@ class CurrencyRevaluation(models.TransientModel):
         values = self._get_revaluation_values()
         if not values:
             raise UserError(_("Nothing is open in a foreign currency to revalue on this date."))
+        missing = []
+        if not self.journal_id:
+            missing.append(_("a journal"))
+        if any(value['adjustment'] > 0 for value in values) and not self.gain_account_id:
+            missing.append(_("an unrealized gain account"))
+        if any(value['adjustment'] < 0 for value in values) and not self.loss_account_id:
+            missing.append(_("an unrealized loss account"))
+        if missing:
+            raise UserError(_(
+                "Choose %(missing)s to post the revaluation, or set them in the Currency Revaluation section of "
+                "the Accounting settings.",
+                missing=', '.join(missing),
+            ))
         move = self.env['account.move'].create(self._get_move_values(values))
         move.action_post()
         if self.reverse:
