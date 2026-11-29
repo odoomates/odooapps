@@ -7,7 +7,9 @@ class ResCompany(models.Model):
     om_reconcile_auto = fields.Boolean(
         string='Reconcile New Transactions Automatically', default=True,
         help='When bank or cash transactions are created or imported, apply the automatic reconciliation models '
-             'and reconcile the transactions matching exactly one open item by amount and reference.')
+             'and reconcile the transactions matching exactly one open item by amount and reference, the one '
+             'payment of their partner registered on their journal for their amount, or the oldest open items of '
+             'their partner adding up exactly to their amount.')
     om_reconcile_find_partner = fields.Boolean(
         string='Find the Partner of New Transactions', default=True,
         help='Set the partner of a new transaction when it is certain: the one partner owning the bank account of '

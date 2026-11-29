@@ -31,6 +31,12 @@ AGEING_BUCKETS = [
     ('over_90', 'Over 90 Days', 91, None),
 ]
 
+# the follow-up settings of a customer, shared by a company and its branches
+FOLLOWUP_SHARED_FIELDS = (
+    'followup_excluded', 'followup_exclusion_reason', 'followup_promise_date',
+    'followup_promise_amount',
+)
+
 
 class ResPartner(models.Model):
     _inherit = "res.partner"
@@ -109,6 +115,12 @@ class ResPartner(models.Model):
     # Follow-up engine
     # -------------------------------------------------------------------------
 
+    def _followup_settings(self):
+        """ The customer with the follow-up settings of the current company: the ones of its main company, which
+        does the follow-ups of its branches """
+        root = self.env.company.root_id
+        return self if root == self.env.company else self.sudo().with_company(root)
+
     def _followup_plan(self):
         """ :return: the plan of the customer in the current company: the one of the company """
         self.ensure_one()
@@ -174,11 +186,12 @@ class ResPartner(models.Model):
 
     def _followup_status_of(self, values, today):
         self.ensure_one()
-        if self.followup_excluded:
+        settings = self._followup_settings()
+        if settings.followup_excluded:
             return 'excluded'
         if values['amount_due'] <= 0:
             return 'no_action_needed'
-        if self.followup_promise_date and self.followup_promise_date >= today:
+        if settings.followup_promise_date and settings.followup_promise_date >= today:
             return 'promise'
         if values['lines_due']:
             return 'in_need_of_action'
@@ -194,7 +207,8 @@ class ResPartner(models.Model):
         for partner in self:
             values = state.get(partner)
             if not values:
-                partner.followup_status = 'excluded' if partner.followup_excluded else 'no_action_needed'
+                partner.followup_status = 'excluded' if partner._followup_settings().followup_excluded \
+                    else 'no_action_needed'
                 partner.followup_next_date = False
                 partner.followup_level_due_id = False
                 continue
@@ -209,23 +223,24 @@ class ResPartner(models.Model):
         if operator not in ('in', '='):
             return NotImplemented
         values = {value} if operator == '=' else set(value)
-        company = self.env.company
+        companies = self.env.company._followup_branches()
         self.env.flush_all()
         self.env.cr.execute(SQL("""
             SELECT DISTINCT line.partner_id
               FROM account_move_line line
               JOIN account_account account ON account.id = line.account_id
               JOIN account_move move ON move.id = line.move_id
-             WHERE line.company_id = %s
+             WHERE line.company_id IN %s
                AND account.account_type = 'asset_receivable'
                AND line.parent_state = 'posted'
                AND NOT line.reconciled
                AND line.amount_residual != 0
                AND line.partner_id IS NOT NULL
                AND NOT COALESCE(move.followup_disputed, FALSE)
-        """, company.id))
+        """, tuple(companies.ids)))
         with_items = self.browse([row[0] for row in self.env.cr.fetchall()])
-        excluded = self.with_context(active_test=False).search([('followup_excluded', '=', True)])
+        excluded = self.browse(self._followup_settings().with_context(active_test=False).search(
+            [('followup_excluded', '=', True)]).ids)
         today = fields.Date.context_today(self)
         state = with_items._followup_state(today)
         matching = [partner.id for partner in with_items
@@ -240,7 +255,7 @@ class ResPartner(models.Model):
     @api.depends_context('company')
     def _compute_followup_currency(self):
         for partner in self:
-            partner.followup_currency_id = self.env.company.currency_id
+            partner.followup_currency_id = self.env.company.root_id.currency_id
 
     # -------------------------------------------------------------------------
     # Amounts
@@ -248,12 +263,13 @@ class ResPartner(models.Model):
 
     @api.depends_context('company')
     def _get_latest(self):
-        company = self.env.company
+        companies = self.env.company._followup_branches()
         for partner in self:
             latest_date = False
             latest_level = self.env['followup.line']
-            for aml in partner.unreconciled_aml_ids:
-                if aml.company_id != company:
+            # the items of the branches the user has not selected count too
+            for aml in partner.sudo().unreconciled_aml_ids:
+                if aml.company_id not in companies:
                     continue
                 if aml.followup_line_id and (not latest_level or latest_level.delay < aml.followup_line_id.delay):
                     latest_level = aml.followup_line_id
@@ -265,13 +281,14 @@ class ResPartner(models.Model):
 
     @api.depends_context('company')
     def _get_amounts_and_date(self):
-        company = self.env.company
+        companies = self.env.company._followup_branches()
         current_date = fields.Date.context_today(self)
         for partner in self:
             worst_due_date = False
             amount_due = amount_overdue = 0.0
-            for aml in partner.unreconciled_aml_ids:
-                if aml.company_id != company or aml.move_id.followup_disputed:
+            # the items of the branches the user has not selected count too
+            for aml in partner.sudo().unreconciled_aml_ids:
+                if aml.company_id not in companies or aml.move_id.followup_disputed:
                     continue
                 date_maturity = aml.date_maturity or aml.date
                 if not worst_due_date or date_maturity < worst_due_date:
@@ -336,7 +353,7 @@ class ResPartner(models.Model):
                     %s AND l.full_reconcile_id IS NULL
                     AND l.parent_state = 'posted'
                     AND NOT COALESCE(m.followup_disputed, FALSE)
-                    AND l.company_id = %s
+                    AND l.company_id IN %s
                 ) AS l
                 RIGHT JOIN res_partner p ON p.id = partner_id
             ) AS pl
@@ -344,7 +361,7 @@ class ResPartner(models.Model):
         """,
             (SQL("AND COALESCE(l.date_maturity, l.date) <= %s", fields.Date.context_today(self))
              if overdue_only else SQL()),
-            self.env.company.id,
+            tuple(self.env.company._followup_branches().ids),
             having,
         )
         self.env.flush_all()
@@ -369,13 +386,13 @@ class ResPartner(models.Model):
             LEFT JOIN account_account a ON a.id = l.account_id
             JOIN account_move m ON m.id = l.move_id
             WHERE a.account_type = 'asset_receivable'
-            AND l.company_id = %s
+            AND l.company_id IN %s
             AND l.full_reconcile_id IS NULL
             AND l.parent_state = 'posted'
             AND NOT COALESCE(m.followup_disputed, FALSE)
             AND l.partner_id IS NOT NULL
             GROUP BY l.partner_id
-        """, having, self.env.company.id))
+        """, having, tuple(self.env.company._followup_branches().ids)))
         rows = self.env.cr.fetchall()
         domain = [('id', 'in', [partner_id for partner_id, matches in rows if matches])]
         if operator == 'in' and any(v is None or v is False for v in operand):
@@ -392,7 +409,8 @@ class ResPartner(models.Model):
     # -------------------------------------------------------------------------
 
     def _followup_statement_lines(self, date=None, overdue_only=False, statement_type='customer'):
-        """ The open items of the partner in the current company, as printed and emailed.
+        """ The open items of the partner in the current company and the other companies of its branches, as
+        printed and emailed.
 
         :param statement_type: 'customer' for what the partner owes, 'vendor' for what is owed to the partner;
             the amounts are positive when owed
@@ -400,12 +418,12 @@ class ResPartner(models.Model):
         """
         self.ensure_one()
         date = date or fields.Date.context_today(self)
-        company = self.env.company
+        company = self.env.company.root_id
         partner = self.commercial_partner_id
         sign = -1 if statement_type == 'vendor' else 1
         domain = [
             ('partner_id', '=', partner.id),
-            ('company_id', '=', company.id),
+            ('company_id', 'in', company._followup_branches().ids),
             ('account_id.account_type', '=', STATEMENT_ACCOUNT_TYPES[statement_type]),
             ('parent_state', '=', 'posted'),
             ('reconciled', '=', False),
@@ -515,7 +533,7 @@ class ResPartner(models.Model):
         return level.with_context(lang=self.lang).description % {
             'partner_name': self.name,
             'date': format_date(self.env, date, lang_code=self.lang),
-            'company_name': self.env.company.name,
+            'company_name': self.env.company.root_id.name,
             'user_signature': self.env.user.name,
         }
 
@@ -541,7 +559,8 @@ class ResPartner(models.Model):
         self.ensure_one()
         attachments = self.env['ir.attachment']
         for invoice in self._followup_overdue_invoices():
-            content, _report_type = self.env['ir.actions.report']._render_qweb_pdf(
+            # the invoices of the branches the user has not selected are attached too
+            content, _report_type = self.env['ir.actions.report'].sudo()._render_qweb_pdf(
                 'account.account_invoices', invoice.ids)
             attachments |= self.env['ir.attachment'].create({
                 'name': '%s.pdf' % (invoice.name or _('Invoice')).replace('/', '_'),
@@ -710,7 +729,14 @@ class ResPartner(models.Model):
                             part._get_html_link()),
                         message_type='comment',
                         partner_ids=[responsible_partner_id])
-        return super().write(vals)
+        res = super().write(vals)
+        shared = {fname: vals[fname] for fname in FOLLOWUP_SHARED_FIELDS if fname in vals}
+        if shared:
+            # the main company and its branches share the follow-up settings of the customer
+            for company in self.env.company._followup_branches() - self.env.company:
+                super(ResPartner, self.sudo().with_company(company).with_context(tracking_disable=True)).write(
+                    shared)
+        return res
 
     def action_done(self):
         return self.write({'payment_next_action_date': False,
@@ -731,12 +757,12 @@ class ResPartner(models.Model):
     def _statement_partners(self, statement_type):
         """ :return: the commercial partners with something open in the statement of the current company """
         partners = self.commercial_partner_id
-        if not self.env['account.move.line'].search_count([
+        if not self.env['account.move.line'].sudo().search_count([
             ('partner_id', 'in', partners.ids),
             ('account_id.account_type', '=', STATEMENT_ACCOUNT_TYPES[statement_type]),
             ('parent_state', '=', 'posted'),
             ('reconciled', '=', False),
-            ('company_id', '=', self.env.company.id),
+            ('company_id', 'in', self.env.company._followup_branches().ids),
         ], limit=1):
             raise UserError(_("There is nothing open to print in the statement of the current company."))
         return partners
@@ -793,7 +819,7 @@ class ResPartner(models.Model):
 
     def _statement_xlsx_filename(self, statement_type):
         title = _('Customer Statement') if statement_type == 'customer' else _('Vendor Statement')
-        name = self.name if len(self) == 1 else self.env.company.name
+        name = self.name if len(self) == 1 else self.env.company.root_id.name
         return f'{title} - {name} - {fields.Date.context_today(self)}.xlsx'
 
     def _statement_xlsx(self, statement_type):
@@ -825,7 +851,7 @@ class ResPartner(models.Model):
             sheet.set_column(4, 7, 15)
             sheet.write(0, 0, title, title_format)
             sheet.write(1, 0, partner.name, bold)
-            sheet.write(2, 0, company.name)
+            sheet.write(2, 0, company.root_id.name)
             sheet.write(3, 0, _('Date'))
             sheet.write_datetime(3, 1, fields.Datetime.to_datetime(today), date_format)
             row = 5
@@ -912,7 +938,7 @@ class ResPartner(models.Model):
             'view_mode': 'tree',
             'views': [(self.env.ref('om_account_followup.view_followup_open_items').id, 'tree')],
             'domain': [('partner_id', '=', self.commercial_partner_id.id),
-                       ('company_id', '=', self.env.company.id),
+                       ('company_id', 'in', self.env.company._followup_branches().ids),
                        ('account_id.account_type', '=', 'asset_receivable'),
                        ('parent_state', '=', 'posted'),
                        ('reconciled', '=', False)],

@@ -42,7 +42,8 @@ class ReportFollowup(models.AbstractModel):
              ('account_id.account_type', '=', 'asset_receivable'),
              ('full_reconcile_id', '=', False),
              ('parent_state', '=', 'posted'),
-             ('company_id', '=', company_id),
+             # the stat line is of the main company, its branches included
+             ('company_id', 'in', self.env['res.company'].browse(company_id)._followup_branches().ids),
              '|', ('date_maturity', '=', False),
              ('date_maturity', '<=', fields.Date.today())])
         lines_per_currency = defaultdict(list)
@@ -89,7 +90,7 @@ class ReportFollowup(models.AbstractModel):
             [('partner_id', '=', stat_line.partner_id.id),
              ('full_reconcile_id', '=', False),
              ('parent_state', '=', 'posted'),
-             ('company_id', '=', stat_line.company_id.id),
+             ('company_id', 'in', stat_line.company_id._followup_branches().ids),
              ('debit', '!=', False),
              ('account_id.account_type', '=', 'asset_receivable'),
              ('followup_line_id', '!=', False)])

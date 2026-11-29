@@ -37,11 +37,18 @@ class ReportAnnual(models.AbstractModel):
         report = self.env.ref(xmlid, raise_if_not_found=False)
         if not report:
             return None
-        lines = self.env['report.accounting_pdf_reports.report_financial'].get_account_lines({
+        engine = self.env['report.accounting_pdf_reports.report_financial']
+        used_context = form.get('used_context') or {}
+        comparison_context = form.get('comparison_context') or {}
+        if xmlid == 'accounting_pdf_reports.account_financial_report_balancesheet0':
+            # a balance sheet shows the balances at the end date, not the movements of the period
+            used_context = engine._get_as_of_context(used_context)
+            comparison_context = engine._get_as_of_context(comparison_context) if comparison_context else {}
+        lines = engine.get_account_lines({
             'account_report_id': (report.id, report.name),
-            'used_context': form.get('used_context') or {},
+            'used_context': used_context,
             # the engine computes the comparison column itself, given a second context
-            'comparison_context': form.get('comparison_context') or {},
+            'comparison_context': comparison_context,
             'enable_filter': bool(form.get('enable_filter')),
             'debit_credit': False,
         })
@@ -75,11 +82,19 @@ class ReportAnnual(models.AbstractModel):
         if not reports:
             return []
         engine = self.env['report.accounting_pdf_reports.report_financial']
-        current = engine.with_context(**(form.get('used_context') or {}))._compute_report_balance(reports)
+        # the total assets is a balance at the end date, the others are the movements of the period
+        assets = self.env.ref('accounting_pdf_reports.account_financial_report_assets0', raise_if_not_found=False) \
+            or reports.browse()
+        flows, balances = reports - assets, reports & assets
+        used_context = form.get('used_context') or {}
+        current = engine.with_context(**used_context)._compute_report_balance(flows)
+        current.update(engine.with_context(**engine._get_as_of_context(used_context))._compute_report_balance(balances))
         previous = {}
         if form.get('enable_filter'):
-            previous = engine.with_context(
-                **(form.get('comparison_context') or {}))._compute_report_balance(reports)
+            comparison_context = form.get('comparison_context') or {}
+            previous = engine.with_context(**comparison_context)._compute_report_balance(flows)
+            previous.update(engine.with_context(
+                **engine._get_as_of_context(comparison_context))._compute_report_balance(balances))
         figures = []
         for report in reports:
             sign = float(report.sign)
