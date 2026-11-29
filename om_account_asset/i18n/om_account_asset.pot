@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-20 08:16+0000\n"
-"PO-Revision-Date: 2026-11-20 08:16+0000\n"
+"POT-Creation-Date: 2026-11-29 18:29+0000\n"
+"PO-Revision-Date: 2026-11-29 18:29+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -61,6 +61,12 @@ msgstr ""
 
 #. module: om_account_asset
 #. odoo-python
+#: code:addons/om_account_asset/models/account_move.py:0
+msgid "%(name)s (%(index)s/%(count)s)"
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "%(what)s on %(date)s for %(result)s. %(note)s"
 msgstr ""
@@ -101,6 +107,11 @@ msgid ""
 "change of the value or of the depreciation settings also computes the lines "
 "again. To keep years of twelve months from the asset date, set Degressive "
 "Year to that option."
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model,name:om_account_asset.model_account_account
+msgid "Account"
 msgstr ""
 
 #. module: om_account_asset
@@ -286,6 +297,7 @@ msgstr ""
 
 #. module: om_account_asset
 #: model:ir.actions.act_window,name:om_account_asset.action_account_asset_asset_list_normal_purchase
+#: model:ir.model.fields,field_description:om_account_asset.field_account_account__asset_category_id
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move_line__asset_category_id
 #: model:ir.ui.menu,name:om_account_asset.menu_action_account_asset_asset_list_normal_purchase
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
@@ -389,6 +401,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_purchase_tree
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_search
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_group_form
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_form_asset
 msgid "Assets"
 msgstr ""
 
@@ -431,6 +444,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "Assets of %s"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_account__asset_split
+msgid "Assets per Line"
 msgstr ""
 
 #. module: om_account_asset
@@ -503,6 +521,14 @@ msgstr ""
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 msgid "Category of asset"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_account_account__asset_category_id
+msgid ""
+"Category of the assets created by the vendor bill lines booked on this "
+"account, when they are posted. A category given by the product of the line "
+"comes first."
 msgstr ""
 
 #. module: om_account_asset
@@ -638,6 +664,11 @@ msgstr ""
 #. module: om_account_asset
 #: model:ir.actions.act_window,name:om_account_asset.action_asset_create_from_lines
 msgid "Create Asset"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_account__asset_creation
+msgid "Create Assets"
 msgstr ""
 
 #. module: om_account_asset
@@ -897,8 +928,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_depreciation_line__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_group__display_name
-#: model:ir.model.fields,field_description:om_account_asset.field_account_move__display_name
-#: model:ir.model.fields,field_description:om_account_asset.field_account_move_line__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_asset_report__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__display_name
@@ -906,7 +935,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_modify__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_standard_categories__display_name
-#: model:ir.model.fields,field_description:om_account_asset.field_product_template__display_name
 msgid "Display Name"
 msgstr ""
 
@@ -973,10 +1001,18 @@ msgid "Document closed."
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_account__asset_creation__draft
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__state__draft
 #: model:ir.model.fields.selection,name:om_account_asset.selection__asset_asset_report__state__draft
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_asset_asset_report_search
 msgid "Draft"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_account_account__asset_creation
+msgid ""
+"Draft: the assets are created to be checked and confirmed. Running: they are"
+" confirmed at once and depreciate from their date."
 msgstr ""
 
 #. module: om_account_asset
@@ -990,6 +1026,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__method_end
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_modify__method_end
 msgid "Ending date"
+msgstr ""
+
+#. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_asset_asset_report_search
+msgid "Extended Filters..."
 msgstr ""
 
 #. module: om_account_asset
@@ -1080,6 +1121,16 @@ msgid ""
 msgstr ""
 
 #. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_asset_asset_report_search
+msgid "Group By"
+msgstr ""
+
+#. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_search
+msgid "Group By..."
+msgstr ""
+
+#. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__group_entries
 msgid "Group Journal Entries"
 msgstr ""
@@ -1111,8 +1162,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__id
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_depreciation_line__id
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_group__id
-#: model:ir.model.fields,field_description:om_account_asset.field_account_move__id
-#: model:ir.model.fields,field_description:om_account_asset.field_account_move_line__id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_asset_report__id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__id
@@ -1120,7 +1169,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_modify__id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_standard_categories__id
-#: model:ir.model.fields,field_description:om_account_asset.field_product_template__id
 msgid "ID"
 msgstr ""
 
@@ -1455,6 +1503,23 @@ msgid "One Entry Every"
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_account__asset_split__line
+msgid "One asset for the line"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_account_account__asset_split
+msgid ""
+"One asset for the whole quantity of a bill line, or one asset for each unit "
+"of it."
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_account__asset_split__unit
+msgid "One asset per unit"
+msgstr ""
+
+#. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid ""
@@ -1606,6 +1671,7 @@ msgid "Responsible User"
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_account__asset_creation__validate
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__state__open
 #: model:ir.model.fields.selection,name:om_account_asset.selection__asset_asset_report__state__open
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_asset_asset_report_search
@@ -2003,6 +2069,13 @@ msgid "Vendor bill cancelled."
 msgstr ""
 
 #. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_form_asset
+msgid ""
+"Vendor bill lines booked on this account create assets of this category when the\n"
+"                                bill is posted, as set here."
+msgstr ""
+
+#. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__website_message_ids
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__website_message_ids
 msgid "Website Messages"
@@ -2097,12 +2170,6 @@ msgid "asset.depreciation.confirmation.wizard"
 msgstr ""
 
 #. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
-msgid "computers"
-msgstr ""
-
-#. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 msgid "e.g. Computers"
 msgstr ""
@@ -2118,31 +2185,7 @@ msgid "e.g. Production line 1"
 msgstr ""
 
 #. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
-msgid "furniture"
-msgstr ""
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
-msgid "land"
-msgstr ""
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
-msgid "machinery"
-msgstr ""
-
-#. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_modify_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 msgid "months"
-msgstr ""
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
-msgid "vehicles"
 msgstr ""

@@ -4,6 +4,14 @@ Customer Follow Up Management
 
 This Module will add customer follow up management in Odoo 18 Community Edition
 
+Features
+========
+
+* The branches of a company are followed up with their main company: its
+  plan, levels and customer settings apply, and the reminders, statements and
+  amounts include the open items of the main company and of all its branches.
+  A new branch gets no plan of its own.
+
 Installation
 ============
 
