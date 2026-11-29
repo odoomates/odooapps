@@ -88,6 +88,10 @@ class AssetCreateFromLines(models.TransientModel):
             **Asset.onchange_category_id_values(self.category_id.id)['value'],
             'salvage_value': self.category_id._get_salvage_value(self.value),
         }
+        distributions = {tuple(sorted((line.analytic_distribution or {}).items())) for line in lines}
+        if len(distributions) == 1 and lines[0].analytic_distribution:
+            # journal items of one analytic distribution: the asset and its depreciation keep it
+            vals['analytic_distribution'] = lines[0].analytic_distribution
         asset = Asset.create(vals)
         if self.confirm:
             if asset.date_first_depreciation == 'manual' and not asset.first_depreciation_manual_date:
