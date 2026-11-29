@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_account_form_asset" model="ir.ui.view">
+        <field name="name">account.account.form.asset</field>
+        <field name="model">account.account</field>
+        <field name="inherit_id" ref="account.view_account_form"/>
+        <field name="arch" type="xml">
+            <page name="accounting" position="after">
+                <page name="assets" string="Assets"
+                      attrs="{'invisible': [('account_type', 'not in', ('asset_fixed', 'asset_non_current'))]}">
+                    <group>
+                        <group>
+                            <field name="asset_category_id" options="{'no_quick_create': True}"
+                                   context="{'default_type': 'purchase', 'default_account_asset_id': id}"/>
+                            <field name="asset_creation" widget="radio"
+                                   attrs="{'invisible': [('asset_category_id', '=', False)], 'required': [('asset_category_id', '!=', False)]}"/>
+                            <field name="asset_split" widget="radio"
+                                   attrs="{'invisible': [('asset_category_id', '=', False)], 'required': [('asset_category_id', '!=', False)]}"/>
+                        </group>
+                        <group>
+                            <div class="text-muted" colspan="2">
+                                Vendor bill lines booked on this account create assets of this category when the
+                                bill is posted, as set here.
+                            </div>
+                        </group>
+                    </group>
+                </page>
+            </page>
+        </field>
+    </record>
+</odoo>
