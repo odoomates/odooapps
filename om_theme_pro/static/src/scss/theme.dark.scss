@@ -1,0 +1,44 @@
+// what the dark palette cannot carry on its own: literal shadows and a few surfaces
+:root {
+    --pro-shadow-xs: 0 1px 2px rgba(0, 0, 0, .4);
+    --pro-shadow-sm: 0 1px 3px rgba(0, 0, 0, .45), 0 1px 2px rgba(0, 0, 0, .3);
+    --pro-shadow: 0 4px 12px rgba(0, 0, 0, .45), 0 2px 4px rgba(0, 0, 0, .3);
+    --pro-shadow-lg: 0 16px 40px rgba(0, 0, 0, .55), 0 4px 10px rgba(0, 0, 0, .35);
+    color-scheme: dark;
+}
+
+// app icons are drawn for a light plate: a slightly lifted plate keeps their dark colours visible
+.o_pro_rail_app,
+.o_pro_home_app_plate {
+    --pro-icon-plate: #{mix(#ffffff, $o-gray-100, 10%)};
+}
+
+.o_pro_home_app_plate,
+.o_pro_rail_app.o_pro_active,
+.o_pro_rail_app:hover {
+    background: var(--pro-icon-plate);
+}
+
+// light buttons and the active tab keep Odoo's light surfaces otherwise
+.o_web_client {
+    .btn-light {
+        --btn-bg: var(--pro-surface-hover);
+        --btn-border-color: var(--pro-border);
+        --btn-color: var(--pro-text);
+        --btn-hover-bg: #{$o-gray-300};
+        --btn-hover-color: var(--pro-text);
+    }
+
+    .nav-tabs .nav-link.active,
+    .nav-tabs .nav-item.show .nav-link {
+        background-color: var(--pro-surface);
+        color: var(--pro-text);
+        border-color: var(--pro-border) var(--pro-border) var(--pro-surface);
+    }
+}
+
+.o_pro_topbar_title .o_btn_circle {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--pro-text-muted);
+}

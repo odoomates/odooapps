@@ -1,0 +1,213 @@
+// The look of Odoo's own views in Theme Pro: the page is a light canvas and the content sits on
+// white cards with soft corners. Only surfaces, spacing, borders and corners change: the layout of
+// each view stays Odoo's.
+
+.o_web_client {
+    background-color: var(--pro-canvas);
+}
+
+// ---------------------------------------------------------------------------------------------
+// control panel: on the canvas, with more room
+// ---------------------------------------------------------------------------------------------
+.o_control_panel {
+    padding: .9rem 1.5rem .75rem;
+    background-color: var(--pro-canvas);
+    border-bottom: 0;
+
+    .o_cp_searchview,
+    .o_searchview {
+        border-radius: var(--pro-radius);
+    }
+
+    .o_searchview {
+        background-color: var(--pro-surface);
+        border-color: var(--pro-border);
+        box-shadow: var(--pro-shadow-xs);
+    }
+}
+
+.o_action_manager > .o_action > .o_content,
+.o_action > .o_content {
+    background-color: var(--pro-canvas);
+}
+
+// ---------------------------------------------------------------------------------------------
+// list: a white card on the canvas
+// ---------------------------------------------------------------------------------------------
+.o_list_view .o_content > .o_list_renderer {
+    margin: 0 1.5rem 1.5rem;
+    border: 1px solid var(--pro-border);
+    border-radius: var(--pro-radius-lg);
+    background-color: var(--pro-surface);
+    box-shadow: var(--pro-shadow-xs);
+
+    .o_list_table {
+        thead {
+            th {
+                background-color: var(--pro-surface);
+                color: var(--pro-text-muted);
+                font-weight: 600;
+                border-bottom-color: var(--pro-border);
+            }
+        }
+
+        tbody > tr.o_data_row:hover > td {
+            background-color: rgba(var(--pro-brand-rgb), .035);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// form: the sheet as a card
+// ---------------------------------------------------------------------------------------------
+.o_form_view .o_form_sheet_bg {
+    background-color: var(--pro-canvas);
+}
+
+.o_form_view .o_form_sheet_bg > .o_form_sheet {
+    border: 1px solid var(--pro-border);
+    border-radius: var(--pro-radius-xl);
+    box-shadow: var(--pro-shadow-sm);
+}
+
+.o_form_view .o_form_statusbar {
+    background-color: var(--pro-canvas);
+    border-bottom: 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// kanban: cards with soft corners
+// ---------------------------------------------------------------------------------------------
+.o_kanban_renderer {
+    .o_kanban_record:not(.o_kanban_ghost):not(.o_kanban_quick_create) {
+        border-radius: var(--pro-radius-lg);
+        border-color: var(--pro-border);
+        box-shadow: var(--pro-shadow-xs);
+        transition: box-shadow .14s ease-in-out;
+
+        &:hover {
+            box-shadow: var(--pro-shadow);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// buttons, inputs, dialogs, dropdowns
+// ---------------------------------------------------------------------------------------------
+.btn {
+    --btn-border-radius: var(--pro-radius);
+}
+
+.btn-primary {
+    box-shadow: 0 1px 2px rgba(var(--pro-brand-rgb), .25);
+}
+
+.modal-content {
+    border: 0;
+    border-radius: var(--pro-radius-xl);
+    box-shadow: var(--pro-shadow-lg);
+}
+
+.dropdown-menu {
+    border-color: var(--pro-border);
+    border-radius: var(--pro-radius-lg);
+    box-shadow: var(--pro-shadow);
+    padding: .35rem;
+
+    .dropdown-item {
+        border-radius: var(--pro-radius-sm);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// sticky list headers: the list card scrolls inside the page, so its column titles stay in view.
+// A dashboard above the list stays put. Lists with a search panel beside them keep Odoo's layout.
+// ---------------------------------------------------------------------------------------------
+.o_list_view > .o_content:not(.o_component_with_search_panel) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    > :not(.o_list_renderer) {
+        flex: 0 0 auto;
+    }
+
+    > .o_list_renderer {
+        flex: 0 1 auto;
+        min-height: 0;
+    }
+}
+
+.o_list_view .o_list_renderer .o_list_table > thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--pro-surface);
+    box-shadow: inset 0 -1px 0 var(--pro-border);
+}
+
+// ---------------------------------------------------------------------------------------------
+// softer status colours: pastel badges and tags with a darker text of the same colour, so lists
+// full of statuses stay calm
+// ---------------------------------------------------------------------------------------------
+@each $name, $color in (success: $o-success, info: $o-info, warning: $o-warning, danger: $o-danger, primary: $o-pro-brand) {
+    .o_web_client .badge.text-bg-#{$name},
+    .o_web_client .badge.bg-#{$name},
+    .o_web_client .o_field_badge .badge.text-bg-#{$name} {
+        background-color: mix($color, $o-view-background-color, 14%) !important;
+        color: if($o-pro-dark, lighten($color, 18%), darken($color, if($name == warning, 22%, 12%))) !important;
+        border: 1px solid mix($color, $o-view-background-color, 28%);
+        font-weight: 600;
+    }
+}
+
+.o_web_client .badge.text-bg-secondary,
+.o_web_client .badge.text-bg-light,
+.o_web_client .badge.bg-secondary {
+    background-color: var(--pro-surface-hover) !important;
+    color: var(--pro-text-muted) !important;
+    border: 1px solid var(--pro-border);
+    font-weight: 600;
+}
+
+.o_web_client .badge {
+    border-radius: 999px;
+    padding: .3em .7em;
+}
+
+// ---------------------------------------------------------------------------------------------
+// empty states: a light card with a brand illustration and a clear heading
+// ---------------------------------------------------------------------------------------------
+.o_view_nocontent {
+    .o_nocontent_help {
+        max-width: 560px;
+        padding: 2.5rem 2rem 2rem;
+        border: 1px dashed var(--pro-border);
+        border-radius: var(--pro-radius-xl);
+        background-color: var(--pro-surface);
+        box-shadow: var(--pro-shadow-xs);
+        color: var(--pro-text-muted);
+
+        > p:first-child,
+        .o_view_nocontent_smiling_face,
+        .o_view_nocontent_empty_folder {
+            color: var(--pro-text);
+            font-size: 1.125rem;
+            font-weight: 700;
+        }
+    }
+
+    // the illustration: a soft brand circle with a plus, instead of Odoo's drawings
+    .o_view_nocontent_smiling_face::before,
+    .o_view_nocontent_empty_folder::before,
+    .o_view_nocontent_neutral_face::before,
+    .o_view_nocontent_sad_face::before {
+        width: 96px !important;
+        height: 96px !important;
+        margin: 0 auto 1.25rem !important;
+        border-radius: 50%;
+        background: var(--pro-brand-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='12' y='9' width='24' height='30' rx='4' fill='%23ffffff' stroke='%236d4aff' stroke-width='2'/%3E%3Cpath d='M18 18h12M18 24h8' stroke='%23c9bcff' stroke-width='2.5' stroke-linecap='round'/%3E%3Ccircle cx='33' cy='34' r='8' fill='%236d4aff'/%3E%3Cpath d='M33 30v8M29 34h8' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / 56px no-repeat !important;
+        content: "" !important;
+        display: block !important;
+    }
+}

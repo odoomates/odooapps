@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- On large screens the breadcrumbs of the page, with the save indicator and the gear menu of
+         the record, go up into the top bar, which is otherwise empty in this theme: Odoo already does
+         so on phones, into the same spot of the navbar. The control panel keeps the buttons, the
+         search, the pager and the view switcher. -->
+    <t t-inherit="web.ControlPanel" t-inherit-mode="extension">
+        <xpath expr="//t[@t-elif='this.uiService.isSmall']/following-sibling::t[1]" position="replace">
+            <t t-else="">
+                <div class="o_fallback_breadcrumbs d-contents"/>
+                <t t-custom-portal="'.o_navbar_breadcrumbs, .o_fallback_breadcrumbs'">
+                    <div class="o_pro_topbar_title">
+                        <Breadcrumbs breadcrumbs="this.breadcrumbs">
+                            <t t-set-slot="breadcrumb-status-indicator">
+                                <t t-call-slot="control-panel-status-indicator"/>
+                            </t>
+                            <t t-set-slot="breadcrumb-additional-actions">
+                                <t t-call-slot="control-panel-additional-actions"/>
+                            </t>
+                        </Breadcrumbs>
+                    </div>
+                </t>
+            </t>
+        </xpath>
+    </t>
+
+</templates>
