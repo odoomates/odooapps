@@ -25,6 +25,18 @@ PRORATA_COMPUTATION_HELP = (
     "  * Based on Days per Period: every day counts the same, so a period of 31 days depreciates more than one "
     "of 28 days."
 )
+DEGRESSIVE_METHODS = ('degressive', 'degressive_then_linear')
+DEGRESSIVE_YEARS = [
+    ('fiscal', 'Fiscal Year'),
+    ('asset', '12 Months from the Asset Date'),
+]
+DEGRESSIVE_YEAR_HELP = (
+    "When a year of the degressive method starts: the factor depreciates the value left on that day, spread over "
+    "the periods of the year.\n"
+    "  * Fiscal Year: on the first day of each fiscal year of the company. A first or last year shorter than twelve "
+    "months depreciates for its months only.\n"
+    "  * 12 Months from the Asset Date: every twelve months from the start of the depreciation."
+)
 TIME_METHODS = [
     ('number', 'Number of Entries'),
     ('end', 'Ending Date'),
@@ -50,7 +62,7 @@ BOARD_FIELDS = {
     'value', 'salvage_value', 'opening_depreciation', 'date', 'method', 'method_number',
     'method_period', 'method_end', 'method_rate', 'method_progress_factor', 'method_time', 'prorata',
     'date_first_depreciation', 'first_depreciation_manual_date', 'category_id', 'currency_id',
-    'prorata_computation_type',
+    'prorata_computation_type', 'degressive_year',
 }
 # a partial disposal removes a share of the depreciation from the board
 BOARD_ENTRY_TYPES = ('depreciation', 'revaluation', 'partial_disposal')
@@ -66,6 +78,14 @@ def _month_fraction(start, end):
     is 16/31). """
     return ((end.year - start.year) * 12 + end.month - start.month
             + end.day / _days_in_month(end) - start.day / _days_in_month(start))
+
+
+def _degressive_weight(start, end, daily):
+    """ Length of the time from the end of day `start` to the end of day `end`: in days when `daily`, in months
+    otherwise. """
+    if end <= start:
+        return 0.0
+    return float((end - start).days) if daily else _month_fraction(start, end)
 
 
 def _add_month_fraction(start, months):
@@ -144,6 +164,9 @@ class AccountAssetCategory(models.Model):
         help='Yearly rate of the degressive method: 0.3 depreciates 30% of the value left at the start of each year, '
              'spread over the periods of the year.'
     )
+    degressive_year = fields.Selection(
+        DEGRESSIVE_YEARS, string='Degressive Year', required=True, default='fiscal', tracking=True,
+        help=DEGRESSIVE_YEAR_HELP)
     method_time = fields.Selection(
         TIME_METHODS, string='Time Method', required=True, default='number',
         help=TIME_METHOD_HELP,
@@ -343,6 +366,9 @@ class AccountAssetAsset(models.Model):
         help='Yearly rate of the degressive method: 0.3 depreciates 30% of the value left at the start of each year, '
              'spread over the periods of the year.'
     )
+    degressive_year = fields.Selection(
+        DEGRESSIVE_YEARS, string='Degressive Year', required=True, default='fiscal', tracking=True,
+        help=DEGRESSIVE_YEAR_HELP)
     value_residual = fields.Monetary(
         compute='_amount_residual', string='Residual Value',
         help="Depreciable value left once the posted depreciation entries are deducted."
@@ -568,7 +594,13 @@ class AccountAssetAsset(models.Model):
         # what the year may still depreciate: nothing more once its share is reached, e.g. an asset depreciated too
         # much before, which then follows the method from the next year
         year_left = year_residual * self.method_progress_factor - year_booked
+        # a year of the degressive method that is a fiscal year: (last day, depreciation it has left, weight left)
+        fiscal_year = self._uses_fiscal_degressive_year()
+        if fiscal_year:
+            year_end, year_left, year_weight = self._get_degressive_fiscal_year(cursor, sign * residual_amount, daily)
+            year_left = sign * year_left
         values = []
+        fiscal_taken = 0.0
         for _dummy in range(5000):
             if currency.is_zero(residual_amount):
                 break
@@ -586,6 +618,8 @@ class AccountAssetAsset(models.Model):
             if self.method_period >= 12:
                 # a period of a year or more is a year of its own, whatever its length (e.g. a prorata first year)
                 year_months, year_residual, year_left = 0.0, residual_amount, None
+            elif fiscal_year:
+                pass
             elif year_months >= 12 - 1e-6:
                 year_months -= 12
                 year_residual = residual_amount
@@ -598,16 +632,40 @@ class AccountAssetAsset(models.Model):
             elif self.method == 'linear':
                 amount = residual_amount * life_share
             else:
-                degressive = year_residual * self.method_progress_factor * year_share
-                if year_left is not None:
-                    degressive = max(min(degressive, year_left), 0.0)
+                if fiscal_year:
+                    degressive = 0.0
+                    segment_start = cursor
+                    # a period running over the end of a fiscal year takes its share of each year
+                    while segment_start < period_end:
+                        if segment_start >= year_end:
+                            year_end, year_left, year_weight = self._get_degressive_fiscal_year(
+                                segment_start, sign * (residual_amount - degressive), daily)
+                            year_left = sign * year_left
+                        segment_end = min(period_end, year_end)
+                        weight = _degressive_weight(segment_start, segment_end, daily)
+                        # what is left of the year, spread evenly over what is left of it
+                        part = year_left * weight / year_weight if year_weight > 1e-6 else year_left
+                        part = max(part, 0.0)
+                        degressive += part
+                        year_left -= part
+                        year_weight -= weight
+                        segment_start = segment_end
+                    fiscal_taken = degressive
+                else:
+                    degressive = year_residual * self.method_progress_factor * year_share
+                    if year_left is not None:
+                        degressive = max(min(degressive, year_left), 0.0)
                 amount = degressive if self.method == 'degressive' \
                     else max(degressive, residual_amount * life_share)
             if is_last or abs(amount) > abs(residual_amount):
                 amount = residual_amount
             amount = currency.round(amount)
             residual_amount -= amount
-            if year_left is not None:
+            if fiscal_year:
+                # the part of the year already taken out above, the rest of the amount comes from the year too
+                year_left -= amount - fiscal_taken
+                fiscal_taken = 0.0
+            elif year_left is not None:
                 year_left -= amount
 
             entry_amount = amount
@@ -624,6 +682,40 @@ class AccountAssetAsset(models.Model):
             year_months += months
             cursor = period_end
         return values
+
+    def _uses_fiscal_degressive_year(self):
+        """ Whether the years of the degressive method are the fiscal years of the company. A period of a year or
+        more stays a year of its own, a depreciation rate does not use the factor. """
+        self.ensure_one()
+        return (self.degressive_year == 'fiscal' and self.method in DEGRESSIVE_METHODS
+                and self.method_period < 12 and self.method_time != 'rate')
+
+    def _get_degressive_fiscal_year(self, cursor, residual_amount, daily):
+        """ The fiscal year running on the day after `cursor`, for the degressive method. The factor applies to
+        the value left at the start of the year, for the part of the year the asset depreciates in; what the
+        entries posted in the year have not taken yet is spread evenly over the rest of the year.
+
+        :param residual_amount: value left to depreciate after `cursor`
+        :param daily: weigh the periods in days instead of months
+        :return: (last day of the year, depreciation it has left, its weight left after `cursor`)
+        """
+        self.ensure_one()
+        dates = self.company_id.compute_fiscalyear_dates(cursor + timedelta(days=1))
+        year_start, year_end = dates['date_from'] - timedelta(days=1), dates['date_to']
+        life_start = self._get_lifetime_start()
+        moves = self._get_board_moves().filtered(
+            lambda move: move.state != 'cancel' and year_start < move.date <= cursor)
+        booked = sum(moves.mapped('asset_depreciation_amount'))
+        # the part of the year the depreciation entries of the year cover, a pause left out
+        covered = sum(
+            _degressive_weight(max(move.asset_period_start or life_start, year_start, life_start), move.date, daily)
+            for move in moves
+            if move.asset_entry_type == 'depreciation' and not move.reversed_entry_id and not move.reversal_move_ids
+        )
+        left = _degressive_weight(cursor, min(year_end, self._get_lifetime_end()), daily)
+        year_value = residual_amount + booked
+        allowance = year_value * self.method_progress_factor * (covered + left) / (365.0 if daily else 12.0)
+        return year_end, allowance - booked, left
 
     def _get_degressive_year_start(self, start, cursor, elapsed_months, residual_amount):
         """ The months already gone in the current year of the life of the asset, and the residual value at its start:
@@ -948,6 +1040,7 @@ class AccountAssetAsset(models.Model):
             'parent_id': self.id,
             'method': 'linear' if self.method_time == 'rate' else self.method,
             'method_progress_factor': self.method_progress_factor,
+            'degressive_year': self.degressive_year,
             'method_period': self.method_period,
             'method_time': 'end',
             'method_end': self._get_lifetime_end(),
@@ -1296,6 +1389,7 @@ class AccountAssetAsset(models.Model):
                     'method_time': category.method_time,
                     'method_period': category.method_period,
                     'method_progress_factor': category.method_progress_factor,
+                    'degressive_year': category.degressive_year,
                     'method_end': category.method_end,
                     'method_rate': category.method_rate,
                     'prorata': category.prorata,

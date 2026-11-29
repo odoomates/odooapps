@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-19 19:21+0000\n"
-"PO-Revision-Date: 2026-11-19 19:21+0000\n"
+"POT-Creation-Date: 2026-11-29 08:35+0000\n"
+"PO-Revision-Date: 2026-11-29 08:35+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -210,6 +210,12 @@ msgid ""
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__degressive_year__asset
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__degressive_year__asset
+msgid "12 Months from the Asset Date"
+msgstr ""
+
+#. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.report_depreciation_schedule
 msgid "<strong>Currency:</strong>"
 msgstr ""
@@ -230,6 +236,20 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "A partial disposal cannot be recorded in the future."
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/migrations/2.3.0/post-migrate.py:0
+msgid ""
+"A year of the degressive method now starts on the first day of the fiscal "
+"year, no longer every twelve months from the start of the depreciation. "
+"Nothing was changed: press Compute Depreciation to compute the entries not "
+"posted yet this way. The posted entries stay as they are; what the current "
+"fiscal year has left is spread evenly over its remaining periods. A pause, a"
+" change of value, a sale or a disposal also computes the entries again. To "
+"keep years of twelve months from the asset date, set Degressive Year to that"
+" option."
 msgstr ""
 
 #. module: om_account_asset
@@ -1115,6 +1135,12 @@ msgid "Degressive Factor"
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__degressive_year
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__degressive_year
+msgid "Degressive Year"
+msgstr ""
+
+#. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__method__degressive_then_linear
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__method__degressive_then_linear
 msgid "Degressive then Linear"
@@ -1460,6 +1486,12 @@ msgstr ""
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__first_depreciation_manual_date
 msgid "First Depreciation Date"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__degressive_year__fiscal
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__degressive_year__fiscal
+msgid "Fiscal Year"
 msgstr ""
 
 #. module: om_account_asset
@@ -2964,6 +2996,15 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_account_asset/models/account_move.py:0
 msgid "Vendor bill reset to draft."
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__degressive_year
+#: model:ir.model.fields,help:om_account_asset.field_account_asset_category__degressive_year
+msgid ""
+"When a year of the degressive method starts: the factor depreciates the value left on that day, spread over the periods of the year.\n"
+"  * Fiscal Year: on the first day of each fiscal year of the company. A first or last year shorter than twelve months depreciates for its months only.\n"
+"  * 12 Months from the Asset Date: every twelve months from the start of the depreciation."
 msgstr ""
 
 #. module: om_account_asset

@@ -78,15 +78,16 @@ Download the module and add it to your Odoo addons folder. Restart the server
 and log on to your Odoo server. Select the Apps menu and upgrade the module by
 clicking on the upgrade button.
 
-Versions 2.1.0 and 2.2.0 change how the degressive factor is applied and add
-fields (see the release notes). Back up the database first, then upgrade the
+Versions 2.1.0, 2.2.0 and 2.3.0 change how the degressive method is computed
+and add fields (see the release notes). Back up the database first, then upgrade the
 module. From the command line::
 
     odoo-bin -c <your config> -d <your database> -u om_account_asset --stop-after-init
 
 The upgrade changes no entry. It posts a note on each degressive asset and
 category with periods shorter than a year, and an activity for the user who
-created each of those assets.
+created each of those assets. Version 2.3.0 posts a note on each running
+degressive asset with periods shorter than a year.
 
 
 Configuration
@@ -121,6 +122,25 @@ Asset Analysis.
 
 Release Notes
 =============
+
+2.3.0
+-----
+
+* A year of the degressive method is a fiscal year of the company: the factor
+  depreciates the value left on the first day of each fiscal year, spread over
+  its periods. A first or last fiscal year shorter than twelve months
+  depreciates for its months only. Years used to run twelve months from the
+  start of the depreciation.
+* Degressive Year on the categories and the assets: Fiscal Year (the default)
+  or 12 Months from the Asset Date, the way it was computed before.
+* Existing assets are not recomputed. Each running degressive asset with
+  periods shorter than a year gets a note. To compute its entries not posted
+  yet by fiscal year, press Compute Depreciation: the posted entries stay as
+  they are and what the current fiscal year has left is spread evenly over its
+  remaining periods. A pause, a change of value, a sale or a disposal computes
+  the entries again too. To keep the twelve months, set Degressive Year to 12
+  Months from the Asset Date.
+* Upgrade with ``-u om_account_asset`` (see Upgrade).
 
 2.2.0
 -----
