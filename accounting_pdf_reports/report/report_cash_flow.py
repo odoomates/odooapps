@@ -103,7 +103,38 @@ class ReportCashFlow(models.AbstractModel):
                 flows[('operating', 'unmatched', False)] += amount * (1.0 - matched_share)
             return
         activity, line = self._classify(account)
+        if account.account_type in ('asset_receivable', 'liability_payable'):
+            amount = self._allocate_to_documents(move_line, amount, flows)
         flows[(activity, line, account.id)] += amount
+
+    @api.model
+    def _allocate_to_documents(self, move_line, amount, flows):
+        """ The part of `amount` paid or received for the lines of another section than the operating one of the
+        invoices and bills `move_line` is reconciled with (e.g. a fixed asset bought, a loan), added to that section.
+
+        :return: what is left of `amount`, paid or received for the operating lines and for what is not matched
+        """
+        total = abs(move_line.balance)
+        if not total:
+            return amount
+        moved = 0.0
+        for partial in move_line.matched_debit_ids | move_line.matched_credit_ids:
+            counterpart = partial.debit_move_id if partial.credit_move_id == move_line else partial.credit_move_id
+            document_lines = counterpart.move_id.line_ids.filtered(
+                lambda other: other.account_id and other.balance
+                and other.account_id.account_type not in ('asset_receivable', 'liability_payable', 'asset_cash'))
+            base = sum(document_lines.mapped('balance'))
+            if not base:
+                continue
+            share = partial.amount / total
+            for other in document_lines:
+                activity, line = self._classify(other.account_id)
+                if activity == 'operating':
+                    continue
+                part = amount * share * other.balance / base
+                flows[(activity, line, other.account_id.id)] += part
+                moved += part
+        return amount - moved
 
     @api.model
     def _get_cash_flow(self, form):
