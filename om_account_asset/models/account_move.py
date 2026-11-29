@@ -111,7 +111,10 @@ class AccountMoveLine(models.Model):
         Category = self.env['account.asset.category']
         for line in self:
             if line.display_type == 'product' and line.account_id:
-                category = Category._get_bill_categories(line.account_id, line.company_id)
+                # the category set on the account in the chart of accounts, else the category creating its assets
+                # from the bills booked on that account
+                category = line.account_id.with_company(line.company_id).asset_category_id \
+                    or Category._get_bill_categories(line.account_id, line.company_id)
                 if len(category) == 1:
                     line.asset_category_id = category
 
@@ -132,6 +135,16 @@ class AccountMoveLine(models.Model):
             if self in bases and not move.company_currency_id.is_zero(total):
                 amount += tax_line.balance * self.balance / total
         return move.company_currency_id.round(amount)
+
+    def _get_asset_creation(self):
+        """ :return: (confirm, per unit) of the assets of the line: as the account of the line says when its category
+        comes from the chart of accounts, as its category says otherwise """
+        self.ensure_one()
+        category = self.asset_category_id
+        account_category, confirm, per_unit = self.account_id.with_company(self.company_id)._get_asset_setup()
+        if account_category and account_category == category and self.move_id.move_type in ('in_invoice', 'in_refund'):
+            return confirm, per_unit
+        return category.open_asset, category.asset_per_unit
 
     def _prepare_asset_vals(self):
         """ :return: list of values of the assets created by the line, one per unit when the category says so; a
@@ -173,7 +186,7 @@ class AccountMoveLine(models.Model):
             base_vals['analytic_distribution'] = self.analytic_distribution
         base_vals['salvage_value'] = category._get_salvage_value(price_subtotal)
         units = self.quantity
-        if category.type != 'purchase' or not category.asset_per_unit or units <= 1 or units != int(units):
+        if category.type != 'purchase' or not self._get_asset_creation()[1] or units <= 1 or units != int(units):
             return [base_vals]
         units = int(units)
         unit_value = currency.round(price_subtotal / units)
@@ -194,7 +207,7 @@ class AccountMoveLine(models.Model):
         for line in self.filtered('asset_category_id'):
             # the users posting bills cannot confirm assets
             assets = self.env['account.asset.asset'].sudo().create(line._prepare_asset_vals())
-            if line.asset_category_id.open_asset:
+            if line._get_asset_creation()[0]:
                 for asset in assets:
                     if asset.date_first_depreciation == 'manual':
                         asset.first_depreciation_manual_date = asset.date

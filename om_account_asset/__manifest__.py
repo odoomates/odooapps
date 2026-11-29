@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 20 Assets Management',
-    'version': '2.3.2',
+    'version': '2.4.0',
     'author': 'Odoo Mates, Odoo SA',
     'depends': ['account'],
     'description': """Manage assets owned by a company or a person. 
@@ -23,6 +23,7 @@
         'views/account_move_views.xml',
         'views/account_asset_templates.xml',
         'views/asset_category_views.xml',
+        'views/account_account_views.xml',
         'views/product_views.xml',
         'views/res_config_settings_views.xml',
         'report/report_style.xml',
