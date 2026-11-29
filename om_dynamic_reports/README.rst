@@ -108,6 +108,9 @@ Reports
 * **Analytic Report**: income, expense and balance of the analytic lines of a
   plan, grouped by analytic account, partner, account, product or journal, in
   any order, down to the analytic lines.
+  With **Profit and loss accounts only** (on by default), the income and the
+  costs of each analytic account as in the profit and loss, without the balance
+  sheet items such as the purchase of an asset or an income still deferred.
 
 With **Assets Management** (om_account_asset) installed, the module
 *Dynamic Accounting Reports - Assets and Deferrals* (om_dynamic_reports_asset)
