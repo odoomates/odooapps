@@ -175,6 +175,9 @@ class AccountMoveLine(models.Model):
                 })
             changed_vals = self.env['account.asset.asset'].onchange_category_id_values(vals['category_id'])
             vals.update(changed_vals['value'])
+            if self.analytic_distribution:
+                # the analytic of the bill line goes to the asset and its depreciation, before the one of the category
+                vals['analytic_distribution'] = self.analytic_distribution
             vals['salvage_value'] = category._get_salvage_value(price_subtotal)
             asset = self.env['account.asset.asset'].create(vals)
             if self.asset_category_id.open_asset:
