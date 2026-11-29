@@ -20,6 +20,12 @@ Features
   in full on a planned date.
 * See on every line the actual amount taken from the posted entries, the
   theoretical amount expected at today's date and the achievement percentage.
+* Two achievements on every line: compared with the theoretical amount at this
+  date (% to Date) and with the planned amount of the whole period (% of
+  Budget).
+* A line on an analytic account without budgetary position counts its side
+  only: the costs, purchases of assets included, for an expense line, the
+  income for a revenue line.
 * Find the budgets and the lines that spent more than their theoretical amount
   with the Over Budget filter.
 * Group the accounts in budgetary positions typed as expense or as revenue; a
