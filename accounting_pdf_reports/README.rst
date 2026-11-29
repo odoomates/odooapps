@@ -73,6 +73,12 @@ Download the module and add it to your Odoo addons folder. Restart the server
 and log on to your Odoo server. Select the Apps menu and upgrade the module by
 clicking on the upgrade button.
 
+The Profit and Loss shows the expenses as positive amounts, subtracted from the
+income, and the Aged Payable shows what is owed to the suppliers as positive
+amounts. Only the display changes: no entry, total or result changes. The
+upgrade sets the sign of the standard Expense line of the Profit and Loss;
+financial reports of your own keep theirs.
+
 
 Configuration
 =============

@@ -202,6 +202,13 @@ class ReportAgedPartnerBalance(models.AbstractModel):
         return res, total, lines
 
     @api.model
+    def _get_payable_display(self, movelines, total):
+        """ The partner lines and the totals of the aged payable with the opposite sign. """
+        keys = ['direction', 'total'] + [str(i) for i in range(5)]
+        movelines = [{**values, **{key: -values[key] for key in keys if key in values}} for values in movelines]
+        return movelines, [-amount for amount in total]
+
+    @api.model
     def _get_form_company_id(self, form):
         company = form.get('company_id')
         return company[0] if isinstance(company, (list, tuple)) else company or self.env.company.id
@@ -230,6 +237,9 @@ class ReportAgedPartnerBalance(models.AbstractModel):
         )._get_partner_move_lines(
             account_type, partner_ids, date_from, target_move, data['form']['period_length']
         )
+        if data['form']['result_selection'] == 'supplier':
+            # what is owed to the suppliers is shown as a positive amount, like what the customers owe
+            movelines, total = self._get_payable_display(movelines, total)
         return {
             'doc_ids': self.ids,
             'doc_model': model,
