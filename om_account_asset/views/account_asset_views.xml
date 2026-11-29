@@ -104,6 +104,8 @@
                                     <field name="method" readonly="state != 'draft'" invisible="type == 'sale'"/>
                                     <field name="method_progress_factor" readonly="state != 'draft'"
                                            invisible="method in ('linear', 'none')" required="method not in ('linear', 'none')"/>
+                                    <field name="degressive_year" readonly="state not in ('draft', 'open', 'paused')"
+                                           invisible="method not in ('degressive', 'degressive_then_linear')"/>
                                     <field name="method_time" string="Duration Based On" readonly="state != 'draft'"
                                            invisible="type != 'purchase'"/>
                                     <field name="method_number" string="Number of Entries" readonly="state != 'draft'"
