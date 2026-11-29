@@ -168,6 +168,9 @@ class AccountMoveLine(models.Model):
                 'refunded_asset_id': refunded[:1].id,
             })
         base_vals.update(self.env['account.asset.asset'].onchange_category_id_values(category.id)['value'])
+        if self.analytic_distribution:
+            # the analytic of the bill line goes to the asset and its depreciation, before the one of the category
+            base_vals['analytic_distribution'] = self.analytic_distribution
         base_vals['salvage_value'] = category._get_salvage_value(price_subtotal)
         units = self.quantity
         if category.type != 'purchase' or not category.asset_per_unit or units <= 1 or units != int(units):
