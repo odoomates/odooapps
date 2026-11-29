@@ -29,7 +29,10 @@ Features
 * Reconcile new transactions automatically: partner mapping models fill in the
   partner, reconciliation models with the automatic trigger are applied, and a
   transaction matching exactly one open item by amount and reference is
-  reconciled on its own.
+  reconciled on its own. A transaction with a partner is also reconciled with
+  the one payment of that partner registered on its journal for its exact
+  amount, or with the oldest open invoices or bills of that partner adding up
+  exactly to its amount when no single one matches.
 * Run the automatic reconciliation from a scheduled action that treats the
   transactions in batches every day, and that is triggered again as soon as new
   transactions are created or imported. A transaction that fails is logged and
