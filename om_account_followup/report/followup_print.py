@@ -12,12 +12,13 @@ class ReportCustomerStatement(models.AbstractModel):
         partners = self.env['res.partner'].browse(docids).commercial_partner_id
         today = fields.Date.context_today(self)
         company = self.env.company
-        bank_accounts = company.partner_id.bank_ids
+        # the statement of a branch is the one of its main company
+        bank_accounts = company.root_id.partner_id.bank_ids
         return {
             'doc_ids': partners.ids,
             'doc_model': 'res.partner',
             'docs': partners,
-            'company': company,
+            'company': company.root_id,
             'today': today,
             'today_label': format_date(self.env, today),
             'bank_accounts': bank_accounts,

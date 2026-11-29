@@ -9,7 +9,9 @@ class FollowupFollowup(models.Model):
 
     name = fields.Char(string="Name", related='company_id.name', readonly=True)
     followup_line = fields.One2many('followup.line', 'followup_id', 'Follow-up', copy=True)
-    company_id = fields.Many2one('res.company', 'Company', required=True, default=lambda self: self.env.company)
+    # the branches follow the plans of their main company
+    company_id = fields.Many2one('res.company', 'Company', required=True, default=lambda self: self.env.company.root_id,
+                                 domain="[('parent_id', '=', False)]")
     auto_send = fields.Boolean(
         string='Send Automatically',
         help='Every day, send the reminders that are due: update the follow-up levels, send the emails and '
@@ -33,7 +35,7 @@ class FollowupFollowup(models.Model):
 
     @api.model
     def _get_default_plan(self, company=None):
-        company = company or self.env.company
+        company = (company or self.env.company).root_id
         return self.search([('company_id', '=', company.id)], limit=1)
 
     def _get_levels(self):
@@ -43,8 +45,9 @@ class FollowupFollowup(models.Model):
 
     @api.model
     def _create_default_plans(self, companies):
-        """ A plan with three reminders for the companies without any plan """
-        for company in companies:
+        """ A plan with three reminders for the companies without any plan, the branches using the plans of their
+        main company """
+        for company in companies.filtered(lambda company: not company.parent_id):
             if self.sudo().search_count([('company_id', '=', company.id)]):
                 continue
             templates = [self.env.ref('om_account_followup.email_template_om_account_followup_level%s' % index,
@@ -97,11 +100,11 @@ class FollowupLine(models.Model):
             line.sequence = sequence+1
 
     @api.model
-    def default_get(self, default_fields):
-        values = super().default_get(default_fields)
+    def default_get(self, fields):
+        values = super().default_get(fields)
         template = self.env.ref('om_account_followup.email_template_om_account_followup_default',
                                 raise_if_not_found=False)
-        if template and 'email_template_id' in default_fields:
+        if template and 'email_template_id' in fields:
             values.setdefault('email_template_id', template.id)
         return values
 

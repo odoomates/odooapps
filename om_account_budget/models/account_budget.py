@@ -5,7 +5,7 @@ from odoo.exceptions import ValidationError
 from odoo.fields import Domain
 
 # computed, non-stored amounts that are aggregated by hand for grouped views
-COMPUTED_AMOUNT_FIELDS = ('practical_amount', 'theoritical_amount', 'percentage')
+COMPUTED_AMOUNT_FIELDS = ('practical_amount', 'theoritical_amount', 'percentage', 'budget_percentage')
 
 
 class AccountBudgetPost(models.Model):
@@ -103,6 +103,9 @@ class CrossoveredBudgetLines(models.Model):
     percentage = fields.Float(
         compute='_compute_percentage', string='Achievement',
         help="Comparison between practical and theoretical amount. This measure tells you if you are below or over budget.")
+    budget_percentage = fields.Float(
+        compute='_compute_percentage', string='Achievement of Budget',
+        help="Actual amount compared with the planned amount of the whole budget period.")
     company_id = fields.Many2one(related='crossovered_budget_id.company_id', comodel_name='res.company',
         string='Company', store=True, readonly=True)
     is_above_budget = fields.Boolean(compute='_is_above_budget')
@@ -141,11 +144,13 @@ class CrossoveredBudgetLines(models.Model):
         for group_line, lines in zip(groups, lines_by_group):
             practical_amount = sum(lines.mapped('practical_amount'))
             theoritical_amount = sum(lines.mapped('theoritical_amount'))
+            planned_amount = sum(lines.mapped('planned_amount'))
             values = {
                 'practical_amount': practical_amount,
                 'theoritical_amount': theoritical_amount,
-                # same ratio as on the lines, weighted by the theoretical amounts
+                # same ratios as on the lines, weighted by the theoretical and the planned amounts
                 'percentage': practical_amount / theoritical_amount if theoritical_amount else 0.0,
+                'budget_percentage': practical_amount / planned_amount if planned_amount else 0.0,
             }
             for spec, field_name in computed_specs.items():
                 group_line[spec] = values[field_name]
@@ -194,8 +199,12 @@ class CrossoveredBudgetLines(models.Model):
         period = (self.date_from, self.date_to, self.company_id.id)
         if self.analytic_account_id:
             # since the analytic plans, each root plan stores its accounts in its own column:
-            # account_id only holds the default plan's ones
-            return ('analytic', self.analytic_account_id.plan_id._column_name(), accounts, *period)
+            # account_id only holds the default plan's ones; without the accounts of a budgetary position, a line
+            # counts the items of its side only, a revenue planned positive and a cost negative
+            side = False
+            if not accounts:
+                side = 'revenue' if self.planned_amount > 0 else 'expense' if self.planned_amount < 0 else False
+            return ('analytic', self.analytic_account_id.plan_id._column_name(), accounts, side, *period)
         return ('journal', accounts, *period)
 
     def _compute_practical_amount(self):
@@ -208,7 +217,7 @@ class CrossoveredBudgetLines(models.Model):
 
         for key, lines in lines_by_key.items():
             if key[0] == 'analytic':
-                dummy, column, accounts, date_from, date_to, company_id = key
+                dummy, column, accounts, side, date_from, date_to, company_id = key
                 domain = [
                     (column, 'in', lines.analytic_account_id.ids),
                     ('date', '>=', date_from),
@@ -217,6 +226,13 @@ class CrossoveredBudgetLines(models.Model):
                 ]
                 if accounts:
                     domain.append(('general_account_id', 'in', list(accounts)))
+                elif side == 'revenue':
+                    domain.append(('general_account_id.internal_group', '=', 'income'))
+                elif side == 'expense':
+                    # what is spent: the costs and the purchases of assets, and the analytic items without journal
+                    # item (e.g. timesheets); not the balance sheet items of the other side, e.g. a deferred income
+                    domain += ['|', ('general_account_id', '=', False),
+                               ('general_account_id.internal_group', 'in', ('expense', 'asset'))]
                 totals = dict(self.env['account.analytic.line']._read_group(
                     domain, groupby=[column], aggregates=['amount:sum']))
                 for line in lines:
@@ -271,6 +287,8 @@ class CrossoveredBudgetLines(models.Model):
                 line.percentage = float((line.practical_amount or 0.0) / line.theoritical_amount)
             else:
                 line.percentage = 0.00
+            line.budget_percentage = (line.practical_amount or 0.0) / line.planned_amount if line.planned_amount \
+                else 0.0
 
     # crossovered_budget_id is in the tuple so the check runs on create: a constraint
     # only fires for the fields the values carry, and a line created with neither a

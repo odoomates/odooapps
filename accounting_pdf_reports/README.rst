@@ -5,6 +5,16 @@ Odoo 19 Accounting Financial Reports
 This Module will provide all the financial reports for odoo 19
 community edition
 
+Financial Reports
+=================
+
+* The Balance Sheet is always computed at its end date (As of): the wizard
+  asks for no start date, and so do the Balance Sheet pages and the total assets
+  of the Annual Report.
+* A payment of a customer or a supplier follows the invoices and bills it pays
+  in the Cash Flow Statement: the part paid for an asset, a loan or equity goes
+  to the investing or financing activities, the rest stays operating.
+
 Tax Report
 ==========
 
