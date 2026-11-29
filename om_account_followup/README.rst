@@ -46,6 +46,10 @@ Features
 * The Follow-up Analysis shows, per customer, the amount due, the amount
   overdue and the level reached, in graph, pivot and list views.
 * Only posted invoices are followed up; the amounts follow the active company.
+* The branches of a company are followed up with their main company: its
+  plans, levels and customer settings apply, and the reminders, statements and
+  amounts include the open items of the main company and of all its branches.
+  A new branch gets no plan of its own.
 * Billing users can read the follow-ups and the plans, accountants can send the
   reminders, accounting managers can create and change the plans.
 * The follow-up plans and statistics are restricted to the allowed companies
