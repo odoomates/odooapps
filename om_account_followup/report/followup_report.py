@@ -1,4 +1,4 @@
-from odoo import api, fields, models
+from odoo import fields, models
 from odoo import tools
 from odoo.tools import SQL
 
@@ -6,8 +6,8 @@ from ..models.followup_partner import STAT_ID_COMPANY_OFFSET
 
 
 class AccountFollowupStat(models.Model):
-    """ The open items of the customers, one line per customer and company: what is due, what is overdue and the
-    follow-up level reached. The disputed invoices are left out. """
+    """ The open items of the customers, one line per customer and main company, its branches included: what is due,
+    what is overdue and the follow-up level reached. The disputed invoices are left out. """
     _name = "followup.stat"
     _description = "Follow-up Statistics"
     _rec_name = 'partner_id'
@@ -20,6 +20,7 @@ class AccountFollowupStat(models.Model):
         ],
         'account.move': ['followup_disputed'],
         'account.account': ['account_type'],
+        'res.company': ['parent_path'],
         'followup.line': ['delay'],
     }
 
@@ -32,13 +33,12 @@ class AccountFollowupStat(models.Model):
     balance_overdue = fields.Float('Amount Overdue', readonly=True)
     company_id = fields.Many2one('res.company', 'Company', readonly=True)
 
-    @api.model
     def init(self):
         tools.drop_view_if_exists(self.env.cr, 'followup_stat')
         self.env.cr.execute(SQL("""
             CREATE OR REPLACE VIEW followup_stat AS (
                 SELECT
-                    l.company_id::bigint * %s + l.partner_id AS id,
+                    c.root_company_id::bigint * %s + l.partner_id AS id,
                     l.partner_id AS partner_id,
                     min(l.date) AS date_move,
                     max(l.date) AS date_move_last,
@@ -47,10 +47,12 @@ class AccountFollowupStat(models.Model):
                     sum(l.amount_residual) AS balance,
                     sum(CASE WHEN COALESCE(l.date_maturity, l.date) <= CURRENT_DATE
                              THEN l.amount_residual ELSE 0 END) AS balance_overdue,
-                    l.company_id AS company_id
+                    c.root_company_id AS company_id
                 FROM account_move_line l
                 JOIN account_account a ON a.id = l.account_id
                 JOIN account_move m ON m.id = l.move_id
+                JOIN (SELECT id, SPLIT_PART(parent_path, '/', 1)::int AS root_company_id FROM res_company) c
+                    ON c.id = l.company_id
                 LEFT JOIN followup_line fl ON fl.id = l.followup_line_id
                 WHERE a.account_type = 'asset_receivable'
                   AND l.parent_state = 'posted'
@@ -58,5 +60,5 @@ class AccountFollowupStat(models.Model):
                   AND l.amount_residual != 0
                   AND l.partner_id IS NOT NULL
                   AND NOT COALESCE(m.followup_disputed, FALSE)
-                GROUP BY l.partner_id, l.company_id
+                GROUP BY l.partner_id, c.root_company_id
             )""", STAT_ID_COMPANY_OFFSET))

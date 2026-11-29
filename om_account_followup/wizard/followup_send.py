@@ -28,9 +28,9 @@ class FollowupSend(models.TransientModel):
     warning = fields.Char(compute='_compute_warning')
 
     @api.model
-    def default_get(self, fields_list):
-        values = super().default_get(fields_list)
-        if 'partner_ids' in fields_list and not values.get('partner_ids') and \
+    def default_get(self, fields):
+        values = super().default_get(fields)
+        if 'partner_ids' in fields and not values.get('partner_ids') and \
                 self.env.context.get('active_model') == 'res.partner':
             partners = self.env['res.partner'].browse(self.env.context.get('active_ids', [])).commercial_partner_id
             values['partner_ids'] = [(6, 0, partners.ids)]
