@@ -23,11 +23,26 @@ class AccountingReport(models.TransientModel):
                                   string='Filter by', required=True, default='filter_no')
     date_from_cmp = fields.Date(string='Date From')
     date_to_cmp = fields.Date(string='Date To')
+    is_balance_sheet = fields.Boolean(compute='_compute_is_balance_sheet')
     debit_credit = fields.Boolean(string='Display Debit/Credit Columns',
                                   help="This option allows you to get more details about "
                                        "the way your balances are computed."
                                        " Because it is space consuming, we do not allow to"
                                        " use it while doing a comparison.")
+
+    @api.depends('account_report_id')
+    def _compute_is_balance_sheet(self):
+        balance_sheet = self.env.ref('accounting_pdf_reports.account_financial_report_balancesheet0',
+                                     raise_if_not_found=False)
+        for wizard in self:
+            wizard.is_balance_sheet = bool(balance_sheet) and wizard.account_report_id == balance_sheet
+
+    def _build_contexts(self, data):
+        result = super()._build_contexts(data)
+        if self.is_balance_sheet:
+            # a balance sheet shows the balances at the end date, not the movements of a period
+            result = self.env['report.accounting_pdf_reports.report_financial']._get_as_of_context(result)
+        return result
 
     def _build_comparison_context(self, data):
         result = {}
@@ -40,6 +55,8 @@ class AccountingReport(models.TransientModel):
             result['date_from'] = data['form']['date_from_cmp']
             result['date_to'] = data['form']['date_to_cmp']
             result['strict_range'] = True
+            if self.is_balance_sheet:
+                result = self.env['report.accounting_pdf_reports.report_financial']._get_as_of_context(result)
         return result
 
     def check_report(self):
@@ -55,4 +72,7 @@ class AccountingReport(models.TransientModel):
 
     def _print_report(self, data):
         data['form'].update(self.read(['date_from_cmp', 'debit_credit', 'date_to_cmp', 'filter_cmp', 'account_report_id', 'enable_filter', 'label_filter', 'target_move'])[0])
+        if self.is_balance_sheet:
+            # computed at the end date: the start date of the wizard, hidden, is not printed either
+            data['form'].update(date_from=False, is_balance_sheet=True)
         return self.env.ref('accounting_pdf_reports.action_report_financial').report_action(self, data=data, config=False)

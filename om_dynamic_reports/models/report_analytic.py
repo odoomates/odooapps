@@ -86,7 +86,10 @@ class OmDynamicReportAnalytic(models.AbstractModel):
 
     @api.model
     def _om_toggles(self):
-        return [{'key': 'hide_zero', 'label': _("Hide zero lines"), 'default': True}]
+        return [
+            {'key': 'pl_only', 'label': _("Profit and loss accounts only"), 'default': True},
+            {'key': 'hide_zero', 'label': _("Hide zero lines"), 'default': True},
+        ]
 
     @api.model
     def _om_get_columns(self, options):
@@ -121,6 +124,12 @@ class OmDynamicReportAnalytic(models.AbstractModel):
             domain.append(('general_account_id', 'in', options['account_ids']))
         if options['journal_ids']:
             domain.append(('journal_id', 'in', options['journal_ids']))
+        if options.get('pl_only'):
+            # the income and the costs of the analytic accounts, as in the profit and loss: without the balance
+            # sheet items (e.g. the purchase of an asset, an income still deferred); the analytic items without
+            # journal item (e.g. timesheets) are costs
+            domain += ['|', ('general_account_id', '=', False),
+                       ('general_account_id.internal_group', 'in', ('income', 'expense'))]
         return domain
 
     @api.model

@@ -45,6 +45,9 @@ class AccountMove(models.Model):
         return res
 
     def action_post(self):
+        for line in self.filtered(lambda m: m.move_type in ('in_invoice', 'in_refund')).invoice_line_ids:
+            if not line.asset_category_id:
+                line._set_account_asset_category()
         result = super(AccountMove, self).action_post()
         context = dict(self.env.context)
         context.pop('default_type', None)
@@ -126,6 +129,24 @@ class AccountMoveLine(models.Model):
                 amount += tax_line.balance * self.balance / total
         return move.company_currency_id.round(amount)
 
+    def _set_account_asset_category(self):
+        """ Set on the vendor bill line the asset category of its account in the chart of accounts """
+        for line in self:
+            if line.display_type == 'product' and line.account_id:
+                category = line.account_id.with_company(line.company_id or line.move_id.company_id).asset_category_id
+                if category:
+                    line.asset_category_id = category
+
+    def _get_asset_creation(self):
+        """ :return: (confirm, per unit) of the assets of the line: as the account of the line says when its category
+        comes from the chart of accounts, as its category says otherwise """
+        self.ensure_one()
+        category = self.asset_category_id
+        account_category, confirm, per_unit = self.account_id.with_company(self.company_id)._get_asset_setup()
+        if account_category and account_category == category and self.move_id.move_type in ('in_invoice', 'in_refund'):
+            return confirm, per_unit
+        return category.open_asset, False
+
     def asset_create(self):
         if self.asset_category_id:
             move = self.move_id
@@ -165,13 +186,54 @@ class AccountMoveLine(models.Model):
                 })
             changed_vals = self.env['account.asset.asset'].onchange_category_id_values(vals['category_id'])
             vals.update(changed_vals['value'])
+            if self.analytic_distribution:
+                # the analytic of the bill line goes to the asset and its depreciation, before the one of the category
+                vals['analytic_distribution'] = self.analytic_distribution
             vals['salvage_value'] = category._get_salvage_value(price_subtotal)
-            asset = self.env['account.asset.asset'].create(vals)
-            if self.asset_category_id.open_asset:
-                if asset.date_first_depreciation == 'manual':
-                    asset.first_depreciation_manual_date = asset.date
-                asset.validate()
+            confirm, per_unit = self._get_asset_creation()
+            vals_list = [vals]
+            units = self.quantity
+            if category.type == 'purchase' and per_unit and units > 1 and units == int(units):
+                vals_list = self._split_asset_vals(vals, int(units))
+            assets = self.env['account.asset.asset'].create(vals_list)
+            if confirm:
+                for asset in assets:
+                    if asset.date_first_depreciation == 'manual':
+                        asset.first_depreciation_manual_date = asset.date
+                    asset.validate()
         return True
+
+    def _split_asset_vals(self, vals, units):
+        """ :return: the values of one asset per unit of the line, from the values of the asset of the line """
+        self.ensure_one()
+        move = self.move_id
+        category = self.asset_category_id
+        currency = move.company_currency_id
+        refunded = self.env['account.asset.asset']
+        if move.move_type == 'in_refund':
+            # the assets of the refunded bill line: one per unit when the bill created one per unit
+            refunded = move.reversed_entry_id.asset_ids.filtered(
+                lambda asset: asset.category_id == category and asset.value > 0).sorted('id')
+        unit_value = currency.round(vals['value'] / units)
+        vals_list = []
+        for index in range(units):
+            # the last asset takes the rounding difference
+            value = unit_value if index < units - 1 else currency.round(vals['value'] - unit_value * (units - 1))
+            vals_list.append({
+                **vals,
+                'name': _('%(name)s (%(index)s/%(count)s)', name=vals['name'] or category.name, index=index + 1,
+                          count=units),
+                'value': value,
+                'salvage_value': category._get_salvage_value(value),
+                **({'refunded_asset_id': refunded[index].id} if len(refunded) == units else {}),
+            })
+        return vals_list
+
+    @api.onchange('account_id')
+    def _onchange_account_asset_category(self):
+        for line in self:
+            if line.move_id.move_type in ('in_invoice', 'in_refund') and not line.asset_category_id:
+                line._set_account_asset_category()
 
     @api.onchange('asset_category_id', 'product_uom_id')
     def onchange_asset_category_id(self):

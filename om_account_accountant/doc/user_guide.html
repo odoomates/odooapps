@@ -1158,6 +1158,10 @@ figcaption { color: #8A8A9E; font-size: 9pt; margin-top: 6px; }
         <li><strong>Tolerance</strong>: with a payment tolerance, and a foreign currency tolerance for the items in
             another currency, an item differing by a small amount still matches. When the transaction is reconciled
             automatically, the difference goes to the payment difference account.</li>
+        <li><strong>Automatic matches</strong>: with Reconcile New Transactions Automatically on, a transaction is
+            reconciled on its own when an open item has its reference and its amount, when one payment of the same
+            partner waits on the outstanding account with exactly its amount, or when the open invoices or bills of the
+            partner add up exactly to it. The other suggestions wait for you.</li>
     </ul>
     <p>And what you can do from it:</p>
     <ul class="plain">
@@ -1264,8 +1268,10 @@ figcaption { color: #8A8A9E; font-size: 9pt; margin-top: 6px; }
     <ol>
         <li><span class="path">Configuration &rsaquo; Accounting &rsaquo; Assets &rsaquo; New</span>: name, category,
             purchase value and date. The board is computed as you type.</li>
-        <li>Or let the vendor bill do it: put the asset category on the bill line and confirm the
-            bill &mdash; the asset is created and linked to it.</li>
+        <li>Or let the vendor bill do it: set the category on the asset account, on the <strong>Assets</strong>
+            page of the account in the chart of accounts, with <strong>Draft</strong> or <strong>Running</strong> and one asset
+            for the line or one per unit &mdash; or put the category on the bill line &mdash; and confirm the bill. The
+            assets are created as set and linked to it.</li>
         <li>Check the depreciation board: one line per period with its date, amount and remaining
             value.</li>
         <li>Confirm the asset to put it in service.</li>
@@ -1342,7 +1348,10 @@ figcaption { color: #8A8A9E; font-size: 9pt; margin-top: 6px; }
             fill in as the entries are posted.</li>
     </ol>
     <p>Each line then shows the planned amount, the theoretical amount expected by today, the
-        actual amount posted, and the achievement as a percentage.</p>
+        actual amount posted, and the achievement compared with the theoretical amount
+        (<strong>% to Date</strong>) and with the planned amount of the whole period (<strong>% of Budget</strong>). A line on an
+        analytic account without budgetary position counts its side only: the costs, purchases of assets included,
+        for an expense line, the income for a revenue line.</p>
     <figure>
         <img src="img/budget.jpg" alt="A budget"/>
         <figcaption>A budget with its lines, the amounts achieved and the totals of the
@@ -1515,10 +1524,11 @@ figcaption { color: #8A8A9E; font-size: 9pt; margin-top: 6px; }
     <p><span class="path">Accounting &rsaquo; Closing &rsaquo; Currency Revaluation</span>, at
         the end of each period.</p>
     <ol>
-        <li>Set the journal and the unrealized gain and loss accounts once, in the settings
-            (section 2.9).</li>
+        <li>The journal and the unrealized gain and loss accounts come from the settings (section 2.9); until they
+            are set, the exchange difference journal and accounts of the company are proposed, so the figures can be
+            looked at first.</li>
         <li>Open the wizard, choose the date &mdash; usually the last day of the period &mdash;
-            and the currencies, or leave them empty for all of them.</li>
+            and the currencies, or leave them empty for all of them. A date in a locked period is refused.</li>
         <li>The lines are computed as you type: for each account, partner and currency, what is
             open in the foreign currency, what it is worth in the books, what it is worth at the
             rate of that date, and the difference.</li>
@@ -1615,9 +1625,10 @@ figcaption { color: #8A8A9E; font-size: 9pt; margin-top: 6px; }
     <table>
         <thead><tr><th style="width:34%">Report</th><th>What it answers</th></tr></thead>
         <tbody>
-            <tr><td><strong>Balance Sheet</strong></td><td>What the company owns and owes at a date, with comparison.</td></tr>
+            <tr><td><strong>Balance Sheet</strong></td><td>What the company owns and owes at a date, with comparison. The wizard asks for that date only (As of).</td></tr>
             <tr><td><strong>Profit and Loss</strong></td><td>What it earned and spent over a period.</td></tr>
-            <tr><td><strong>Cash Flow Statement</strong></td><td>Where the cash came from and went, operating, investing and financing.</td></tr>
+            <tr><td><strong>Cash Flow Statement</strong></td><td>Where the cash came from and went, operating, investing and financing. A payment follows the bills and
+                invoices it pays: an asset bought with a bill is an investing flow.</td></tr>
         </tbody>
     </table>
     <figure>
@@ -1780,7 +1791,9 @@ figcaption { color: #8A8A9E; font-size: 9pt; margin-top: 6px; }
         <li><strong>The reports</strong> &mdash; Executive Summary, Balance Sheet, Profit and Loss, Cash Flow
             Statement, Tax Report, Tax Return, EC Sales List, Trial Balance, General Ledger, Day Book, Bank and Cash
             Books, Bank Reconciliation, Journals Audit, Partner Ledger, Aged Receivable and Payable, Customer and
-            Vendor Statements, and the Analytic Report.</li>
+            Vendor Statements, and the Analytic Report &mdash; the income and the costs of each analytic account as in
+            the profit and loss, or every analytic item with <strong>Profit and loss accounts only</strong> switched
+            off.</li>
         <li><strong>The filters at the top</strong> &mdash; the period with arrows, posted or all entries, journals,
             accounts, partners, analytic accounts, and the <strong>Saved Filters</strong> of the Journal Items
             list.</li>
