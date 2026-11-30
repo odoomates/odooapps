@@ -32,6 +32,7 @@
 
     <record id="account_financial_report_assets0" model="account.financial.report">
         <field name="name">Assets</field>
+        <field name="sequence">10</field>
         <field name="parent_id" ref="account_financial_report_balancesheet0"/>
         <field name="display_detail">detail_with_hierarchy</field>
         <field name="type">account_type</field>
@@ -42,16 +43,21 @@
 
     </record>
 
+    <!-- What the company owes and what belongs to its owners. The balances of these accounts are credit,
+         so their sign is reversed to print them positive, as a balance sheet is read. -->
     <record id="account_financial_report_liabilitysum0" model="account.financial.report">
-        <field name="name">Liability</field>
+        <field name="name">Liabilities and Equity</field>
+        <field name="sequence">20</field>
+        <field name="sign">-1</field>
         <field name="parent_id" ref="account_financial_report_balancesheet0"/>
         <field name="display_detail">no_detail</field>
         <field name="type">sum</field>
     </record>
 
     <record id="account_financial_report_liability0" model="account.financial.report">
-        <field name="name">Liability</field>
+        <field name="name">Liabilities</field>
         <field name="sequence">10</field>
+        <field name="sign">-1</field>
         <field name="parent_id" ref="account_financial_report_liabilitysum0"/>
         <field name="display_detail">detail_with_hierarchy</field>
         <field name="type">account_type</field>
@@ -68,6 +74,7 @@
     <record id="account_financial_report_equity0" model="account.financial.report">
         <field name="name">Equity</field>
         <field name="sequence">20</field>
+        <field name="sign">-1</field>
         <field name="parent_id" ref="account_financial_report_liabilitysum0"/>
         <field name="display_detail">no_detail</field>
         <field name="type">sum</field>
@@ -76,6 +83,7 @@
     <record id="account_financial_report_equity_accounts0" model="account.financial.report">
         <field name="name">Capital and Reserves</field>
         <field name="sequence">10</field>
+        <field name="sign">-1</field>
         <field name="parent_id" ref="account_financial_report_equity0"/>
         <field name="display_detail">detail_with_hierarchy</field>
         <field name="type">account_type</field>
@@ -85,6 +93,7 @@
     <record id="account_financial_report_previous_earnings0" model="account.financial.report">
         <field name="name">Previous Years Unallocated Earnings</field>
         <field name="sequence">20</field>
+        <field name="sign">-1</field>
         <field name="parent_id" ref="account_financial_report_equity0"/>
         <field name="display_detail">no_detail</field>
         <field name="type">earnings</field>
@@ -94,6 +103,7 @@
     <record id="account_financial_report_current_earnings0" model="account.financial.report">
         <field name="name">Current Year Unallocated Earnings</field>
         <field name="sequence">30</field>
+        <field name="sign">-1</field>
         <field name="parent_id" ref="account_financial_report_equity0"/>
         <field name="display_detail">no_detail</field>
         <field name="type">earnings</field>
