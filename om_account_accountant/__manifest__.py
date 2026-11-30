@@ -1,5 +1,5 @@
 {
-    'name': 'Odoo 15 Accounting',
+    'name': 'Odoo 15 Accounting Community',
     'version': '6.4.2',
     'category': 'Accounting',
     'summary': 'Annual Report, Bank Reconciliation Statement, Accounting Reports, '
