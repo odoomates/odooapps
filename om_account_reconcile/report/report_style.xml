@@ -12,6 +12,12 @@
          every screen in Odoo to serve them. -->
     <template id="report_style">
         <style>
+            /* ---------------------------------------------------------- columns */
+            /* wkhtmltopdf needs the old flexbox syntax to share a row between the
+               columns of the header block: without it the row overflows the page and
+               the whole report is shrunk to fit. */
+            .o_om_report .row > .col { -webkit-box-flex: 1; flex: 1 0 0%; }
+
             /* ---------------------------------------------------------- headings */
             .o_om_report h2 {
                 font-size: 20px; font-weight: 600; margin: 0 0 4px 0;
