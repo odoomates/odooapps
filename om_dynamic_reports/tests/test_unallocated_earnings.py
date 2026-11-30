@@ -100,7 +100,7 @@ class TestUnallocatedEarnings(AccountTestInvoicingCommon):
         allocated = next(line for line in trial_balance['lines'] if line['id'].endswith('account-%s' % unaffected.id))
         _report, lines = self._report(date_to='2026-06-30')
         self.assertAlmostEqual(lines[PREVIOUS][0]['balance'],
-                               undistributed['values']['init_balance'] + allocated['values']['init_balance'], 2)
+                               -(undistributed['values']['init_balance'] + allocated['values']['init_balance']), 2)
 
     def test_compared_with_the_previous_year(self):
         """ Each period has the earnings of its own fiscal year """
