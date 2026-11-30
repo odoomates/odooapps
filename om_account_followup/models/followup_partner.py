@@ -47,20 +47,18 @@ class FollowupStatByPartner(models.Model):
         self.env.cr.execute(SQL("""
             create view followup_stat_by_partner as (
                 SELECT
-                    c.root_company_id::bigint * %s + l.partner_id as id,
+                    l.company_id::bigint * %s + l.partner_id as id,
                     l.partner_id AS partner_id,
                     min(l.date) AS date_move,
                     max(l.date) AS date_move_last,
                     max(l.followup_date) AS date_followup,
                     (array_agg(l.followup_line_id ORDER BY fl.delay DESC NULLS LAST))[1] AS max_followup_id,
                     sum(l.debit - l.credit) AS balance,
-                    c.root_company_id as company_id
+                    l.company_id as company_id
                 FROM
                     account_move_line l
                     LEFT JOIN account_account a ON (l.account_id = a.id)
                     JOIN account_move m ON (m.id = l.move_id)
-                    JOIN (SELECT id, SPLIT_PART(parent_path, '/', 1)::int AS root_company_id FROM res_company) c
-                        ON (c.id = l.company_id)
                     LEFT JOIN followup_line fl ON (l.followup_line_id = fl.id)
                 WHERE
                     a.account_type = 'asset_receivable' AND
@@ -69,5 +67,5 @@ class FollowupStatByPartner(models.Model):
                     NOT COALESCE(m.followup_disputed, FALSE) AND
                     l.partner_id IS NOT NULL
                     GROUP BY
-                    l.partner_id, c.root_company_id
+                    l.partner_id, l.company_id
             )""", STAT_ID_COMPANY_OFFSET))
