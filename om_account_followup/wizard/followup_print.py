@@ -1,5 +1,5 @@
 from odoo import api, fields, models, _
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
 
 class FollowupPrint(models.TransientModel):
@@ -49,8 +49,8 @@ class FollowupPrint(models.TransientModel):
             if partner.max_followup_id.send_letter and not self.env.context.get('followup_automatic'):
                 partner_ids_to_print.append(partner.id)
                 nbprints += 1
-                message = _("Follow-up letter of %s will be sent",
-                            Markup("<i>%s</i>") % partner.partner_id.latest_followup_level_id.name)
+                message = escape(_("Follow-up letter of %s will be sent")) % (
+                    Markup("<i>%s</i>") % partner.partner_id.latest_followup_level_id.name)
                 partner.partner_id._followup_chatter().message_post(body=message)
         paragraph = Markup("<p>%s</p>")
         if nbunknownmails == 0:

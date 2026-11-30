@@ -9,7 +9,9 @@ class ReportCustomerStatement(models.AbstractModel):
 
     @api.model
     def _get_report_values(self, docids, data=None):
-        partners = self.env['res.partner'].browse(docids).commercial_partner_id
+        partners = self.env['res.partner'].browse(docids)
+        partners._followup_check_access()
+        partners = partners.commercial_partner_id
         today = fields.Date.context_today(self)
         company = self.env.company
         bank_accounts = company.partner_id.bank_ids
