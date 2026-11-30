@@ -1,0 +1,539 @@
+<div style="font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#474257;">
+<div style="background-color:#65519A;background-image:linear-gradient(135deg,#7B68B5 0%,#4F3A80 100%);border-radius:16px;padding:40px 28px 34px 28px;text-align:center;color:#FFFFFF;margin:8px 0 0 0;">
+<div style="font-size:12px;font-weight:700;letter-spacing:2px;color:#E6E0F5;text-transform:uppercase;margin:0 0 10px 0;">Odoo Mates &middot; free and open source</div>
+<h1 style="font-size:42px;font-weight:800;color:#FFFFFF;margin:0 0 8px 0;">Magento 2 Connector</h1>
+<p style="font-size:19px;color:#F3F0FA;max-width:720px;margin:0 auto 20px auto;line-height:1.5;">Products both ways, customers, orders, refunds, stock and shipments between your Magento 2 stores and Odoo, through scheduled syncs or webhooks, and a queue you can follow.</p>
+<div style="margin:0 0 22px 0;">
+<span style="display:inline-block;border:1px solid #D5CBEA;border-radius:20px;padding:4px 14px;margin:0 4px 8px 4px;font-size:13px;font-weight:600;color:#FFFFFF;">Beta</span>
+<span style="display:inline-block;border:1px solid #D5CBEA;border-radius:20px;padding:4px 14px;margin:0 4px 8px 4px;font-size:13px;font-weight:600;color:#FFFFFF;">Products both ways</span>
+<span style="display:inline-block;border:1px solid #D5CBEA;border-radius:20px;padding:4px 14px;margin:0 4px 8px 4px;font-size:13px;font-weight:600;color:#FFFFFF;">Orders invoiced and paid</span>
+<span style="display:inline-block;border:1px solid #D5CBEA;border-radius:20px;padding:4px 14px;margin:0 4px 8px 4px;font-size:13px;font-weight:600;color:#FFFFFF;">Refunds both ways</span>
+<span style="display:inline-block;border:1px solid #D5CBEA;border-radius:20px;padding:4px 14px;margin:0 4px 8px 4px;font-size:13px;font-weight:600;color:#FFFFFF;">Stock and MSI sources</span>
+<span style="display:inline-block;border:1px solid #D5CBEA;border-radius:20px;padding:4px 14px;margin:0 4px 8px 4px;font-size:13px;font-weight:600;color:#FFFFFF;">Community Edition</span>
+<span style="display:inline-block;border:1px solid #D5CBEA;border-radius:20px;padding:4px 14px;margin:0 4px 8px 4px;font-size:13px;font-weight:600;color:#FFFFFF;">Free, LGPL-3</span>
+</div>
+<div style="font-size:14px;color:#F3F0FA;margin:0 0 4px 0;">Magento Open Source sends no webhooks: Odoo asks Magento what changed every 15 minutes, by cursor; webhooks of Adobe Commerce or an extension are optional. Needs the free Connector Base module, installed with it.</div>
+<img src="banner.gif" alt="Magento 2 Connector" style="display:block;width:100%;max-width:960px;margin:22px auto 0 auto;border-radius:12px;border:4px solid #FFFFFF;"/>
+</div>
+<div style="border:1px solid #E3DDF1;border-left:5px solid #6A55A0;border-radius:12px;background-color:#F7F5FC;padding:16px 18px;margin:16px 0 0 0;">
+<div style="font-size:16px;font-weight:800;color:#2F2550;margin:0 0 4px 0;"><span style="display:inline-block;color:#FFFFFF;background-color:#6A55A0;border-radius:20px;padding:1px 10px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;vertical-align:middle;margin:0 8px 0 0;">Beta</span>This app is in beta: tell us what you think</div>
+<div style="font-size:14px;color:#474257;line-height:1.55;margin:0 0 6px 0;">The Magento 2 Connector is new and we are still shaping it with the stores that use it. We welcome your feedback and suggestions, and if something does not look right, report the issue and let us know: every message is read and helps decide what comes next.</div>
+<a href="mailto:odoomates@gmail.com?subject=Odoo%2020%20Magento%202%20Connector%20(om_magento)%20-%20Feedback" target="_blank" rel="noopener" style="display:inline-block;border:1px solid #6A55A0;background-color:#FFFFFF;color:#2F2550;border-radius:20px;padding:6px 14px;margin:4px 4px 0 0;font-size:13px;font-weight:700;text-decoration:none;">&#128172;&nbsp; Send feedback</a>
+<a href="mailto:odoomates@gmail.com?subject=Odoo%2020%20Magento%202%20Connector%20(om_magento)%20-%20Suggestion" target="_blank" rel="noopener" style="display:inline-block;border:1px solid #6A55A0;background-color:#FFFFFF;color:#2F2550;border-radius:20px;padding:6px 14px;margin:4px 4px 0 0;font-size:13px;font-weight:700;text-decoration:none;">&#128161;&nbsp; Suggest a feature</a>
+<a href="https://github.com/odoomates/odooapps/issues/new/choose" target="_blank" rel="noopener" style="display:inline-block;border:1px solid #6A55A0;background-color:#FFFFFF;color:#2F2550;border-radius:20px;padding:6px 14px;margin:4px 4px 0 0;font-size:13px;font-weight:700;text-decoration:none;">&#128027;&nbsp; Report an issue</a>
+</div>
+<div style="padding:34px 0 4px 0;text-align:center;">
+<h2 style="font-size:28px;font-weight:800;color:#2F2550;margin:0 0 8px 0;">Everything at a glance</h2>
+<p style="font-size:15px;color:#474257;max-width:760px;margin:0 auto 18px auto;line-height:1.6;">One app for the whole life of a Magento order, from the product to the credit memo.</p>
+</div>
+<div class="row">
+<div class="col-12 col-md-6 col-lg-3 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;border-top:3px solid #6A55A0;">
+<span style="float:left;display:inline-block;width:38px;height:38px;border-radius:10px;background-color:#F3F0FA;color:#6A55A0;text-align:center;line-height:38px;font-size:17px;">
+<i class="fa fa-plug">
+</i>
+</span>
+<div style="margin:0 0 0 50px;">
+<div style="font-size:14px;font-weight:700;color:#2F2550;margin:0 0 3px 0;">Integration Token</div>
+<div style="font-size:12.5px;color:#474257;line-height:1.45;">The access token of a Magento integration, stored encrypted.</div>
+</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-3 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;border-top:3px solid #6A55A0;">
+<span style="float:left;display:inline-block;width:38px;height:38px;border-radius:10px;background-color:#F3F0FA;color:#6A55A0;text-align:center;line-height:38px;font-size:17px;">
+<i class="fa fa-clock-o">
+</i>
+</span>
+<div style="margin:0 0 0 50px;">
+<div style="font-size:14px;font-weight:700;color:#2F2550;margin:0 0 3px 0;">Polling or Webhooks</div>
+<div style="font-size:12.5px;color:#474257;line-height:1.45;">Odoo asks Magento what changed; webhooks if you have them.</div>
+</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-3 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;border-top:3px solid #6A55A0;">
+<span style="float:left;display:inline-block;width:38px;height:38px;border-radius:10px;background-color:#F3F0FA;color:#6A55A0;text-align:center;line-height:38px;font-size:17px;">
+<i class="fa fa-cubes">
+</i>
+</span>
+<div style="margin:0 0 0 50px;">
+<div style="font-size:14px;font-weight:700;color:#2F2550;margin:0 0 3px 0;">Products Both Ways</div>
+<div style="font-size:12.5px;color:#474257;line-height:1.45;">Every product type imported; simple and configurable exported.</div>
+</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-3 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;border-top:3px solid #6A55A0;">
+<span style="float:left;display:inline-block;width:38px;height:38px;border-radius:10px;background-color:#F3F0FA;color:#6A55A0;text-align:center;line-height:38px;font-size:17px;">
+<i class="fa fa-users">
+</i>
+</span>
+<div style="margin:0 0 0 50px;">
+<div style="font-size:14px;font-weight:700;color:#2F2550;margin:0 0 3px 0;">Customers</div>
+<div style="font-size:12.5px;color:#474257;line-height:1.45;">With their billing and shipping addresses; guests by email.</div>
+</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-3 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;border-top:3px solid #6A55A0;">
+<span style="float:left;display:inline-block;width:38px;height:38px;border-radius:10px;background-color:#F3F0FA;color:#6A55A0;text-align:center;line-height:38px;font-size:17px;">
+<i class="fa fa-shopping-cart">
+</i>
+</span>
+<div style="margin:0 0 0 50px;">
+<div style="font-size:14px;font-weight:700;color:#2F2550;margin:0 0 3px 0;">Orders on Autopilot</div>
+<div style="font-size:12.5px;color:#474257;line-height:1.45;">Confirmed, invoiced and paid by a workflow per payment method.</div>
+</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-3 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;border-top:3px solid #6A55A0;">
+<span style="float:left;display:inline-block;width:38px;height:38px;border-radius:10px;background-color:#F3F0FA;color:#6A55A0;text-align:center;line-height:38px;font-size:17px;">
+<i class="fa fa-truck">
+</i>
+</span>
+<div style="margin:0 0 0 50px;">
+<div style="font-size:14px;font-weight:700;color:#2F2550;margin:0 0 3px 0;">Shipments</div>
+<div style="font-size:12.5px;color:#474257;line-height:1.45;">Validate the delivery: Magento ships it, with the tracking number.</div>
+</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-3 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;border-top:3px solid #6A55A0;">
+<span style="float:left;display:inline-block;width:38px;height:38px;border-radius:10px;background-color:#F3F0FA;color:#6A55A0;text-align:center;line-height:38px;font-size:17px;">
+<i class="fa fa-undo">
+</i>
+</span>
+<div style="margin:0 0 0 50px;">
+<div style="font-size:14px;font-weight:700;color:#2F2550;margin:0 0 3px 0;">Refunds Both Ways</div>
+<div style="font-size:12.5px;color:#474257;line-height:1.45;">Credit memos and credit notes, cancellations both ways.</div>
+</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-3 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;border-top:3px solid #6A55A0;">
+<span style="float:left;display:inline-block;width:38px;height:38px;border-radius:10px;background-color:#F3F0FA;color:#6A55A0;text-align:center;line-height:38px;font-size:17px;">
+<i class="fa fa-archive">
+</i>
+</span>
+<div style="margin:0 0 0 50px;">
+<div style="font-size:14px;font-weight:700;color:#2F2550;margin:0 0 3px 0;">Stock and Sources</div>
+<div style="font-size:12.5px;color:#474257;line-height:1.45;">Stock items or MSI sources per warehouse, both ways.</div>
+</div>
+</div>
+</div>
+</div>
+<div style="padding:44px 0 4px 0;text-align:center;">
+<div style="font-size:12px;font-weight:700;letter-spacing:1.5px;color:#6A55A0;text-transform:uppercase;margin:0 0 6px 0;">In detail</div>
+<h2 style="font-size:28px;font-weight:800;color:#2F2550;margin:0 0 8px 0;">Everything it syncs</h2>
+<p style="font-size:15px;color:#474257;max-width:760px;margin:0 auto 18px auto;line-height:1.6;">Each part can be turned on or off store by store, in the tabs of the store.</p>
+</div>
+<div class="row">
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-magic" style="color:#6A55A0;margin:0 8px 0 0;"></i>Setup Wizard</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Store and token, website, warehouse, journal, taxes and stock API, then the first imports.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-sitemap" style="color:#6A55A0;margin:0 8px 0 0;"></i>Websites and Store Views</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Read when connecting, with their currency, weight unit and timezone; one website per store if you want.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-folder-open" style="color:#6A55A0;margin:0 8px 0 0;"></i>Categories</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">The category tree of Magento as product categories of Odoo.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-cubes" style="color:#6A55A0;margin:0 8px 0 0;"></i>Product Import</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Configurable products become one template with variants; bundles, grouped and downloadable products too.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-upload" style="color:#6A55A0;margin:0 8px 0 0;"></i>Product Export</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Simple and configurable products with category, weight, stock, status and visibility; options made in Magento.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-picture-o" style="color:#6A55A0;margin:0 8px 0 0;"></i>Images</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">The main image in the media gallery of Magento, sent only when it changes.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-globe" style="color:#6A55A0;margin:0 8px 0 0;"></i>Prices per Website</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">A base price and a price list per website, sent every day by batches.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-list-alt" style="color:#6A55A0;margin:0 8px 0 0;"></i>Field Mapping</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Magento attribute codes and order fields mapped to Odoo fields, one or both ways.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-file-excel-o" style="color:#6A55A0;margin:0 8px 0 0;"></i>CSV / Excel Mapping</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Link catalogues whose SKUs do not match from a file.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-bolt" style="color:#6A55A0;margin:0 8px 0 0;"></i>Webhooks</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Adobe Commerce webhooks or an extension, checked with a secret, alongside the polling.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-building" style="color:#6A55A0;margin:0 8px 0 0;"></i>B2B Companies</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">With Adobe Commerce B2B, the company of a customer as a company contact.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-envelope-o" style="color:#6A55A0;margin:0 8px 0 0;"></i>Digest</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">The Magento orders of the period in the KPI digest emails.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-shopping-cart" style="color:#6A55A0;margin:0 8px 0 0;"></i>Orders</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Every 15 minutes or by order number, in the statuses you choose; custom statuses with their state.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-percent" style="color:#6A55A0;margin:0 8px 0 0;"></i>Taxes and Discounts</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">The rates of Magento, prices with or without taxes, coupons and discounts, total checked.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-random" style="color:#6A55A0;margin:0 8px 0 0;"></i>Order Rules</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Workflow and warehouse chosen by payment method, status, store view or shipping method.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-truck" style="color:#6A55A0;margin:0 8px 0 0;"></i>Carriers</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Each shipping method of Magento mapped to an Odoo carrier and a Magento carrier code.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-check-square-o" style="color:#6A55A0;margin:0 8px 0 0;"></i>Shipments</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Partial or full, with the tracking number; complete orders delivered in Odoo.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-file-text-o" style="color:#6A55A0;margin:0 8px 0 0;"></i>Invoices</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Odoo invoices sent to Magento as offline invoices, if you want.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-ban" style="color:#6A55A0;margin:0 8px 0 0;"></i>Cancellations</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Canceled in Magento, canceled in Odoo; canceled in Odoo, canceled in Magento.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-undo" style="color:#6A55A0;margin:0 8px 0 0;"></i>Refunds</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Credit memos as paid credit notes; credit notes as credit memos, online or offline, back to stock.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-archive" style="color:#6A55A0;margin:0 8px 0 0;"></i>Stock</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">To the stock items or to each source of the Multi-Source Inventory, from its warehouse; or imported.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-tasks" style="color:#6A55A0;margin:0 8px 0 0;"></i>Jobs</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Every import and export is a job, tried again on failure, with an activity for the responsible.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-lg-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:12px 14px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 3px 0;"><i class="fa fa-lock" style="color:#6A55A0;margin:0 8px 0 0;"></i>Security</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Token stored encrypted, user and manager rights, one store per company or many.</div>
+</div>
+</div>
+</div>
+<div style="padding:44px 0 4px 0;text-align:center;">
+<div style="font-size:12px;font-weight:700;letter-spacing:1.5px;color:#6A55A0;text-transform:uppercase;margin:0 0 6px 0;">Features</div>
+<h2 style="font-size:28px;font-weight:800;color:#2F2550;margin:0 0 8px 0;">A closer look</h2>
+<p style="font-size:15px;color:#474257;max-width:760px;margin:0 auto 18px auto;line-height:1.6;">The Odoo side of the connector, store by store.</p>
+</div>
+<div class="row">
+<div class="col-12 col-lg-6 mb-4">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:16px 18px;">
+<div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#6A55A0;text-transform:uppercase;margin:0 0 3px 0;">Connection</div>
+<h3 style="font-size:19px;font-weight:800;color:#2F2550;margin:0 0 10px 0;">Connected in three steps</h3>
+<img src="setup.png" alt="Connected in three steps" style="display:block;width:100%;border-radius:8px;border:1px solid #E3DDF1;margin:0 0 10px 0;"/>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; The address of the store, its store code and the token of a Magento integration.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Or an admin user: Odoo renews its token itself.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Website, warehouse, journal, taxes and stock API set on the way, then the first imports.</div>
+</div>
+</div>
+<div class="col-12 col-lg-6 mb-4">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:16px 18px;">
+<div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#6A55A0;text-transform:uppercase;margin:0 0 3px 0;">Stores</div>
+<h3 style="font-size:19px;font-weight:800;color:#2F2550;margin:0 0 10px 0;">Your stores at a glance</h3>
+<img src="dashboard.png" alt="Your stores at a glance" style="display:block;width:100%;border-radius:8px;border:1px solid #E3DDF1;margin:0 0 10px 0;"/>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Orders, products, jobs to do and failed jobs of each store.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Import orders and products, send the stock in one click.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; As many stores as you want, in one or several companies.</div>
+</div>
+</div>
+<div class="col-12 col-lg-6 mb-4">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:16px 18px;">
+<div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#6A55A0;text-transform:uppercase;margin:0 0 3px 0;">Store</div>
+<h3 style="font-size:19px;font-weight:800;color:#2F2550;margin:0 0 10px 0;">Everything set store by store</h3>
+<img src="store.png" alt="Everything set store by store" style="display:block;width:100%;border-radius:8px;border:1px solid #E3DDF1;margin:0 0 10px 0;"/>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Websites and store views read from Magento, with currency, weight unit and timezone.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; A cursor per store for orders, products and customers: you see up to when changes were read.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Order rules, payment methods and workflows on the Orders tab.</div>
+</div>
+</div>
+<div class="col-12 col-lg-6 mb-4">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:16px 18px;">
+<div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#6A55A0;text-transform:uppercase;margin:0 0 3px 0;">Orders</div>
+<h3 style="font-size:19px;font-weight:800;color:#2F2550;margin:0 0 10px 0;">Orders that invoice and pay themselves</h3>
+<img src="orders.png" alt="Orders that invoice and pay themselves" style="display:block;width:100%;border-radius:8px;border:1px solid #E3DDF1;margin:0 0 10px 0;"/>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; The status of Magento and whether it is paid, on each order.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; A workflow per payment method: confirm, invoice, register the payment.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Pending orders (checks, bank transfers) paid when Magento says so.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Shipping, discounts, coupons and taxes on their own lines, total checked.</div>
+</div>
+</div>
+<div class="col-12 col-lg-6 mb-4">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:16px 18px;">
+<div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#6A55A0;text-transform:uppercase;margin:0 0 3px 0;">Products</div>
+<h3 style="font-size:19px;font-weight:800;color:#2F2550;margin:0 0 10px 0;">Configurable products as variants</h3>
+<img src="product.png" alt="Configurable products as variants" style="display:block;width:100%;border-radius:8px;border:1px solid #E3DDF1;margin:0 0 10px 0;"/>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Linked by SKU, or created with their attributes.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Only the children that exist in Magento become variants.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Bundles, grouped and downloadable products imported too.</div>
+</div>
+</div>
+<div class="col-12 col-lg-6 mb-4">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:16px 18px;">
+<div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#6A55A0;text-transform:uppercase;margin:0 0 3px 0;">Export</div>
+<h3 style="font-size:19px;font-weight:800;color:#2F2550;margin:0 0 10px 0;">Send Odoo products to Magento</h3>
+<img src="export.png" alt="Send Odoo products to Magento" style="display:block;width:100%;border-radius:8px;border:1px solid #E3DDF1;margin:0 0 10px 0;"/>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; From Actions &#8594; Export to Magento, on any product.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Simple products, or configurable products with a child per variant.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Category, weight, stock, status, visibility and the main image.</div>
+</div>
+</div>
+<div class="col-12 col-lg-6 mb-4">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:16px 18px;">
+<div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#6A55A0;text-transform:uppercase;margin:0 0 3px 0;">Mapping</div>
+<h3 style="font-size:19px;font-weight:800;color:#2F2550;margin:0 0 10px 0;">Attributes and fields mapped</h3>
+<img src="store_products.png" alt="Attributes and fields mapped" style="display:block;width:100%;border-radius:8px;border:1px solid #E3DDF1;margin:0 0 10px 0;"/>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Magento attributes and their Odoo attributes, filled by the imports.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Magento attribute codes and order fields copied to Odoo fields, one or both ways.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; A CSV or Excel file links catalogues whose SKUs do not match.</div>
+</div>
+</div>
+<div class="col-12 col-lg-6 mb-4">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:16px 18px;">
+<div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#6A55A0;text-transform:uppercase;margin:0 0 3px 0;">Stock</div>
+<h3 style="font-size:19px;font-weight:800;color:#2F2550;margin:0 0 10px 0;">Stock to each inventory source</h3>
+<img src="stock.png" alt="Stock to each inventory source" style="display:block;width:100%;border-radius:8px;border:1px solid #E3DDF1;margin:0 0 10px 0;"/>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Stock items, or the sources of the Multi-Source Inventory.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Each source gets the stock of its own warehouse or location.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Shipments with tracking numbers when a delivery is done.</div>
+</div>
+</div>
+<div class="col-12 mb-4">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:16px 18px;">
+<div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#6A55A0;text-transform:uppercase;margin:0 0 3px 0;">Jobs</div>
+<h3 style="font-size:19px;font-weight:800;color:#2F2550;margin:0 0 10px 0;">Nothing gets lost</h3>
+<img src="jobs.png" alt="Nothing gets lost" style="display:block;width:100%;border-radius:8px;border:1px solid #E3DDF1;margin:0 0 10px 0;"/>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Every sync is a job; a failed job leaves nothing half done.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; Tried again after 2, 4, 8 minutes and more, with an activity for the responsible.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;margin:0 0 3px 0;">
+<span style="color:#059669;font-weight:700;">&#10003;</span>&nbsp; An order seen by the polling and by a webhook is imported once.</div>
+</div>
+</div>
+</div>
+<div style="padding:30px 0 4px 0;text-align:center;">
+<div style="font-size:12px;font-weight:700;letter-spacing:1.5px;color:#6A55A0;text-transform:uppercase;margin:0 0 6px 0;">How it works</div>
+<h2 style="font-size:28px;font-weight:800;color:#2F2550;margin:0 0 8px 0;">Connected in three steps</h2>
+</div>
+<div class="row">
+<div class="col-12 col-md-4 mb-3"><div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:16px 18px;"><div><span style="display:inline-block;width:28px;height:28px;border-radius:14px;background-color:#65519A;background-image:linear-gradient(135deg,#7B68B5 0%,#4F3A80 100%);color:#FFFFFF;text-align:center;line-height:28px;font-size:14px;font-weight:700;margin:0 0 8px 0;">1</span></div><div style="font-size:15px;font-weight:700;color:#2F2550;margin:0 0 4px 0;">Make an integration</div><div style="font-size:14px;color:#474257;line-height:1.55;">In Magento, System &#8594; Extensions &#8594; Integrations: give it API access to Sales, Catalog, Customers, Stores and Inventory, activate it and copy its access token.</div></div></div>
+<div class="col-12 col-md-4 mb-3"><div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:16px 18px;"><div><span style="display:inline-block;width:28px;height:28px;border-radius:14px;background-color:#65519A;background-image:linear-gradient(135deg,#7B68B5 0%,#4F3A80 100%);color:#FFFFFF;text-align:center;line-height:28px;font-size:14px;font-weight:700;margin:0 0 8px 0;">2</span></div><div style="font-size:15px;font-weight:700;color:#2F2550;margin:0 0 4px 0;">Open the wizard</div><div style="font-size:14px;color:#474257;line-height:1.55;">Magento &#8594; Configuration &#8594; Connect a Store in Odoo: the address of the store and the token.</div></div></div>
+<div class="col-12 col-md-4 mb-3"><div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:16px 18px;"><div><span style="display:inline-block;width:28px;height:28px;border-radius:14px;background-color:#65519A;background-image:linear-gradient(135deg,#7B68B5 0%,#4F3A80 100%);color:#FFFFFF;text-align:center;line-height:28px;font-size:14px;font-weight:700;margin:0 0 8px 0;">3</span></div><div style="font-size:15px;font-weight:700;color:#2F2550;margin:0 0 4px 0;">Import and sync</div><div style="font-size:14px;color:#474257;line-height:1.55;">Categories, products, customers and orders come in, the stock and the shipments go out.</div></div></div>
+</div>
+<div style="background-color:#65519A;background-image:linear-gradient(135deg,#7B68B5 0%,#4F3A80 100%);border-radius:16px;padding:28px 22px 14px 22px;margin:30px 0 0 0;">
+<div style="text-align:center;margin:0 0 16px 0;">
+<div style="font-size:12px;font-weight:700;letter-spacing:1.5px;color:#E6E0F5;text-transform:uppercase;margin:0 0 6px 0;">Also from Odoo Mates</div>
+<h2 style="font-size:26px;font-weight:800;color:#FFFFFF;margin:0 0 8px 0;">One engine, every shop</h2>
+<p style="font-size:14.5px;color:#F3F0FA;max-width:780px;margin:0 auto 6px auto;line-height:1.55;">The Magento, Shopify and WooCommerce connectors run on the same free Connector Base: one job queue, one set of order workflows, side by side in the same Odoo.</p>
+</div>
+<div class="row">
+<div class="col-12 col-md-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:14px 16px;">
+<div style="font-size:15px;font-weight:700;color:#2F2550;margin:0 0 2px 0;"><i class="fa fa-shopping-bag" style="color:#6A55A0;margin:0 8px 0 0;"></i>Shopify Connector</div>
+<div style="font-size:12px;color:#6A55A0;margin:0 0 6px 0;"><code style="background-color:#F3F0FA;color:#2F2550;border-radius:4px;padding:0 5px;">om_shopify</code> &middot; Shopify stores</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Products, stock by location, orders, fulfillments, refunds, payouts and B2B, by webhooks.</div>
+<div style="margin:10px 0 0 0;"><a href="https://apps.odoo.com/apps/modules/20.0/om_shopify/" target="_blank" style="font-size:13px;font-weight:700;color:#6A55A0;text-decoration:none;">View the app &rarr;</a></div>
+</div>
+</div>
+<div class="col-12 col-md-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:14px 16px;">
+<div style="font-size:15px;font-weight:700;color:#2F2550;margin:0 0 2px 0;"><i class="fa fa-shopping-cart" style="color:#6A55A0;margin:0 8px 0 0;"></i>WooCommerce Connector</div>
+<div style="font-size:12px;color:#6A55A0;margin:0 0 6px 0;"><code style="background-color:#F3F0FA;color:#2F2550;border-radius:4px;padding:0 5px;">om_woocommerce</code> &middot; WordPress shops</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">Products both ways with images, stock, orders, coupons, completion and refunds, by webhooks.</div>
+<div style="margin:10px 0 0 0;"><a href="https://apps.odoo.com/apps/modules/20.0/om_woocommerce/" target="_blank" style="font-size:13px;font-weight:700;color:#6A55A0;text-decoration:none;">View the app &rarr;</a></div>
+</div>
+</div>
+<div class="col-12 col-md-4 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:14px 16px;">
+<div style="font-size:15px;font-weight:700;color:#2F2550;margin:0 0 2px 0;"><i class="fa fa-cogs" style="color:#6A55A0;margin:0 8px 0 0;"></i>Connector Base</div>
+<div style="font-size:12px;color:#6A55A0;margin:0 0 6px 0;"><code style="background-color:#F3F0FA;color:#2F2550;border-radius:4px;padding:0 5px;">om_connector_base</code> &middot; installed with it</div>
+<div style="font-size:13px;color:#474257;line-height:1.5;">The job queue with retries, the order workflows and the encrypted secrets of the connectors.</div>
+<div style="margin:10px 0 0 0;"><a href="https://apps.odoo.com/apps/modules/20.0/om_connector_base/" target="_blank" style="font-size:13px;font-weight:700;color:#6A55A0;text-decoration:none;">View the app &rarr;</a></div>
+</div>
+</div>
+</div>
+</div>
+<div style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:16px 18px;margin:26px 0 0 0;border-left:5px solid #6A55A0;">
+<a href="https://apps.odoo.com/apps/modules/20.0/om_account_accountant/" target="_blank" rel="noopener" style="float:right;display:inline-block;border:1px solid #6A55A0;color:#6A55A0;border-radius:8px;padding:7px 14px;margin:4px 0 0 12px;font-size:14px;font-weight:700;text-decoration:none;">See Odoo 20 Accounting &rarr;</a>
+<div style="font-size:17px;font-weight:800;color:#2F2550;margin:0 0 4px 0;">Need full accounting?</div>
+<div style="font-size:14px;color:#474257;line-height:1.55;">The orders of Magento are invoiced and paid in Odoo. For the reports, assets, budgets, bank reconciliation and the rest of an accounting app on the Community Edition, install the free <b>Odoo 20 Accounting</b> of Odoo Mates (om_account_accountant).</div>
+<div style="clear:both;"></div>
+</div>
+<div style="padding:40px 0 4px 0;text-align:center;">
+<div style="font-size:12px;font-weight:700;letter-spacing:1.5px;color:#6A55A0;text-transform:uppercase;margin:0 0 6px 0;">Install</div>
+<h2 style="font-size:28px;font-weight:800;color:#2F2550;margin:0 0 8px 0;">Get started</h2>
+</div>
+<div class="row">
+<div class="col-12 col-lg-7 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:20px;">
+<h3 style="font-size:21px;font-weight:800;color:#2F2550;margin:0 0 12px 0;">How to install it</h3>
+<div style="font-size:13.5px;color:#474257;line-height:1.55;margin:0 0 8px 0;">
+<span style="display:inline-block;width:22px;height:22px;border-radius:11px;background-color:#6A55A0;color:#FFFFFF;font-size:12px;font-weight:700;text-align:center;line-height:22px;margin:0 8px 0 0;">1</span>Copy the module to a folder of your own modules, e.g. <code style="background-color:#F3F0FA;color:#3E2D4F;border-radius:4px;padding:1px 5px;font-size:12.5px;">/opt/odoo/custom-addons</code>, and add that folder to <code style="background-color:#F3F0FA;color:#3E2D4F;border-radius:4px;padding:1px 5px;font-size:12.5px;">addons_path</code> in <code style="background-color:#F3F0FA;color:#3E2D4F;border-radius:4px;padding:1px 5px;font-size:12.5px;">odoo.conf</code>.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.55;margin:0 0 8px 0;">
+<span style="display:inline-block;width:22px;height:22px;border-radius:11px;background-color:#6A55A0;color:#FFFFFF;font-size:12px;font-weight:700;text-align:center;line-height:22px;margin:0 8px 0 0;">2</span>Restart Odoo.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.55;margin:0 0 8px 0;">
+<span style="display:inline-block;width:22px;height:22px;border-radius:11px;background-color:#6A55A0;color:#FFFFFF;font-size:12px;font-weight:700;text-align:center;line-height:22px;margin:0 8px 0 0;">3</span>Activate the developer mode, then <b>Apps &rarr; Update Apps List</b>.</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.55;margin:0 0 8px 0;">
+<span style="display:inline-block;width:22px;height:22px;border-radius:11px;background-color:#6A55A0;color:#FFFFFF;font-size:12px;font-weight:700;text-align:center;line-height:22px;margin:0 8px 0 0;">4</span>Clear the Apps filter, search <b>om_magento</b> and install it.</div>
+<div style="font-size:13px;color:#474257;margin:8px 0 0 0;line-height:1.5;">It installs <b>Connector Base</b> (om_connector_base), Sales and Inventory with it.</div>
+<div style="background-color:#FEF3C7;border:1px solid #F59E0B;border-radius:8px;padding:9px 12px;margin:10px 0 0 0;font-size:13px;color:#78350F;line-height:1.5;">
+<b>Do not use Apps &rarr; Import Module.</b> It is meant for data modules without Python, and leaves this module half loaded.</div>
+</div>
+</div>
+<div class="col-12 col-lg-5 mb-3">
+<div class="h-100" style="background-color:#65519A;background-image:linear-gradient(135deg,#7B68B5 0%,#4F3A80 100%);border-radius:12px;padding:20px;">
+<h3 style="font-size:21px;font-weight:800;color:#FFFFFF;margin:0 0 8px 0;">Free, for good</h3>
+<p style="font-size:14px;color:#F3F0FA;line-height:1.55;margin:0 0 4px 0;">The Magento 2 Connector is free and open source under LGPL-3, for Odoo 20. No subscription, no limit on stores, orders or products.</p>
+</div>
+</div>
+</div>
+<div style="padding:30px 0 4px 0;text-align:center;">
+<h2 style="font-size:28px;font-weight:800;color:#2F2550;margin:0 0 8px 0;">Questions we get</h2>
+</div>
+<div class="row">
+<div class="col-12 col-md-6 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:14px 16px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 4px 0;">Which Magento versions?</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;">Magento 2 Open Source and Adobe Commerce 2.4, through their REST API. Magento 1 is not supported.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:14px 16px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 4px 0;">Do I need webhooks or an extension in Magento?</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;">No. Magento Open Source sends no webhooks: Odoo asks for the changed orders every 15 minutes, and for the changed products and customers every day. With Adobe Commerce webhooks or an extension, the changes also come at once.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:14px 16px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 4px 0;">Why does Magento refuse my token?</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;">Magento 2.4.4 and newer accept an integration token only when Stores &#8594; Configuration &#8594; Services &#8594; OAuth &#8594; Consumer Settings &#8594; Allow OAuth Access Tokens to be used as standalone Bearer tokens is Yes.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:14px 16px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 4px 0;">What is not in the beta yet?</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;">Shared catalogs and negotiable quotes of Adobe Commerce B2B, tier and special prices, customer groups and the gallery images beyond the main one.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:14px 16px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 4px 0;">Can I connect several stores or websites?</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;">Yes: as many stores as you want, each with its warehouse, workflows and settings; a store can be limited to one website of Magento, and each website can get its own price list.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:14px 16px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 4px 0;">What if an order is missed?</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;">The polling reads the changes from a cursor you can set back, and any order can be imported by its number. An order seen twice is imported once.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:14px 16px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 4px 0;">Does it work with Shopify and WooCommerce too?</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;">Yes: our Shopify and WooCommerce connectors run on the same Connector Base, side by side.</div>
+</div>
+</div>
+<div class="col-12 col-md-6 mb-3">
+<div class="h-100" style="border:1px solid #E3DDF1;border-radius:12px;background-color:#FFFFFF;padding:14px 16px;">
+<div style="font-size:14.5px;font-weight:700;color:#2F2550;margin:0 0 4px 0;">Do I need Odoo Enterprise?</div>
+<div style="font-size:13.5px;color:#474257;line-height:1.5;">No. It runs on the Community Edition, and installs on Enterprise as well.</div>
+</div>
+</div>
+</div>
+<div style="background-color:#F3F0FA;border-radius:16px;padding:24px 20px 16px 20px;text-align:center;margin:18px 0 0 0;">
+<h2 style="font-size:22px;font-weight:800;color:#2F2550;margin:0 0 6px 0;">How is the app working for you?</h2>
+<p style="font-size:14px;color:#474257;margin:0 0 12px 0;">Your rating helps others find it; your requests and pull requests decide what comes next.</p>
+<a href="https://apps.odoo.com/apps/modules/20.0/om_magento/" target="_blank" rel="noopener" style="display:inline-block;border:1px solid #E3DDF1;background-color:#FFFFFF;color:#2F2550;border-radius:20px;padding:6px 14px;margin:0 4px 8px 4px;font-size:13px;font-weight:600;text-decoration:none;">&#9733;&nbsp; Rate us on Odoo Apps</a>
+<a href="mailto:odoomates@gmail.com?subject=Odoo%2020%20Magento%202%20Connector%20(om_magento)%20-%20Feature%20request" target="_blank" rel="noopener" style="display:inline-block;border:1px solid #E3DDF1;background-color:#FFFFFF;color:#2F2550;border-radius:20px;padding:6px 14px;margin:0 4px 8px 4px;font-size:13px;font-weight:600;text-decoration:none;">&#128161;&nbsp; Request a feature</a>
+<a href="https://github.com/odoomates/odooapps/issues/new/choose" target="_blank" rel="noopener" style="display:inline-block;border:1px solid #E3DDF1;background-color:#FFFFFF;color:#2F2550;border-radius:20px;padding:6px 14px;margin:0 4px 8px 4px;font-size:13px;font-weight:600;text-decoration:none;">&#128027;&nbsp; Report an issue</a>
+<a href="https://github.com/odoomates/odooapps" target="_blank" rel="noopener" style="display:inline-block;border:1px solid #E3DDF1;background-color:#FFFFFF;color:#2F2550;border-radius:20px;padding:6px 14px;margin:0 4px 8px 4px;font-size:13px;font-weight:600;text-decoration:none;">&#9733;&nbsp; Star us on GitHub</a>
+</div>
+<div style="text-align:center;margin:18px 0 10px 0;">
+<img src="odoo_mates.png" alt="Odoo Mates" style="height:44px;margin:0 0 4px 0;"/>
+<div style="font-size:13px;color:#474257;">Email: <a href="mailto:odoomates@gmail.com" style="color:#6A55A0;font-weight:700;">odoomates@gmail.com</a></div>
+</div>
+</div>

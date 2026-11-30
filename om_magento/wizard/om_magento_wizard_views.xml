@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_magento_import_wizard_view_form" model="ir.ui.view">
+        <field name="name">om.magento.import.wizard.form</field>
+        <field name="model">om.magento.import.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="store_id"/>
+                    <field name="kind" widget="radio" options="{'horizontal': true}"/>
+                    <field name="references" placeholder="000000123, 000000124"/>
+                </group>
+                <footer>
+                    <button name="action_import" type="object" string="Import" class="btn-primary"/>
+                    <button special="cancel" string="Discard"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_magento_import_wizard_action" model="ir.actions.act_window">
+        <field name="name">Import by Number</field>
+        <field name="res_model">om.magento.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="om_magento_setup_wizard_view_form" model="ir.ui.view">
+        <field name="name">om.magento.setup.wizard.form</field>
+        <field name="model">om.magento.setup.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="step" widget="statusbar"/>
+                <field name="store_id" invisible="1"/>
+                <div invisible="step != 'credentials'">
+                    <group>
+                        <field name="base_url" placeholder="https://shop.example.com" required="step == 'credentials'"/>
+                        <field name="store_code" required="step == 'credentials'"/>
+                        <field name="auth_method" widget="radio"/>
+                        <field name="access_token" password="True"
+                               required="step == 'credentials' and auth_method == 'token'"
+                               invisible="auth_method != 'token'"/>
+                        <field name="admin_username" required="step == 'credentials' and auth_method == 'admin'"
+                               invisible="auth_method != 'admin'"/>
+                        <field name="admin_password" password="True"
+                               required="step == 'credentials' and auth_method == 'admin'"
+                               invisible="auth_method != 'admin'"/>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                    </group>
+                    <div class="text-muted" invisible="auth_method != 'token'">
+                        <p class="mb-1">In the Magento admin, open <strong>System &gt; Extensions &gt; Integrations</strong>,
+                            add an integration with access to Sales, Catalog, Customers, Stores and (for MSI) Inventory,
+                            activate it, and copy its <strong>Access Token</strong>.</p>
+                        <p class="mb-0">Magento 2.4.4 and newer: set <strong>Stores &gt; Configuration &gt; Services &gt;
+                            OAuth &gt; Consumer Settings &gt; Allow OAuth Access Tokens to be used as standalone Bearer
+                            tokens</strong> to Yes.</p>
+                    </div>
+                    <div class="text-muted" invisible="auth_method != 'admin'">
+                        Odoo asks Magento for a token of this admin user every few hours. Not possible while the
+                        two-factor authentication of the admin is on: use an integration then.
+                    </div>
+                </div>
+                <div invisible="step != 'settings'">
+                    <p invisible="not storeview_count">Connected: <field name="storeview_count" readonly="1"/> store
+                        view(s).</p>
+                    <group>
+                        <group string="Orders">
+                            <field name="website_id" options="{'no_create': True}"/>
+                            <field name="warehouse_id"/>
+                            <field name="journal_id"/>
+                            <field name="tax_mode" widget="radio"/>
+                            <field name="tax_included" invisible="tax_mode != 'magento'"/>
+                            <field name="order_status_ids" widget="many2many_tags"/>
+                        </group>
+                        <group string="Products and Stock">
+                            <field name="product_auto_create"/>
+                            <field name="stock_api" widget="radio"/>
+                            <field name="msi_source_code" invisible="stock_api != 'msi'"/>
+                        </group>
+                    </group>
+                </div>
+                <div invisible="step != 'imports'">
+                    <group>
+                        <group string="First Imports">
+                            <field name="import_products"/>
+                            <field name="import_customers"/>
+                            <field name="import_orders"/>
+                            <field name="order_import_from" invisible="not import_orders"/>
+                            <field name="export_stock"/>
+                        </group>
+                    </group>
+                    <div class="text-muted">Everything runs as jobs in the background: follow them in Magento &gt;
+                        Jobs. Magento Open Source sends no webhooks: the changed orders are fetched every 15 minutes.
+                        Each setting can be changed later on the store.</div>
+                </div>
+                <footer>
+                    <button name="action_back" type="object" string="Back" invisible="step == 'credentials'"/>
+                    <button name="action_connect" type="object" string="Connect" class="btn-primary"
+                            invisible="step != 'credentials'"/>
+                    <button name="action_settings" type="object" string="Next" class="btn-primary"
+                            invisible="step != 'settings'"/>
+                    <button name="action_finish" type="object" string="Start" class="btn-primary"
+                            invisible="step != 'imports'"/>
+                    <button special="cancel" string="Close"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_magento_setup_wizard_action" model="ir.actions.act_window">
+        <field name="name">Connect a Magento Store</field>
+        <field name="res_model">om.magento.setup.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="om_magento_export_wizard_view_form" model="ir.ui.view">
+        <field name="name">om.magento.export.wizard.form</field>
+        <field name="model">om.magento.export.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="store_ids" widget="many2many_tags"/>
+                    <field name="template_ids" widget="many2many_tags"/>
+                    <field name="images"/>
+                </group>
+                <div class="text-muted">Odoo is the master of the products it exports: their name, description,
+                    weight, category, attributes and image replace those of Magento. The SKU is the Internal Reference;
+                    a product with variants becomes a configurable product, on the attributes mapped in Configuration
+                    &gt; Attributes.</div>
+                <footer>
+                    <button name="action_export" type="object" string="Export" class="btn-primary"/>
+                    <button special="cancel" string="Discard"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_magento_export_wizard_action" model="ir.actions.act_window">
+        <field name="name">Export to Magento</field>
+        <field name="res_model">om.magento.export.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="product.model_product_template"/>
+        <field name="binding_view_types">list,form,kanban</field>
+        <field name="group_ids" eval="[Command.link(ref('om_magento.group_om_magento_user'))]"/>
+    </record>
+
+    <record id="om_magento_mapping_wizard_view_form" model="ir.ui.view">
+        <field name="name">om.magento.mapping.wizard.form</field>
+        <field name="model">om.magento.mapping.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="store_id"/>
+                    <field name="file" filename="filename"/>
+                    <field name="filename" invisible="1"/>
+                </group>
+                <div class="text-muted">A CSV or Excel file with the columns <code>magento_sku</code>, and
+                    <code>odoo_reference</code> or <code>odoo_barcode</code>.
+                    <field name="template_file" readonly="1" nolabel="1" widget="binary"/>
+                </div>
+                <footer>
+                    <button name="action_map" type="object" string="Link" class="btn-primary"/>
+                    <button special="cancel" string="Discard"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_magento_mapping_wizard_action" model="ir.actions.act_window">
+        <field name="name">Map Products from a File</field>
+        <field name="res_model">om.magento.mapping.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

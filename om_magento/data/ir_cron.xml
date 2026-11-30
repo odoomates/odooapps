@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="ir_cron_om_magento_import_orders" model="ir.cron">
+        <field name="name">Magento: import the changed orders</field>
+        <field name="model_id" ref="model_om_magento_store"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_mag_import_orders()</field>
+        <field name="interval_number">15</field>
+        <field name="interval_type">minutes</field>
+    </record>
+    <record id="ir_cron_om_magento_export_stock" model="ir.cron">
+        <field name="name">Magento: send the stock</field>
+        <field name="model_id" ref="model_om_magento_store"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_mag_export_stock()</field>
+        <field name="interval_number">15</field>
+        <field name="interval_type">minutes</field>
+    </record>
+    <record id="ir_cron_om_magento_import_products" model="ir.cron">
+        <field name="name">Magento: import the changed products</field>
+        <field name="model_id" ref="model_om_magento_store"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_mag_import_products()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+    <record id="ir_cron_om_magento_import_customers" model="ir.cron">
+        <field name="name">Magento: import the changed customers</field>
+        <field name="model_id" ref="model_om_magento_store"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_mag_import_customers()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+    <record id="ir_cron_om_magento_export_prices" model="ir.cron">
+        <field name="name">Magento: send the prices</field>
+        <field name="model_id" ref="model_om_magento_store"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_mag_export_prices()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+</odoo>
