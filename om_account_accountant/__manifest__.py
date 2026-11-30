@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 15 Accounting Community',
-    'version': '6.4.2',
+    'version': '6.4.3',
     'category': 'Accounting',
     'summary': 'Annual Report, Bank Reconciliation Statement, Accounting Reports, '
                'Asset Management and Budget, Recurring Payments, Customer Credit Limit, '
