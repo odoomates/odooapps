@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 16 Cash Forecast',
-    'version': '16.0.1.0.0',
+    'version': '16.0.1.0.1',
     'category': 'Accounting',
     'summary': 'Forecast the cash balance by week or month from the invoices, bills and expected payments',
     'description': """
