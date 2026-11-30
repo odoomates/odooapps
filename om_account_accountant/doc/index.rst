@@ -1,6 +1,6 @@
-==================
-Odoo 15 Accounting
-==================
+============================
+Odoo 15 Accounting Community
+============================
 
 Odoo 15 Community Edition ships Invoicing, not Accounting. This module turns it
 into a full accounting application: it installs the Odoo Mates accounting
@@ -216,7 +216,7 @@ Installation
    to your Odoo addons folder.
 2. Log on to your Odoo server, go to the Apps menu, turn on the developer mode
    and click **Update Apps List**.
-3. Search for *Odoo 15 Accounting* and click **Install**.
+3. Search for *Odoo 15 Accounting Community* and click **Install**.
 
 Upgrade
 =======

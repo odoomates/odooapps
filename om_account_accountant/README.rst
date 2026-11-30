@@ -1,6 +1,6 @@
-==================
-Odoo 15 Accounting
-==================
+============================
+Odoo 15 Accounting Community
+============================
 
 Odoo 15 Community Edition ships Invoicing, not Accounting. This module turns it
 into a full accounting application: it installs the fourteen Odoo Mates
