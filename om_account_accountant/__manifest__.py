@@ -3,7 +3,7 @@
 
 {
     'name': 'Odoo 14 Accounting Community',
-    'version': '14.0.8.1.1',
+    'version': '14.0.8.1.2',
     'category': 'Accounting',
     'summary': 'Accounting Reports, Asset Management and Account Budget, Recurring Payments, '
                'Lock Dates, Fiscal Year For Odoo14 Community Edition, Accounting Dashboard, Financial Reports, '
