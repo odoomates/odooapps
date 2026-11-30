@@ -32,9 +32,9 @@ class AccountMoveLine(models.Model):
     @api.model
     def _followup_open_domain(self, company, partners=None):
         """ The open receivable items the follow-ups remind of: posted, not paid, not disputed, in `company` and
-        the other companies of its branches """
+        its branches """
         domain = [
-            ('company_id', 'in', company._followup_branches().ids),
+            ('company_id', 'in', company._followup_scope().ids),
             ('account_id.account_type', '=', 'asset_receivable'),
             ('parent_state', '=', 'posted'),
             ('reconciled', '=', False),
