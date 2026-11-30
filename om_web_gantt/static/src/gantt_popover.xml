@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_web_gantt.GanttPopoverCard">
+        <div class="o_gantt_popover_card d-flex flex-column" t-ref="root">
+            <div class="o_popover_header flex-shrink-0 d-flex justify-content-between p-3 pe-5 fs-4 fw-bold border-bottom">
+                <t t-call="{{ this.templates['popover-header'] }}" t-call-context="this.renderingContext"/>
+            </div>
+            <div class="o_popover_body o_cw_body flex-grow-1 flex-shrink-1 overflow-y-auto p-3">
+                <t t-slot="dates"/>
+                <div class="d-flex flex-column gap-2">
+                    <t t-call="{{ this.templates[this.constructor.KANBAN_CARD_ATTRIBUTE] }}" t-call-context="this.renderingContext"/>
+                </div>
+            </div>
+            <div class="o_popover_footer flex-shrink-0 d-flex gap-1 p-3 border-top">
+                <t t-slot="defaultFooter"/>
+                <t t-if="this.templates['popover-footer']">
+                    <t t-call="{{ this.templates['popover-footer'] }}" t-call-context="this.renderingContext"/>
+                </t>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="om_web_gantt.GanttPopover">
+        <div t-att-class="'o_gantt_popover position-relative o_gantt_color_' + this.props.record.colorIndex" t-ref="root">
+            <div class="o_gantt_popover_close p-1 cursor-pointer d-flex justify-content-center position-absolute top-0 end-0"
+                t-on-click.stop="() => this.props.close()">
+                <i class="oi oi-close"/>
+            </div>
+            <Record t-props="this.recordProps" t-slot-scope="data">
+                <GanttPopoverCard archInfo="this.archInfo.popoverArchInfo" record="data.record"
+                    readonly="!this.canEdit" openRecord="() => {}">
+                    <t t-set-slot="dates">
+                        <div t-if="this.archInfo.popoverDefaultBody" class="d-flex gap-2 mb-2">
+                            <i class="fa fa-fw fa-calendar text-muted lh-base" title="Dates"/>
+                            <span class="fw-bold" t-out="this.period"/>
+                        </div>
+                    </t>
+                    <t t-set-slot="defaultFooter">
+                        <t t-if="this.archInfo.popoverDefaultFooter">
+                            <button type="button" class="btn btn-sm btn-primary o_gantt_popover_edit" t-on-click="() => this.onEdit()">
+                                <t t-if="this.canEdit">Edit</t>
+                                <t t-else="">View</t>
+                            </button>
+                            <button t-if="this.canDelete" type="button" class="btn btn-sm btn-secondary o_gantt_popover_delete" t-on-click="() => this.onDelete()">
+                                Delete
+                            </button>
+                        </t>
+                    </t>
+                </GanttPopoverCard>
+            </Record>
+        </div>
+    </t>
+
+</templates>
