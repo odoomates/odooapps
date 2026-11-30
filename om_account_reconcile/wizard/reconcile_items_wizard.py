@@ -22,6 +22,8 @@ class OmReconcileItemsWizard(models.TransientModel):
     needs_transfer = fields.Boolean(compute='_compute_summary')
     line_account_ids = fields.Many2many('account.account', compute='_compute_summary')
     line_partner_ids = fields.Many2many('res.partner', compute='_compute_summary')
+    has_multiple_accounts = fields.Boolean(compute='_compute_summary')
+    has_multiple_partners = fields.Boolean(compute='_compute_summary')
     transfer_account_id = fields.Many2one(
         'account.account', string='Transfer to Account', compute='_compute_transfer', store=True, readonly=False,
         domain="[('id', 'in', line_account_ids)]",
@@ -76,7 +78,9 @@ class OmReconcileItemsWizard(models.TransientModel):
             wizard.is_balanced = currency.is_zero(summary.get('difference', 0.0))
             wizard.line_account_ids = lines.account_id
             wizard.line_partner_ids = lines.partner_id.commercial_partner_id
-            wizard.needs_transfer = len(lines.account_id) > 1 or len(lines.partner_id.commercial_partner_id) > 1
+            wizard.has_multiple_accounts = len(lines.account_id) > 1
+            wizard.has_multiple_partners = len(lines.partner_id.commercial_partner_id) > 1
+            wizard.needs_transfer = wizard.has_multiple_accounts or wizard.has_multiple_partners
 
     @api.depends('line_ids')
     def _compute_transfer(self):
