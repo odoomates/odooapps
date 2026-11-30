@@ -60,6 +60,24 @@ class ReportBankReconciliation(models.AbstractModel):
     # ------------------------------------------------------------------
 
     @api.model
+    def _outstanding_accounts(self, journal, payment_type):
+        """ The accounts the payments of the journal wait on until the bank clears them.
+
+        A payment method without an account of its own posts to the default outstanding account
+        of the company, so that account is read too.
+        """
+        if payment_type == 'inbound':
+            methods = journal.inbound_payment_method_line_ids
+            default = journal.company_id.account_journal_payment_debit_account_id
+        else:
+            methods = journal.outbound_payment_method_line_ids
+            default = journal.company_id.account_journal_payment_credit_account_id
+        accounts = methods.payment_account_id
+        if methods.filtered(lambda method: not method.payment_account_id):
+            accounts |= default
+        return accounts
+
+    @api.model
     def _journal_section(self, journal, form):
         """ The reconciliation of one bank or cash journal.
 
@@ -67,8 +85,8 @@ class ReportBankReconciliation(models.AbstractModel):
         bank has not seen yet, gives the cash the books believe we hold.
         """
         currency = journal.currency_id or journal.company_id.currency_id
-        inbound = journal.inbound_payment_method_line_ids.payment_account_id
-        outbound = journal.outbound_payment_method_line_ids.payment_account_id
+        inbound = self._outstanding_accounts(journal, 'inbound')
+        outbound = self._outstanding_accounts(journal, 'outbound')
 
         # the bank account is read without a journal filter on purpose: an opening
         # balance or a correction posted from a miscellaneous journal still belongs to
@@ -96,8 +114,8 @@ class ReportBankReconciliation(models.AbstractModel):
             'currency': currency,
             # a cash journal is reconciled against a count, not against a bank
             'is_cash': journal.type == 'cash',
-            # a journal with no outstanding account never posts its payments to the
-            # ledger at all, so the totals below would be quietly wrong: say so instead
+            # a journal with no outstanding account, on its payment methods or on the company,
+            # cannot post its payments at all, so the totals below would be quietly wrong
             'misconfigured': not (inbound or outbound),
             'statement': statement,
             'opening': statement.balance_end_real if statement else ledger,
