@@ -56,20 +56,19 @@ class TestUnallocatedEarnings(AccountTestInvoicingCommon):
         })
         printed = {}
         for line in lines:
-            # the first of the two Liability lines is the side of the balance sheet, the second its accounts
             printed.setdefault(line['name'], line['balance'])
         return printed
 
     def assertEquity(self, date_to, capital, previous, current):
-        """ ``capital``, ``previous`` and ``current`` as amounts owed to the owners, printed negative """
+        """ ``capital``, ``previous`` and ``current`` as amounts owed to the owners, printed positive """
         printed = self._printed(date_to)
         with self.subTest(date_to=date_to):
-            self.assertAlmostEqual(printed[CAPITAL], -capital, 2, CAPITAL)
-            self.assertAlmostEqual(printed[PREVIOUS], -previous, 2, PREVIOUS)
-            self.assertAlmostEqual(printed[CURRENT], -current, 2, CURRENT)
-            self.assertAlmostEqual(printed['Equity'], -(capital + previous + current), 2)
-            self.assertAlmostEqual(printed['Assets'] + printed['Liability'], 0.0, 2,
-                                   'the two sides of the balance sheet cancel each other')
+            self.assertAlmostEqual(printed[CAPITAL], capital, 2, CAPITAL)
+            self.assertAlmostEqual(printed[PREVIOUS], previous, 2, PREVIOUS)
+            self.assertAlmostEqual(printed[CURRENT], current, 2, CURRENT)
+            self.assertAlmostEqual(printed['Equity'], capital + previous + current, 2)
+            self.assertAlmostEqual(printed['Assets'], printed['Liabilities and Equity'], 2,
+                                   'the two sides of the balance sheet are equal')
             unaffected = self.env.company.get_unaffected_earnings_account()
             self.assertFalse([name for name in printed if name.startswith(unaffected.code)],
                              'the unaffected earnings account is not a line of its own')
