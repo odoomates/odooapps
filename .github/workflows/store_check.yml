@@ -1,0 +1,29 @@
+name: Store check
+
+# The modules a pull request touches need a license, an icon, a description page and a banner to be published on
+# the Odoo Apps store: .github/scripts/check_store.py.
+
+on:
+  pull_request:
+    branches: ['18.0']
+
+concurrency:
+  group: store-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  store:
+    name: store check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # the merge commit of the pull request and its first parent, the target branch
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check the touched modules
+        run: python3 .github/scripts/check_store.py HEAD^1
