@@ -22,9 +22,9 @@
                 <group>
                     <group>
                         <field name="account_id" invisible="needs_transfer"/>
-                        <field name="transfer_account_id" invisible="len(line_account_ids) &lt; 2"
-                               required="len(line_account_ids) &gt; 1" options="{'no_create': True}"/>
-                        <field name="transfer_partner_id" invisible="len(line_partner_ids) &lt; 2"
+                        <field name="transfer_account_id" invisible="not has_multiple_accounts"
+                               required="has_multiple_accounts" options="{'no_create': True}"/>
+                        <field name="transfer_partner_id" invisible="not has_multiple_partners"
                                options="{'no_create': True}"/>
                         <field name="debit"/>
                         <field name="credit"/>
