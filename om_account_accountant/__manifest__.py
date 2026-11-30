@@ -8,11 +8,11 @@
     'summary': 'Accounting Reports, Asset Management and Account Budget For Odoo12 Community Edition',
     'sequence': '8',
     'author': 'Odoo Mates, Odoo SA',
-    'website': 'http://odoomates.tech',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'live_test_url': 'https://www.youtube.com/watch?v=Kj4hR7_uNs4',
     'website': '',
+    'license': 'LGPL-3',
     'depends': ['accounting_pdf_reports', 'om_account_asset', 'om_account_budget'],
     'demo': [],
     'data': [
