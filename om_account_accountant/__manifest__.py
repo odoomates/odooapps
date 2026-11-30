@@ -3,7 +3,7 @@
 
 {
     'name': 'Odoo 12 Accounting Community',
-    'version': '12.0.3.2.1',
+    'version': '12.0.3.2.2',
     'category': 'Accounting',
     'summary': 'Accounting Reports, Asset Management and Account Budget For Odoo12 Community Edition',
     'sequence': '8',
