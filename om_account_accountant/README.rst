@@ -21,9 +21,9 @@ What it installs
 Reports and analysis
 --------------------
 
-* ``accounting_pdf_reports`` — Balance Sheet, Profit and Loss, Cash Flow
-  Statement, General Ledger, Partner Ledger, Trial Balance, Aged Partner
-  Balance, Journal Audit and Tax Report.
+* ``accounting_pdf_reports`` — Balance Sheet, Profit and Loss, General
+  Ledger, Partner Ledger, Trial Balance, Aged Partner Balance, Journal Audit and
+  Tax Report.
 * ``om_account_daily_reports`` — Day Book, Bank Book and Cash Book.
 * ``om_print_journal_entry`` — journal entries printed as PDF, with their taxes
   and a tax summary.
@@ -35,8 +35,8 @@ Management
   and the assets analysis.
 * ``om_account_budget`` — budgets, budgetary positions and budget analysis.
 * ``om_recurring_payments`` — recurring entry templates and their generation.
-* ``om_account_followup`` — follow-up levels, follow-up reports and customer
-  statements.
+* ``om_account_followup`` — follow-up levels, emails and letters, and the
+  follow-up analysis.
 * ``om_credit_limit`` — a credit limit per company and per customer, with a
   warning or a block on the invoices and the sales orders that go over it. It
   relies on the Sales application, which it installs.
@@ -44,8 +44,8 @@ Management
 Bank and payments
 -----------------
 
-* ``om_account_bank_statement_import`` — statement import with reusable file
-  maps.
+* ``om_account_bank_statement_import`` — statements imported from CSV and
+  Excel files.
 
 Fiscal years and the lock dates come with this module itself.
 
@@ -123,8 +123,7 @@ There is nothing to configure in this module itself.
 1. Give your users the Accountant, Advisor or Auditor access rights.
 2. Install a chart of accounts from Accounting > Configuration > Settings.
 3. Configure the modules it installs from Accounting > Configuration: the fiscal
-   years, the follow-up levels, the customer credit limit and the statement
-   import file maps.
+   years, the follow-up levels and the customer credit limit.
 
 
 Usage

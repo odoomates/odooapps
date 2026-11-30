@@ -12,17 +12,17 @@ Features
 
 Installing this one module brings all of these:
 
-* **Financial reports**: Balance Sheet, Profit and Loss, Cash Flow Statement,
-  Annual Report, General Ledger, Partner Ledger, Trial Balance, Aged Partner
-  Balance, Tax Report and Journal Audit.
+* **Financial reports**: Balance Sheet, Profit and Loss, General Ledger,
+  Partner Ledger, Trial Balance, Aged Partner Balance, Tax Report and Journal
+  Audit.
 * **Day Book, Bank Book and Cash Book**, and journal entries printed as PDF.
-* **Bank statement import** from CSV, Excel, OFX, QIF, CAMT and MT940 files.
+* **Bank statement import** from CSV and Excel files.
 * **Assets management**: asset registers, depreciation boards and schedule.
 * **Budget management**: budgets and budget analysis.
 * **Recurring payments**.
 * **Customer credit limit**: a warning or a block on the invoices and the sales
   orders of a customer over the limit.
-* **Customer follow-ups** and customer statements.
+* **Customer follow-ups**: reminder levels, emails and letters.
 * **Fiscal years** and the **lock dates** from one wizard.
 * **One Accounting app**: menus arranged under Accounting, Reporting,
   Management and Configuration, and the Accountant, Advisor and Auditor access
@@ -34,8 +34,7 @@ What this module adds on top
 * The Invoicing application renamed to Accounting, with all the menus arranged
   under Accounting, Reporting, Management and Configuration.
 * Bank and Cash, Account Tags and Payment Methods menus.
-* Journal Items for every accounting user, with a Reconcile action for the
-  accountants.
+* A Reconcile action on the journal items, for the accountants.
 * The Anglo-Saxon Accounting option in the settings.
 * The In Payment status kept until the payment is reconciled with the bank.
 * Accounting groups renamed to Accountant, Advisor and Auditor.
@@ -52,7 +51,7 @@ Financial reports
 
 `Accounting Financial Reports <https://apps.odoo.com/apps/modules/14.0/accounting_pdf_reports>`__
 
-* Balance Sheet, Profit and Loss, Cash Flow Statement and the Annual Report.
+* Balance Sheet and Profit and Loss.
 * General Ledger, Partner Ledger, Trial Balance and Aged Partner Balance.
 * Tax Report and Journal Audit.
 * Financial report structures you can edit, for a report of your own.
@@ -70,8 +69,7 @@ Bank and payments
 
 `Bank Statement Import <https://apps.odoo.com/apps/modules/14.0/om_account_bank_statement_import>`__
 
-* Statements from CSV, Excel, OFX, QIF, CAMT and MT940 files, with reusable
-  file maps, into the bank and cash journals.
+* Statements from CSV and Excel files, into the bank and cash journals.
 
 Management
 ----------
@@ -96,7 +94,7 @@ Management
 
 **Customer Follow Up Management**
 
-* Follow-up levels, follow-up reports and customer statements.
+* Follow-up levels, emails and letters, and the follow-up analysis.
 
 Need more? Dynamic accounting reports
 =====================================
@@ -117,6 +115,8 @@ These features are in the suite of the newer versions of Odoo. Looking for one
 of them on Odoo 14? Let us know at odoomates@gmail.com: we can backport it for
 you.
 
+* The Annual Report and the Cash Flow Statement, OFX, QIF, CAMT and MT940 bank
+  files, and customer statements (15.0 and later).
 * `Cheque Printing <https://apps.odoo.com/apps/modules/15.0/om_account_check_printing>`__ (15.0 and later):
   cheques of any bank, with configurable formats, stubs and the MICR line.
 * `Cash Forecast <https://apps.odoo.com/apps/modules/15.0/om_account_cash_forecast>`__ (15.0 and later): the
@@ -202,8 +202,7 @@ There is nothing to configure in this module itself.
 1. Give your users the Accountant, Advisor or Auditor access rights.
 2. Install a chart of accounts from Accounting > Configuration > Settings.
 3. Configure the modules it installs from Accounting > Configuration: the fiscal
-   years, the follow-up levels, the customer credit limit and the statement
-   import file maps.
+   years, the follow-up levels and the customer credit limit.
 
 Frequently asked questions
 ==========================
