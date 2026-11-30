@@ -275,7 +275,7 @@ class TestDynamicReports(AccountTestInvoicingCommon):
         return currency
 
     def liabilities(self, report):
-        """The Liability section of the balance sheet: the liabilities, the equity and the profit to
+        """The Liabilities and Equity section of the balance sheet: the liabilities, the equity and the profit to
         report, as credit balances."""
         section = self.env.ref('accounting_pdf_reports.account_financial_report_liabilitysum0')
         return next(line for line in report['lines'] if line['id'] == 'section-%s' % section.id)
@@ -302,7 +302,7 @@ class TestDynamicReports(AccountTestInvoicingCommon):
             self.assertIn(name, lines)
             self.assertAlmostEqual(lines[name]['values']['balance'], row['balance'], 2, name)
         assets = lines['Assets']['values']['balance']
-        self.assertAlmostEqual(assets, -self.liabilities(report)['values']['balance'], 2)
+        self.assertAlmostEqual(assets, self.liabilities(report)['values']['balance'], 2)
         self.assertTrue(assets)
         self.assertFalse(report['total'])
 
@@ -536,7 +536,7 @@ class TestDynamicReports(AccountTestInvoicingCommon):
         bs = self.statement_lines(BS, bs_report)
         self.assertAlmostEqual(value('total_assets'), bs['Assets']['values']['balance'], 2)
         # the equity: the liabilities and the equity of the balance sheet, less the liabilities
-        self.assertAlmostEqual(value('net_assets'), -self.liabilities(bs_report)['values']['balance']
+        self.assertAlmostEqual(value('net_assets'), self.liabilities(bs_report)['values']['balance']
                                - value('total_liabilities'), 2)
         cash = self.report(CF)['total']
         self.assertAlmostEqual(value('cash_closing'), cash['values']['balance'] if cash else 0.0, 2)
@@ -1000,12 +1000,11 @@ class TestDynamicReports(AccountTestInvoicingCommon):
         # the balance sheet at the closing rate, balanced by the translation adjustment in the equity
         bs_report = self.report(BS, date_preset='custom', date_to='2026-12-31', **in_eur)
         bs = self.statement_lines(BS, bs_report)
-        self.assertAlmostEqual(bs['Assets']['values']['balance'], -self.liabilities(bs_report)['values']['balance'], 2)
+        self.assertAlmostEqual(bs['Assets']['values']['balance'], self.liabilities(bs_report)['values']['balance'], 2)
         self.assertIn('Currency translation adjustment', bs)
-        # unsigned sections: the profit is a credit, at the rates it was earned at: last year's invoice, this
-        # year's invoice and bill
-        self.assertAlmostEqual(bs['Previous Years Unallocated Earnings']['values']['balance'], -1000.0 * 0.5, 2)
-        self.assertAlmostEqual(bs['Current Year Unallocated Earnings']['values']['balance'], -150.0 * 0.5, 2)
+        # the earnings at the rates they were earned at: last year's invoice, this year's invoice and bill
+        self.assertAlmostEqual(bs['Previous Years Unallocated Earnings']['values']['balance'], 1000.0 * 0.5, 2)
+        self.assertAlmostEqual(bs['Current Year Unallocated Earnings']['values']['balance'], 150.0 * 0.5, 2)
         receivable_eur = next(line for name, line in bs.items() if name.startswith(self.receivable.code))
         receivable_usd = next(line for name, line in self.statement_lines(
             BS, self.report(BS, date_preset='custom', date_to='2026-12-31')).items()
