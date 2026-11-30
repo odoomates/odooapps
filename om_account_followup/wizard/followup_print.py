@@ -23,6 +23,16 @@ class FollowupPrint(models.TransientModel):
                                    'partner_id', 'Partners', required=True)
     company_id = fields.Many2one('res.company', readonly=True,
                                  related='followup_id.company_id')
+    branch_notice = fields.Char(compute='_compute_branch_notice')
+
+    @api.depends('followup_id')
+    def _compute_branch_notice(self):
+        for wizard in self:
+            company = wizard._followup_company() if wizard.followup_id else self.env.company
+            wizard.branch_notice = _(
+                "Only the open items of %(branch)s are reminded. The automatic sending of the plan runs from "
+                "%(main)s and covers all its branches.", branch=company.name, main=company.root_id.name,
+            ) if company.parent_id else False
 
     def process_partners(self, partner_ids, data):
         partner_obj = self.env['res.partner']
