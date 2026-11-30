@@ -189,10 +189,16 @@ class TestBankReconciliationReport(AccountTestInvoicingCommon):
     # -------------------------------------------------------------------------
 
     def test_a_journal_without_outstanding_accounts_is_reported_not_guessed(self):
-        """ Payments on such a journal never reach the ledger, so a total would lie. """
+        """ Payments on such a journal cannot be posted, so a total would lie. A payment method
+        without an account of its own uses the default of the company. """
         self.bank_journal.inbound_payment_method_line_ids.payment_account_id = False
         self.bank_journal.outbound_payment_method_line_ids.payment_account_id = False
 
+        __, section = self._statement()
+        self.assertFalse(section['misconfigured'], 'the payments post to the default accounts of the company')
+
+        self.env.company.account_journal_payment_debit_account_id = False
+        self.env.company.account_journal_payment_credit_account_id = False
         __, section = self._statement()
 
         self.assertTrue(section['misconfigured'])
