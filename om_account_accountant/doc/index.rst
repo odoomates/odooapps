@@ -217,6 +217,13 @@ need into your addons folder and install them from the Apps menu.
   `Batch Payments Reconciliation <https://apps.odoo.com/apps/modules/19.0/om_account_batch_payment_reconcile>`__,
   which installs itself.
 
+`Vendor Bill OCR <https://apps.odoo.com/apps/modules/19.0/om_account_bill_ocr>`__
+
+* Vendor bills read from their PDF, scan or photo, on your own server: vendor,
+  number, dates, totals, taxes and lines.
+* Needs ``sudo apt install tesseract-ocr poppler-utils`` for scans and
+  photos; PDFs with a text layer need nothing more.
+
 `Deferred Revenue and Expense <https://apps.odoo.com/apps/modules/19.0/om_account_deferred>`__
 
 * Revenue and expenses, prepaid expenses included, spread over the months they
