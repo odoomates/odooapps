@@ -7,10 +7,12 @@ This Module will add customer follow up management in Odoo 18 Community Edition
 Features
 ========
 
-* The branches of a company are followed up with their main company: its
-  plan, levels and customer settings apply, and the reminders, statements and
-  amounts include the open items of the main company and of all its branches.
-  A new branch gets no plan of its own.
+* A main company follows up its own open items and the ones of its branches; a
+  branch follows up only its own open items, with the plan, levels and customer
+  settings of its main company. A new branch gets no plan of its own.
+  For a customer who buys from several companies of the group, send the
+  reminders from the main company: in a branch, the customer form, the reminder
+  dialogs and the plan say so.
 
 Installation
 ============
