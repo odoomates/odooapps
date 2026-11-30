@@ -135,6 +135,9 @@
             <field name="help" type="html">
                 <p class="o_view_nocontent_smiling_face">Nothing to follow up</p>
                 <p>The customers with open invoices show here, with the reminders to send today.</p>
+                <p>In a branch, the follow-ups cover only the open items of the branch. For a customer who buys
+                    from several companies of the group, send the reminders from the main company: the customer
+                    gets one reminder with everything.</p>
             </field>
         </record>
 
@@ -198,6 +201,9 @@
                 <xpath expr="//page[@name='sales_purchases']" position="after">
                     <page string="Payment Follow-up" name="followup_tab" groups="account.group_account_invoice"
                           invisible="not is_company and parent_id">
+                        <div class="alert alert-info" role="status" invisible="not followup_branch_notice">
+                            <field name="followup_branch_notice" readonly="1"/>
+                        </div>
                         <div class="d-flex flex-wrap gap-2 mb-3" name="followup_button">
                             <button name="action_followup_send" type="object" string="Send Reminder"
                                     class="btn btn-primary"

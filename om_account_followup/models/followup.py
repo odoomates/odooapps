@@ -25,6 +25,17 @@ class FollowupFollowup(models.Model):
     _sql_constraints = [('company_uniq', 'unique(company_id)',
                          'Only one follow-up per company is allowed')]
 
+    branch_notice = fields.Char(compute='_compute_branch_notice')
+
+    @api.depends_context('company')
+    @api.depends('company_id')
+    def _compute_branch_notice(self):
+        company = self.env.company
+        for followup in self:
+            followup.branch_notice = _(
+                "This plan belongs to %(main)s; its branches use it too.", main=followup.company_id.name,
+            ) if company.parent_id and followup.company_id == company.root_id else False
+
     @api.constrains('auto_send', 'auto_user_id')
     def _check_auto_user(self):
         for followup in self:
