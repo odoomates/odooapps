@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 17 Reconciliation',
-    'version': '17.0.1.1.2',
+    'version': '17.0.1.1.3',
     'category': 'Accounting',
     'summary': 'Bank Reconciliation, Match Journal Items, Reconciliation Models, Auto Reconciliation',
     'description': 'Reconcile bank and cash transactions with invoices, bills, payments and write-offs, '
