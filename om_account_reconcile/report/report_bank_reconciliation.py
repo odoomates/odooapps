@@ -55,6 +55,23 @@ class ReportBankReconciliation(models.AbstractModel):
         lines = lines.filtered(lambda line: not line.company_currency_id.is_zero(line.amount_residual))
         return sum(lines.mapped('amount_residual')), lines
 
+    @api.model
+    def _in_process(self, journal, form):
+        """ The payments registered on the journal that have no journal entry: the ones of a payment method
+        without an outstanding account, which reach the books only when they are matched with a bank
+        transaction. """
+        company_id = form['company_id'][0] if isinstance(form['company_id'], (list, tuple)) \
+            else form['company_id']
+        payments = self.env['account.payment'].search([
+            ('journal_id', '=', journal.id),
+            ('company_id', 'child_of', company_id),
+            ('state', 'not in', ('draft', 'canceled', 'rejected')),
+            ('move_id', '=', False),
+            ('is_matched', '=', False),
+            ('date', '<=', form['date']),
+        ], order='date, id')
+        return sum(payments.mapped('amount_signed')), payments
+
     # ------------------------------------------------------------------
     # a journal
     # ------------------------------------------------------------------
@@ -79,6 +96,7 @@ class ReportBankReconciliation(models.AbstractModel):
         # the suspense account holds the bank's own items that nothing has been matched
         # to yet; it is not reconcilable in every chart, so its plain balance is used
         unmatched = self._balance(journal.suspense_account_id, form, journal=journal)
+        in_process, in_process_payments = self._in_process(journal, form)
 
         statement = self.env['account.bank.statement'].search([
             ('journal_id', '=', journal.id),
@@ -98,9 +116,11 @@ class ReportBankReconciliation(models.AbstractModel):
             'is_cash': journal.type == 'cash',
             # a credit card journal is reconciled against the statement of the card
             'is_card': journal.type == 'credit',
-            # a journal with no outstanding account never posts its payments to the
-            # ledger at all, so the totals below would be quietly wrong: say so instead
-            'misconfigured': not (inbound or outbound),
+            # the payments of a journal without outstanding accounts have no journal entry
+            # until they are matched with a bank transaction: they are not in the figures
+            'no_outstanding': not (inbound or outbound),
+            'in_process': in_process,
+            'in_process_payments': in_process_payments,
             'statement': statement,
             'opening': statement.balance_end_real if statement else ledger,
             'opening_is_ledger': not statement,
