@@ -2,9 +2,9 @@ import io
 from collections import defaultdict
 from datetime import timedelta
 
-from markupsafe import Markup
+from markupsafe import Markup, escape
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from .sql import SQL, execute
 from odoo.tools.misc import format_date, formatLang
 
@@ -30,6 +30,13 @@ AGEING_BUCKETS = [
     ('61_90', '61-90 Days', 61, 90),
     ('over_90', 'Over 90 Days', 91, None),
 ]
+
+# who sees the follow-ups and statements, which read the journal items as superuser
+FOLLOWUP_READ_GROUP = 'account.group_account_invoice'
+# who sends the reminders and changes the follow-up of a customer
+FOLLOWUP_SEND_GROUP = 'account.group_account_user,account.group_account_manager'
+# the groups of the amounts of the customers, as the debit and credit of the contacts
+FOLLOWUP_AMOUNT_GROUPS = 'account.group_account_invoice,account.group_account_readonly'
 
 
 class ResPartner(models.Model):
@@ -72,15 +79,15 @@ class ResPartner(models.Model):
         help="Gives the sequence order when displaying a list of follow-up lines.", default=0
     )
     payment_amount_due = fields.Float(
-        compute='_get_amounts_and_date',
+        compute='_get_amounts_and_date', groups=FOLLOWUP_AMOUNT_GROUPS,
         string="Amount Due", search='_payment_due_search'
     )
     payment_amount_overdue = fields.Float(
-        compute='_get_amounts_and_date',
+        compute='_get_amounts_and_date', groups=FOLLOWUP_AMOUNT_GROUPS,
         string="Amount Overdue", search='_payment_overdue_search'
     )
     payment_earliest_due_date = fields.Date(
-        compute='_get_amounts_and_date', string="Worst Due Date",
+        compute='_get_amounts_and_date', groups=FOLLOWUP_AMOUNT_GROUPS, string="Worst Due Date",
         search='_payment_earliest_date_search'
     )
 
@@ -108,6 +115,15 @@ class ResPartner(models.Model):
     # -------------------------------------------------------------------------
     # Follow-up engine
     # -------------------------------------------------------------------------
+
+    def _followup_check_access(self, group=FOLLOWUP_READ_GROUP):
+        """ Refuse the users outside of the accounting: the methods called from the screens read the journal
+        items of the customers as superuser """
+        user = self.env.user
+        if self.env.su or user._is_superuser() or any(user.has_group(xmlid) for xmlid in group.split(',')):
+            return
+        raise AccessError(_("Only the accounting users have access to the follow-ups and statements of the "
+                            "customers."))
 
     def _followup_plan(self):
         """ :return: the plan of the customer in the current company: the one of the company """
@@ -460,6 +476,7 @@ class ResPartner(models.Model):
 
     def get_followup_table_html(self):
         """ The overdue items of the customer, inserted in the reminder emails """
+        self._followup_check_access()
         self.ensure_one()
         partner = self.commercial_partner_id
         followup_table = Markup()
@@ -659,7 +676,7 @@ class ResPartner(models.Model):
             if level.manual_action and not self.env.context.get('followup_skip_actions'):
                 partner._followup_schedule_action(level)
                 result['actions'] |= partner
-            partner._followup_chatter().message_post(body=_('Follow-up reminder sent: %s', level.name))
+            partner._followup_chatter().message_post(body=escape(_('Follow-up reminder sent: %s', level.name)))
         return result
 
     # -------------------------------------------------------------------------
@@ -667,6 +684,7 @@ class ResPartner(models.Model):
     # -------------------------------------------------------------------------
 
     def do_partner_manual_action(self, partner_ids):
+        self._followup_check_access(FOLLOWUP_SEND_GROUP)
         for partner in self.browse(partner_ids):
             level = partner.latest_followup_level_id
             if level:
@@ -674,12 +692,14 @@ class ResPartner(models.Model):
 
     def do_partner_print(self, wizard_partner_ids, data):
         """ :param wizard_partner_ids: ids of follow-up statistics by partner """
+        self._followup_check_access(FOLLOWUP_SEND_GROUP)
         if not wizard_partner_ids:
             return {}
         partners = self.env['followup.stat.by.partner'].browse(wizard_partner_ids).partner_id
         return partners._followup_statement_action()
 
     def do_partner_mail(self):
+        self._followup_check_access(FOLLOWUP_SEND_GROUP)
         unknown_mails = 0
         for partner in self:
             level = partner.latest_followup_level_id
@@ -713,11 +733,13 @@ class ResPartner(models.Model):
         return super().write(vals)
 
     def action_done(self):
+        self._followup_check_access()
         return self.write({'payment_next_action_date': False,
                            'payment_next_action': '',
                            'payment_responsible_id': False})
 
     def do_button_print(self):
+        self._followup_check_access()
         self.ensure_one()
         return self.action_followup_print_statement()
 
@@ -730,6 +752,7 @@ class ResPartner(models.Model):
 
     def _statement_partners(self, statement_type):
         """ :return: the commercial partners with something open in the statement of the current company """
+        self._followup_check_access()
         partners = self.commercial_partner_id
         if not self.env['account.move.line'].search_count([
             ('partner_id', 'in', partners.ids),
@@ -871,6 +894,7 @@ class ResPartner(models.Model):
         return buffer.getvalue()
 
     def action_followup_send(self):
+        self._followup_check_access(FOLLOWUP_SEND_GROUP)
         return {
             'type': 'ir.actions.act_window',
             'name': _('Send Reminder'),
@@ -881,6 +905,7 @@ class ResPartner(models.Model):
         }
 
     def action_followup_log_call(self):
+        self._followup_check_access()
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
@@ -899,15 +924,19 @@ class ResPartner(models.Model):
         }
 
     def action_followup_exclude(self):
+        self._followup_check_access(FOLLOWUP_SEND_GROUP)
         self.write({'followup_excluded': True})
 
     def action_followup_include(self):
+        self._followup_check_access(FOLLOWUP_SEND_GROUP)
         self.write({'followup_excluded': False, 'followup_exclusion_reason': False})
 
     def action_followup_clear_promise(self):
+        self._followup_check_access()
         self.write({'followup_promise_date': False, 'followup_promise_amount': 0.0})
 
     def action_followup_open_items(self):
+        self._followup_check_access()
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
