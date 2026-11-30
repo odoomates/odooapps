@@ -71,17 +71,28 @@ Dashboards
   dashboards.
 
 
-Companion module, installed separately
---------------------------------------
+Companion modules, installed separately
+---------------------------------------
 
-This module is not a dependency of this one, so installing it does not install
-it. It is free on the Odoo Apps store; download it into your addons folder and
-install it from the Apps menu. The user guide covers it too.
+These modules are not dependencies of this one, so installing it does not
+install them. They are free on the Odoo Apps store; download the ones you need
+into your addons folder and install them from the Apps menu.
 
 * ``om_dynamic_reports`` — Dynamic Accounting Reports: the reports on screen,
   with filters, comparison, horizontal groups, drill-down and export; with the
   assets and the currency revaluation, their own reports come with it.
   https://apps.odoo.com/apps/modules/17.0/om_dynamic_reports
+* ``om_account_deferred`` — Deferred Revenue and Expense: revenue and expense
+  spread over the months they belong to from the start and end dates of the
+  invoice and bill lines, with the Deferred Revenue and Deferred Expense
+  reports. https://apps.odoo.com/apps/modules/17.0/om_account_deferred
+* ``om_account_pdc`` — Post-dated Cheques: the cheques received and issued,
+  registered against their invoices, then deposited, cleared or bounced, with
+  the cheque register. https://apps.odoo.com/apps/modules/17.0/om_account_pdc
+* ``om_account_budget_purchase`` — Budget Control of Purchases: committed
+  amounts and budget control on purchase orders. It installs itself when
+  Purchase and the budgets are both present.
+  https://apps.odoo.com/apps/modules/17.0/om_account_budget_purchase
 
 
 What this module adds on top
@@ -143,7 +154,7 @@ Installing this module installs the seventeen modules listed above, so make
 sure they are all present in your addons folder before you start.
 
 
-Upgrading from an earlier 18 release
+Upgrading from an earlier 17 release
 ====================================
 
 This is release 1.3.0 (October 2026). It adds modules and changes several of
@@ -254,7 +265,7 @@ Contributors
 Author & Maintainer
 -------------------
 
-This module is maintained by the Odoo Mates
+This module is maintained by the Odoo Mates, Niyas Raphy
 
 * YouTube: https://www.youtube.com/c/OdooMates
 * Email: odoomates@gmail.com
