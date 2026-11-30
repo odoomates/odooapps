@@ -12,9 +12,7 @@ CURRENT = 'Current Year Unallocated Earnings'
 @tagged('post_install', '-at_install')
 class TestUnallocatedEarnings(AccountTestInvoicingCommon):
     """ The earnings of the Balance Sheet split by fiscal year, as the PDF report has them
-    (accounting_pdf_reports, test_unallocated_earnings), in the columns of the Dynamic Reports too.
-
-    The liability side of the Balance Sheet is unsigned: a profit is a credit, a negative amount. """
+    (accounting_pdf_reports, test_unallocated_earnings), in the columns of the Dynamic Reports too. """
 
     @classmethod
     def setUpClass(cls):
@@ -54,7 +52,6 @@ class TestUnallocatedEarnings(AccountTestInvoicingCommon):
 
         def walk(parent_lines, parent=None):
             for line in parent_lines:
-                # the first of the two Liability lines is the side of the balance sheet, the second its accounts
                 lines.setdefault(line['name'], (line['values'], parent))
                 if line['has_children']:
                     walk(self.env[BS].om_get_children(report['options'], line['id'], 0)['lines'], line['name'])
@@ -81,10 +78,10 @@ class TestUnallocatedEarnings(AccountTestInvoicingCommon):
 
         _report, lines = self._report(date_to='2026-06-30')
         pdf = self._pdf('2026-06-30')
-        for name, amount in ((CAPITAL, -400.0), (PREVIOUS, -1000.0), (CURRENT, -300.0), ('Equity', -1700.0)):
+        for name, amount in ((CAPITAL, 400.0), (PREVIOUS, 1000.0), (CURRENT, 300.0), ('Equity', 1700.0)):
             self.assertAlmostEqual(lines[name][0]['balance'], amount, 2, name)
             self.assertAlmostEqual(pdf[name], amount, 2, name)
-        self.assertAlmostEqual(lines['Assets'][0]['balance'], -lines['Liability'][0]['balance'], 2)
+        self.assertAlmostEqual(lines['Assets'][0]['balance'], lines['Liabilities and Equity'][0]['balance'], 2)
         unaffected = self.env.company.get_unaffected_earnings_account()
         self.assertFalse([name for name in lines if name.startswith(unaffected.code)])
 
@@ -112,8 +109,8 @@ class TestUnallocatedEarnings(AccountTestInvoicingCommon):
         self._sale('2026-03-01', 300.0)
 
         _report, lines = self._report(date_to='2026-06-30', compare='previous_year', compare_periods=1)
-        self.assertAlmostEqual(lines[CURRENT][0]['balance'], -300.0, 2)
-        self.assertAlmostEqual(lines[CURRENT][0]['balance_1'], -1000.0, 2, 'at 30/06/2025, the year not closed')
+        self.assertAlmostEqual(lines[CURRENT][0]['balance'], 300.0, 2)
+        self.assertAlmostEqual(lines[CURRENT][0]['balance_1'], 1000.0, 2, 'at 30/06/2025, the year not closed')
         self.assertAlmostEqual(lines[CAPITAL][0]['balance_1'], 0.0, 2)
 
     def test_in_another_currency(self):
@@ -126,11 +123,11 @@ class TestUnallocatedEarnings(AccountTestInvoicingCommon):
 
         report, lines = self._report(date_to='2026-12-31', presentation_currency=str(eur.id))
         self.assertEqual(report['currency_id'], eur.id)
-        self.assertAlmostEqual(lines[CURRENT][0]['balance'], -300.0 * 0.5, 2, 'earned in March, at 0.5')
+        self.assertAlmostEqual(lines[CURRENT][0]['balance'], 300.0 * 0.5, 2, 'earned in March, at 0.5')
         self.assertAlmostEqual(lines[PREVIOUS][0]['balance'], 0.0, 2, 'earned and allocated in 2025, at 0.5')
-        self.assertAlmostEqual(lines[CAPITAL][0]['balance'], -1000.0, 2, 'at the closing rate')
+        self.assertAlmostEqual(lines[CAPITAL][0]['balance'], 1000.0, 2, 'at the closing rate')
         self.assertEqual(lines['Currency translation adjustment'][1], 'Equity')
-        self.assertAlmostEqual(lines['Assets'][0]['balance'], -lines['Liability'][0]['balance'], 2)
+        self.assertAlmostEqual(lines['Assets'][0]['balance'], lines['Liabilities and Equity'][0]['balance'], 2)
 
     def test_in_analytic_columns(self):
         self.env.user.groups_id |= self.env.ref('analytic.group_analytic_accounting')
@@ -145,8 +142,8 @@ class TestUnallocatedEarnings(AccountTestInvoicingCommon):
         _report, lines = self._report(date_to='2026-06-30', analytic_column_ids=[north.id])
         key = 'an_a%s' % north.id
         # the allocation has no analytic: the column keeps the earnings of 2025 as not allocated
-        self.assertAlmostEqual(lines[PREVIOUS][0][key], -1000.0, 2)
-        self.assertAlmostEqual(lines[CURRENT][0][key], -300.0, 2)
+        self.assertAlmostEqual(lines[PREVIOUS][0][key], 1000.0, 2)
+        self.assertAlmostEqual(lines[CURRENT][0][key], 300.0, 2)
         self.assertAlmostEqual(lines[PREVIOUS][0]['balance'], 0.0, 2)
 
     def test_in_horizontal_group_columns(self):
@@ -161,9 +158,9 @@ class TestUnallocatedEarnings(AccountTestInvoicingCommon):
         report, lines = self._report(date_to='2026-06-30', horizontal_group=str(group.id))
         by_label = {column['label']: column['key'] for column in report['columns']}
         a, b = by_label[self.partner_a.display_name], by_label[self.partner_b.display_name]
-        self.assertAlmostEqual(lines[PREVIOUS][0][a], -1000.0, 2, 'the sale of 2025: the allocation has no partner')
+        self.assertAlmostEqual(lines[PREVIOUS][0][a], 1000.0, 2, 'the sale of 2025: the allocation has no partner')
         self.assertAlmostEqual(lines[CURRENT][0][a], 0.0, 2)
-        self.assertAlmostEqual(lines[CURRENT][0][b], -300.0, 2)
+        self.assertAlmostEqual(lines[CURRENT][0][b], 300.0, 2)
 
     def test_horizontal_group_columns_from_the_earnings_accounts(self):
         """ The columns of a horizontal group take their values from the earnings accounts too: a product is
@@ -179,5 +176,5 @@ class TestUnallocatedEarnings(AccountTestInvoicingCommon):
         by_label = {column['label']: column['key'] for column in report['columns']}
         self.assertIn(self.product_a.display_name, by_label, 'a column for each product')
         a, b = by_label[self.product_a.display_name], by_label[self.product_b.display_name]
-        self.assertAlmostEqual(lines[PREVIOUS][0][a], -self.product_a.lst_price, 2, 'sold in 2025, not allocated')
-        self.assertAlmostEqual(lines[CURRENT][0][b], -self.product_b.lst_price, 2, 'sold in 2026')
+        self.assertAlmostEqual(lines[PREVIOUS][0][a], self.product_a.lst_price, 2, 'sold in 2025, not allocated')
+        self.assertAlmostEqual(lines[CURRENT][0][b], self.product_b.lst_price, 2, 'sold in 2026')
