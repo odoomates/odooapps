@@ -3,9 +3,9 @@ Odoo 15 Accounting
 ==================
 
 Odoo 15 Community Edition ships Invoicing, not Accounting. This module turns it
-into a full accounting application: it installs the thirteen Odoo Mates
+into a full accounting application: it installs the fourteen Odoo Mates
 accounting modules in one click and adds the menus, groups and settings that
-make them work as one system rather than thirteen separate apps.
+make them work as one system rather than fourteen separate apps.
 
 A 44-page user guide ships with the module, at
 ``static/description/user_guide.pdf``. It covers setting up, the daily work,
@@ -30,6 +30,8 @@ Reports and analysis
   Statement, General Ledger, Partner Ledger, Trial Balance, Aged Partner
   Balance, Journal Audit and Tax Report.
 * ``om_account_daily_reports`` — Day Book, Bank Book and Cash Book.
+* ``om_print_journal_entry`` — journal entries printed as PDF, with their taxes
+  and a tax summary.
 * ``om_account_cash_forecast`` — a forecast of the cash position from the
   receivables, the payables and the recurring entries.
 
@@ -66,6 +68,20 @@ Currency and periods
 Odoo 15 Community has no bank reconciliation screen, and this release does not
 add one on 15: the imported bank transactions are reconciled with a tool of
 your choice.
+
+
+Companion module, installed separately
+--------------------------------------
+
+This module is not a dependency of this one, so installing it does not install
+it. It is a paid module of Odoo Mates on the Odoo Apps store; add it to your
+addons folder and install it from the Apps menu.
+
+* ``om_accounting_reports`` — Odoo 15 Financial Reports - PDF, Excel: the
+  report screens open in the page, and the Balance Sheet, Profit and Loss, Tax
+  Report, Journals Audit, General Ledger, Partner Ledger, Trial Balance, Aged
+  Partner Balance and the day, cash and bank books print in PDF or in Excel.
+  https://apps.odoo.com/apps/modules/15.0/om_accounting_reports/
 
 
 What this module adds on top
@@ -108,12 +124,12 @@ your Odoo server and go to the Apps menu. Trigger the debug mode and update the
 list by clicking on the "Update Apps List" link. Now install the module by
 clicking on the install button.
 
-Installing this module installs the thirteen modules listed above, so make
+Installing this module installs the fourteen modules listed above, so make
 sure they are all present in your addons folder before you start.
 
 
-Upgrading from an earlier release
-=================================
+Upgrading from an earlier 15 release
+====================================
 
 This is release 1.3.0 (October 2026). It adds modules and changes several of
 the others, so upgrade the suite as a whole:
