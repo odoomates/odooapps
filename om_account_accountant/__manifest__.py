@@ -2,7 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 {
-    'name': 'Odoo12 Accounting',
+    'name': 'Odoo 12 Accounting Community',
     'version': '12.0.3.2.0',
     'category': 'Accounting',
     'summary': 'Accounting Reports, Asset Management and Account Budget For Odoo12 Community Edition',
