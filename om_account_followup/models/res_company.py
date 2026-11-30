@@ -15,6 +15,11 @@ class ResCompany(models.Model):
         `self` and all its branches """
         return self.sudo().with_context(active_test=False).search([('id', 'child_of', self.root_id.ids)])
 
+    def _followup_other_companies(self):
+        """ The companies of the group of `self` whose open items `self` does not follow up: for a branch, its
+        main company and the other branches """
+        return self._followup_branches() - self._followup_scope()
+
     def _followup_scope(self):
         """ The companies whose open items are followed up from `self`: `self` and its own branches. A main
         company sees its branches; a branch sees neither its main company nor the other branches. """

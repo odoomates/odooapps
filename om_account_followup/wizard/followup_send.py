@@ -1,3 +1,5 @@
+from markupsafe import Markup
+
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
@@ -26,6 +28,7 @@ class FollowupSend(models.TransientModel):
     subject = fields.Char(compute='_compute_body', store=True, readonly=False)
     body = fields.Html(compute='_compute_body', store=True, readonly=False, sanitize_style=True)
     warning = fields.Char(compute='_compute_warning')
+    branch_notice = fields.Html(compute='_compute_branch_notice', sanitize=False)
 
     @api.model
     def default_get(self, fields):
@@ -98,6 +101,26 @@ class FollowupSend(models.TransientModel):
                 if missing:
                     warnings.append(_('No email address: %s', ', '.join(missing.mapped('display_name'))))
             wizard.warning = '\n'.join(warnings)
+
+    @api.depends('partner_ids')
+    def _compute_branch_notice(self):
+        company = self.env.company
+        for wizard in self:
+            if not company.parent_id:
+                wizard.branch_notice = False
+                continue
+            partners = wizard.partner_ids._origin
+            notice = Markup('<p class="mb-1">%s</p>') % _(
+                "You are working in %(branch)s: the reminders sent from here list only the open items of "
+                "%(branch)s.", branch=company.name)
+            elsewhere = partners._followup_elsewhere()
+            shared = partners.filtered(lambda partner: elsewhere.get(partner.commercial_partner_id.id))
+            if shared:
+                notice += Markup('<p class="mb-0">%s</p>') % _(
+                    "Also open in other companies of the group: %(customers)s. Send from %(main)s to include "
+                    "everything.",
+                    customers=', '.join(shared.mapped('display_name')), main=company.root_id.name)
+            wizard.branch_notice = notice
 
     def action_send(self):
         self.ensure_one()

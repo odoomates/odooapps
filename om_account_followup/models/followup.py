@@ -26,6 +26,16 @@ class FollowupFollowup(models.Model):
         help='The follow-up emails are sent in the name of this user, with the access rights of this user.')
     last_auto_send = fields.Date(string='Last Automatic Sending', readonly=True, copy=False)
     partner_count = fields.Integer(string='Customers', compute='_compute_partner_count')
+    branch_notice = fields.Char(compute='_compute_branch_notice')
+
+    @api.depends_context('company')
+    @api.depends('company_id')
+    def _compute_branch_notice(self):
+        company = self.env.company
+        for followup in self:
+            followup.branch_notice = _(
+                "This plan belongs to %(main)s; its branches use it too.", main=followup.company_id.name,
+            ) if company.parent_id and followup.company_id == company.root_id else False
 
     @api.constrains('auto_send', 'auto_user_id')
     def _check_auto_user(self):
