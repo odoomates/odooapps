@@ -8,6 +8,12 @@
          every screen in Odoo to serve nine PDFs. -->
     <template id="report_style">
         <style>
+            /* ---------------------------------------------------------- columns */
+            /* wkhtmltopdf needs the old flexbox syntax to share a row between the
+               columns of the header block: without it the row overflows the page and
+               the whole report is shrunk to fit. */
+            .o_om_report .row > .col { -webkit-box-flex: 1; flex: 1 0 0%; }
+
             /* wkhtmltopdf knows the old flexbox only: Odoo 16 gives it the width of the .col-auto columns, not
                of the .col ones, which then overflow the page and shrink it. The rule of Odoo 17 and later. */
             .o_om_report .col { -webkit-box-flex: 1; flex: 1 0 0%; }
