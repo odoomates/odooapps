@@ -8,6 +8,7 @@
         <record id="patient_card_email_template" model="mail.template">
             <field name="name">Patient Card: Send by email</field>
             <field name="model_id" ref="om_hospital.model_hospital_patient"/>
+            <!-- security: email_from is a plain text header, not html -->
             <field name="email_from">${object.user_id.email_formatted |safe}</field>
             <field name="email_to">${object.email_id}</field>
             <field name="subject">Patient Card (Ref ${object.name_seq})</field>
