@@ -2,7 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 {
-    'name': 'Odoo 13 Accounting',
+    'name': 'Odoo 13 Accounting Community',
     'version': '13.0.5.0.0',
     'category': 'Accounting',
     'summary': 'Accounting Reports, Asset Management and Account Budget For Odoo13 Community Edition',
@@ -33,6 +33,6 @@
     'installable': True,
     'application': True,
     'auto_install': False,
-    'images': ['static/description/banner.png'],
+    'images': ['static/description/banner.gif'],
     'qweb': [],
 }
