@@ -2,6 +2,8 @@
 
 import datetime
 import time
+from markupsafe import Markup, escape
+
 from odoo import api, fields, models, _
 
 
@@ -51,7 +53,7 @@ class FollowupPrint(models.TransientModel):
         nbmails = 0
         nbunknownmails = 0
         nbprints = 0
-        resulttext = " "
+        resulttext = Markup(" ")
         for partner in self.env['followup.stat.by.partner'].browse(
                 partner_ids):
             if partner.max_followup_id.manual_action:
@@ -71,9 +73,9 @@ class FollowupPrint(models.TransientModel):
                 nbprints += 1
                 followup_without_lit = \
                     partner.partner_id.latest_followup_level_id_without_lit
-                message = "%s<I> %s </I>%s" % (_("Follow-up letter of "),
-                                               followup_without_lit.name,
-                                               _(" will be sent"))
+                message = Markup("%s<I> %s </I>%s") % (_("Follow-up letter of "),
+                                                       followup_without_lit.name,
+                                                       _(" will be sent"))
                 partner.partner_id.message_post(body=message)
         if nbunknownmails == 0:
             resulttext += str(nbmails) + _(" email(s) sent")
@@ -81,18 +83,17 @@ class FollowupPrint(models.TransientModel):
             resulttext += str(nbmails) + _(
                 " email(s) should have been sent, but ") + str(
                 nbunknownmails) + _(
-                " had unknown email address(es)") + "\n <BR/> "
-        resulttext += "<BR/>" + str(nbprints) + _(
-            " letter(s) in report") + " \n <BR/>" + str(nbmanuals) + _(
+                " had unknown email address(es)") + Markup("\n <BR/> ")
+        resulttext += Markup("<BR/>") + str(nbprints) + _(
+            " letter(s) in report") + Markup(" \n <BR/>") + str(nbmanuals) + _(
             " manual action(s) assigned:")
         needprinting = False
         if nbprints > 0:
             needprinting = True
-        resulttext += "<p align=\"center\">"
+        resulttext += Markup("<p align=\"center\">")
         for item in manuals:
-            resulttext = resulttext + "<li>" + item + ":" + str(
-                manuals[item]) + "\n </li>"
-        resulttext += "</p>"
+            resulttext += Markup("<li>%s:%s\n </li>") % (item, manuals[item])
+        resulttext += Markup("</p>")
         result = {}
         action = partner_obj.do_partner_print(partner_ids_to_print, data)
         result['needprinting'] = needprinting
@@ -147,9 +148,9 @@ class FollowupPrint(models.TransientModel):
         # clear the manual actions if nothing is due anymore
         nbactionscleared = self.clear_manual_actions(partner_list)
         if nbactionscleared > 0:
-            restot['resulttext'] = restot['resulttext'] + "<li>" + _(
+            restot['resulttext'] += Markup("<li>%s</li>") % (_(
                 "%s partners have no credits and as such the "
-                "action is cleared") % (str(nbactionscleared)) + "</li>"
+                "action is cleared") % (str(nbactionscleared)))
         # return the next action
         resource_id = self.env.ref(
             'om_account_followup.view_om_account_followup_sending_results')
@@ -190,7 +191,7 @@ class FollowupPrint(models.TransientModel):
                 AND (l.debit > 0)
                 AND (l.company_id = %s)
                 AND (l.blocked = False)
-                ORDER BY l.date''' % (company_id))
+                ORDER BY l.date''', (company_id,))
         # l.blocked added to take litigation into account and it is not
         # necessary to change follow-up level of account move lines
         # without debit
@@ -206,7 +207,7 @@ class FollowupPrint(models.TransientModel):
             '''SELECT *
             FROM followup_line
             WHERE followup_id=%s
-            ORDER BY delay''' % (fup_id,))
+            ORDER BY delay''', (fup_id,))
 
         # Create dictionary of tuples where first element is the date to
         # compare with the due date and second element is the id of the

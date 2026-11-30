@@ -2,6 +2,7 @@
 
 from functools import reduce
 from lxml import etree
+from markupsafe import Markup, escape
 
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
@@ -142,10 +143,9 @@ class ResPartner(models.Model):
                         mail_template_id.with_context(ctx).send_mail(
                             partner_to_email.id)
                 if partner not in partners_to_email:
-                    partner.message_post(body=_(
-                        'Overdue email sent to %s' % ', '.join(
-                            ['%s <%s>' % (partner.name, partner.email) for
-                             partner in partners_to_email])))
+                    partner.message_post(body=escape(_('Overdue email sent to %s') % ', '.join(
+                        ['%s <%s>' % (partner.name, partner.email) for
+                         partner in partners_to_email])))
             else:
                 unknown_mails = unknown_mails + 1
                 action_text = _("Email not sent because of email address "
@@ -178,7 +178,7 @@ class ResPartner(models.Model):
         # Overwrite it because _() looks for the
         # lang in local variable 'context'.
         # Set the language to use = the partner language
-        followup_table = ''
+        followup_table = Markup('')
         if partner.unreconciled_aml_ids:
             company = self.env.user.company_id
             current_date = fields.Date.today()
@@ -188,44 +188,37 @@ class ResPartner(models.Model):
             for currency_dict in final_res:
                 currency = currency_dict.get('line', [
                     {'currency_id': company.currency_id}])[0]['currency_id']
-                followup_table += '''
+                followup_table += Markup('''
                 <table border="2" width=100%%>
                 <tr>
-                    <td>''' + _("Invoice Date") + '''</td>
-                    <td>''' + _("Description") + '''</td>
-                    <td>''' + _("Reference") + '''</td>
-                    <td>''' + _("Due Date") + '''</td>
-                    <td>''' + _("Amount") + " (%s)" % (
-                    currency.symbol) + '''</td>
-                    <td>''' + _("Lit.") + '''</td>
+                    <td>%s</td>
+                    <td>%s</td>
+                    <td>%s</td>
+                    <td>%s</td>
+                    <td>%s (%s)</td>
+                    <td>%s</td>
                 </tr>
-                '''
+                ''') % (_("Invoice Date"), _("Description"), _("Reference"), _("Due Date"),
+                        _("Amount"), currency.symbol, _("Lit."))
                 total = 0
                 for aml in currency_dict['line']:
                     block = aml['blocked'] and 'X' or ' '
                     total += aml['balance']
-                    strbegin = "<TD>"
-                    strend = "</TD>"
+                    cell = Markup("<TD>%s</TD>")
                     date = aml['date_maturity'] or aml['date']
                     if date <= current_date and aml['balance'] > 0:
-                        strbegin = "<TD><B>"
-                        strend = "</B></TD>"
-                    followup_table += "<TR>" + strbegin + str(aml['date']) + \
-                                      strend + strbegin + aml['name'] + \
-                                      strend + strbegin + \
-                                      (aml['ref'] or '') + strend + \
-                                      strbegin + str(date) + strend + \
-                                      strbegin + str(aml['balance']) + \
-                                      strend + strbegin + block + \
-                                      strend + "</TR>"
+                        cell = Markup("<TD><B>%s</B></TD>")
+                    followup_table += Markup("<TR>%s</TR>") % Markup().join(
+                        cell % value for value in (
+                            str(aml['date']), aml['name'], aml['ref'] or '', str(date),
+                            str(aml['balance']), block))
 
                 total = reduce(lambda x, y: x + y['balance'],
                                currency_dict['line'], 0.00)
                 total = formatLang(self.env, total, currency_obj=currency)
-                followup_table += '''<tr> </tr>
+                followup_table += Markup('''<tr> </tr>
                                 </table>
-                                <center>''' + _(
-                    "Amount due") + ''' : %s </center>''' % (total)
+                                <center>%s : %s </center>''') % (_("Amount due"), total)
         return followup_table
 
     def write(self, vals):
@@ -374,12 +367,9 @@ class ResPartner(models.Model):
         return [('id', 'in', [x[0] for x in res])]
 
     def _payment_earliest_date_search(self, operator, operand):
-        args = [('payment_earliest_due_date', operator, operand)]
+        if operator not in ('=', '!=', '>', '>=', '<', '<='):
+            raise ValueError("Unsupported operator: %s" % operator)
         company_id = self.env.user.company_id.id
-        having_where_clause = ' AND '.join(
-            map(lambda x: "(MIN(l.date_maturity) %s '%%s')" % (x[1]), args))
-        having_values = [x[2] for x in args]
-        having_where_clause = having_where_clause % (having_values[0])
         query = 'SELECT partner_id FROM account_move_line l ' \
                 'WHERE account_id IN ' \
                 '(SELECT id FROM account_account ' \
@@ -387,11 +377,10 @@ class ResPartner(models.Model):
                 '(SELECT id FROM account_account_type ' \
                 'WHERE type=\'receivable\')) AND l.company_id = %s ' \
                 'AND l.full_reconcile_id IS NULL ' \
-                'AND partner_id IS NOT NULL GROUP BY partner_id '
-        query = query % (company_id)
-        if having_where_clause:
-            query += ' HAVING %s ' % (having_where_clause)
-        self._cr.execute(query)
+                'AND partner_id IS NOT NULL GROUP BY partner_id ' \
+                'HAVING MIN(l.date_maturity) ' + operator + ' %s'
+        # the operator is one of the list above, the values are parameters
+        self._cr.execute(query, (company_id, operand))
         res = self._cr.fetchall()
         if not res:
             return [('id', '=', '0')]
