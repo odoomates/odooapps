@@ -8,7 +8,7 @@ accounting modules in one click and adds the menus, groups, settings and
 dashboards that make them work as one system rather than seventeen separate
 apps.
 
-A 49-page user guide ships with the module, at
+A 50-page user guide ships with the module, at
 ``static/description/user_guide.pdf``. It covers setting up, the daily work,
 bank reconciliation, assets, budgets, closing and every report, with the
 screens shown at each step.
@@ -71,17 +71,28 @@ Dashboards
   dashboards.
 
 
-Companion module, installed separately
---------------------------------------
+Companion modules, installed separately
+---------------------------------------
 
-This module is not a dependency of this one, so installing it does not install
-it. It is free on the Odoo Apps store; download it into your addons folder and
-install it from the Apps menu. The user guide covers it too.
+These modules are not dependencies of this one, so installing it does not
+install them. They are free on the Odoo Apps store; download the ones you need
+into your addons folder and install them from the Apps menu.
 
 * ``om_dynamic_reports`` — Dynamic Accounting Reports: the reports on screen,
   with filters, comparison, horizontal groups, drill-down and export; with the
   assets and the currency revaluation, their own reports come with it.
   https://apps.odoo.com/apps/modules/16.0/om_dynamic_reports
+* ``om_account_deferred`` — Deferred Revenue and Expense: revenue and expense
+  spread over the months they belong to from the start and end dates of the
+  invoice and bill lines, with the Deferred Revenue and Deferred Expense
+  reports. https://apps.odoo.com/apps/modules/16.0/om_account_deferred
+* ``om_account_pdc`` — Post-dated Cheques: the cheques received and issued,
+  registered against their invoices, then deposited, cleared or bounced, with
+  the cheque register. https://apps.odoo.com/apps/modules/16.0/om_account_pdc
+* ``om_account_budget_purchase`` — Budget Control of Purchases: committed
+  amounts and budget control on purchase orders. It installs itself when
+  Purchase and the budgets are both present.
+  https://apps.odoo.com/apps/modules/16.0/om_account_budget_purchase
 
 
 What this module adds on top
@@ -122,9 +133,10 @@ What this module adds on top
 * Adds a signature on the customer invoices: the name and the signature of the
   signing user, the salesperson of the invoice by default. Each user draws or
   uploads their signature in their preferences.
-* Adds a New Journal menu: choose what the journal is for (bank,
-  cash, sales, purchase or miscellaneous), and its name, short code and, for a
-  bank, its account number are proposed.
+* Adds a New Journal menu: choose what the journal is for (bank, cash, sales,
+  purchase or miscellaneous), and its name, short code and, for a bank, its
+  account number are proposed. The name and the code are its own: Bank 2 and
+  BNK2 next to the Bank and BNK1 journal of Odoo.
 * Adds a Document column to the vendor bills list: the eye opens the scan of the
   bill in a new tab, to check the bills against their documents.
 
@@ -143,7 +155,7 @@ Installing this module installs the seventeen modules listed above, so make
 sure they are all present in your addons folder before you start.
 
 
-Upgrading from an earlier 18 release
+Upgrading from an earlier 16 release
 ====================================
 
 This is release 1.3.0 (October 2026). It adds modules and changes several of
