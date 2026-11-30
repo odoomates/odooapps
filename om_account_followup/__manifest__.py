@@ -1,6 +1,6 @@
 {
     'name': 'Customer Follow Up Management',
-    'version': '17.0.2.1.5',
+    'version': '17.0.2.1.6',
     'category': 'Accounting',
     'description': """Customer payment follow-ups: reminders by email and letter, customer statements, promises to pay
 and disputed invoices.""",
