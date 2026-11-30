@@ -2,6 +2,9 @@
 
 import time
 from collections import defaultdict
+
+from markupsafe import Markup, escape
+
 from odoo.exceptions import ValidationError
 from odoo import api, fields, models, _
 
@@ -112,10 +115,13 @@ class ReportFollowup(models.AbstractModel):
             lang_ids = lang_obj.search(
                 [('code', '=', stat_line.partner_id.lang)], limit=1)
             date_format = lang_ids and lang_ids.date_format or '%Y-%m-%d'
-            text = text % {
+            # the text is plain text: escaped, the values put in it are escaped too, except the
+            # signature, an html field that is sanitized when it is saved
+            text = escape(text) % {
                 'partner_name': stat_line.partner_id.name,
                 'date': time.strftime(date_format),
                 'company_name': stat_line.company_id.name,
-                'user_signature': self.env.user.signature or '',
+                'user_signature': Markup(self.env.user.signature or ''),
             }
+            text = text.replace('\n', Markup('<br/>'))
         return text
