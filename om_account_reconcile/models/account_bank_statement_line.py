@@ -439,13 +439,26 @@ class AccountBankStatementLine(models.Model):
         self._om_check_matches(matched_amls)
         remaining_trans, remaining_balance = self._om_remaining(lines)
 
-        _liquidity_lines, suspense_lines, _other_lines = self._seek_for_lines()
-        move = self.move_id.with_context(skip_readonly_check=True, check_move_validity=False, force_delete=True)
+        _liquidity_lines, suspense_lines, other_lines = self._seek_for_lines()
+        trans_currency, company_currency = self._om_currencies()
+        # the suspense item of another transaction, e.g. a payment and its reversal: both suspense items are
+        # matched together, as a counterpart on the suspense account would give the entry a second suspense line
+        suspense_matches = matched_amls.filtered(lambda aml: aml.account_id == self.journal_id.suspense_account_id)
+        if suspense_matches:
+            if (len(lines) != len(suspense_matches) or other_lines or len(suspense_lines) != 1
+                    or not (trans_currency.is_zero(remaining_trans) and company_currency.is_zero(remaining_balance))):
+                raise UserError(_('A transaction matched with the suspense item of another transaction, such as a '
+                                  'payment and its reversal, must cancel it out exactly, with no other item.'))
+            self.env['account.move.line']._reconcile_plan([suspense_lines + suspense_matches])
+            self.invalidate_recordset(['is_reconciled', 'amount_residual'])
+            self._om_after_reconcile(proposal)
+            return True
+
+        move =self.move_id.with_context(skip_readonly_check=True, check_move_validity=False, force_delete=True)
         AccountMoveLine = self.env['account.move.line'].with_context(skip_readonly_check=True,
                                                                      check_move_validity=False)
         new_lines = AccountMoveLine.create([{**vals, 'move_id': move.id} for vals, _aml in lines])
         suspense_lines.with_context(force_delete=True, skip_readonly_check=True, check_move_validity=False).unlink()
-        trans_currency, company_currency = self._om_currencies()
         if not (trans_currency.is_zero(remaining_trans) and company_currency.is_zero(remaining_balance)):
             AccountMoveLine.create({
                 'move_id': move.id,
