@@ -203,13 +203,13 @@ class TestBankReconciliationReport(AccountTestInvoicingCommon):
     # -------------------------------------------------------------------------
 
     def test_a_journal_without_outstanding_accounts_is_reported_not_guessed(self):
-        """ Payments on such a journal never reach the ledger, so a total would lie. """
+        """ Payments on such a journal reach the ledger only once matched with the bank, so it says so. """
         self.bank_journal.inbound_payment_method_line_ids.payment_account_id = False
         self.bank_journal.outbound_payment_method_line_ids.payment_account_id = False
 
         __, section = self._statement()
 
-        self.assertTrue(section['misconfigured'])
+        self.assertTrue(section['no_outstanding'])
 
     def test_without_statements_it_falls_back_to_the_ledger_and_says_so(self):
         self._paid(1000.0)
