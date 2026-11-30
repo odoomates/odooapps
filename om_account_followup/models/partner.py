@@ -117,6 +117,9 @@ class ResPartner(models.Model):
         'followup.line', string='Reminder Due', compute='_compute_followup_status',
         help="The level of the reminder to send now.")
     followup_currency_id = fields.Many2one('res.currency', compute='_compute_followup_currency')
+    # in a branch: what the reminders sent from here leave out
+    followup_branch_notice = fields.Html(
+        compute='_compute_followup_branch_notice', sanitize=False, groups=FOLLOWUP_AMOUNT_GROUPS)
 
     # -------------------------------------------------------------------------
     # Follow-up engine
@@ -264,6 +267,51 @@ class ResPartner(models.Model):
             # the customers with nothing open, unless they are excluded
             return ['|', ('id', 'in', matching), ('id', 'not in', (with_items | excluded).ids)]
         return [('id', 'in', matching)]
+
+    def _followup_elsewhere(self, companies=None):
+        """ The open receivable items of the customers in the companies of the group the current company does
+        not follow up, read as superuser: a branch user does not see them, only how much they come to.
+
+        :return: {commercial partner id: {company: amount in the currency of the main company}}
+        """
+        companies = companies if companies is not None else self.env.company._followup_other_companies()
+        result = defaultdict(lambda: defaultdict(float))
+        if not companies or not self:
+            return result
+        groups = self.env['account.move.line'].sudo()._read_group([
+            ('partner_id', 'in', self.commercial_partner_id.ids),
+            ('company_id', 'in', companies.ids),
+            ('account_id.account_type', '=', 'asset_receivable'),
+            ('parent_state', '=', 'posted'),
+            ('reconciled', '=', False),
+            ('amount_residual', '!=', 0),
+        ], ['partner_id', 'company_id'], ['amount_residual:sum'])
+        for partner, company, amount in groups:
+            result[partner.id][company] += amount
+        return result
+
+    @api.depends_context('company')
+    def _compute_followup_branch_notice(self):
+        company = self.env.company
+        if not company.parent_id:
+            self.followup_branch_notice = False
+            return
+        main = company.root_id
+        elsewhere = self._followup_elsewhere()
+        for partner in self:
+            notice = Markup('<p class="mb-1">%s</p>') % _(
+                "You are working in %(branch)s: the reminders and statements sent from here list only the open "
+                "items of %(branch)s.", branch=company.name)
+            amounts = elsewhere.get(partner.commercial_partner_id.id)
+            total = sum(amounts.values()) if amounts else 0.0
+            if amounts and not main.currency_id.is_zero(total):
+                notice += Markup('<p class="mb-0">%s</p>') % _(
+                    "This customer also has %(amount)s open in %(companies)s. Send the reminder from %(main)s to "
+                    "include everything.",
+                    amount=formatLang(self.env, total, currency_obj=main.currency_id),
+                    companies=', '.join(sorted(company.name for company in amounts)),
+                    main=main.name)
+            partner.followup_branch_notice = notice
 
     @api.depends_context('company')
     def _compute_followup_currency(self):
