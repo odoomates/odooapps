@@ -28,10 +28,10 @@
                                 <small class="text-muted"> (<span t-out="section['journal'].code"/>)</small>
                             </h3>
 
-                            <div t-if="section['misconfigured']" class="alert alert-warning" role="alert">
-                                This journal has no outstanding receipts or payments account on its
-                                payment methods, so payments made through it never reach the ledger.
-                                The figures below cannot be reconciled until that is set.
+                            <div t-if="section['no_outstanding']" class="alert alert-info" role="status">
+                                The payment methods of this journal have no outstanding receipts or payments
+                                account: a payment is posted only when it is matched with a bank transaction.
+                                Until then it is listed under payments in process, outside of the figures below.
                             </div>
 
                             <table class="table table-sm table-reports">
@@ -83,6 +83,12 @@
                                             <span t-out="section['book_balance']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
                                         </td>
                                     </tr>
+                                    <tr t-if="section['in_process_payments']">
+                                        <td class="text-muted">Payments in process, not in the books yet</td>
+                                        <td class="text-end text-nowrap text-muted">
+                                            <span t-out="section['in_process']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                        </td>
+                                    </tr>
                                 </tbody>
                             </table>
 
@@ -114,6 +120,30 @@
                                             </tbody>
                                         </table>
                                     </t>
+                                </t>
+
+                                <t t-if="section['in_process_payments']">
+                                    <h4 class="mt-4">Payments in process</h4>
+                                    <table class="table table-sm table-reports">
+                                        <thead>
+                                            <tr>
+                                                <th>Date</th>
+                                                <th>Reference</th>
+                                                <th>Partner</th>
+                                                <th class="text-end">Amount</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-foreach="section['in_process_payments']" t-as="payment">
+                                                <td class="o_om_date"><span t-out="payment.date" t-options="{'widget': 'date'}"/></td>
+                                                <td><span t-out="payment.name"/></td>
+                                                <td><span t-out="payment.partner_id.display_name"/></td>
+                                                <td class="text-end text-nowrap">
+                                                    <span t-out="payment.amount_signed" t-options="{'widget': 'monetary', 'display_currency': payment.currency_id}"/>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
                                 </t>
 
                                 <t t-if="section['unmatched_lines']">
