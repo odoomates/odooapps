@@ -34,7 +34,9 @@ class FollowupPrint(models.TransientModel):
         nbprints = 0
         for partner in self.env['followup.stat.by.partner'].browse(
                 partner_ids):
-            if partner.max_followup_id.manual_action:
+            # the level reached in the current company and its branches
+            level = partner.partner_id.latest_followup_level_id
+            if level.manual_action:
                 partner_obj.do_partner_manual_action([partner.partner_id.id])
                 nbmanuals = nbmanuals + 1
                 key = partner.partner_id.payment_responsible_id.name or _(
@@ -43,10 +45,10 @@ class FollowupPrint(models.TransientModel):
                     manuals[key] = 1
                 else:
                     manuals[key] = manuals[key] + 1
-            if partner.max_followup_id.send_email:
+            if level.send_email:
                 nbunknownmails += partner.partner_id.do_partner_mail()
                 nbmails += 1
-            if partner.max_followup_id.send_letter and not self.env.context.get('followup_automatic'):
+            if level.send_letter and not self.env.context.get('followup_automatic'):
                 partner_ids_to_print.append(partner.id)
                 nbprints += 1
                 message = _("Follow-up letter of %s will be sent",
@@ -79,6 +81,10 @@ class FollowupPrint(models.TransientModel):
                 self.env['account.move.line'].browse([int(id)]).write(
                     {'followup_line_id': to_update[id]['level'],
                      'followup_date': date})
+        # the levels reached are read again from the items just updated
+        self.env['res.partner'].invalidate_model(
+            ['latest_followup_date', 'latest_followup_level_id', 'latest_followup_level_id_without_lit'])
+        self.env['followup.stat.by.partner'].invalidate_model()
 
     def clear_manual_actions(self, partner_list):
         """ The follow-up activities of the customers who have paid everything are done """
@@ -96,8 +102,14 @@ class FollowupPrint(models.TransientModel):
             done.sudo().action_feedback(feedback=_('Nothing is due any more.'))
         return len(paid)
 
+    def _followup_company(self):
+        """ The company whose customers are followed up: the current one when it is a branch of the company
+        of the plan, which only follows up its own customers """
+        company = self.env.company
+        return company if company.root_id == self.company_id else self.company_id
+
     def do_process(self):
-        self = self.with_company(self.company_id)
+        self = self.with_company(self._followup_company())
         context = dict(self.env.context or {})
 
         tmp = self._get_partners_followp()
@@ -137,7 +149,7 @@ class FollowupPrint(models.TransientModel):
 
         The excluded customers and the ones who promised to pay later are left alone.
         """
-        company = self.company_id
+        company = self._followup_company()
         date = fields.Date.to_date(self.env.context.get('date') or self.date)
         plan = self.env['followup.followup'].browse(self.env.context.get('followup_id')) or self.followup_id
         Partner = self.env['res.partner'].with_company(company)
@@ -148,13 +160,17 @@ class FollowupPrint(models.TransientModel):
             and not partner.followup_excluded
             and not (partner.followup_promise_date and partner.followup_promise_date >= date))
         state = partners._followup_state(date)
-        stat = self.env['followup.stat.by.partner']
+        # one line of statistics per customer, from any company of the follow-up
+        stat_lines = {}
+        for stat_line in self.env['followup.stat.by.partner'].sudo().search(
+                [('partner_id', 'in', partners.ids), ('company_id', 'in', company._followup_scope().ids)]):
+            stat_lines.setdefault(stat_line.partner_id.id, stat_line.id)
         partner_list = []
         to_update = {}
         for partner, values in state.items():
-            if not values['lines_due']:
+            if not values['lines_due'] or partner.id not in stat_lines:
                 continue
-            stat_line_id = stat._get_stat_id(partner.id, company.id)
+            stat_line_id = stat_lines[partner.id]
             partner_list.append(stat_line_id)
             for line, level in values['lines_due'].items():
                 to_update[str(line.id)] = {'level': level.id, 'partner_id': stat_line_id}

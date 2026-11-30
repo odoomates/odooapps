@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from markupsafe import Markup
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tools import SQL
 from odoo.tools.misc import format_date, formatLang
 
@@ -30,6 +30,13 @@ AGEING_BUCKETS = [
     ('61_90', '61-90 Days', 61, 90),
     ('over_90', 'Over 90 Days', 91, None),
 ]
+
+# who sees the follow-ups and statements, which read the journal items as superuser
+FOLLOWUP_READ_GROUP = 'account.group_account_invoice'
+# who sends the reminders and changes the follow-up of a customer
+FOLLOWUP_SEND_GROUP = 'account.group_account_user,account.group_account_manager'
+# the groups of the amounts of the customers, as the debit and credit of the contacts
+FOLLOWUP_AMOUNT_GROUPS = 'account.group_account_invoice,account.group_account_readonly'
 
 # the follow-up settings of a customer, shared by a company and its branches
 FOLLOWUP_SHARED_FIELDS = (
@@ -78,15 +85,15 @@ class ResPartner(models.Model):
         help="Gives the sequence order when displaying a list of follow-up lines.", default=0
     )
     payment_amount_due = fields.Float(
-        compute='_get_amounts_and_date',
+        compute='_get_amounts_and_date', groups=FOLLOWUP_AMOUNT_GROUPS,
         string="Amount Due", search='_payment_due_search'
     )
     payment_amount_overdue = fields.Float(
-        compute='_get_amounts_and_date',
+        compute='_get_amounts_and_date', groups=FOLLOWUP_AMOUNT_GROUPS,
         string="Amount Overdue", search='_payment_overdue_search'
     )
     payment_earliest_due_date = fields.Date(
-        compute='_get_amounts_and_date', string="Worst Due Date",
+        compute='_get_amounts_and_date', groups=FOLLOWUP_AMOUNT_GROUPS, string="Worst Due Date",
         search='_payment_earliest_date_search'
     )
 
@@ -114,6 +121,15 @@ class ResPartner(models.Model):
     # -------------------------------------------------------------------------
     # Follow-up engine
     # -------------------------------------------------------------------------
+
+    def _followup_check_access(self, group=FOLLOWUP_READ_GROUP):
+        """ Refuse the users outside of the accounting: the methods called from the screens read the journal
+        items of the customers as superuser """
+        user = self.env.user
+        if self.env.su or user._is_superuser() or any(user.has_group(xmlid) for xmlid in group.split(',')):
+            return
+        raise AccessError(_("Only the accounting users have access to the follow-ups and statements of the "
+                            "customers."))
 
     def _followup_settings(self):
         """ The customer with the follow-up settings of the current company: the ones of its main company, which
@@ -220,7 +236,7 @@ class ResPartner(models.Model):
         if operator not in ('in', '='):
             return NotImplemented
         values = {value} if operator == '=' else set(value)
-        companies = self.env.company._followup_branches()
+        companies = self.env.company._followup_scope()
         self.env.flush_all()
         self.env.cr.execute(SQL("""
             SELECT DISTINCT line.partner_id
@@ -260,11 +276,11 @@ class ResPartner(models.Model):
 
     @api.depends_context('company')
     def _get_latest(self):
-        companies = self.env.company._followup_branches()
+        companies = self.env.company._followup_scope()
         for partner in self:
             latest_date = False
             latest_level = self.env['followup.line']
-            # the items of the branches the user has not selected count too
+            # the items of the branches of the current company count too, selected or not
             for aml in partner.sudo().unreconciled_aml_ids:
                 if aml.company_id not in companies:
                     continue
@@ -278,12 +294,12 @@ class ResPartner(models.Model):
 
     @api.depends_context('company')
     def _get_amounts_and_date(self):
-        companies = self.env.company._followup_branches()
+        companies = self.env.company._followup_scope()
         current_date = fields.Date.context_today(self)
         for partner in self:
             worst_due_date = False
             amount_due = amount_overdue = 0.0
-            # the items of the branches the user has not selected count too
+            # the items of the branches of the current company count too, selected or not
             for aml in partner.sudo().unreconciled_aml_ids:
                 if aml.company_id not in companies or aml.move_id.followup_disputed:
                     continue
@@ -345,7 +361,7 @@ class ResPartner(models.Model):
         """,
             (SQL("AND COALESCE(l.date_maturity, l.date) <= %s", fields.Date.context_today(self))
              if overdue_only else SQL()),
-            tuple(self.env.company._followup_branches().ids),
+            tuple(self.env.company._followup_scope().ids),
             having,
         )
         self.env.flush_all()
@@ -372,7 +388,7 @@ class ResPartner(models.Model):
             AND NOT COALESCE(m.followup_disputed, FALSE)
             AND l.partner_id IS NOT NULL
             GROUP BY l.partner_id
-        """, having, tuple(self.env.company._followup_branches().ids)))
+        """, having, tuple(self.env.company._followup_scope().ids)))
         rows = self.env.cr.fetchall()
         domain = [('id', 'in', [partner_id for partner_id, matches in rows if matches])]
         if operator == 'in' and any(v is None or v is False for v in operand):
@@ -388,8 +404,7 @@ class ResPartner(models.Model):
     # -------------------------------------------------------------------------
 
     def _followup_statement_lines(self, date=None, overdue_only=False, statement_type='customer'):
-        """ The open items of the partner in the current company and the other companies of its branches, as
-        printed and emailed.
+        """ The open items of the partner in the current company and its branches, as printed and emailed.
 
         :param statement_type: 'customer' for what the partner owes, 'vendor' for what is owed to the partner;
             the amounts are positive when owed
@@ -397,12 +412,12 @@ class ResPartner(models.Model):
         """
         self.ensure_one()
         date = date or fields.Date.context_today(self)
-        company = self.env.company.root_id
+        company = self.env.company
         partner = self.commercial_partner_id
         sign = -1 if statement_type == 'vendor' else 1
         domain = [
             ('partner_id', '=', partner.id),
-            ('company_id', 'in', company._followup_branches().ids),
+            ('company_id', 'in', company._followup_scope().ids),
             ('account_id.account_type', '=', STATEMENT_ACCOUNT_TYPES[statement_type]),
             ('parent_state', '=', 'posted'),
             ('reconciled', '=', False),
@@ -457,6 +472,7 @@ class ResPartner(models.Model):
 
     def get_followup_table_html(self):
         """ The overdue items of the customer, inserted in the reminder emails """
+        self._followup_check_access()
         self.ensure_one()
         partner = self.commercial_partner_id
         followup_table = Markup()
@@ -512,7 +528,7 @@ class ResPartner(models.Model):
         return level.with_context(lang=self.lang).description % {
             'partner_name': self.name,
             'date': format_date(self.env, date, lang_code=self.lang),
-            'company_name': self.env.company.root_id.name,
+            'company_name': self.env.company.name,
             'user_signature': self.env.user.name,
         }
 
@@ -664,6 +680,7 @@ class ResPartner(models.Model):
     # -------------------------------------------------------------------------
 
     def do_partner_manual_action(self, partner_ids):
+        self._followup_check_access(FOLLOWUP_SEND_GROUP)
         for partner in self.browse(partner_ids):
             level = partner.latest_followup_level_id
             if level:
@@ -671,12 +688,14 @@ class ResPartner(models.Model):
 
     def do_partner_print(self, wizard_partner_ids, data):
         """ :param wizard_partner_ids: ids of follow-up statistics by partner """
+        self._followup_check_access(FOLLOWUP_SEND_GROUP)
         if not wizard_partner_ids:
             return {}
         partners = self.env['followup.stat.by.partner'].browse(wizard_partner_ids).partner_id
         return partners._followup_statement_action()
 
     def do_partner_mail(self):
+        self._followup_check_access(FOLLOWUP_SEND_GROUP)
         unknown_mails = 0
         for partner in self:
             level = partner.latest_followup_level_id
@@ -717,11 +736,13 @@ class ResPartner(models.Model):
         return res
 
     def action_done(self):
+        self._followup_check_access()
         return self.write({'payment_next_action_date': False,
                            'payment_next_action': '',
                            'payment_responsible_id': False})
 
     def do_button_print(self):
+        self._followup_check_access()
         self.ensure_one()
         return self.action_followup_print_statement()
 
@@ -734,13 +755,14 @@ class ResPartner(models.Model):
 
     def _statement_partners(self, statement_type):
         """ :return: the commercial partners with something open in the statement of the current company """
+        self._followup_check_access()
         partners = self.commercial_partner_id
         if not self.env['account.move.line'].sudo().search_count([
             ('partner_id', 'in', partners.ids),
             ('account_id.account_type', '=', STATEMENT_ACCOUNT_TYPES[statement_type]),
             ('parent_state', '=', 'posted'),
             ('reconciled', '=', False),
-            ('company_id', 'in', self.env.company._followup_branches().ids),
+            ('company_id', 'in', self.env.company._followup_scope().ids),
         ], limit=1):
             raise UserError(_("There is nothing open to print in the statement of the current company."))
         return partners
@@ -797,7 +819,7 @@ class ResPartner(models.Model):
 
     def _statement_xlsx_filename(self, statement_type):
         title = _('Customer Statement') if statement_type == 'customer' else _('Vendor Statement')
-        name = self.name if len(self) == 1 else self.env.company.root_id.name
+        name = self.name if len(self) == 1 else self.env.company.name
         return f'{title} - {name} - {fields.Date.context_today(self)}.xlsx'
 
     def _statement_xlsx(self, statement_type):
@@ -829,7 +851,7 @@ class ResPartner(models.Model):
             sheet.set_column(4, 7, 15)
             sheet.write(0, 0, title, title_format)
             sheet.write(1, 0, partner.name, bold)
-            sheet.write(2, 0, company.root_id.name)
+            sheet.write(2, 0, company.name)
             sheet.write(3, 0, _('Date'))
             sheet.write_datetime(3, 1, fields.Datetime.to_datetime(today), date_format)
             row = 5
@@ -871,6 +893,7 @@ class ResPartner(models.Model):
         return buffer.getvalue()
 
     def action_followup_send(self):
+        self._followup_check_access(FOLLOWUP_SEND_GROUP)
         return {
             'type': 'ir.actions.act_window',
             'name': _('Send Reminder'),
@@ -881,6 +904,7 @@ class ResPartner(models.Model):
         }
 
     def action_followup_log_call(self):
+        self._followup_check_access()
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
@@ -899,15 +923,19 @@ class ResPartner(models.Model):
         }
 
     def action_followup_exclude(self):
+        self._followup_check_access(FOLLOWUP_SEND_GROUP)
         self.write({'followup_excluded': True})
 
     def action_followup_include(self):
+        self._followup_check_access(FOLLOWUP_SEND_GROUP)
         self.write({'followup_excluded': False, 'followup_exclusion_reason': False})
 
     def action_followup_clear_promise(self):
+        self._followup_check_access()
         self.write({'followup_promise_date': False, 'followup_promise_amount': 0.0})
 
     def action_followup_open_items(self):
+        self._followup_check_access()
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
@@ -916,7 +944,7 @@ class ResPartner(models.Model):
             'view_mode': 'list',
             'views': [(self.env.ref('om_account_followup.view_followup_open_items').id, 'list')],
             'domain': [('partner_id', '=', self.commercial_partner_id.id),
-                       ('company_id', 'in', self.env.company._followup_branches().ids),
+                       ('company_id', 'in', self.env.company._followup_scope().ids),
                        ('account_id.account_type', '=', 'asset_receivable'),
                        ('parent_state', '=', 'posted'),
                        ('reconciled', '=', False)],
