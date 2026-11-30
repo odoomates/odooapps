@@ -191,7 +191,7 @@ class CrossoveredBudgetLines(models.Model):
                 from_clause, where_clause, where_clause_params = where_query.get_sql()
                 select = "SELECT sum(credit)-sum(debit) from " + from_clause + " where " + where_clause
 
-            self.env.cr.execute(select, where_clause_params)
+            self.env.cr.execute(select, where_clause_params)  # security: from and where clause from _where_calc, values as params
             line.practical_amount = self.env.cr.fetchone()[0] or 0.0
 
     def _compute_theoritical_amount(self):
