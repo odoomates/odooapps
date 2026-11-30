@@ -26,12 +26,23 @@ class OmJournalCreate(models.TransientModel):
     bank_account_number = fields.Char(string='Account Number')
     bank_bic = fields.Char(string='BIC')
 
-    @api.depends('journal_type')
+    @api.depends('journal_type', 'company_id')
     def _compute_name(self):
         # the labels of the selection, in the language of the user
         labels = dict(self._fields['journal_type']._description_selection(self.env))
+        Journal = self.env['account.journal'].with_context(active_test=False)
         for wizard in self:
-            wizard.name = labels[wizard.journal_type] if wizard.journal_type else False
+            if not wizard.journal_type:
+                wizard.name = False
+                continue
+            # a name of its own next to the journals Odoo created, such as Bank 2 next to Bank
+            label = labels[wizard.journal_type]
+            used = set(Journal.search([('company_id', '=', wizard.company_id.id)]).mapped('name'))
+            name, index = label, 1
+            while name in used:
+                index += 1
+                name = '%s %s' % (label, index)
+            wizard.name = name
 
     @api.depends('journal_type', 'company_id')
     def _compute_code(self):
@@ -40,7 +51,9 @@ class OmJournalCreate(models.TransientModel):
         for wizard in self:
             prefix = prefixes.get(wizard.journal_type, 'JRNL')
             used = set(Journal.search([('company_id', '=', wizard.company_id.id)]).mapped('code'))
-            code, index = prefix, 1
+            # numbered from 1 as the journals Odoo creates, such as BNK2 next to BNK1
+            index = 1
+            code = '%s%s' % (prefix[:4], index)
             while code in used:
                 index += 1
                 code = '%s%s' % (prefix[:5 - len(str(index))], index)
