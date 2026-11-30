@@ -59,7 +59,7 @@ class ReportDayBook(models.AbstractModel):
                      """)
 
         where_params = (tuple(accounts.ids), tuple(form_data['journal_ids']), date)
-        cr.execute(sql, where_params)
+        cr.execute(sql, where_params)  # security: state filter is a code constant, values as params
         data = cr.dictfetchall()
         res = {}
         debit = credit = balance = 0.00
