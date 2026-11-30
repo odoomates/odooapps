@@ -2,7 +2,6 @@ from odoo import api, fields, models
 
 JOURNAL_TYPES = [
     ('bank', 'Bank'),
-    ('credit', 'Credit Card'),
     ('cash', 'Cash'),
     ('sale', 'Sales'),
     ('purchase', 'Purchase'),
@@ -35,7 +34,7 @@ class OmJournalCreate(models.TransientModel):
 
     @api.depends('journal_type', 'company_id')
     def _compute_code(self):
-        prefixes = {'bank': 'BNK', 'credit': 'CARD', 'cash': 'CSH', 'sale': 'INV', 'purchase': 'BILL', 'general': 'MISC'}
+        prefixes = {'bank': 'BNK', 'cash': 'CSH', 'sale': 'INV', 'purchase': 'BILL', 'general': 'MISC'}
         Journal = self.env['account.journal'].with_context(active_test=False)
         for wizard in self:
             prefix = prefixes.get(wizard.journal_type, 'JRNL')

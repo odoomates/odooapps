@@ -122,9 +122,9 @@ What this module adds on top
 * Adds a signature on the customer invoices: the name and the signature of the
   signing user, the salesperson of the invoice by default. Each user draws or
   uploads their signature in their preferences.
-* Adds a New Journal menu: choose what the journal is for (bank, credit card,
-  cash, sales, purchase or miscellaneous), and its name, short code and, for a
-  bank, its account number are proposed.
+* Adds a New Journal menu: choose what the journal is for (bank, cash, sales,
+  purchase or miscellaneous), and its name, short code and, for a bank, its
+  account number are proposed.
 * Adds a Document column to the vendor bills list: the eye opens the scan of the
   bill over the list, to check the bills against their documents.
 
