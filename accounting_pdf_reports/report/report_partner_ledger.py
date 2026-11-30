@@ -26,7 +26,7 @@ class ReportPartnerLedger(models.AbstractModel):
                 AND m.state IN %s
                 AND "account_move_line".account_id IN %s AND """ + query_get_data[1] + reconcile_clause + """
                 ORDER BY "account_move_line".date"""
-        self.env.cr.execute(query, tuple(params))
+        self.env.cr.execute(query, tuple(params))  # security: where clause from _query_get, reconcile clause constant
         res = self.env.cr.dictfetchall()
         sum = 0.0
         lang_code = self.env.context.get('lang') or 'en_US'
@@ -60,7 +60,7 @@ class ReportPartnerLedger(models.AbstractModel):
                     AND m.state IN %s
                     AND account_id IN %s
                     AND """ + query_get_data[1] + reconcile_clause
-        self.env.cr.execute(query, tuple(params))
+        self.env.cr.execute(query, tuple(params))  # security: field from a fixed list, where clause from _query_get
 
         contemp = self.env.cr.fetchone()
         if contemp is not None:
@@ -105,7 +105,7 @@ class ReportPartnerLedger(models.AbstractModel):
                 AND "account_move_line".account_id IN %s
                 AND NOT account.deprecated
                 AND """ + query_get_data[1] + reconcile_clause
-        self.env.cr.execute(query, tuple(params))
+        self.env.cr.execute(query, tuple(params))  # security: where clause from _query_get, reconcile clause constant
         if data['form']['partner_ids']:
             partner_ids = data['form']['partner_ids']
         else:

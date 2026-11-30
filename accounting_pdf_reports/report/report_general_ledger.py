@@ -51,7 +51,7 @@ class ReportGeneralLedger(models.AbstractModel):
                 JOIN account_journal j ON (l.journal_id=j.id)\
                 WHERE l.account_id IN %s""" + filters + ' GROUP BY l.account_id')
             params = (tuple(accounts.ids),) + tuple(init_where_params)
-            cr.execute(sql, params)
+            cr.execute(sql, params)  # security: where clause and params from _query_get
             for row in cr.dictfetchall():
                 move_lines[row.pop('account_id')].append(row)
 
@@ -78,7 +78,7 @@ class ReportGeneralLedger(models.AbstractModel):
             JOIN account_account acc ON (l.account_id = acc.id) \
             WHERE l.account_id IN %s ''' + filters + ''' GROUP BY l.id, l.account_id, l.date, j.code, l.currency_id, l.amount_currency, l.ref, l.name, m.name, c.symbol, p.name ORDER BY ''' + sql_sort)
         params = (tuple(accounts.ids),) + tuple(where_params)
-        cr.execute(sql, params)
+        cr.execute(sql, params)  # security: where clause from _query_get, sort from a fixed choice
 
         for row in cr.dictfetchall():
             balance = 0

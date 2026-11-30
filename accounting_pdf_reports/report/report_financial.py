@@ -34,7 +34,7 @@ class ReportFinancial(models.AbstractModel):
                             + filters + \
                        " GROUP BY account_id"
             params = (tuple(accounts._ids),) + tuple(where_params)
-            self.env.cr.execute(request, params)
+            self.env.cr.execute(request, params)  # security: tables and where clause from _query_get, params separate
             for row in self.env.cr.dictfetchall():
                 res[row['id']] = row
         return res
