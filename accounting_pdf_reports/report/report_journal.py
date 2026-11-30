@@ -25,7 +25,7 @@ class ReportJournal(models.AbstractModel):
         else:
             query += 'am.name'
         query += ', "account_move_line".move_id, acc.code'
-        self.env.cr.execute(query, tuple(params))
+        self.env.cr.execute(query, tuple(params))  # security: where clause from _query_get, order from a fixed choice
         ids = (x[0] for x in self.env.cr.fetchall())
         return self.env['account.move.line'].browse(ids)
 
@@ -36,7 +36,7 @@ class ReportJournal(models.AbstractModel):
 
         query_get_clause = self._get_query_get_clause(data)
         params = [tuple(move_state), tuple(journal_id.ids)] + query_get_clause[2]
-        self.env.cr.execute('SELECT SUM(debit) FROM ' + query_get_clause[0] + ', account_move am '
+        self.env.cr.execute('SELECT SUM(debit) FROM ' + query_get_clause[0] + ', account_move am '  # security: tables and where clause from _query_get, values as params
                         'WHERE "account_move_line".move_id=am.id AND am.state IN %s AND "account_move_line".journal_id IN %s AND ' + query_get_clause[1] + ' ',
                         tuple(params))
         return self.env.cr.fetchone()[0] or 0.0
@@ -48,7 +48,7 @@ class ReportJournal(models.AbstractModel):
 
         query_get_clause = self._get_query_get_clause(data)
         params = [tuple(move_state), tuple(journal_id.ids)] + query_get_clause[2]
-        self.env.cr.execute('SELECT SUM(credit) FROM ' + query_get_clause[0] + ', account_move am '
+        self.env.cr.execute('SELECT SUM(credit) FROM ' + query_get_clause[0] + ', account_move am '  # security: tables and where clause from _query_get, values as params
                         'WHERE "account_move_line".move_id=am.id AND am.state IN %s AND "account_move_line".journal_id IN %s AND ' + query_get_clause[1] + ' ',
                         tuple(params))
         return self.env.cr.fetchone()[0] or 0.0
@@ -69,7 +69,7 @@ class ReportJournal(models.AbstractModel):
                 AND "account_move_line".journal_id IN %s
                 AND """ + query_get_clause[1] + """
            GROUP BY rel.account_tax_id"""
-        self.env.cr.execute(query, tuple(params))
+        self.env.cr.execute(query, tuple(params))  # security: tables and where clause from _query_get, values as params
         ids = []
         base_amounts = {}
         for row in self.env.cr.fetchall():
@@ -79,7 +79,7 @@ class ReportJournal(models.AbstractModel):
 
         res = {}
         for tax in self.env['account.tax'].browse(ids):
-            self.env.cr.execute('SELECT sum(debit - credit) FROM ' + query_get_clause[0] + ', account_move am '
+            self.env.cr.execute('SELECT sum(debit - credit) FROM ' + query_get_clause[0] + ', account_move am '  # security: tables and where clause from _query_get, values as params
                 'WHERE "account_move_line".move_id=am.id AND am.state IN %s AND "account_move_line".journal_id IN %s AND ' + query_get_clause[1] + ' AND tax_line_id = %s',
                 tuple(params + [tax.id]))
             res[tax] = {

@@ -72,7 +72,7 @@ class ReportAgedPartnerBalance(models.AbstractModel):
                 AND (l.date <= %s)
                 AND l.company_id IN %s
             ORDER BY UPPER(res_partner.name)'''
-        cr.execute(query, arg_list)
+        cr.execute(query, arg_list)  # security: reconciliation clause is a code constant, values as params
 
         partners = cr.dictfetchall()
         # put a total of 0
@@ -96,7 +96,7 @@ class ReportAgedPartnerBalance(models.AbstractModel):
                     AND ((l.partner_id IN %s) OR (l.partner_id IS NULL))
                 AND (l.date <= %s)
                 AND l.company_id IN %s'''
-        cr.execute(query, (tuple(move_state), tuple(account_type), date_from, tuple(partner_ids), date_from, tuple(company_ids)))
+        cr.execute(query, (tuple(move_state), tuple(account_type), date_from, tuple(partner_ids), date_from, tuple(company_ids)))  # security: query is a constant string, values as params
         aml_ids = cr.fetchall()
         aml_ids = aml_ids and [x[0] for x in aml_ids] or []
         for line in self.env['account.move.line'].browse(aml_ids):
@@ -147,7 +147,7 @@ class ReportAgedPartnerBalance(models.AbstractModel):
                         AND ''' + dates_query + '''
                     AND (l.date <= %s)
                     AND l.company_id IN %s'''
-            cr.execute(query, args_list)
+            cr.execute(query, args_list)  # security: dates clause is a code constant, values as params
             partners_amount = {}
             aml_ids = cr.fetchall()
             aml_ids = aml_ids and [x[0] for x in aml_ids] or []
