@@ -1,5 +1,4 @@
 import io
-import unittest
 from datetime import date
 from unittest.mock import patch
 
@@ -100,9 +99,8 @@ class TestBillOcr(AccountTestInvoicingCommon):
         """ A credit note of the vendor lowers what is owed to it: a refund of the amounts printed, never a bill. """
         self._check_refund(self._upload(self._credit_note()))
 
-    @unittest.skip("Known issue: a credit note printing its amounts as negative figures (-708,00) is not read: the "
-                   "refund gets the amount of a unit price, marked as to check.")
     def test_a_credit_note_printing_negative_amounts(self):
+        """ The same credit note with its amounts printed as negative figures: the same refund. """
         self._check_refund(self._upload(self._credit_note(negative=True)))
 
     def test_the_same_bill_uploaded_twice_is_shown_as_a_duplicate(self):
