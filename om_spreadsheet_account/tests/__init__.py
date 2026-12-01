@@ -3,3 +3,4 @@ from . import test_balance_formula
 from . import test_balance_sheet_dashboard
 from . import test_dashboards
 from . import test_export_samples
+from . import test_fiscal_dates
