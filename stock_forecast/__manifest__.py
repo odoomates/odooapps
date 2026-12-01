@@ -1,6 +1,6 @@
 {
     'name': 'Stock Forecast',
-    'version': '11.0.1.0.0',
+    'version': '11.0.1.0.1',
     'summary': 'Stock Forecast Analysis',
     'author': 'Odoo Mates, Odoo SA',
     'company': 'Odoo Mates',

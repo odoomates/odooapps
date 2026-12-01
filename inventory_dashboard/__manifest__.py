@@ -19,7 +19,7 @@
 ###################################################################################
 {
     'name': "Inventory Dashboard",
-    'version': '11.0.1.0.0',
+    'version': '11.0.1.0.1',
     'summary': """Inventory dashboard""",
     'description': """""",
     'author': 'Odoo Mates',
