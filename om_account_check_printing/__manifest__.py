@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 20 Cheque Printing',
-    'version': '1.1.1',
+    'version': '1.1.2',
     'category': 'Accounting',
     'summary': 'Configurable cheque formats for printing the cheques of any bank in Odoo 20 Community',
     'description': """
