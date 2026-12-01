@@ -1,4 +1,6 @@
-from odoo import _, fields, models
+from datetime import date, timedelta
+
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Domain
 from odoo.tools.misc import format_date
@@ -24,6 +26,34 @@ class AccountTaxClosingWizard(models.TransientModel):
         'account.account', string='Tax Receivable Account', required=True, check_company=True,
         default=lambda self: self.env.company.om_tax_receivable_account_id,
         help="Receives the tax to be refunded for the period.")
+    lock_warning = fields.Char(compute='_compute_lock_warning')
+
+    def _tax_lock_date(self):
+        """ The tax lock date of the company, the one of its parent companies included, as Odoo applies it """
+        self.ensure_one()
+        lock_date = self.company_id.with_context(ignore_exceptions=True).user_tax_lock_date
+        return lock_date if lock_date and lock_date > date.min else False
+
+    @api.depends('company_id', 'date_from')
+    def _compute_lock_warning(self):
+        for wizard in self:
+            lock_date = wizard.company_id and wizard._tax_lock_date()
+            wizard.lock_warning = _(
+                'Taxes are closed up to %(lock_date)s and this period starts on %(date_from)s: the days between '
+                'are left out of every closing.',
+                lock_date=format_date(self.env, lock_date), date_from=format_date(self.env, wizard.date_from),
+            ) if lock_date and wizard.date_from and wizard.date_from > lock_date + timedelta(days=1) else False
+
+    def _is_closing_lock(self, lock_date):
+        """ Whether `lock_date` was set by a tax closing: an entry of the closing journal on that day, on the
+        tax payable or receivable account of the closings """
+        company = self.company_id
+        accounts = company.om_tax_payable_account_id | company.om_tax_receivable_account_id
+        return bool(company.om_tax_closing_journal_id and accounts and self.env['account.move.line'].search_count([
+            ('company_id', 'child_of', company.root_id.id), ('date', '=', lock_date),
+            ('journal_id', '=', company.om_tax_closing_journal_id.id), ('account_id', 'in', accounts.ids),
+            ('parent_state', '!=', 'cancel'),
+        ], limit=1))
 
     def _closing_ref(self):
         self.ensure_one()
@@ -70,11 +100,13 @@ class AccountTaxClosingWizard(models.TransientModel):
         self.ensure_one()
         if self.date_from > self.date_to:
             raise UserError(_('The start date of the period is after its end date.'))
+        lock_date = self._tax_lock_date()
+        if lock_date and self.date_from <= lock_date:
+            message = _('Taxes are closed up to %s.', format_date(self.env, lock_date))
+            if not self._is_closing_lock(lock_date):
+                message += ' ' + _('To close an earlier period, move the tax lock date back.')
+            raise UserError(message)
         ref = self._closing_ref()
-        if self.env['account.move'].search_count([
-                ('company_id', '=', self.company_id.id), ('journal_id', '=', self.journal_id.id),
-                ('ref', '=', ref), ('state', '!=', 'cancel')], limit=1):
-            raise UserError(_('The period is already closed: %s.', ref))
         move = self.env['account.move'].create({
             'move_type': 'entry',
             'journal_id': self.journal_id.id,
@@ -83,11 +115,12 @@ class AccountTaxClosingWizard(models.TransientModel):
             'ref': ref,
             'line_ids': [fields.Command.create(vals) for vals in self._prepare_move_lines()],
         })
-        # proposed again on the next closing
+        # proposed again on the next closing; the taxes of the period cannot change any more
         self.company_id.sudo().write({
             'om_tax_closing_journal_id': self.journal_id.id,
             'om_tax_payable_account_id': self.payable_account_id.id,
             'om_tax_receivable_account_id': self.receivable_account_id.id,
+            'tax_lock_date': self.date_to,
         })
         return {
             'type': 'ir.actions.act_window',
