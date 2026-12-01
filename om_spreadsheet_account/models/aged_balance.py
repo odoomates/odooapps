@@ -1,4 +1,5 @@
 from odoo import fields, models, tools
+from odoo.tools import SQL
 
 BUCKETS = [
     ('not_due', 'Not Due'),
@@ -45,7 +46,7 @@ class OmSpreadsheetAgedBalance(models.Model):
 
     def init(self):
         tools.drop_view_if_exists(self.env.cr, self._table)
-        self.env.cr.execute("""
+        self.env.cr.execute(SQL("""
             CREATE OR REPLACE VIEW %s AS (
                 SELECT line.id,
                        line.id AS move_line_id,
@@ -78,4 +79,4 @@ class OmSpreadsheetAgedBalance(models.Model):
                    AND NOT line.reconciled
                    AND line.amount_residual != 0
             )
-        """ % self._table)
+        """, SQL.identifier(self._table)))
