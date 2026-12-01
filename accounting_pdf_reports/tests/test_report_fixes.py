@@ -170,3 +170,29 @@ class TestReportFixes(AccountTestInvoicingCommon):
             self.assertAlmostEqual(sum(line['debit'] for line in lines), sum(line['credit'] for line in lines),
                                    msg=display_account)
             self.assertEqual(sum(line['credit'] for line in lines), 140.0, msg=display_account)
+
+    def test_converted_amounts_are_rounded(self):
+        eur = self.setup_other_currency('EUR', rates=[('2016-01-01', 3.0)])
+        other = self.setup_other_company(name='Rounding EUR', currency_id=eur.id)
+        company = other['company']
+        self.env.user.company_ids |= company
+        move = self.env['account.move'].with_company(company).create({
+            'journal_id': other['default_journal_misc'].id,
+            'date': '2025-06-01',
+            'line_ids': [
+                (0, 0, {'name': 'debit', 'balance': 10.0, 'account_id': other['default_account_receivable'].id}),
+                (0, 0, {'name': 'credit', 'balance': -5.0, 'account_id': other['default_account_receivable'].id}),
+                (0, 0, {'name': 'rest', 'balance': -5.0, 'account_id': other['default_account_revenue'].id}),
+            ],
+        })
+        move.action_post()
+        fx = self.env['om.report.currency'].with_context(
+            company_id=self.env.company.id, company_ids=[self.env.company.id, company.id],
+            fx_rate_date='2025-12-31', fx_period_start='2025-01-01')
+        self.assertEqual(fx._fx_convert(10.0, company), 3.33)
+        self.assertEqual(fx._fx_convert_flow(10.0, company, '2025-06-01'), 3.33)
+        sums = fx._fx_grouped_sums([('move_id', '=', move.id)], ['account_id'])
+        receivable = sums[(other['default_account_receivable'].id,)]
+        # 10 EUR debit and 5 EUR credit: 3.33 - 1.67, the balance agrees with the columns printed
+        self.assertEqual((receivable['debit'], receivable['credit']), (3.33, 1.67))
+        self.assertAlmostEqual(receivable['balance'], 1.66, places=6)
