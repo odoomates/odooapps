@@ -141,8 +141,11 @@ Currencies, for the dates of the report:
 The header of the PDF then says which companies, which currency and which
 rates. With one company and its branches, nothing changes.
 
-The Tax Report, the Tax Closing and the Journals Audit stay per company: taxes
-are per country. Their wizard says so when several companies are selected.
+With several companies selected, the Tax Report asks which ones: all the
+selected companies, their taxes added up and converted like the income, or the
+active company only, as its tax return. A tax return is filed per company, and
+the wizard warns about it. The tax return by tax grid, the Tax Closing and the
+Journals Audit stay per company; their wizard says so.
 
 Eliminations between the companies and a group chart of accounts are the job
 of the consolidation module (om_account_consolidation).
