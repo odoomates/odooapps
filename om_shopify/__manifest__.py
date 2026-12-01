@@ -28,6 +28,11 @@
         'views/om_shopify_webhook_views.xml',
         'views/menu.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'om_shopify/static/src/setup_wizard.scss',
+        ],
+    },
     'application': True,
     'images': ['static/description/banner.gif'],
 }

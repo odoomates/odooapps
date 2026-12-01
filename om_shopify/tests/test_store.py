@@ -1,6 +1,8 @@
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
 
+from odoo.addons.om_shopify.tools.client import DEFAULT_SCOPES
+
 from .common import LOCATIONS_ANSWER, SHOP_ANSWER, ShopifyCase, mock_shopify
 
 WEBHOOK_URI = 'https://odoo.example.com/om_shopify/webhook/%s'
@@ -100,6 +102,64 @@ class TestSetupWizard(ShopifyCase):
         jobs = self.env['om.connector.job'].search(store._connector_job_domain())
         self.assertEqual(sorted(jobs.mapped('method_name')),
                          ['_connector_job_shopify_bulk_products', '_connector_job_shopify_fetch_orders'])
+
+
+@tagged('post_install', '-at_install')
+class TestSetupChecks(ShopifyCase):
+    """ What the assistant tells as soon as the credentials are pasted. """
+
+    def _scopes(self, scopes):
+        return {'data': {'currentAppInstallation': {'accessScopes': [{'handle': scope} for scope in scopes]}}}
+
+    def _wizard(self, **values):
+        return self.env['om.shopify.setup.wizard'].create({
+            'shop_domain': 'demo-shop.myshopify.com', 'auth_type': 'token', 'access_token': 'shpat_x', **values})
+
+    def test_connected_with_all_scopes(self):
+        granted = [scope for scope in DEFAULT_SCOPES.split(',') if not scope.startswith('read_')] + [
+            'read_locations', 'read_customers', 'read_merchant_managed_fulfillment_orders']
+        with mock_shopify({'OmShopifyShop': SHOP_ANSWER, 'OmShopifyAccessScopes': self._scopes(granted)}):
+            check = self._wizard()._connection_check()
+        self.assertIn('Connected to Demo Shop', check)
+        self.assertIn('All the 14 scopes Odoo needs are granted', check, "a write scope includes its read scope")
+        self.assertNotIn('missing', check)
+
+    def test_missing_scopes_named(self):
+        granted = [scope for scope in DEFAULT_SCOPES.split(',') if scope not in ('write_publications', 'read_orders',
+                                                                                  'write_orders')]
+        with mock_shopify({'OmShopifyShop': SHOP_ANSWER, 'OmShopifyAccessScopes': self._scopes(granted)}):
+            check = self._wizard()._connection_check()
+        self.assertIn('Connected to Demo Shop', check)
+        self.assertIn('read_orders, write_orders, write_publications', check)
+        self.assertIn('Configure Admin API scopes', check)
+
+    def test_bad_token(self):
+        with mock_shopify({'OmShopifyShop': (401, {'errors': 'Invalid API key or access token'})}) as fake:
+            check = self._wizard(access_token='shpat_wrong')._connection_check()
+        self.assertIn('Shopify refuses this token for demo-shop.myshopify.com', check)
+        self.assertNotIn('HTTP 401', check)
+        self.assertEqual(fake.names(), ['OmShopifyShop', 'OmShopifyShop'], "the store exists: it refuses a call without token")
+        with mock_shopify({'OmShopifyShop': (401, {'errors': 'Invalid API key or access token'})}):
+            check = self._wizard(access_token='9f8e7d6c5b4a')._connection_check()
+        self.assertIn('This is not an Admin API access token', check, "the API key pasted instead of the token")
+
+    def test_unknown_store_and_client_credentials(self):
+        with mock_shopify({'OmShopifyShop': (404, {})}):
+            check = self._wizard(shop_domain='no-such-shop')._connection_check()
+        self.assertIn('Shopify finds no store at no-such-shop.myshopify.com', check)
+        wizard = self._wizard(auth_type='client_credentials', client_id='id', client_secret='wrong')
+        with mock_shopify({'OmShopifyShop': (401, {})}, token=(400, {'error': 'invalid_client'})):
+            check = wizard._connection_check()
+        self.assertIn('Shopify refuses this Client ID and Client Secret', check)
+        with mock_shopify({'OmShopifyShop': (404, {})}, token=(404, {})):
+            check = wizard._connection_check()
+        self.assertIn('Shopify finds no store at demo-shop.myshopify.com', check)
+
+    def test_admin_address_pasted(self):
+        wizard = self.env['om.shopify.setup.wizard'].new({'shop_domain': 'https://admin.shopify.com/store/my-shop/products'})
+        wizard._onchange_shop_domain()
+        self.assertEqual(wizard.shop_domain, 'my-shop.myshopify.com')
+        self.assertEqual(wizard.link_app_development, 'https://admin.shopify.com/store/my-shop/settings/apps/development')
 
 
 @tagged('post_install', '-at_install')
