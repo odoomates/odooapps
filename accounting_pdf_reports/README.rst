@@ -30,7 +30,10 @@ Tax Report
   them Belgium, France, Germany, the Netherlands, Spain, the United Kingdom,
   India, Saudi Arabia, the United Arab Emirates, Mexico and Australia.
 * Close a tax period: a draft entry that clears the tax accounts of the period
-  against a tax payable or receivable account.
+  against a tax payable or receivable account. The closing sets the tax lock
+  date of the company to the end of the period, so the taxes of a closed period
+  cannot change and the period cannot be closed twice. To reopen it, reverse the
+  closing entry and move the tax lock date back in the lock dates.
 
 Installation
 ============
