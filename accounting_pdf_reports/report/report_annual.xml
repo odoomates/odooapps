@@ -84,6 +84,7 @@
                             </tbody>
                         </table>
 
+                        <t t-call="accounting_pdf_reports.report_companies"/>
                         <div id="informations" class="row mt-5">
                             <div class="col" t-if="data['date_from'] or data['date_to']">
                                 <strong>Period:</strong>
@@ -229,6 +230,11 @@
                                         <td>Net increase (decrease) in cash and cash equivalents</td>
                                         <td class="text-end text-nowrap o_annual_amount"><span t-out="cash_flow['net_change']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
                                         <td class="text-end text-nowrap o_annual_amount" t-if="comparing"><span t-out="cash_flow['net_change_cmp']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                    </tr>
+                                    <tr t-if="not currency.is_zero(cash_flow.get('fx_effect') or 0.0) or not currency.is_zero(cash_flow.get('fx_effect_cmp') or 0.0)">
+                                        <td>Effect of exchange rate changes on cash</td>
+                                        <td class="text-end text-nowrap o_annual_amount"><span t-out="cash_flow.get('fx_effect') or 0.0" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                        <td class="text-end text-nowrap o_annual_amount" t-if="comparing"><span t-out="cash_flow.get('fx_effect_cmp') or 0.0" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
                                     </tr>
                                     <tr class="fw-bold">
                                         <td>Cash and cash equivalents at the end of the period</td>

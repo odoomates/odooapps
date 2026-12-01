@@ -1,11 +1,15 @@
 from odoo import fields, models, api, _
 
+from .account_report_common import ALL_COMPANIES_JOURNAL_DOMAIN
+
 
 class AccountPartnerLedger(models.TransientModel):
     _name = "account.report.partner.ledger"
     _inherit = "account.common.partner.report"
     _description = "Account Partner Ledger"
+    _report_all_companies = True
 
+    journal_ids = fields.Many2many(domain=ALL_COMPANIES_JOURNAL_DOMAIN)
     amount_currency = fields.Boolean("With Currency",
                                      help="It adds the currency column on "
                                           "report if the currency differs from "

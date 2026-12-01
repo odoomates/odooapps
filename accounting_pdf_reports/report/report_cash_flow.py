@@ -36,6 +36,7 @@ MAX_TRANSIT_DEPTH = 4
 
 class ReportCashFlow(models.AbstractModel):
     _name = 'report.accounting_pdf_reports.report_cash_flow'
+    _inherit = 'om.report.currency'
     _description = 'Cash Flow Statement'
 
     @api.model
@@ -203,15 +204,55 @@ class ReportCashFlow(models.AbstractModel):
         }
 
     @api.model
+    def _get_report_currency_context(self, form):
+        """ The context of the companies of the report and of the rates of its period """
+        used_context = form.get('used_context') or {}
+        company_id = form['company_id'][0] if isinstance(form['company_id'], (list, tuple)) else form['company_id']
+        return {
+            'company_id': company_id,
+            'company_ids': used_context.get('company_ids') or False,
+            'fx_rate_date': form['date_to'],
+            'fx_period_start': form['date_from'],
+        }
+
+    @api.model
+    def _get_report_cash_flow(self, form):
+        """ The statement of the companies of the report: the one of the company, or, when the report covers
+        the companies of the switcher, the statements of each of them, converted to the currency of the report
+        and added up (the effect of the rates on the cash in fx_effect) """
+        report = self.with_context(**self._get_report_currency_context(form))
+        if not report.env.context['company_ids']:
+            return self._get_cash_flow(form)
+        companies = report._fx_companies()
+        if len(companies) == 1:
+            return self._get_cash_flow(dict(form, company_id=companies.id))
+        merged = None
+        for company in companies:
+            cash_flow = self._get_cash_flow(dict(form, company_id=company.id))
+            merged = report._fx_merge_cash_flow(merged, cash_flow, company, form['date_from'], form['date_to'])
+        currency = report._fx_currency()
+        for section in merged['sections']:
+            section['total'] = currency.round(section['total'])
+            for line in section['lines']:
+                line['amount'] = currency.round(line['amount'])
+                line['accounts'].sort(key=lambda values: values['code'])
+                for account in line['accounts']:
+                    account['amount'] = currency.round(account['amount'])
+        merged.update({key: currency.round(merged[key]) for key in ('opening', 'net_change', 'closing', 'fx_effect')})
+        merged.update(currency=currency, company=report._fx_company())
+        return merged
+
+    @api.model
     def _get_report_values(self, docids, data=None):
         if not data or not data.get('form'):
             raise UserError(_("Form content is missing, this report cannot be printed."))
         # the reconciliations are read through the ORM, the totals with a grouped query: write the changes first
         self.env.flush_all()
         form = data['form']
-        cash_flow = self._get_cash_flow(form)
+        cash_flow = self._get_report_cash_flow(form)
         journals = self.env['account.journal'].browse(form.get('journal_ids') or [])
         return {
+            'company_summary': self.with_context(**self._get_report_currency_context(form))._fx_summary(flows=True),
             'doc_ids': docids,
             'doc_model': 'account.cash.flow.report',
             'data': form,

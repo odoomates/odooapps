@@ -1,19 +1,22 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
+from .account_report_common import ALL_COMPANIES_JOURNAL_DOMAIN
+
 
 class AccountCashFlowReport(models.TransientModel):
     _name = 'account.cash.flow.report'
     _inherit = 'account.common.report'
     _description = 'Cash Flow Statement'
+    _report_all_companies = True
 
     date_from = fields.Date(string='Start Date', required=True, default=lambda self: self._default_date_from())
     date_to = fields.Date(string='End Date', required=True, default=lambda self: self._default_date_to())
     journal_ids = fields.Many2many(
         'account.journal', 'account_cash_flow_report_journal_rel', 'report_id', 'journal_id',
         string='Journals', required=True,
-        default=lambda self: self.env['account.journal'].search([('company_id', '=', self.env.company.id)]),
-        domain="[('company_id', '=', company_id)]",
+        default=lambda self: self._default_journal_ids(),
+        domain=ALL_COMPANIES_JOURNAL_DOMAIN,
     )
     display_detail = fields.Selection(
         [('summary', 'Summary'), ('accounts', 'Detail by Account')],

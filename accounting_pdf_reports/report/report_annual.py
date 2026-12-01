@@ -132,6 +132,9 @@ class ReportAnnual(models.AbstractModel):
             section['total_cmp'] = prior['total']
         for key in ('opening', 'net_change', 'closing'):
             cash_flow['%s_cmp' % key] = previous[key]
+        if 'fx_effect' in cash_flow or 'fx_effect' in previous:
+            cash_flow['fx_effect'] = cash_flow.get('fx_effect', 0.0)
+            cash_flow['fx_effect_cmp'] = previous.get('fx_effect', 0.0)
         return cash_flow
 
     @api.model
@@ -163,10 +166,10 @@ class ReportAnnual(models.AbstractModel):
             # query: write the changes first, as the cash flow report itself does
             self.env.flush_all()
             engine = self.env['report.accounting_pdf_reports.report_cash_flow']
-            cash_flow = engine._get_cash_flow(form)
+            cash_flow = engine._get_report_cash_flow(form)
             if form.get('enable_filter') and form.get('date_from_cmp'):
                 # this engine has no comparison of its own, so it is simply run twice
-                previous = engine._get_cash_flow(dict(
+                previous = engine._get_report_cash_flow(dict(
                     form, date_from=form['date_from_cmp'], date_to=form['date_to_cmp']))
                 cash_flow = self._merge_cash_flow(cash_flow, previous)
 
@@ -199,6 +202,9 @@ class ReportAnnual(models.AbstractModel):
 
         journals = self.env['account.journal'].browse(form.get('journal_ids') or [])
         return {
+            'company_summary': self.env['report.accounting_pdf_reports.report_cash_flow'].with_context(
+                **self.env['report.accounting_pdf_reports.report_cash_flow']._get_report_currency_context(form)
+            )._fx_summary(flows=True),
             'doc_ids': docids,
             'doc_model': 'account.annual.report',
             'data': form,

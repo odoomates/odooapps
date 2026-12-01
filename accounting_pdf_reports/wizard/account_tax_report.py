@@ -35,6 +35,55 @@ class AccountTaxReport(models.TransientModel):
     tax_grid_report_id = fields.Many2one(
         'account.report', string='Tax Return', default=lambda self: self._default_tax_grid_report(),
         domain=lambda self: self._tax_grid_report_domain())
+    # a tax return is filed per company: with several companies selected, the user decides
+    several_companies = fields.Boolean(default=lambda self: self._several_companies(), readonly=True)
+    tax_companies = fields.Selection(
+        [('all', 'All selected companies'), ('active', 'Active company only')], string='Companies',
+        default='all', required=True,
+        help="All selected companies adds up the taxes of the companies selected in the company switcher, "
+             "converted to the currency of the active company. Active company only shows the taxes of the active "
+             "company, as its tax return.")
+    tax_companies_notice = fields.Char(compute='_compute_tax_companies_notice')
+
+    def _several_companies(self):
+        """ Whether the company switcher selects other companies than the active one. """
+        return bool(self.env.companies - self.env.company)
+
+    def _get_report_companies(self):
+        # the journals and the notice: all the selected companies, the choice is made on the wizard
+        if self and (self.tax_companies == 'active' or self.report_kind == 'grid'):
+            return super()._get_report_companies()
+        return self.env['om.report.currency'].with_context(company_ids=False, company_id=False)._fx_companies()
+
+    def _get_company_notice(self):
+        # the notice of the Companies choice (tax_companies_notice) replaces it
+        return False
+
+    @api.depends('tax_companies', 'report_kind', 'several_companies')
+    def _compute_tax_companies_notice(self):
+        for wizard in self:
+            company = self.env.company.name
+            if not wizard.several_companies:
+                wizard.tax_companies_notice = False
+            elif wizard.report_kind == 'grid':
+                wizard.tax_companies_notice = _(
+                    'Several companies are selected: the tax return by tax grid is the one of %(company)s, the '
+                    'active company.', company=company)
+            elif wizard.tax_companies == 'active':
+                wizard.tax_companies_notice = _(
+                    'Several companies are selected: the report shows the taxes of %(company)s, the active '
+                    'company.', company=company)
+            else:
+                wizard.tax_companies_notice = _(
+                    'Several companies are selected: the report adds up their taxes, converted to the currency of '
+                    '%(company)s. A tax return is filed per company: choose Active company only to print the '
+                    'return of %(company)s.', company=company)
+
+    def _build_contexts(self, data):
+        result = super()._build_contexts(data)
+        if self.several_companies and self.report_kind == 'tax' and self.tax_companies == 'all':
+            result.update(self._get_currency_context(result['date_from'], result['date_to']))
+        return result
 
     def _tax_grid_report_domain(self):
         # the tax returns of the localizations
