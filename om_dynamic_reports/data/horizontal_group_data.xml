@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <!-- One column per company, then the total: the companies selected in the company switcher side by side -->
+    <record id="horizontal_group_company" model="om.report.horizontal.group">
+        <field name="name">By company</field>
+        <field name="sequence">100</field>
+    </record>
+    <record id="horizontal_group_company_rule" model="om.report.horizontal.group.rule">
+        <field name="group_id" ref="horizontal_group_company"/>
+        <field name="field_id" ref="account.field_account_move_line__company_id"/>
+    </record>
+
+</odoo>

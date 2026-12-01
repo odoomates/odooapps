@@ -6,6 +6,7 @@ class AccountReportGeneralLedger(models.TransientModel):
     _name = "account.report.general.ledger"
     _inherit = "account.common.account.report"
     _description = "General Ledger Report"
+    _report_all_companies = True
 
     initial_balance = fields.Boolean(
         string='Include Initial Balances', default=True,
