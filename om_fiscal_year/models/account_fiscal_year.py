@@ -18,6 +18,10 @@ class AccountFiscalYear(models.Model):
         default='open', required=True, readonly=True, copy=False)
     closing_move_id = fields.Many2one('account.move', string='Closing Entry', readonly=True, copy=False,
         help='Entry transferring the earnings of the fiscal year to the retained earnings.')
+    closing_move_ids = fields.Many2many(
+        'account.move', 'account_fiscal_year_closing_move_rel', 'fiscal_year_id', 'move_id',
+        string='Closing Entries of the Branches', readonly=True, copy=False,
+        help='Entries transferring the earnings of each branch to the retained earnings, in the branch.')
 
     @api.constrains('date_from', 'date_to', 'company_id')
     def _check_dates(self):
@@ -80,9 +84,13 @@ class AccountFiscalYear(models.Model):
             '|', ('account_id.include_initial_balance', '=', False),
             ('account_id.account_type', '=', 'equity_unaffected'),
         ]
-        if self.closing_move_id:
-            domain.append(('move_id', '!=', self.closing_move_id.id))
+        if self._closing_moves():
+            domain.append(('move_id', 'not in', self._closing_moves().ids))
         return domain
+
+    def _closing_moves(self):
+        """ The entries of the closing: the one of the company and those of its branches """
+        return self.closing_move_id | self.closing_move_ids
 
     def _get_unallocated_earnings(self):
         """ :return: the balance (debit - credit) of the unallocated earnings, in company currency.
@@ -97,6 +105,9 @@ class AccountFiscalYear(models.Model):
         issues = []
         if self.state == 'closed':
             issues.append(_('The fiscal year %s is already closed.', self.name))
+        if self.company_id.parent_id:
+            issues.append(_('A branch closes with its parent company: close the fiscal year of %s.',
+                            self.company_id.root_id.name))
         if self.env['account.move'].search_count(self._get_draft_moves_domain(), limit=1):
             issues.append(_('Post or delete the draft journal entries of the fiscal year first.'))
         if lock and self.env['account.bank.statement.line'].search_count(
@@ -136,14 +147,21 @@ class AccountFiscalYear(models.Model):
             raise UserError(_('The retained earnings account %s must be an Equity account.',
                               retained_earnings_account.display_name))
 
-        balance = self._get_unallocated_earnings()
-        closing_move = self.env['account.move']
-        if not company.currency_id.is_zero(balance):
-            label = _('Year-end closing %s', self.name)
-            closing_move = self.env['account.move'].create({
+        # one entry per company: the company and each of its branches transfer their own earnings, so that the
+        # balance sheet of a branch shows its retained earnings too
+        balances = dict(self.env['account.move.line'].sudo()._read_group(
+            self._get_unallocated_earnings_domain(), ['company_id'], ['balance:sum']))
+        label = _('Year-end closing %s', self.name)
+        closing_moves = self.env['account.move']
+        for closing_company in company | self.env['res.company'].sudo().search([('id', 'child_of', company.id),
+                                                                                ('id', '!=', company.id)]):
+            balance = closing_company.currency_id.round(balances.get(closing_company, 0.0))
+            if closing_company.currency_id.is_zero(balance):
+                continue
+            closing_move = self.env['account.move'].with_company(closing_company).create({
                 'move_type': 'entry',
                 'journal_id': journal.id,
-                'company_id': company.id,
+                'company_id': closing_company.id,
                 'date': closing_date,
                 'ref': label,
                 'line_ids': [
@@ -160,12 +178,15 @@ class AccountFiscalYear(models.Model):
                 ],
             })
             closing_move.action_post()
+            closing_moves |= closing_move
+        closing_move = closing_moves.filtered(lambda move: move.company_id == company)[:1] or closing_moves[:1]
 
         company.retained_earnings_account_id = retained_earnings_account
-        self.write({'state': 'closed', 'closing_move_id': closing_move.id})
+        self.write({'state': 'closed', 'closing_move_id': closing_move.id,
+                    'closing_move_ids': [fields.Command.set((closing_moves - closing_move).ids)]})
         if lock and (not company.fiscalyear_lock_date or company.fiscalyear_lock_date < self.date_to):
             company.sudo().fiscalyear_lock_date = self.date_to
-        return closing_move
+        return closing_moves
 
     def action_open_closing_wizard(self):
         self.ensure_one()
@@ -187,19 +208,29 @@ class AccountFiscalYear(models.Model):
             if fy.state != 'closed':
                 continue
             lock_date = fy.company_id.fiscalyear_lock_date
-            if fy.closing_move_id.state == 'posted' and lock_date and fy.closing_move_id.date <= lock_date:
+            posted = fy._closing_moves().filtered(lambda move: move.state == 'posted')
+            if lock_date and any(move.date <= lock_date for move in posted):
                 raise UserError(_('The closing entry of %s is in a locked period: lower the lock date first.',
                                   fy.name))
-            if fy.closing_move_id.state == 'posted':
-                fy.closing_move_id._reverse_moves(default_values_list=[{
-                    'date': fy.closing_move_id.date,
+            # the entries of the company and of its branches are reversed together
+            for move in posted:
+                move._reverse_moves(default_values_list=[{
+                    'date': move.date,
                     'ref': _('Reopening of %s', fy.name),
                 }], cancel=True)
-            fy.write({'state': 'open', 'closing_move_id': False})
+            fy.write({'state': 'open', 'closing_move_id': False, 'closing_move_ids': [fields.Command.clear()]})
         return True
 
     def action_view_closing_move(self):
         self.ensure_one()
+        if self.closing_move_ids:
+            return {
+                'name': _('Closing Entries'),
+                'type': 'ir.actions.act_window',
+                'res_model': 'account.move',
+                'view_mode': 'list,form',
+                'domain': [('id', 'in', self._closing_moves().ids)],
+            }
         return {
             'name': _('Closing Entry'),
             'type': 'ir.actions.act_window',
