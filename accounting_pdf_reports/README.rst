@@ -30,7 +30,10 @@ Tax Report
   them Belgium, France, Germany, the Netherlands, Spain, the United Kingdom,
   India, Saudi Arabia, the United Arab Emirates, Mexico and Australia.
 * Close a tax period: a draft entry that clears the tax accounts of the period
-  against a tax payable or receivable account.
+  against a tax payable or receivable account. The closing sets the tax lock
+  date of the company to the end of the period, so the taxes of a closed period
+  cannot change and the period cannot be closed twice. To reopen it, reverse the
+  closing entry and move the tax lock date back in the lock dates.
 
 Installation
 ============
@@ -62,6 +65,33 @@ Configuration
 =============
 
 There is Nothing to Configure
+
+Several companies
+=================
+
+The Balance Sheet, the Profit and Loss, the Trial Balance, the General Ledger,
+the Partner Ledger, the Aged Partner Balance, the Cash Flow and the Annual
+Report cover the companies selected in the company switcher, with the branches
+they consolidate. The wizards offer the journals of all of them.
+
+The report is in the currency of the active company. The amounts of a company
+in another currency are converted with the rates of Accounting > Configuration >
+Currencies, for the dates of the report:
+
+* the balances at the rate of the end date;
+* the income and the expenses month by month at the average rate of each month;
+* the difference this makes in the Balance Sheet is the **Currency translation
+  adjustment**, a line of the equity, and in the Cash Flow the **Effect of
+  exchange rate changes on cash**, so that both still add up.
+
+The header of the PDF then says which companies, which currency and which
+rates. With one company and its branches, nothing changes.
+
+With several companies selected, the Tax Report asks which ones: all the
+selected companies, their taxes added up and converted like the income, or the
+active company only, as its tax return. A tax return is filed per company, and
+the wizard warns about it. The tax return by tax grid, the Tax Closing and the
+Journals Audit stay per company; their wizard says so.
 
 Custom financial reports
 ========================

@@ -6,7 +6,8 @@ class AccountMove(models.Model):
     _inherit = 'account.move'
 
     def _check_not_fiscal_year_closing(self):
-        closed_years = self.env['account.fiscal.year'].sudo().search([('closing_move_id', 'in', self.ids)])
+        closed_years = self.env['account.fiscal.year'].sudo().search([
+            '|', ('closing_move_id', 'in', self.ids), ('closing_move_ids', 'in', self.ids)])
         if closed_years:
             raise UserError(_(
                 'This entry closes the fiscal year %s. Reopen the fiscal year instead of changing it.',

@@ -30,8 +30,8 @@ class TestCurrencyRevaluation(AccountTestInvoicingCommon):
     def _wizard(self, date='2026-01-31', **values):
         return self.env['currency.revaluation'].create({'date': date, **values})
 
-    def _invoice(self, amount=1000.0, date='2026-01-01', move_type='out_invoice'):
-        invoice = self.init_invoice(move_type, partner=self.partner_a, invoice_date=date, amounts=[amount],
+    def _invoice(self, amount=1000.0, date='2026-01-01', move_type='out_invoice', partner=None):
+        invoice = self.init_invoice(move_type, partner=partner or self.partner_a, invoice_date=date, amounts=[amount],
                                     currency=self.foreign, post=True)
         return invoice
 
@@ -93,19 +93,60 @@ class TestCurrencyRevaluation(AccountTestInvoicingCommon):
         # om_account_accountant keeps an invoice 'in payment' until the payment is matched with a statement
         self.assertFalse(paid.line_ids.filtered(
             lambda line: line.account_type == 'asset_receivable' and not line.reconciled))
-        later = self._invoice(date='2026-02-05')
+        # another customer: its receivable would be a line of its own
+        later = self._invoice(date='2026-02-05', partner=self.partner_b)
         open_invoice = self._invoice(amount=500.0)
 
         wizard = self._wizard()
         # the invoice paid before the date and the one posted after it are not revalued
         self.assertEqual(wizard.line_ids.mapped('amount_currency'), [500.0])
-        self.assertNotIn(later.name, wizard.line_ids.mapped('account_id.name'))
+        self.assertFalse(wizard.line_ids.filtered(lambda line: line.partner_id == later.partner_id))
 
         # a payment after the revaluation date does not change what was open on that date
         self.env['account.payment.register'].with_context(
             active_model='account.move', active_ids=open_invoice.ids,
         ).create({'payment_date': '2026-02-10', 'currency_id': self.foreign.id})._create_payments()
         self.assertEqual(self._wizard().line_ids.mapped('amount_currency'), [500.0])
+
+    def test_a_partly_paid_invoice_is_revalued_for_what_is_left(self):
+        """ Only what is still owed on the date is revalued, at the closing rate, and the reversal on the next day
+        gives it back: nothing is adjusted twice, and a locked period is never written into. """
+        invoice = self._invoice(1000.0)
+        # 400 paid on the 15th at a rate of 1.8: an exchange difference is booked on the part paid, the 600 left
+        # are worth 300 in the books and 375 at the closing rate of 1.6
+        self.env['res.currency.rate'].create({
+            'currency_id': self.foreign.id, 'name': '2026-01-10', 'rate': 1.8, 'company_id': self.company.id})
+        self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=invoice.ids,
+        ).create({'payment_date': '2026-01-15', 'currency_id': self.foreign.id, 'amount': 400.0})._create_payments()
+        self.assertEqual(invoice.payment_state, 'partial')
+        wizard = self._wizard(currency_ids=[Command.set(self.foreign.ids)])
+        line = wizard.line_ids.filtered(lambda line: line.account_id == self.receivable)
+        self.assertEqual((line.amount_currency, line.balance, line.revalued, line.adjustment),
+                         (600.0, 300.0, 375.0, 75.0))
+        self.assertEqual(wizard.adjustment, 75.0)
+
+        # a revaluation inside a locked period is refused, nothing is posted
+        self.company.fiscalyear_lock_date = '2026-01-31'
+        with self.assertRaises(UserError):
+            wizard.action_revalue()
+        self.assertFalse(self.env['account.move'].search([('currency_reval_date', '=', '2026-01-31')]))
+        self.company.fiscalyear_lock_date = False
+
+        wizard = self._wizard(currency_ids=[Command.set(self.foreign.ids)])
+        move = self.env['account.move'].browse(wizard.action_revalue()['res_id'])
+        self.assertEqual(self._adjustment_of(move, self.receivable), 75.0)
+        reversal = move.reversal_move_ids
+        self.assertEqual(reversal.state, 'posted')
+        self.assertEqual(str(reversal.date), '2026-02-01')
+        self.assertEqual(self._adjustment_of(move + reversal, self.receivable), 0.0)
+        self.assertEqual(self._adjustment_of(move + reversal, self.gain_account), 0.0)
+        # the period is locked afterwards: the next revaluation starts from what the books hold, the reversed
+        # adjustment not counted again
+        self.company.fiscalyear_lock_date = '2026-01-31'
+        line = self._wizard(date='2026-02-28', currency_ids=[Command.set(self.foreign.ids)]).line_ids.filtered(
+            lambda line: line.account_id == self.receivable)
+        self.assertEqual((line.amount_currency, line.balance, line.adjustment), (600.0, 300.0, 75.0))
 
     def test_a_bank_account_in_a_foreign_currency_is_revalued(self):
         journal = self.env['account.journal'].create({
