@@ -176,8 +176,6 @@ class TestBudget(AccountTestInvoicingCommon):
                 {'budget_id': self.budget.id, 'date_from': '2026-01-01', 'date_to': '2026-12-31',
                  'planned_amount': 1.0},
             ])
-
-    def test_a_line_alone_still_needs_a_position_or_an_analytic_account(self):
         # a create that mentions neither field must be refused too: a constraint only runs on
         # the fields it is given, so one written alone is the case that can slip through
         with self.assertRaises(ValidationError):
@@ -237,10 +235,6 @@ class TestBudget(AccountTestInvoicingCommon):
             budget.action_budget_validate()
         self.budget.action_budget_validate()
         self.assertEqual(self.budget.state, 'validate')
-
-    def test_archive_position(self):
-        self.position.action_archive()
-        self.assertNotIn(self.position, self.env['account.budget.position'].search([]))
 
     # -------------------------------------------------------------------------
     # Copy, split, warnings

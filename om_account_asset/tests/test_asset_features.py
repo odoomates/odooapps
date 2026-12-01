@@ -1,10 +1,13 @@
+import importlib.util
 from datetime import date
 
+from dateutil.relativedelta import relativedelta
 from freezegun import freeze_time
 
-from odoo import Command, fields
+from odoo import Command
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import new_test_user, tagged
+from odoo.tools import SQL, file_path
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -132,6 +135,91 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
                                    method_number=4, method_period=12)
         # degressive 400, 240, then linear once residual / remaining periods is higher: 360 / 2
         self.assertEqual(self._board(asset).mapped('asset_depreciation_amount'), [400.0, 240.0, 180.0, 180.0])
+
+    def test_monthly_degressive_board_follows_the_fiscal_year(self):
+        """ The factor applies to the value left at the start of each fiscal year of the company, not of each
+        calendar year nor of each year of the asset: a year closing on 31 March gets its share and no more. """
+        self.env.company.write({'fiscalyear_last_day': 31, 'fiscalyear_last_month': '3'})
+        asset = self._create_asset(method='degressive', method_progress_factor=0.4, method_number=60,
+                                   degressive_year='fiscal')
+        amounts = self._board(asset).mapped('asset_depreciation_amount')
+        # January to March 2025 close the fiscal year 2024-2025: 1200 x 40% for 3 months
+        self.assertEqual(amounts[:3], [40.0] * 3)
+        # April 2025 to March 2026: 40% of the 1080 left on 1 April, spread over twelve months
+        self.assertEqual(amounts[3:15], [36.0] * 12)
+        # then 40% of the 648 left on 1 April 2026
+        self.assertEqual(amounts[15:27], [21.6] * 12)
+        self.assertEqual(self._board(asset)[3].date, date(2025, 4, 30))
+        # nothing depreciated twice or lost: the board ends on the value of the asset
+        self.assertAlmostEqual(sum(amounts), 1200.0)
+        self.assertEqual(self._board(asset)[-1].asset_depreciable_value, 0.0)
+
+    def test_upgrade_to_2_0_0_turns_the_old_board_into_entries(self):
+        """ Every line of the board of the versions before 2.0.0 becomes one depreciation entry of its asset: the
+        entries already there are linked, not created again, the missing ones are created, and a line posted in
+        an entry grouping several assets moves to the depreciation before import. """
+        running = self._create_asset(validate_on=False, name='Running')
+        grouped_1 = self._create_asset(validate_on=False, name='Grouped 1')
+        grouped_2 = self._create_asset(validate_on=False, name='Grouped 2')
+        draft = self._create_asset(validate_on=False, name='Draft')
+        self.env.cr.execute(SQL("UPDATE account_asset_asset SET state = 'open' WHERE id IN %s",
+                                (running | grouped_1 | grouped_2)._ids))
+        self.env.invalidate_all()
+
+        def entry(day, amount, post=True):
+            move = self.env['account.move'].create({
+                'journal_id': self.company_data['default_journal_misc'].id, 'date': day,
+                'line_ids': [
+                    Command.create({'account_id': self.accumulated_account.id, 'balance': -amount}),
+                    Command.create({'account_id': self.expense_account.id, 'balance': amount}),
+                ],
+            })
+            if post:
+                move.action_post()
+            return move
+
+        january, february, march = entry('2025-01-31', 100.0), entry('2025-02-28', 100.0), entry('2025-03-31', 100.0,
+                                                                                               post=False)
+        grouped = entry('2025-01-31', 200.0)
+        # the board of 1.1.0, in its own table, dropped by the end of the upgrade
+        self.env.cr.execute(SQL("""
+            CREATE TABLE account_asset_depreciation_line (
+                id serial PRIMARY KEY, asset_id integer, name varchar, sequence integer, amount numeric,
+                depreciation_date date, move_id integer)
+        """))
+        rows = [(running, f'{running.name} {month}', month, 100.0, date(2025, month, 1) + relativedelta(day=31),
+                 {1: january, 2: february, 3: march}.get(month)) for month in range(1, 13)]
+        rows += [(asset, asset.name, 1, 100.0, date(2025, 1, 31), grouped) for asset in (grouped_1, grouped_2)]
+        rows += [(grouped_1, grouped_1.name, 2, 100.0, date(2025, 2, 28), None)]
+        rows += [(draft, draft.name, 1, 100.0, date(2025, 1, 31), None)]
+        for asset, name, sequence, amount, day, move in rows:
+            self.env.cr.execute(SQL(
+                "INSERT INTO account_asset_depreciation_line (asset_id, name, sequence, amount, depreciation_date,"
+                " move_id) VALUES (%s, %s, %s, %s, %s, %s)", asset.id, name, sequence, amount, day, move and move.id))
+
+        path = file_path('om_account_asset/migrations/2.0.0/post-migrate.py')
+        spec = importlib.util.spec_from_file_location('om_account_asset.migrations.2.0.0.post-migrate', path)
+        migration = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(migration)
+        migration.migrate(self.env.cr, '18.0.1.1.0')
+        self.env.invalidate_all()
+
+        # twelve lines, twelve entries: the three already there linked, nine created, the value fully depreciated
+        board = self._board(running)
+        self.assertEqual(len(board), 12)
+        self.assertEqual(sum(board.mapped('asset_depreciation_amount')), 1200.0)
+        self.assertEqual(board[:3], january | february | march)
+        self.assertEqual(board.mapped('date'), [date(2025, month, 1) + relativedelta(day=31) for month in range(1, 13)])
+        self.assertEqual(board.mapped('state'), ['posted', 'posted'] + ['draft'] * 10)
+        self.assertEqual(set(board[2:].mapped('auto_post')), {'at_date'})
+        # the entry of several assets belongs to none: each one counts its share as depreciated before import
+        self.assertFalse(grouped.depreciation_asset_id)
+        for asset in (grouped_1, grouped_2):
+            self.assertEqual(asset.opening_depreciation, 100.0)
+        self.assertEqual(self._board(grouped_1).mapped('asset_depreciation_amount'), [100.0])
+        self.assertFalse(self._board(grouped_2))
+        # a draft asset gets its board computed again when needed
+        self.assertFalse(draft.depreciation_move_ids)
 
     def test_already_depreciated_amount_import(self):
         asset = self._create_asset(opening_depreciation=250.0)

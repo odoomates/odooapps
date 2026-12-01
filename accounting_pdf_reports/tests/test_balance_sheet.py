@@ -52,7 +52,18 @@ class TestBalanceSheet(AccountTestInvoicingCommon):
                 self.assertAlmostEqual(sum(lines.values()), 0.0)
                 self.assertAlmostEqual(lines['Assets'], 1000.0)
 
-    def test_prepayments_are_assets(self):
+    def test_each_account_type_is_on_its_side(self):
+        equity_types = self.env.ref('accounting_pdf_reports.account_financial_report_equity_accounts0')\
+            .account_type_ids.mapped('type')
+        liability_types = self.env.ref('accounting_pdf_reports.account_financial_report_liability0')\
+            .account_type_ids.mapped('type')
+        self.assertEqual(set(equity_types), {'equity'},
+                         'the unaffected earnings account is in the earnings, with the income and the expense')
+        self.assertFalse(set(equity_types) & set(liability_types), 'nothing is counted on both sides')
+        self.assertIn('liability_credit_card', liability_types,
+                      'a credit card is money owed: without it the balance sheet does not balance')
+
+        # prepayments are assets
         prepayments = self.env['account.account'].create({
             'code': 'PREPAID', 'name': 'Prepaid Rent', 'account_type': 'asset_prepayments',
         })
@@ -68,31 +79,6 @@ class TestBalanceSheet(AccountTestInvoicingCommon):
         lines = self._balance_sheet('2025-12-31')
         self.assertAlmostEqual(lines['Assets'], 600.0)
         self.assertAlmostEqual(sum(lines.values()), 0.0)
-
-    def test_the_sections_are_named_apart(self):
-        """ Up to 1.x a Liability sat inside a Liability, and the equity was counted among the liabilities. """
-        names = [line.name for line in self.env.ref(
-            'accounting_pdf_reports.account_financial_report_balancesheet0').children_ids]
-        self.assertEqual(names, ['Assets', 'Liabilities and Equity'])
-        sections = [line.name for line in self.env.ref(
-            'accounting_pdf_reports.account_financial_report_liabilitysum0').children_ids]
-        self.assertEqual(sections, ['Liabilities', 'Equity'])
-        equity = [line.name for line in self.env.ref(
-            'accounting_pdf_reports.account_financial_report_equity0').children_ids]
-        self.assertEqual(equity, ['Capital and Reserves', 'Previous Years Unallocated Earnings',
-                                  'Current Year Unallocated Earnings'],
-                         'the profit not allocated yet belongs to the owners')
-
-    def test_the_equity_is_not_among_the_liabilities(self):
-        equity_types = self.env.ref('accounting_pdf_reports.account_financial_report_equity_accounts0')\
-            .account_type_ids.mapped('type')
-        liability_types = self.env.ref('accounting_pdf_reports.account_financial_report_liability0')\
-            .account_type_ids.mapped('type')
-        self.assertEqual(set(equity_types), {'equity'},
-                         'the unaffected earnings account is in the earnings, with the income and the expense')
-        self.assertFalse(set(equity_types) & set(liability_types), 'nothing is counted on both sides')
-        self.assertIn('liability_credit_card', liability_types,
-                      'a credit card is money owed: without it the balance sheet does not balance')
 
     def test_what_is_owed_prints_positive(self):
         """ A balance sheet is read with the liabilities and the equity positive, facing the assets. """

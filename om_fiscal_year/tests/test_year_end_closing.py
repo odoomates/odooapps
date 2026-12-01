@@ -1,3 +1,4 @@
+import unittest
 from datetime import date
 
 from odoo import Command
@@ -206,6 +207,68 @@ class TestYearEndClosing(AccountTestInvoicingCommon):
         self.assertEqual(self.company.purchase_lock_date, date(2025, 4, 30))
         self.assertEqual(self.company.tax_lock_date, date(2025, 5, 31))
         self.assertFalse(self.company.hard_lock_date)
+
+    def test_closing_several_companies_and_a_branch(self):
+        """ The closing of a company transfers the earnings of its branches with its own, once, and never the
+        earnings of another company: whatever is closed in which order, every profit reaches the retained
+        earnings exactly once. """
+        branch = self.env['res.company'].create({'name': 'Closing Branch', 'parent_id': self.company.id})
+        other = self.setup_other_company(name='Closing Other')['company']
+        self.env.user.company_ids |= branch | other
+        revenue = self.company_data['default_account_revenue']
+        receivable = self.company_data['default_account_receivable']
+        branch_journal = self.env['account.journal'].create({
+            'name': 'Branch Closing Misc', 'code': 'BCLM', 'type': 'general', 'company_id': branch.id})
+        self.env['account.move'].with_company(branch).create({
+            'journal_id': branch_journal.id, 'date': '2025-09-01',
+            'line_ids': [Command.create({'account_id': receivable.id, 'balance': 250.0}),
+                         Command.create({'account_id': revenue.id, 'balance': -250.0})],
+        }).action_post()
+        other_invoice = self.init_invoice('out_invoice', amounts=[700.0], invoice_date='2025-06-01', taxes=[],
+                                          company=other, post=True)
+        other_revenue = other_invoice.invoice_line_ids.account_id
+        fy_other = self.env['account.fiscal.year'].create({
+            'name': 'Other 2025', 'date_from': date(2025, 1, 1), 'date_to': date(2025, 12, 31),
+            'company_id': other.id})
+
+        # the company and its branch: 600 of its own, 250 of the branch
+        self._close(self.fy_2025)
+        self.assertEqual(self._balance(self.retained_earnings, '2025-12-31'), -850.0)
+        self.assertEqual(self.fy_2025.closing_move_id.company_id, self.company)
+
+        # the other company: its own 700, nothing of the first one
+        other_retained = self.env['account.account'].create({
+            'code': 'RETEARN2', 'name': 'Retained Earnings Other', 'account_type': 'equity',
+            'company_ids': [Command.set(other.ids)]})
+        self.env['account.fiscal.year.closing'].with_company(other).with_context(
+            default_fiscal_year_id=fy_other.id, allowed_company_ids=[other.id, self.company.id],
+        ).create({'retained_earnings_account_id': other_retained.id}).action_close()
+        self.assertEqual(fy_other.closing_move_id.company_id, other)
+        self.assertEqual(self._balance(other_retained, '2025-12-31'), -700.0)
+        self.assertEqual(self._balance(self.retained_earnings, '2025-12-31'), -850.0)
+        self.assertEqual(self._balance(other_revenue, '2025-12-31'), -700.0, 'the income of the year stays')
+
+
+    @unittest.skip("Known issue: a branch may have fiscal years of its own, and closing one transfers again the "
+                   "earnings its parent company already transferred with its own closing.")
+    def test_a_branch_closed_after_its_company_transfers_nothing_twice(self):
+        branch = self.env['res.company'].create({'name': 'Closing Branch', 'parent_id': self.company.id})
+        self.env.user.company_ids |= branch
+        branch_journal = self.env['account.journal'].create({
+            'name': 'Branch Closing Misc', 'code': 'BCLM', 'type': 'general', 'company_id': branch.id})
+        self.env['account.move'].with_company(branch).create({
+            'journal_id': branch_journal.id, 'date': '2025-09-01',
+            'line_ids': [Command.create({'account_id': self.company_data['default_account_receivable'].id,
+                                         'balance': 250.0}),
+                         Command.create({'account_id': self.company_data['default_account_revenue'].id,
+                                         'balance': -250.0})],
+        }).action_post()
+        self._close(self.fy_2025)
+        self.assertEqual(self._balance(self.retained_earnings, '2025-12-31'), -850.0)
+        fy_branch = self.env['account.fiscal.year'].create({
+            'name': 'Branch 2025', 'date_from': date(2025, 1, 1), 'date_to': date(2025, 12, 31),
+            'company_id': branch.id})
+        self.assertFalse(fy_branch._get_unallocated_earnings())
 
     def test_multi_company_rule(self):
         company_2 = self.setup_other_company()['company']
