@@ -11,6 +11,7 @@
     "author": "Odoo Mates, Abdallah Mohamed",
     'website': '',
     'support': 'odoomates@gmail.com',
+    'license': 'LGPL-3',
     'depends': [
         'account',
     ],
@@ -18,6 +19,7 @@
         'views/statement.xml',
         'wizard/customer_vendor_statement_wizard.xml',
     ],
+    'images': ['static/description/banner.png'],
     'installable': True,
     'application': False,
 }
