@@ -567,12 +567,25 @@ def _anchored(lines, anchor, finder):
     return value
 
 
+def _absolute_amount(match):
+    """ A negative amount (-12.00, (12.00)) written as a positive one of the same width; the others as they are """
+    if not match.group('neg'):
+        return match.group(0)
+    return ' ' + match.group('num') + ' ' * len(match.group('close') or '')
+
+
 def parse_bill(text, date_order='dmy', decimals=2, anchors=None, known_currencies=()):
     """ Read a bill. `anchors` are the labels a vendor prints before its fields, learned from its earlier
     bills: {'ref': 'Invoice No.', 'invoice_date': 'Dated', 'amount_total': 'Total Payable'}. """
     anchors = anchors or {}
     lines = _lines(text)
     result = {'text_lines': len([line for line in lines if line.strip()])}
+    is_refund = bool(re.search(r'credit\s*note|avoir|gutschrift|nota\s*de\s*cr[ée]dito|refund',
+                               '\n'.join(lines[:25]), re.IGNORECASE))
+    if is_refund:
+        # a credit note may print its amounts as negative figures: the type of the document gives the sign, the
+        # amounts are read as positive ones (the sign replaced by a space, so that the columns stay in place)
+        lines = [AMOUNT_RE.sub(_absolute_amount, line) for line in lines]
     # a date of the bill that can be read only one way settles the order of the others
     printed_order = printed_date_order(text)
     date_order = printed_order or date_order
@@ -648,8 +661,7 @@ def parse_bill(text, date_order='dmy', decimals=2, anchors=None, known_currencie
     result['emails'] = find_emails(text)
     result['header_lines'] = header_lines(text)
     result['currency'] = find_currency(text, known_currencies)
-    result['is_refund'] = bool(re.search(r'credit\s*note|avoir|gutschrift|nota\s*de\s*cr[ée]dito|refund',
-                                         '\n'.join(lines[:25]), re.IGNORECASE))
+    result['is_refund'] = is_refund
     return result
 
 

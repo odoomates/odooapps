@@ -78,6 +78,27 @@ class TestBillOcr(AccountTestInvoicingCommon):
         self.assertEqual(bill.om_ocr_data['source'], 'text')
         self.assertIn('Account', bill.om_ocr_to_check or '')
 
+    def _credit_note(self, negative=False):
+        text = bills.EU.replace('RECHNUNG ', 'GUTSCHRIFT').replace('RE-58213', 'GS-00071')
+        if negative:
+            for amount in ('43,00', '410,00', '255,00', '708,00', '134,52', '842,52'):
+                text = text.replace(f' {amount}', f'-{amount}')
+        return text
+
+    def _check_refund(self, refund):
+        self.assertEqual(refund.move_type, 'in_refund')
+        self.assertEqual(refund.ref, 'GS-00071')
+        self.assertAlmostEqual(refund.amount_untaxed, 708.0)
+        self.assertAlmostEqual(refund.amount_total, 842.52)
+        self.assertTrue(all(line.price_subtotal > 0 for line in refund.invoice_line_ids))
+        # what is owed to the vendor goes down
+        payable = refund.line_ids.filtered(lambda line: line.account_type == 'liability_payable')
+        self.assertAlmostEqual(payable.amount_currency, 842.52)
+
+    def test_a_credit_note_printing_negative_amounts(self):
+        """ The same credit note with its amounts printed as negative figures: the same refund. """
+        self._check_refund(self._upload(self._credit_note(negative=True)))
+
     def test_the_vendor_by_its_bank_account(self):
         vendor = self.env['res.partner'].create({'name': 'Somebody Else'})
         self.env['res.partner.bank'].create({'partner_id': vendor.id, 'acc_number': 'DE89 3704 0044 0532 0130 00'})
