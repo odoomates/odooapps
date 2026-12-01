@@ -10,6 +10,12 @@ Python (read with ast):
   sql-format      cr.execute() / SQL() of a string built with %, .format(), f-string or +, directly or
                   through a variable assigned so in the same function. Values go in as parameters
                   (cr.execute(query, params), SQL("... %s", value)); identifiers through SQL.identifier().
+                  As in Odoo itself, what is put in may be: literals, int() / float() / len() of a value, a
+                  choice between those (a if c else b), and names assigned only those in the function (or as
+                  module constants). The table of a model (x._table) goes in through SQL.identifier() from
+                  17.0, where odoo.tools.SQL exists; before, it may be formatted in, and so may the sql of
+                  Odoo's query builders (_query_get, _where_calc, get_sql), their values being passed apart. A query reviewed on
+                  purpose carries "# pylint: disable=sql-injection".
   markup-built    Markup() of a value that is not a literal: Markup(text) escapes nothing, so text built
                   from names, labels or other input is rendered as html. Use Markup("<p>%s</p>") % value.
   markup-format   Markup(f"...") / Markup("..." % x) / Markup("...".format(x)): the values are put in before
@@ -30,6 +36,12 @@ import re
 import sys
 
 FORMATTING = (ast.JoinedStr,)
+# the table of a model formatted in a query: accepted where there is no odoo.tools.SQL (before 17.0), otherwise
+# SQL.identifier(self._table)
+TABLE_FORMATTING = True
+# the sql of Odoo's query builders (the where clause of _query_get, _where_calc, a query's get_sql), their values
+# passed apart: before 17.0 it is joined in a query; from 17.0 it is composed with SQL()
+QUERY_BUILDERS = ('_query_get', '_where_calc', 'get_sql', 'where_clause', 'select', 'subselect')
 SAFE_CALLS = {'_', 'Markup', 'escape', 'html_escape', 'html_sanitize', 'plaintext2html', 'sanitize', 'join',
               'nl2br', 'html_normalize', 'Template', 'render_template', '_render_template'}
 
@@ -90,6 +102,11 @@ class Checker(ast.NodeVisitor):
         for t in node.targets:
             if isinstance(t, ast.Name):
                 self.assigns[-1].setdefault(t.id, []).append(node.value)
+            elif isinstance(t, (ast.Tuple, ast.List)):
+                # tables, where_clause, where_params = x._query_get(): each name comes from the call
+                for element in t.elts:
+                    if isinstance(element, ast.Name):
+                        self.assigns[-1].setdefault(element.id, []).append(node.value)
         self.generic_visit(node)
 
     def visit_AugAssign(self, node):
@@ -98,12 +115,53 @@ class Checker(ast.NodeVisitor):
                 ast.BinOp(left=ast.Constant(''), op=node.op, right=node.value))
         self.generic_visit(node)
 
+    def _assigned(self, name):
+        """ the values a name is assigned in the function, or as a constant of the module """
+        return self.assigns[-1].get(name) or (len(self.assigns) > 1 and self.assigns[0].get(name)) or []
+
+    def _safe(self, node, depth=0):
+        """ a value no input can reach, as Odoo itself puts in queries: literals, the table of a model, numbers
+        made with int() / float() / len(), and names assigned only those """
+        if depth > 8:
+            return False
+        safe = lambda value: self._safe(value, depth + 1)  # noqa: E731
+        if isinstance(node, ast.Constant):
+            return True
+        if isinstance(node, ast.Attribute) and node.attr == '_table':
+            return TABLE_FORMATTING
+        if isinstance(node, ast.Call) and _call_name(node) in ('int', 'float', 'len'):
+            return True
+        if isinstance(node, ast.Call) and _call_name(node) in QUERY_BUILDERS:
+            return TABLE_FORMATTING
+        if isinstance(node, ast.Subscript):
+            return safe(node.value)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'format':
+            return safe(node.func.value) and all(map(safe, node.args)) and all(safe(k.value) for k in node.keywords)
+        if isinstance(node, ast.Name):
+            values = self._assigned(node.id)
+            return bool(values) and all(map(safe, values))
+        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Mod, ast.Add)):
+            return safe(node.left) and safe(node.right)
+        if isinstance(node, (ast.Tuple, ast.List)):
+            return all(map(safe, node.elts))
+        if isinstance(node, ast.IfExp):
+            return safe(node.body) and safe(node.orelse)
+        if isinstance(node, ast.JoinedStr):
+            return all(safe(v.value) if isinstance(v, ast.FormattedValue) else True for v in node.values)
+        return False
+
+    def _reviewed(self, node):
+        """ a query marked as reviewed on purpose, as in Odoo: # pylint: disable=sql-injection """
+        last = getattr(node, 'end_lineno', None) or node.lineno
+        return any('disable=sql-injection' in self.lines[i - 1] for i in range(node.lineno, last + 1)
+                   if 0 < i <= len(self.lines))
+
     def _built_var(self, node):
         """ :return: the assignments that built the variable with string formatting """
         if isinstance(node, ast.Name):
             values = self.assigns[-1].get(node.id, [])
-            return [v for v in values if _is_built(v) and not _literal_only(v) and hasattr(v, 'lineno')] \
-                or any(_is_built(v) and not _literal_only(v) for v in values)
+            return [v for v in values if _is_built(v) and not self._safe(v) and hasattr(v, 'lineno')] \
+                or any(_is_built(v) and not self._safe(v) for v in values)
         return False
 
     def visit_Call(self, node):
@@ -111,8 +169,10 @@ class Checker(ast.NodeVisitor):
         if name in ('execute', 'SQL') and node.args:
             q = node.args[0]
             built = self._built_var(q)
-            if (_is_built(q) and not _literal_only(q)) or built:
-                self.report(node, 'sql-format', 'query built with string formatting: pass the values as parameters',
+            if ((_is_built(q) and not self._safe(q)) or built) and not self._reviewed(node):
+                self.report(node, 'sql-format', 'query built with string formatting: pass the values as parameters, '
+                                                'compose with SQL() and SQL.identifier()' if not TABLE_FORMATTING else
+                            'query built with string formatting: pass the values as parameters',
                             built if isinstance(built, list) else ())
         elif name == 'Markup' and node.args:
             a = node.args[0]
