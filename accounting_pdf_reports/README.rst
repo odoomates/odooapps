@@ -25,7 +25,10 @@ Tax Report
   fiscal localization lays it out, grid by grid, with its totals, ready to
   copy into the tax office's portal.
 * Close a tax period: a draft entry that clears the tax accounts of the period
-  against a tax payable or receivable account.
+  against a tax payable or receivable account. The closing sets the tax lock
+  date of the company to the end of the period, so the taxes of a closed period
+  cannot change and the period cannot be closed twice. To reopen it, reverse the
+  closing entry and move the tax lock date back in the lock dates.
 
 Installation
 ============
