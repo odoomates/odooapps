@@ -1,5 +1,6 @@
 from odoo import fields
 from odoo.tests import tagged
+from odoo.tools import SQL
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -11,11 +12,11 @@ class TestReportFixes(AccountTestInvoicingCommon):
         """ :return: the debit of the receivable of partner_a the reports see for `state` """
         tables, where_clause, where_params = self.env['account.move.line'].with_context(
             state=state, company_id=self.env.company.id)._query_get()
-        self.env.cr.execute(
-            'SELECT COALESCE(SUM("account_move_line".debit), 0) FROM ' + tables
-            + ' WHERE "account_move_line".partner_id = %s AND "account_move_line".account_id = %s AND '
-            + where_clause,
-            [self.partner_a.id, self.company_data['default_account_receivable'].id] + where_params)
+        self.env.cr.execute(SQL(
+            'SELECT COALESCE(SUM("account_move_line".debit), 0) FROM %s'
+            ' WHERE "account_move_line".partner_id = %s AND "account_move_line".account_id = %s AND %s',
+            SQL(tables), self.partner_a.id, self.company_data['default_account_receivable'].id,
+            SQL(where_clause, *where_params)))
         return self.env.cr.fetchone()[0]
 
     def test_all_entries_leave_out_the_cancelled_ones(self):

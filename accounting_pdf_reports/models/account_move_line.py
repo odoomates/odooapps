@@ -12,9 +12,8 @@ class AccountMoveLine(models.Model):
         return self.env['res.company'].sudo().search([('id', 'child_of', company_id)]).ids
 
     @api.model
-    def _query_get(self, domain=None):
-        self.check_access('read')
-
+    def _query_get_domain(self, domain=None):
+        """ The domain of the journal items the context of a report selects. """
         context = dict(self.env.context or {})
         domain = domain or []
         if not isinstance(domain, (list, tuple)):
@@ -47,7 +46,10 @@ class AccountMoveLine(models.Model):
         # parent that consolidates it. The ids are resolved here instead of with a 'child_of'
         # leaf: the reports splice this WHERE clause into a FROM clause of their own, where the
         # join such a leaf needs has no alias.
-        if context.get('company_id'):
+        if context.get('company_ids'):
+            # the companies of a report that covers those of the company switcher
+            domain += [('company_id', 'in', list(context['company_ids']))]
+        elif context.get('company_id'):
             domain += [('company_id', 'in', self._branch_ids(context['company_id']))]
         elif context.get('allowed_company_ids'):
             domain += [('company_id', 'in', self.env.companies.ids)]
@@ -72,16 +74,21 @@ class AccountMoveLine(models.Model):
         if context.get('partner_categories'):
             domain += [('partner_id.category_id', 'in', context['partner_categories'].ids)]
 
+        domain.append(('display_type', 'not in', ('line_section', 'line_note')))
+        domain.append(('parent_state', '!=', 'cancel'))
+        if context.get('tax_exigible'):
+            # the tax report: a cash basis tax is due when it is paid, on its cash basis entry
+            domain = Domain(domain) & self._get_tax_exigible_domain()
+        return domain
+
+    @api.model
+    def _query_get(self, domain=None):
+        self.check_access('read')
+        domain = self._query_get_domain(domain)
         where_clause = ""
         where_clause_params = []
         tables = ''
         if domain:
-            domain.append(('display_type', 'not in', ('line_section', 'line_note')))
-            domain.append(('parent_state', '!=', 'cancel'))
-            if context.get('tax_exigible'):
-                # the tax report: a cash basis tax is due when it is paid, on its cash basis entry
-                domain = Domain(domain) & self._get_tax_exigible_domain()
-
             query = self._search(domain)
             from_clause = query.from_clause
             where_sql = query.where_clause

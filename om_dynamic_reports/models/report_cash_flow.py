@@ -199,36 +199,7 @@ class OmDynamicReportCashFlow(models.AbstractModel):
         flows at the average rate of the period, the cash at the start at its rate, the cash at the
         end at the closing rate; what the rates did to the cash is a line of its own."""
         date_from, date_to = company.env.context['odr_period']
-        factor = self._odr_average_factor(company.currency_id, date_from, date_to)
-        convert = lambda amount: amount * factor  # noqa: E731
-        if merged is None:
-            merged = {'opening': 0.0, 'net_change': 0.0, 'closing': 0.0, 'fx_effect': 0.0, 'sections': []}
-        opening = self._odr_convert(cash_flow['opening'], company, self._odr_day_before(date_from))
-        closing = self._odr_convert(cash_flow['closing'], company)
-        net_change = convert(cash_flow['net_change'])
-        merged['opening'] += opening
-        merged['closing'] += closing
-        merged['net_change'] += net_change
-        merged['fx_effect'] += closing - opening - net_change
-        for section in cash_flow['sections']:
-            target = next((s for s in merged['sections'] if s['activity'] == section['activity']), None)
-            if not target:
-                target = {'activity': section['activity'], 'name': section['name'], 'total': 0.0, 'lines': []}
-                merged['sections'].append(target)
-            target['total'] += convert(section['total'])
-            for line in section['lines']:
-                target_line = next((l for l in target['lines'] if l['key'] == line['key']), None)
-                if not target_line:
-                    target_line = {'key': line['key'], 'name': line['name'], 'amount': 0.0, 'accounts': []}
-                    target['lines'].append(target_line)
-                target_line['amount'] += convert(line['amount'])
-                for account in line['accounts']:
-                    target_account = next((a for a in target_line['accounts'] if a['code'] == account['code']), None)
-                    if not target_account:
-                        target_account = {'code': account['code'], 'name': account['name'], 'amount': 0.0}
-                        target_line['accounts'].append(target_account)
-                    target_account['amount'] += convert(account['amount'])
-        return merged
+        return self._fx_merge_cash_flow(merged, cash_flow, company, date_from, date_to)
 
     @api.model
     def _odr_columns_of(self, amounts):

@@ -72,6 +72,9 @@
                             <i t-if="this.state.reloading" class="oi o_omr_spin text-muted" data-icon="progress_activity"/>
                         </div>
                     </div>
+                    <div t-if="report.notice" class="alert alert-warning py-2 mb-2 o_omr_notice" role="status">
+                        <i class="oi me-1" data-icon="warning"/><t t-out="report.notice"/>
+                    </div>
                     <div class="o_omr_table_wrap" t-att-class="{ 'o_omr_reloading': this.state.reloading }"
                          t-ref="table" tabindex="0"
                          t-on-scroll="() => this.onTableScroll()" t-on-keydown="(ev) => this.onKeydown(ev)">

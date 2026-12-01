@@ -5,7 +5,7 @@ from datetime import timedelta
 from markupsafe import Markup
 from odoo import api, fields, models, _
 from odoo.exceptions import AccessError, UserError
-from odoo.tools import SQL
+from odoo.tools import SQL, html_sanitize
 from odoo.tools.misc import format_date, formatLang
 
 FOLLOWUP_STATUSES = [
@@ -640,7 +640,7 @@ class ResPartner(models.Model):
             subject = subject if subject is not None else rendered[self.id].get('subject')
             body = body if body is not None else rendered[self.id].get('body_html')
         # a rendered template, or the body edited in the reminder dialog
-        body = body if isinstance(body, Markup) else Markup(body or '')
+        body = body if isinstance(body, Markup) else html_sanitize(body) if body else Markup()
         attachments = self._followup_invoice_attachments() if attach_invoices else self.env['ir.attachment']
         self._followup_chatter().with_context(mail_post_autofollow=False).message_post(
             body=body,

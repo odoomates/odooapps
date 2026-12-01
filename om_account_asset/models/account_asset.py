@@ -1245,13 +1245,12 @@ class AccountAssetDepreciationLine(models.Model):
 
     def log_message_when_posted(self):
         def _format_message(message_description, tracked_values):
-            message = ''
+            message = Markup()
             if message_description:
-                message = '<span>%s</span>' % message_description
+                message = Markup('<span>%s</span>') % message_description
             for name, values in tracked_values.items():
-                message += '<div> &nbsp; &nbsp; &bull; <b>%s</b>: ' % name
-                message += '%s</div>' % values
-            return Markup(message)
+                message += Markup('<div> &nbsp; &nbsp; &bull; <b>%s</b>: %s</div>') % (name, values)
+            return message
 
         for line in self:
             if line.move_id and line.move_id.state == 'draft':
