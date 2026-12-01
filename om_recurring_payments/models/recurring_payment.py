@@ -1,4 +1,5 @@
 import logging
+from datetime import timedelta
 
 from dateutil.relativedelta import relativedelta
 from odoo import models, fields, api, _
@@ -237,6 +238,11 @@ class RecurringPaymentLine(models.Model):
             if line.state != 'draft':
                 continue
             payment_type = line.recurring_payment_id.payment_type
+            # a line dated in a locked period: the payment goes on the first open day, its entry with it
+            payment_date = line.date
+            lock_dates = line.company_id._get_violated_lock_dates(payment_date, False)
+            if lock_dates:
+                payment_date = lock_dates[-1][0] + timedelta(days=1)
             vals = {
                 'payment_type': payment_type,
                 'partner_type': 'supplier' if payment_type == 'outbound' else 'customer',
@@ -244,7 +250,7 @@ class RecurringPaymentLine(models.Model):
                 'currency_id': line.currency_id.id,
                 'journal_id': line.journal_id.id,
                 'company_id': line.company_id.id,
-                'date': line.date,
+                'date': payment_date,
                 'ref': line.recurring_payment_id.name,
                 'partner_id': line.partner_id.id,
             }
@@ -252,6 +258,10 @@ class RecurringPaymentLine(models.Model):
             if line.recurring_payment_id.journal_state == 'posted':
                 payment.action_post()
             line.write({'state': 'done', 'payment_id': payment.id, 'error_message': False})
+            if payment_date != line.date:
+                line.recurring_payment_id.message_post(body=_(
+                    'Posted on %(date)s: %(line_date)s is in a locked period.',
+                    date=format_date(self.env, payment_date), line_date=format_date(self.env, line.date)))
         self.recurring_payment_id._close_failure_activities()
 
     def _notify_payment_error(self, error):

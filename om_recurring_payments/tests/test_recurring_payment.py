@@ -116,6 +116,36 @@ class TestRecurringPayment(AccountTestInvoicingCommon):
         self.assertEqual(working.line_ids.state, 'done')
         self.assertTrue(working.line_ids.payment_id)
 
+    def test_a_line_of_a_locked_period_is_paid_on_the_first_open_day(self):
+        """ A line dated in a locked period is paid on the first open day: the payment and its entry agree on that
+        date, nothing is booked in the locked period, the recurring payment says so, and nothing is paid twice. """
+        recurring_payment = self._create_recurring_payment(date_end='2026-02-28')
+        recurring_payment.action_done()
+        january, february = recurring_payment.line_ids.sorted('date')
+        self.env.company.fiscalyear_lock_date = '2026-01-20'
+        payments = self.env['account.payment'].search([])
+        messages = recurring_payment.message_ids
+
+        self.env['recurring.payment'].action_generate_payment()
+        new_payments = self.env['account.payment'].search([]) - payments
+        self.assertEqual(new_payments, january.payment_id | february.payment_id)
+        self.assertEqual(len(new_payments), 2)
+        self.assertEqual((january.state, february.state), ('done', 'done'))
+        self.assertEqual(str(january.date), '2026-01-01')
+        self.assertEqual(str(january.payment_id.date), '2026-01-21')
+        self.assertEqual(str(january.payment_id.move_id.date), '2026-01-21')
+        self.assertEqual(january.payment_id.move_id.state, 'posted')
+        notes = (recurring_payment.message_ids - messages).mapped('body')
+        self.assertEqual(len([note for note in notes if 'locked period' in str(note)]), 1)
+        # a line of an open period is paid on its own date
+        self.assertEqual(str(february.payment_id.date), '2026-02-01')
+        self.assertEqual(str(february.payment_id.move_id.date), '2026-02-01')
+
+        # the next runs pay nothing twice
+        self.env['recurring.payment'].action_generate_payment()
+        (january | february).action_create_payment()
+        self.assertEqual(self.env['account.payment'].search([]) - payments, new_payments)
+
     def test_failed_payment_warns_the_responsible(self):
         responsible = new_test_user(self.env, login='recurring_responsible', groups='account.group_account_user')
         failing = self._create_recurring_payment(date_end='2026-01-01', user_id=responsible.id)
