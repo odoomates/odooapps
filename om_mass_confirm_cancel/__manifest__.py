@@ -3,7 +3,7 @@
 
 {
     'name': 'Sale,Purchase Mass Confirm and Cancel',
-    'version': '12.0.1.0.0',
+    'version': '12.0.1.0.1',
     'category': 'Generic Modules/Others',
     'description': 'Allow To Cancel and Confirm the Sales and Purchase From the Tree View',
     'summary': 'Allow To Cancel and Confirm the Sales and Purchase From the Tree View',

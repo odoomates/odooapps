@@ -19,7 +19,7 @@
 ###################################################################################
 {
     'name': 'Task Check List',
-    'version': '12.0.1.0.0',
+    'version': '12.0.1.0.1',
     'summary': """Checklist for Task Completion""",
     'description': """Evaluate task completion on the basis of checklists""",
     'category': 'Project',

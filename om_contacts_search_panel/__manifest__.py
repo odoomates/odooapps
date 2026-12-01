@@ -20,7 +20,7 @@
 {
     'name': 'Contacts Search Panel',
     'summary': 'Kanban Search Panel for Contacts',
-    'version': '12.0.1.0.0',
+    'version': '12.0.1.0.1',
     'category': 'Extra Tools',
     'license': 'AGPL-3',
     'author': 'Odoo Mates',

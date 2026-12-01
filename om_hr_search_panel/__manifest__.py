@@ -20,7 +20,7 @@
 {
     'name': 'Employee Search Panel',
     'summary': 'Kanban Search Panel for Employees',
-    'version': '12.0.2.0.0',
+    'version': '12.0.2.0.1',
     'category': 'Generic Modules/Human Resources',
     'license': 'AGPL-3',
     'author': 'Odoo Mates',

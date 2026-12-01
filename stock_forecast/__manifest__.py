@@ -2,7 +2,7 @@
 
 {
     'name': 'Inventory Forecast',
-    'version': '12.0.1.0.1',
+    'version': '12.0.1.0.2',
     'summary': 'Inventory Forecast Analysis',
     'author': 'Odoo Mates, Odoo SA',
     'company': 'Odoo Mates',

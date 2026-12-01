@@ -1,6 +1,6 @@
 {
     'name': 'Odoo Development Tutorials',
-    'version': '12.0.3.0.0',
+    'version': '12.0.3.0.1',
     'category': 'Tutorials',
     'summary': 'Odoo Development Tutorials For Beginners',
     'sequence': '10',

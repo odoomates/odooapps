@@ -3,7 +3,7 @@
 
 {
     'name': 'Cancel Multiple Invoice',
-    'version': '12.0.1.0.0',
+    'version': '12.0.1.0.1',
     'category': 'Generic Modules/Others',
     'description': 'Allow To Cancel Multiple Invoice From the Tree View',
     'summary': 'Allow To Cancel Multiple Invoice From the Tree View',
