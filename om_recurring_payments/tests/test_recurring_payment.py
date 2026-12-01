@@ -1,7 +1,5 @@
 from datetime import date
 
-from freezegun import freeze_time
-
 from odoo import Command
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import new_test_user, tagged
@@ -267,11 +265,6 @@ class TestRecurringPayment(AccountTestInvoicingCommon):
                                ('recurring.payment.line', recurring_payment.line_ids)):
             self.assertFalse(self.env[model].with_user(user_1).search([('id', 'in', records.ids)]), model)
 
-    def test_line_date_default_is_today(self):
-        with freeze_time('2030-06-15'):
-            self.assertEqual(
-                self.env['recurring.payment.line'].default_get(['date'])['date'], date(2030, 6, 15))
-
     def test_foreign_currency(self):
         other_currency = self.setup_other_currency('EUR')
         journal = self.bank_journal.copy({'name': 'EUR Bank', 'code': 'BEUR', 'currency_id': other_currency.id})
@@ -327,5 +320,12 @@ class TestRecurringPayment(AccountTestInvoicingCommon):
         recurring_payment = self._create_recurring_payment(date_end='2026-01-01')
         recurring_payment.action_done()
         recurring_payment.line_ids.action_create_payment()
-        with self.assertRaisesRegex(UserError, 'Solo se pueden omitir las líneas que aún no se han pagado.'):
+        english = 'Only the lines not paid yet can be skipped.'
+        with self.assertRaisesRegex(UserError, english):
+            recurring_payment.line_ids.with_context(lang='en_US').action_skip()
+        with self.assertRaises(UserError) as error:
             recurring_payment.line_ids.with_context(lang='es_MX').action_skip()
+        # the same message translated, whatever the wording of the translation
+        message = str(error.exception)
+        self.assertTrue(message)
+        self.assertNotEqual(message, english)

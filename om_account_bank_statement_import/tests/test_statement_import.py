@@ -100,6 +100,36 @@ class TestStatementImport(AccountTestInvoicingCommon):
         statement = self._statements_of(action)
         self.assertEqual(statement.line_ids.mapped('payment_ref'), ['Electricity'])
 
+    def test_no_transaction_is_imported_twice_nor_lost_across_journals(self):
+        """ A transaction is known by its journal: the same file is taken by two journals, each once; two files
+        overlapping in one import bring the shared transactions once. """
+        other_journal = self.env['account.journal'].create({'name': 'Second Bank', 'type': 'bank', 'code': 'BNK9'})
+        Line = self.env['account.bank.statement.line']
+        self._import(QIF_FILE, 'statement.qif', journal_id=self.journal.id, date_format='%d/%m/%Y')
+        self._import(QIF_FILE, 'statement.qif', journal_id=other_journal.id, date_format='%d/%m/%Y')
+        for journal in (self.journal, other_journal):
+            lines = Line.search([('journal_id', '=', journal.id), ('unique_import_id', '!=', False)])
+            self.assertEqual(sorted(lines.mapped('amount')), [-100.5, 2500.0], journal.name)
+        # again in either journal: refused, nothing doubled
+        for journal in (self.journal, other_journal):
+            with self.assertRaisesRegex(UserError, 'already imported'):
+                self._import(QIF_FILE, 'statement.qif', journal_id=journal.id, date_format='%d/%m/%Y')
+        self.assertEqual(Line.search_count([('journal_id', 'in', (self.journal | other_journal).ids),
+                                            ('unique_import_id', '!=', False)]), 4)
+
+        # two OFX files of the account in one import, the second one repeating a transaction of the first
+        overlapping = OFX_FILE.replace(
+            '<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260203<TRNAMT>-45.20<FITID>OFX-1<NAME>Coffee Shop<MEMO>Card payment'
+            '</STMTTRN>',
+            '<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260215<TRNAMT>-60.00<FITID>OFX-3<NAME>Bookshop</STMTTRN>')
+        attachments = self.env['ir.attachment'].create([
+            {'name': 'february.ofx', 'raw': OFX_FILE.encode()},
+            {'name': 'february-2.ofx', 'raw': overlapping.encode()},
+        ])
+        self.env['account.statement.import'].create({'attachment_ids': [Command.set(attachments.ids)]}).action_import()
+        ofx_lines = Line.search([('journal_id', '=', self.journal.id), ('unique_import_id', 'like', '-OFX-')])
+        self.assertEqual(sorted(ofx_lines.mapped('amount')), [-60.0, -45.2, 1200.0])
+
     def test_an_overlapping_qif_export_brings_only_the_new_transactions(self):
         """ A QIF transaction has no identifier: an export starting earlier than the one imported before brings
         only the transactions the journal does not have yet, told by their date, amount and label. """

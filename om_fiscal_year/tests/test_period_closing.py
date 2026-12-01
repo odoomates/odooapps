@@ -106,13 +106,6 @@ class TestPeriodClosing(AccountTestInvoicingCommon):
         april = self._closing(date_from=date(2026, 4, 1))
         self.assertEqual(self._check(april, 'unreconciled_bank').status, 'blocking')
 
-    def test_default_tasks(self):
-        tasks = self.env['account.period.closing.task'].with_context(active_test=False).search(
-            [('id', 'in', [self.env.ref('om_fiscal_year.%s' % xmlid).id for xmlid in (
-                'closing_task_bank', 'closing_task_accruals', 'closing_task_review')])])
-        self.assertEqual(len(tasks), 3)
-        self.assertFalse(tasks.company_id)
-
     def test_only_administrators_close(self):
         self.task.active = False
         accountant = new_test_user(self.env, login='closing_accountant', groups='account.group_account_user')

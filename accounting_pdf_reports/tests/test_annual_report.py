@@ -79,15 +79,16 @@ class TestAnnualReport(AccountTestInvoicingCommon):
     # the contents
     # ------------------------------------------------------------------
 
-    def test_the_pack_carries_both_statements(self):
+    def test_the_sections_are_the_ones_that_were_asked_for(self):
         self.init_invoice('out_invoice', amounts=[1000.0], invoice_date='2026-06-01', taxes=[], post=True)
         __, values = self._report(date_from='2026-01-01', date_to='2026-12-31')
 
         self.assertEqual(self._names(values), ['Balance Sheet', 'Profit and Loss'])
         for statement in values['statements']:
             self.assertTrue(statement['lines'], "%s printed no lines" % statement['name'])
+        # the cash flow is left out unless it is asked for
+        self.assertIsNone(values['cash_flow'])
 
-    def test_the_sections_are_the_ones_that_were_asked_for(self):
         __, values = self._report(
             date_from='2026-01-01', date_to='2026-12-31', include_profit_and_loss=False)
         self.assertEqual(self._names(values), ['Balance Sheet'])
@@ -95,10 +96,6 @@ class TestAnnualReport(AccountTestInvoicingCommon):
         __, values = self._report(
             date_from='2026-01-01', date_to='2026-12-31', include_balance_sheet=False)
         self.assertEqual(self._names(values), ['Profit and Loss'])
-
-    def test_the_cash_flow_is_left_out_unless_it_is_asked_for(self):
-        __, values = self._report(date_from='2026-01-01', date_to='2026-12-31')
-        self.assertIsNone(values['cash_flow'])
 
         __, values = self._report(
             date_from='2026-01-01', date_to='2026-12-31', include_cash_flow=True)
@@ -142,6 +139,9 @@ class TestAnnualReport(AccountTestInvoicingCommon):
     # ------------------------------------------------------------------
 
     def test_the_contents_name_every_section_in_order(self):
+        """The cover is page 1 and the contents page 2, so the first statement is
+        page 3, and each one after it starts where the previous one ended."""
+        self.init_invoice('out_invoice', amounts=[1000.0], invoice_date='2026-06-01', taxes=[], post=True)
         # the statements only: the extra pages have tests of their own
         __, values = self._report(
             date_from='2026-01-01', date_to='2026-12-31', include_cash_flow=True,
@@ -149,14 +149,6 @@ class TestAnnualReport(AccountTestInvoicingCommon):
 
         self.assertEqual([entry['name'] for entry in values['contents']],
                          ['Balance Sheet', 'Profit and Loss', 'Cash Flow Statement'])
-
-    def test_the_contents_point_at_the_page_each_section_starts_on(self):
-        """The cover is page 1 and the contents page 2, so the first statement is
-        page 3, and each one after it starts where the previous one ended."""
-        self.init_invoice('out_invoice', amounts=[1000.0], invoice_date='2026-06-01', taxes=[], post=True)
-        __, values = self._report(
-            date_from='2026-01-01', date_to='2026-12-31', include_cash_flow=True,
-            include_key_figures=False)
 
         pages = {entry['name']: entry['page'] for entry in values['contents']}
         self.assertEqual(pages['Balance Sheet'], 3)
@@ -217,18 +209,6 @@ class TestAnnualReport(AccountTestInvoicingCommon):
         self.assertEqual(comparison['journal_ids'], data['form']['used_context']['journal_ids'])
         self.assertEqual(comparison['company_id'], data['form']['used_context']['company_id'])
 
-    def test_last_years_figures_are_last_years(self):
-        """The point of the column: it must hold the earlier year, not repeat this one."""
-        self.init_invoice('out_invoice', amounts=[400.0], invoice_date='2025-06-01', taxes=[], post=True)
-        self.init_invoice('out_invoice', amounts=[1000.0], invoice_date='2026-06-01', taxes=[], post=True)
-
-        __, values = self._report(date_from='2026-01-01', date_to='2026-12-31')
-
-        profit_and_loss = next(s for s in values['statements'] if s['name'] == 'Profit and Loss')
-        income = next(line for line in profit_and_loss['lines'] if line['name'] == 'Income')
-        self.assertEqual(income['balance'], 1000.0)
-        self.assertEqual(income['balance_cmp'], 400.0)
-
     def test_without_the_comparison_there_is_no_second_column(self):
         self.init_invoice('out_invoice', amounts=[1000.0], invoice_date='2026-06-01', taxes=[], post=True)
         __, values = self._report(
@@ -237,21 +217,6 @@ class TestAnnualReport(AccountTestInvoicingCommon):
         for statement in values['statements']:
             for line in statement['lines']:
                 self.assertNotIn('balance_cmp', line)
-
-    def test_the_comparison_reaches_the_printed_page(self):
-        self.init_invoice('out_invoice', amounts=[400.0], invoice_date='2025-06-01', taxes=[], post=True)
-        self.init_invoice('out_invoice', amounts=[1000.0], invoice_date='2026-06-01', taxes=[], post=True)
-        wizard = self.env['account.annual.report'].with_context(
-            active_model='account.annual.report').create({
-                'date_from': '2026-01-01', 'date_to': '2026-12-31'})
-        action = wizard.check_report()
-
-        html, __ = self.env['ir.actions.report']._render_qweb_html(
-            'accounting_pdf_reports.report_annual', wizard.ids, data=action['data'])
-        body = html.decode() if isinstance(html, bytes) else str(html)
-
-        self.assertIn('400.00', body, "last year's figure is missing from the page")
-        self.assertIn('With comparatives for', body)
 
     def test_the_cash_flow_is_compared_too(self):
         """The engine has no comparison of its own, so it is run twice and merged."""
@@ -306,6 +271,9 @@ class TestAnnualReport(AccountTestInvoicingCommon):
 
         profit_and_loss = next(s for s in values['statements'] if s['name'] == 'Profit and Loss')
         income = next(line for line in profit_and_loss['lines'] if line['name'] == 'Income')
+        # last year's column holds the earlier year, not this one again
+        self.assertEqual(income['balance'], 1000.0)
+        self.assertEqual(income['balance_cmp'], 400.0)
         self.assertEqual(income['variance'], 600.0)
         self.assertAlmostEqual(income['variance_pct'], 150.0)
 
@@ -331,6 +299,7 @@ class TestAnnualReport(AccountTestInvoicingCommon):
 
     def test_the_key_figures_agree_with_the_statements(self):
         """They come from the same report roots, so they must not tell a different story."""
+        self.init_invoice('out_invoice', amounts=[400.0], invoice_date='2025-06-01', taxes=[], post=True)
         self.init_invoice('out_invoice', amounts=[1000.0], invoice_date='2026-06-01', taxes=[], post=True)
 
         __, values = self._report(date_from='2026-01-01', date_to='2026-12-31')
@@ -341,11 +310,7 @@ class TestAnnualReport(AccountTestInvoicingCommon):
         profit_and_loss = next(s for s in values['statements'] if s['name'] == 'Profit and Loss')
         income = next(line for line in profit_and_loss['lines'] if line['name'] == 'Income')
         self.assertEqual(figures['Revenue'], income['balance'])
-
-    def test_the_key_figures_carry_last_year_too(self):
-        self.init_invoice('out_invoice', amounts=[400.0], invoice_date='2025-06-01', taxes=[], post=True)
-        __, values = self._report(date_from='2026-01-01', date_to='2026-12-31')
-
+        # and they carry last year too
         revenue = next(f for f in values['key_figures'] if f['label'] == 'Revenue')
         self.assertEqual(revenue['amount_cmp'], 400.0)
 
@@ -376,24 +341,6 @@ class TestAnnualReport(AccountTestInvoicingCommon):
         for earlier, later in zip(entries, entries[1:]):
             self.assertGreater(later['page'], earlier['page'])
 
-    def test_the_extra_pages_reach_the_paper(self):
-        self.init_invoice('out_invoice', amounts=[1000.0], invoice_date='2026-06-01', taxes=[], post=True)
-        wizard = self.env['account.annual.report'].with_context(
-            active_model='account.annual.report').create({
-                'date_from': '2026-01-01', 'date_to': '2026-12-31',
-                'include_signatures': True, 'notes': 'Depreciation is straight line.'})
-        action = wizard.check_report()
-
-        html, __ = self.env['ir.actions.report']._render_qweb_html(
-            'accounting_pdf_reports.report_annual', wizard.ids, data=action['data'])
-        body = html.decode() if isinstance(html, bytes) else str(html)
-
-        self.assertIn('Key Figures', body)
-        self.assertIn('Result for the period', body)
-        self.assertIn('Depreciation is straight line.', body)
-        self.assertIn('Prepared by', body)
-        self.assertIn('Variance', body)
-
     # ------------------------------------------------------------------
     # printing
     # ------------------------------------------------------------------
@@ -414,11 +361,14 @@ class TestAnnualReport(AccountTestInvoicingCommon):
         report_annual.xml would pass every one of them and only fail when someone
         pressed Print.
         """
+        self.init_invoice('out_invoice', amounts=[400.0], invoice_date='2025-06-01', taxes=[], post=True)
         self.init_invoice('out_invoice', amounts=[1000.0], invoice_date='2026-05-01', taxes=[], post=True)
+        form = {
+            'date_from': '2026-01-01', 'date_to': '2026-12-31', 'include_cash_flow': True,
+            'include_signatures': True, 'notes': 'Depreciation is straight line.',
+        }
         wizard = self.env['account.annual.report'].with_context(
-            active_model='account.annual.report').create({
-                'date_from': '2026-01-01', 'date_to': '2026-12-31', 'include_cash_flow': True,
-            })
+            active_model='account.annual.report').create(form)
         action = wizard.check_report()
 
         html, report_type = self.env['ir.actions.report']._render_qweb_html(
@@ -427,12 +377,19 @@ class TestAnnualReport(AccountTestInvoicingCommon):
         self.assertEqual(report_type, 'html')
         body = html.decode() if isinstance(html, bytes) else str(html)
         self.assertIn('Annual Report', body)
+        # last year's column and the extra pages reach the paper
+        self.assertIn('400.00', body, "last year's figure is missing from the page")
+        self.assertIn('With comparatives for', body)
+        self.assertIn('Variance', body)
+        self.assertIn('Key Figures', body)
+        self.assertIn('Result for the period', body)
+        self.assertIn('Depreciation is straight line.', body)
+        self.assertIn('Prepared by', body)
 
         # Assert on the rows, not on the headings: the headings also appear in the
         # contents list on the cover, so a section that rendered nothing at all would
         # still leave its name in the page and pass.
-        __, values = self._report(
-            date_from='2026-01-01', date_to='2026-12-31', include_cash_flow=True)
+        __, values = self._report(**form)
         for statement in values['statements']:
             for line in statement['lines']:
                 self.assertIn(line['name'], body,

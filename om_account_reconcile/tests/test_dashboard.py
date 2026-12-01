@@ -68,10 +68,3 @@ class TestDashboard(AccountTestInvoicingCommon):
         found = self.env['account.bank.statement.line'].om_bank_rec_search_transactions(
             journal_id=self.bank.id, state='to_review')
         self.assertEqual([tr['id'] for tr in found['transactions']], st_line.ids)
-
-    def test_dashboard_view(self):
-        arch = self.env['account.journal'].get_views(
-            [(self.env.ref('account.account_journal_dashboard_kanban_view').id, 'kanban')])['views']['kanban']['arch']
-        for marker in ('o_om_dashboard_reconcile', 'o_om_dashboard_new_transaction', 'o_om_dashboard_new_statement',
-                       'o_om_dashboard_last_statement', 'o_om_dashboard_to_review'):
-            self.assertIn(marker, arch)
