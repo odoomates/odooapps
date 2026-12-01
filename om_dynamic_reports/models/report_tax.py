@@ -37,7 +37,49 @@ class OmDynamicReportTax(models.AbstractModel):
 
     @api.model
     def _om_choices(self):
-        return [self._odr_target_move_choice()]
+        choices = [self._odr_target_move_choice()]
+        if self._odr_several_tax_companies():
+            choices.append({
+                'key': 'tax_companies', 'label': _("Companies"), 'icon': 'domain', 'menu': 'bar',
+                'default': 'all', 'choices': [['all', _("All selected companies")],
+                                              ['active', _("Active company only")]]})
+        return choices
+
+    # ------------------------------------------------------------------
+    # Companies: a tax return is filed per company
+    # ------------------------------------------------------------------
+
+    @api.model
+    def _odr_several_tax_companies(self):
+        """Whether the company switcher selects other companies than the active one."""
+        return bool(self.env.companies - self.env.company)
+
+    @api.model
+    def _om_prepare(self, options):
+        report = super()._om_prepare(options)
+        if options.get('tax_companies') == 'active':
+            report = report.with_context(odr_tax_active_company=True)
+        return report
+
+    @api.model
+    def _fx_companies(self):
+        if self.env.context.get('odr_tax_active_company'):
+            return self.env.company
+        return super()._fx_companies()
+
+    @api.model
+    def _om_notice(self, options):
+        if not self._odr_several_tax_companies():
+            return ''
+        if options.get('tax_companies') == 'active':
+            return _(
+                "Several companies are selected: this report shows the taxes of %(company)s, the active company. "
+                "Choose All selected companies in Companies to add up the taxes of all of them.",
+                company=self.env.company.name)
+        return _(
+            "Several companies are selected: this report adds up their taxes, converted to the currency of "
+            "%(company)s. A tax return is filed per company: choose Active company only in Companies to see "
+            "the return of %(company)s.", company=self.env.company.name)
 
     @api.model
     def _om_get_columns(self, options):
