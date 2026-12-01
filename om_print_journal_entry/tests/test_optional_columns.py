@@ -39,17 +39,15 @@ class TestOptionalColumns(AccountTestInvoicingCommon):
         return html.decode() if isinstance(html, bytes) else str(html)
 
     def test_the_analytic_column_follows_the_setting(self):
+        """ The total spans the columns that are there: without this the Debit and Credit of the total sit under
+        the wrong headings. """
         self._set_analytic(False)
         self.assertFalse(self.reader.has_group('analytic.group_analytic_accounting'))
-        self.assertNotIn('Analytic Distribution', self._journal_entry_page())
+        page = self._journal_entry_page()
+        self.assertNotIn('Analytic Distribution', page)
+        self.assertIn('colspan="3"', page)
 
         self._set_analytic(True)
-        self.assertIn('Analytic Distribution', self._journal_entry_page())
-
-    def test_the_total_spans_the_columns_that_are_there(self):
-        """ Without this the Debit and Credit of the total sit under the wrong headings. """
-        self._set_analytic(False)
-        self.assertIn('colspan="3"', self._journal_entry_page())
-
-        self._set_analytic(True)
-        self.assertIn('colspan="4"', self._journal_entry_page())
+        page = self._journal_entry_page()
+        self.assertIn('Analytic Distribution', page)
+        self.assertIn('colspan="4"', page)
