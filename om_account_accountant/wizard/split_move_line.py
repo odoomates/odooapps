@@ -94,7 +94,7 @@ class OmSplitMoveLine(models.TransientModel):
             return {'type': 'ir.actions.act_window_close'}
         # a posted item stays as it is: an entry moves the parts from its account to the new ones
         journal = line.journal_id if line.journal_id.type == 'general' else self.env['account.journal'].search([
-            *self.env['account.journal']._check_company_domain(line.company_id), ('type', '=', 'general')], limit=1)
+            ('company_id', '=', line.company_id.id), ('type', '=', 'general')], limit=1)
         # a date in a locked period: the entry goes on the first open day
         date = self.date
         lock_dates = line.move_id._get_violated_lock_dates(date, bool(line.tax_tag_ids))

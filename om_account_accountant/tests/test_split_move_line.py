@@ -90,6 +90,19 @@ class TestSplitMoveLine(AccountTestInvoicingCommon):
         self.assertEqual(totals[self.expense], (60.0, 20.0))
         self.assertEqual(totals[self.rent], (40.0, 13.33))
 
+    def test_a_posted_bill_item_is_split_in_a_miscellaneous_journal(self):
+        bill = self.env['account.move'].create({
+            'move_type': 'in_invoice', 'partner_id': self.partner_a.id, 'invoice_date': '2026-02-01',
+            'invoice_line_ids': [Command.create({'name': 'Costs', 'account_id': self.expense.id, 'price_unit': 50.0,
+                                                 'tax_ids': []})],
+        })
+        bill.action_post()
+        line = bill.invoice_line_ids
+        split = self.env['account.move'].browse(self._split(line, 'amount', [(self.rent, 20.0)])['res_id'])
+        self.assertEqual((split.journal_id.type, split.journal_id.company_id), ('general', bill.company_id))
+        self.assertEqual(self._totals(line | split.line_ids)[self.expense], (30.0, 30.0))
+        self.assertEqual(self._totals(split.line_ids)[self.rent], (20.0, 20.0))
+
     def test_a_draft_item_split_in_part_or_in_full_stays_balanced(self):
         move = self._entry(post=False)
         line = move.line_ids.filtered(lambda line: line.account_id == self.expense)
