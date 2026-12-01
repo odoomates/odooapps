@@ -26,6 +26,7 @@
     'company': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'category': 'Warehouse',
+    'license': 'LGPL-3',
     'depends': ['stock'],
     'data': [
         'views/stock_picking.xml',

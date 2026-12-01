@@ -6,6 +6,7 @@
     'company': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'category': 'Inventory',
+    'license': 'LGPL-3',
     'depends': ['stock'],
     'data': [
           'views/stock_forecast.xml',
