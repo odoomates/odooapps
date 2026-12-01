@@ -76,12 +76,13 @@ class ReportCurrency(models.AbstractModel):
     @api.model
     def _fx_convert(self, amount, company, date=None):
         """``amount``, in the currency of ``company``, in the currency of the report, at the rate of
-        ``date`` (the end of the period by default: the closing rate)."""
+        ``date`` (the end of the period by default: the closing rate), rounded to that currency: the
+        converted amounts then add up to the totals printed, and the two sides of a balance sheet agree."""
         currency = self._fx_currency()
         if not amount or company.currency_id == currency:
             return amount
         date = date or self._fx_rate_date()
-        return company.currency_id._convert(amount, currency, self._fx_rate_company(), date, round=False)
+        return currency.round(company.currency_id._convert(amount, currency, self._fx_rate_company(), date, round=False))
 
     @api.model
     def _fx_average_factor(self, from_currency, start, end):
@@ -127,7 +128,8 @@ class ReportCurrency(models.AbstractModel):
             end = min(end, fields.Date.to_date(period_end))
         if start > end:
             start = end
-        return amount * self._fx_average_factor(company.currency_id, start, end)
+        # rounded to the currency of the report, as _fx_convert
+        return self._fx_currency().round(amount * self._fx_average_factor(company.currency_id, start, end))
 
     @api.model
     def _fx_grouped_sums(self, domain, groupbys, flow=False):
@@ -159,9 +161,11 @@ class ReportCurrency(models.AbstractModel):
             else:
                 convert = lambda amount: self._fx_convert(amount, company)  # noqa: E731
             bucket = result.setdefault(key_of(row), {'debit': 0.0, 'credit': 0.0, 'balance': 0.0})
-            bucket['debit'] += convert(debit)
-            bucket['credit'] += convert(credit)
-            bucket['balance'] += convert(balance)
+            debit, credit = convert(debit), convert(credit)
+            # the balance of the rounded debit and credit: the three columns agree to the cent
+            bucket['debit'] += debit
+            bucket['credit'] += credit
+            bucket['balance'] += debit - credit
         return result
 
     @api.model
