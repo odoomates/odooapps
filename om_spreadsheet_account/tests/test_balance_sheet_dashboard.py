@@ -88,10 +88,7 @@ class TestBalanceSheetDashboard(AccountTestInvoicingCommon):
         names = {key: text for key, text, *_rest in self.lines}
         self.assertEqual(names['previous_earnings'], 'Previous Years Unallocated Earnings')
         self.assertEqual(names['current_earnings'], 'Current Year Unallocated Earnings')
-
-    def test_the_earnings_lines_are_in_the_order_of_the_balance_sheet(self):
-        """ Capital and Reserves, then the earnings of the previous years, then those of the current one, as in the
-        Balance Sheet of accounting_pdf_reports """
+        # Capital and Reserves, then the earnings of the previous years, then those of the current one
         keys = [key for key, *_rest in self.lines]
         self.assertEqual(keys[keys.index('capital'):keys.index('total_equity')],
                          ['capital', 'previous_earnings', 'current_earnings'])

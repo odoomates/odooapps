@@ -1,3 +1,5 @@
+from freezegun import freeze_time
+
 from odoo import fields
 from odoo.tests import tagged
 from odoo.tools import SQL
@@ -66,10 +68,16 @@ class TestReportFixes(AccountTestInvoicingCommon):
         self.assertEqual([line['displayed_name'] for line in report._lines(data, self.partner_a)], [invoice.name])
 
     def test_the_wizards_default_to_the_local_day(self):
-        today = fields.Date.to_date(self.env['account.aged.trial.balance'].default_get(['date_from'])['date_from'])
-        # the tax report opens on the month of the local day
-        month_start = self.env['account.tax.report.wizard'].default_get(['date_from'])['date_from']
-        self.assertEqual(str(month_start), str(today.replace(day=1)))
+        """ Late in the evening in UTC it is already the next day in New Zealand: the wizards open on the day of
+        the user, not the one of the server. """
+        self.env.user.tz = 'Pacific/Auckland'
+        env = self.env(context={key: value for key, value in self.env.context.items() if key != 'tz'})
+        with freeze_time('2026-03-31 23:30:00'):
+            today = env['account.aged.trial.balance'].default_get(['date_from'])['date_from']
+            self.assertEqual(str(today), '2026-04-01')
+            # the tax report opens on the month of the local day
+            month_start = env['account.tax.report.wizard'].default_get(['date_from'])['date_from']
+            self.assertEqual(str(month_start), '2026-04-01')
 
     def _trial_balance_lines(self, accounts, **form):
         """ :return: the lines of the trial balance of `accounts`, printed from the list of the accounts """
@@ -121,18 +129,6 @@ class TestReportFixes(AccountTestInvoicingCommon):
         self.assertEqual(lines[receivable]['balance'], 170.0)
         self.assertNotIn('', lines)
 
-    def test_trial_balance_adds_up_to_zero(self):
-        """ Every column of the whole chart adds up, the income of the closed years included. """
-        for amount, day in ((100.0, '2024-06-01'), (40.0, '2025-03-01'), (30.0, '2025-08-01')):
-            self.init_invoice('out_invoice', partner=self.partner_a, amounts=[amount], taxes=[],
-                              invoice_date=day, post=True)
-        accounts = self.env['account.account'].search([])
-        lines = self._trial_balance_lines(accounts, date_from='2025-07-01', date_to='2025-12-31',
-                                          display_account='all')
-        self.assertAlmostEqual(sum(line['initial_balance'] for line in lines), 0.0)
-        self.assertAlmostEqual(sum(line['balance'] for line in lines), 0.0)
-        self.assertAlmostEqual(sum(line['debit'] for line in lines), sum(line['credit'] for line in lines))
-
     def test_trial_balance_undistributed_line_only_when_relevant(self):
         """ No line for balance sheet accounts alone, whatever the filter. """
         self.init_invoice('out_invoice', partner=self.partner_a, amounts=[100.0], taxes=[],
@@ -146,7 +142,8 @@ class TestReportFixes(AccountTestInvoicingCommon):
 
     def test_trial_balance_adds_up_with_every_filter(self):
         """ With a start date no filter leaves an account out: not one without movements but with a balance, nor
-        one with movements that ends at zero. """
+        one with movements that ends at zero. Every column of the whole chart adds up, the income of the closed
+        years included. """
         invoice = self.init_invoice('out_invoice', partner=self.partner_a, amounts=[100.0], taxes=[],
                                     invoice_date='2025-03-01', post=True)
         self.init_invoice('out_invoice', partner=self.partner_a, amounts=[40.0], taxes=[],
@@ -160,6 +157,8 @@ class TestReportFixes(AccountTestInvoicingCommon):
                                        'partner_id': self.partner_a.id}),
             ]})
         paid.action_post()
+        self.init_invoice('out_invoice', partner=self.partner_a, amounts=[30.0], taxes=[],
+                          invoice_date='2025-08-01', post=True)
         field = 'company_ids' if 'company_ids' in self.env['account.account']._fields else 'company_id'
         accounts = self.env['account.account'].search([]).filtered(lambda account: self.env.company in account[field])
         form = {'date_from': '2025-07-01', 'date_to': '2025-12-31'}
@@ -169,4 +168,31 @@ class TestReportFixes(AccountTestInvoicingCommon):
             self.assertAlmostEqual(sum(line['balance'] for line in lines), 0.0, msg=display_account)
             self.assertAlmostEqual(sum(line['debit'] for line in lines), sum(line['credit'] for line in lines),
                                    msg=display_account)
-            self.assertEqual(sum(line['credit'] for line in lines), 140.0, msg=display_account)
+            # the payment and the invoice of the period
+            self.assertEqual(sum(line['credit'] for line in lines), 170.0, msg=display_account)
+
+    def test_converted_amounts_are_rounded(self):
+        eur = self.setup_other_currency('EUR', rates=[('2016-01-01', 3.0)])
+        other = self.setup_company_data('Rounding EUR', currency_id=eur.id)
+        company = other['company']
+        self.env.user.company_ids |= company
+        move = self.env['account.move'].with_company(company).create({
+            'journal_id': other['default_journal_misc'].id,
+            'date': '2025-06-01',
+            'line_ids': [
+                (0, 0, {'name': 'debit', 'balance': 10.0, 'account_id': other['default_account_receivable'].id}),
+                (0, 0, {'name': 'credit', 'balance': -5.0, 'account_id': other['default_account_receivable'].id}),
+                (0, 0, {'name': 'rest', 'balance': -5.0, 'account_id': other['default_account_revenue'].id}),
+            ],
+        })
+        move.action_post()
+        fx = self.env['om.report.currency'].with_context(
+            company_id=self.env.company.id, company_ids=[self.env.company.id, company.id],
+            fx_rate_date='2025-12-31', fx_period_start='2025-01-01')
+        self.assertEqual(fx._fx_convert(10.0, company), 3.33)
+        self.assertEqual(fx._fx_convert_flow(10.0, company, '2025-06-01'), 3.33)
+        sums = fx._fx_grouped_sums([('move_id', '=', move.id)], ['account_id'])
+        receivable = sums[(other['default_account_receivable'].id,)]
+        # 10 EUR debit and 5 EUR credit: 3.33 - 1.67, the balance agrees with the columns printed
+        self.assertEqual((receivable['debit'], receivable['credit']), (3.33, 1.67))
+        self.assertAlmostEqual(receivable['balance'], 1.66, places=6)

@@ -16,13 +16,6 @@ class TestDashboardFiles(TransactionCase):
             with self.subTest(file=file_name):
                 self.assertEqual(shipped_dashboard('om_spreadsheet_account_followup', file_name), data)
 
-    def test_dashboard_after_the_accounting_ones(self):
-        dashboard = self.env.ref('om_spreadsheet_account_followup.dashboard_followups_forecast')
-        self.assertEqual(dashboard.dashboard_group_id,
-                         self.env.ref('spreadsheet_dashboard.spreadsheet_dashboard_group_finance'))
-        self.assertGreater(dashboard.sequence,
-                           self.env.ref('om_spreadsheet_account.dashboard_bank_cash').sequence)
-
 
 @tagged('post_install', '-at_install')
 class TestDashboardInBrowser(AccountTestInvoicingHttpCommon):

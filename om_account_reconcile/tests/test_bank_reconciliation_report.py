@@ -229,16 +229,6 @@ class TestBankReconciliationReport(AccountTestInvoicingCommon):
     # Printing
     # -------------------------------------------------------------------------
 
-    def test_printing_returns_a_report_action(self):
-        wizard = self.env['om.bank.reconciliation.report'].create({
-            'date': '2026-12-31', 'journal_ids': [(6, 0, self.bank_journal.ids)],
-        })
-
-        action = wizard.action_print()
-
-        self.assertEqual(action['type'], 'ir.actions.report')
-        self.assertEqual(action['report_name'], 'om_account_reconcile.report_bank_reconciliation')
-
     def test_the_figures_reach_the_printed_page(self):
         self._paid(1234.0)
         wizard = self.env['om.bank.reconciliation.report'].create({

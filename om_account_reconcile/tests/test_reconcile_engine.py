@@ -173,6 +173,91 @@ class TestReconcileEngine(AccountTestInvoicingCommon):
         self.assertEqual(abs(sum(exchange_moves.line_ids.filtered(
             lambda line: line.account_id == receivable.account_id).mapped('balance'))), 10.0)
 
+    def test_undo_restores_what_was_open(self):
+        """ Undoing a match in a foreign currency, in full with an exchange difference or in part, gives the
+        invoice back its whole open amount in both currencies and the transaction its suspense item. """
+        other_currency = self.setup_other_currency('EUR')
+        invoice = self._invoice(200.0, currency=other_currency)
+        receivable = self._open_line(invoice)
+
+        def receivable_balance():
+            return sum(self.env['account.move.line'].search([
+                ('account_id', '=', receivable.account_id.id), ('partner_id', '=', self.partner_a.id),
+                ('parent_state', '=', 'posted'),
+            ]).mapped('balance'))
+
+        def suspense(st_line):
+            return st_line.move_id.line_ids.filtered(
+                lambda line: line.account_id == self.bank_journal.suspense_account_id)
+
+        # in full, at a bank rate other than the one of the invoice: an exchange difference is booked
+        st_line = self._transaction(90.0, foreign_currency_id=other_currency.id, amount_currency=200.0)
+        st_line._om_reconcile({'matches': [{'aml_id': receivable.id}]})
+        self.assertTrue(receivable.reconciled)
+        self.assertTrue((receivable.matched_debit_ids + receivable.matched_credit_ids).exchange_move_id)
+        st_line._om_undo()
+        self.assertFalse(st_line.is_reconciled)
+        self.assertFalse(receivable.reconciled)
+        self.assertEqual((receivable.amount_residual_currency, receivable.amount_residual), (200.0, 100.0))
+        self.assertEqual(invoice.payment_state, 'not_paid')
+        # the exchange difference is reversed with the match: the receivable is back to the invoice alone
+        self.assertAlmostEqual(receivable_balance(), 100.0)
+        self.assertEqual(suspense(st_line).amount_currency, -200.0)
+        self.assertAlmostEqual(suspense(st_line).balance, -90.0)
+
+        # in part: a first transaction pays a quarter, a second one another quarter, the second is undone
+        first = self._transaction(25.0, foreign_currency_id=other_currency.id, amount_currency=50.0)
+        first._om_reconcile({'matches': [{'aml_id': receivable.id}]})
+        second = self._transaction(25.0, foreign_currency_id=other_currency.id, amount_currency=50.0)
+        second._om_reconcile({'matches': [{'aml_id': receivable.id}]})
+        self.assertEqual((receivable.amount_residual_currency, receivable.amount_residual), (100.0, 50.0))
+        self.assertEqual(invoice.payment_state, 'partial')
+        second._om_undo()
+        self.assertEqual((receivable.amount_residual_currency, receivable.amount_residual), (150.0, 75.0))
+        self.assertTrue(first.is_reconciled)
+        self.assertFalse(second.is_reconciled)
+        self.assertEqual(suspense(second).amount_currency, -50.0)
+        first._om_undo()
+        self.assertEqual((receivable.amount_residual_currency, receivable.amount_residual), (200.0, 100.0))
+        self.assertEqual(invoice.payment_state, 'not_paid')
+        self.assertAlmostEqual(receivable_balance(), 100.0)
+
+    def test_tolerance_writeoff_in_a_foreign_currency(self):
+        """ A transaction in a foreign currency a little short of its invoice closes it: the difference within the
+        tolerance is written off, in the currency of the transaction and in the one of the company, and nothing
+        stays open or on the suspense account. """
+        other_currency = self.setup_other_currency('EUR')  # 2.0 EUR for 1.0 in the company currency
+        tolerance_account = self.env['account.account'].create({
+            'code': 'TOLWO', 'name': 'Payment Differences', 'account_type': 'expense'})
+        self.env.company.write({
+            'om_reconcile_auto': True, 'om_reconcile_tolerance': 1.0,
+            'om_reconcile_tolerance_account_id': tolerance_account.id,
+        })
+        euro_bank = self.env['account.journal'].create({
+            'name': 'Euro Bank', 'type': 'bank', 'code': 'EURB', 'currency_id': other_currency.id})
+        invoice = self._invoice(200.0, currency=other_currency)
+        receivable = self._open_line(invoice)
+        st_line = self._transaction(199.5, label=invoice.name, journal_id=euro_bank.id)
+
+        self.env['account.bank.statement.line']._om_cron_auto_reconcile()
+        self.assertTrue(st_line.is_reconciled)
+        self.assertTrue(receivable.reconciled)
+        self.assertEqual((receivable.amount_residual_currency, receivable.amount_residual), (0.0, 0.0))
+        self.assertIn(invoice.payment_state, ('paid', 'in_payment'))
+        lines = st_line.move_id.line_ids
+        self.assertFalse(lines.filtered(lambda line: line.account_id == euro_bank.suspense_account_id))
+        writeoff = lines.filtered(lambda line: line.account_id == tolerance_account)
+        self.assertEqual(writeoff.currency_id, other_currency)
+        self.assertAlmostEqual(writeoff.amount_currency, 0.5)
+        self.assertAlmostEqual(writeoff.balance, 0.25)
+        self.assertAlmostEqual(sum(lines.mapped('balance')), 0.0)
+        # the receivable of the customer is cleared in both currencies, no exchange difference left on it
+        customer_items = self.env['account.move.line'].search([
+            ('account_id', '=', receivable.account_id.id), ('partner_id', '=', self.partner_a.id),
+            ('parent_state', '=', 'posted')])
+        self.assertAlmostEqual(sum(customer_items.mapped('balance')), 0.0)
+        self.assertAlmostEqual(sum(customer_items.mapped('amount_currency')), 0.0)
+
     def test_errors(self):
         invoice = self._invoice(100.0)
         st_line = self._transaction(100.0)
@@ -331,6 +416,59 @@ class TestReconcileEngine(AccountTestInvoicingCommon):
         untouched = self._transaction(80.0, label=other_invoice.name)
         self.env['account.bank.statement.line']._om_cron_auto_reconcile()
         self.assertFalse(untouched.is_reconciled)
+
+    def test_items_of_another_company_are_never_matched(self):
+        """ With two companies in the switcher, a transaction of one is never matched with the items of the other:
+        not in the screen, not by the automatic reconciliation, not in the open items. """
+        company_b = self.setup_company_data('Reconcile Company B')['company']
+        company_a = self.env.company
+        self.env.user.company_ids |= company_b
+        both = {'allowed_company_ids': [company_a.id, company_b.id]}
+        invoice_b = self.init_invoice('out_invoice', partner=self.partner_a, amounts=[250.0], taxes=[],
+                                      invoice_date='2026-01-10', company=company_b, post=True)
+        line_b = self._open_line(invoice_b)
+        # the reference and the amount of the invoice of company B: a perfect match, were it in the same company
+        st_line = self._transaction(250.0, label=invoice_b.name).with_context(**both)
+        self.assertEqual(st_line.company_id, company_a)
+
+        # the screen
+        self.assertNotIn(line_b.id, [candidate['id'] for candidate in st_line.om_bank_rec_candidates()])
+        self.assertNotIn(line_b.id, [candidate['id'] for candidate in
+                                     st_line.om_bank_rec_candidates(search=invoice_b.name)])
+        self.assertNotIn(line_b.id, [match['aml_id'] for match in
+                                     st_line.om_bank_rec_get_data()['suggestion']['matches']])
+        with self.assertRaises(UserError):
+            st_line._om_reconcile({'matches': [{'aml_id': line_b.id}]})
+
+        # the automatic reconciliation of both companies
+        (company_a | company_b).om_reconcile_auto = True
+        self.env['account.bank.statement.line'].with_context(**both)._om_cron_auto_reconcile()
+        self.assertFalse(st_line.is_reconciled)
+        self.assertFalse(line_b.reconciled)
+        self.assertEqual(invoice_b.payment_state, 'not_paid')
+
+        # the open items
+        payment_a = self.env['account.move'].create({
+            'journal_id': self.misc_journal.id, 'date': '2026-01-15',
+            'line_ids': [
+                Command.create({'account_id': self.company_data['default_account_receivable'].id,
+                                'partner_id': self.partner_a.id, 'balance': -250.0}),
+                Command.create({'account_id': self.income_account.id, 'balance': 250.0}),
+            ],
+        })
+        payment_a.action_post()
+        credit_a = payment_a.line_ids.filtered(lambda line: line.balance < 0)
+        lines = self.env['account.move.line'].with_context(**both)
+        groups = lines.om_open_items_search_groups()['groups']
+        group_b = next(group for group in groups if group['account_id'] == line_b.account_id.id
+                       and group['partner_id'] == self.partner_a.id)
+        listed = lines.om_open_items_get_lines(self.partner_a.id, group_b['account_id'])
+        self.assertNotIn(credit_a.id, [line['id'] for line in listed['lines']])
+        self.assertFalse(listed['suggestion'])
+        with self.assertRaises(UserError):
+            lines.om_open_items_reconcile((line_b | credit_a).ids)
+        self.assertFalse(line_b.reconciled)
+        self.assertFalse(credit_a.reconciled)
 
     # -------------------------------------------------------------------------
     # Journal items
