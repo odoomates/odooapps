@@ -26,7 +26,6 @@
     'author': 'Odoo Mates',
     'company': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
-    'website': 'http://odoomates.tech',
     'support': 'odoomates@gmail.com',
     'depends': ['muk_web_searchpanel', 'project'],
     'data': ["views/view.xml"],

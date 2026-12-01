@@ -7,8 +7,8 @@
     'summary': 'Payment Acquirer: Alipay Implementation',
     'description': """Alipay Payment Acquirer""",
     'author': 'Odoo Mates, Odoo SA',
+    'license': 'LGPL-3',
     'depends': ['payment'],
-    'website': 'http://odoomates.tech',
     'data': [
         'views/alipay_views.xml',
         'views/payment_alipay_templates.xml',

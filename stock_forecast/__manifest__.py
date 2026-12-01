@@ -6,9 +6,9 @@
     'summary': 'Inventory Forecast Analysis',
     'author': 'Odoo Mates, Odoo SA',
     'company': 'Odoo Mates',
-    'website': 'http://odoomates.tech',
     'maintainer': 'Odoo Mates',
     'category': 'Inventory',
+    'license': 'LGPL-3',
     'depends': ['stock'],
     'data': [
           'views/stock_forecast.xml',
