@@ -196,6 +196,10 @@ again later:
 
 The exports say which companies, which currency and which rates.
 
+The horizontal group **By company** gives a column per company and the total.
+Eliminations between the companies and a group chart of accounts are the job of
+the consolidation module (om_account_consolidation).
+
 Menus
 =====
 
