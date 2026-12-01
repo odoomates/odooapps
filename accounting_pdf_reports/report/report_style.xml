@@ -67,4 +67,15 @@
         </style>
     </template>
 
+    <!-- The companies a report covers and the currency and rates it converts their amounts at, when it covers
+         several companies or converts amounts (company_summary of the report values). -->
+    <template id="report_companies">
+        <div class="row mb-3" t-if="company_summary">
+            <div class="col" t-foreach="company_summary" t-as="item">
+                <strong><t t-out="item[0]"/>:</strong>
+                <div t-out="item[1]"/>
+            </div>
+        </div>
+    </template>
+
 </odoo>

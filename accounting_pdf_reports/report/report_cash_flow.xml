@@ -10,6 +10,7 @@
                         <t t-call="accounting_pdf_reports.report_style"/>
                     <h2>Cash Flow Statement</h2>
 
+                    <t t-call="accounting_pdf_reports.report_companies"/>
                     <div id="informations" class="row mb-4">
                         <div class="col" t-if="data['date_from'] or data['date_to']">
                             <strong>Period:</strong>
@@ -70,6 +71,10 @@
                             <tr class="fw-bold border-top border-dark">
                                 <td>Net increase (decrease) in cash and cash equivalents</td>
                                 <td class="text-end text-nowrap"><span t-out="cash_flow['net_change']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                            </tr>
+                            <tr t-if="not currency.is_zero(cash_flow.get('fx_effect') or 0.0)">
+                                <td>Effect of exchange rate changes on cash</td>
+                                <td class="text-end text-nowrap"><span t-out="cash_flow['fx_effect']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
                             </tr>
                             <tr class="fw-bold">
                                 <td>Cash and cash equivalents at the end of the period</td>

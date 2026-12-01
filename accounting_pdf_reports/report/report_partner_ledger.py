@@ -12,7 +12,24 @@ LINES_BATCH = 500
 
 class ReportPartnerLedger(models.AbstractModel):
     _name = 'report.accounting_pdf_reports.report_partnerledger'
+    _inherit = 'om.report.currency'
     _description = 'Partner Ledger Report'
+
+    def _converts(self, data):
+        """ Whether some companies of the report keep their books in another currency than the report """
+        return self.with_context(data['form'].get('used_context', {}))._fx_converts()
+
+    def _get_converted_sums(self, data, context, domain):
+        """ {partner id: {'debit', 'credit', 'balance'}} of the items of the partners with the filters of the
+        report, in the currency of the report, at the closing rate """
+        domain = self.env['account.move.line'].with_context(context)._query_get_domain() + domain + [
+            ('parent_state', 'in', data['computed']['move_state']),
+            ('account_id', 'in', data['computed']['account_ids']),
+        ]
+        if not data['form']['reconciled']:
+            domain.append(('full_reconcile_id', '=', False))
+        sums = self.with_context(context)._fx_grouped_sums(domain, ['partner_id'])
+        return {key[0]: values for key, values in sums.items()}
 
     def _get_move_line_sql(self, data, context=None):
         """ The FROM and WHERE clauses of the journal items the context of the report selects, as SQL """
@@ -55,7 +72,15 @@ class ReportPartnerLedger(models.AbstractModel):
         # the running balance starts from the balance before the period
         initial_balances = data['computed'].get('initial_balances', {})
         progress = {partner_id: initial_balances.get(partner_id, 0.0) for partner_id in partner_ids}
-        for r in self.env.cr.dictfetchall():
+        rows = self.env.cr.dictfetchall()
+        if self._converts(data):
+            report = self.with_context(data['form'].get('used_context', {}))
+            companies = {line.id: line.company_id
+                         for line in self.env['account.move.line'].browse([row['id'] for row in rows])}
+            for row in rows:
+                row['debit'] = report._fx_convert(row['debit'], companies[row['id']])
+                row['credit'] = report._fx_convert(row['credit'], companies[row['id']])
+        for r in rows:
             partner_id = r.pop('partner_id')
             # move name, reference and label often repeat each other - the label
             # frequently ends with the move name - so anything a part already says is
@@ -103,6 +128,12 @@ class ReportPartnerLedger(models.AbstractModel):
             tuple(data['computed']['account_ids']), where, reconciled))
         for partner_id, debit, credit, balance in self.env.cr.fetchall():
             result[partner_id] = {'debit': debit, 'credit': credit, 'debit - credit': balance}
+        if self._converts(data):
+            converted = self._get_converted_sums(
+                data, data['form'].get('used_context', {}), [('partner_id', 'in', list(partner_ids))])
+            for partner_id, values in converted.items():
+                result[partner_id] = {'debit': values['debit'], 'credit': values['credit'],
+                                      'debit - credit': values['balance']}
         initial_balances = data['computed'].get('initial_balances', {})
         for partner_id, partner_sums in result.items():
             partner_sums['debit - credit'] += initial_balances.get(partner_id, 0.0)
@@ -129,7 +160,13 @@ class ReportPartnerLedger(models.AbstractModel):
                 AND %s %s
             GROUP BY "account_move_line".partner_id""",
             tables, tuple(data['computed']['move_state']), tuple(data['computed']['account_ids']), where, reconciled))
-        return dict(self.env.cr.fetchall())
+        balances = dict(self.env.cr.fetchall())
+        if self._converts(data):
+            converted = self._get_converted_sums(
+                data, dict(used_context, date_to=False, strict_range=True, initial_bal=True),
+                [('partner_id', '!=', False)])
+            balances = {partner_id: values['balance'] for partner_id, values in converted.items()}
+        return balances
 
     @api.model
     def _get_report_values(self, docids, data=None):
@@ -207,6 +244,7 @@ class ReportPartnerLedger(models.AbstractModel):
             return sums[partner.id][field]
 
         return {
+            'company_summary': self.with_context(data['form'].get('used_context', {}))._fx_summary(),
             'doc_ids': partner_ids,
             'doc_model': self.env['res.partner'],
             'data': data,
