@@ -1,6 +1,7 @@
 import time
 from odoo import api, models, _
 from odoo.exceptions import UserError
+from odoo.tools import SQL
 
 
 class ReportBankBook(models.AbstractModel):
@@ -44,7 +45,7 @@ class ReportBankBook(models.AbstractModel):
             init_filters = " AND ".join(init_wheres)
             filters = init_filters.replace('account_move_line__move_id', 'm').replace('account_move_line', 'l')
 
-            sql = ("""
+            sql = SQL("""
                 SELECT 0 AS lid, 
                        l.account_id AS account_id, 
                        '' AS ldate, '' AS lcode, 0.0 AS amount_currency, 
@@ -61,17 +62,16 @@ class ReportBankBook(models.AbstractModel):
                 LEFT JOIN res_partner p ON (l.partner_id = p.id) 
                 JOIN account_journal j ON (l.journal_id = j.id) 
                 JOIN account_account acc ON (l.account_id = acc.id) 
-                WHERE l.account_id IN %s """ + filters + 'GROUP BY l.account_id'
-                   )
+                WHERE l.account_id IN %s %sGROUP BY l.account_id""",
+                tuple(accounts.ids), SQL(filters, *init_where_params))
 
-            params = (tuple(accounts.ids),) + tuple(init_where_params)
-            cr.execute(sql, params)
+            cr.execute(sql)
             for row in cr.dictfetchall():
                 move_lines[row.pop('account_id')].append(row)
 
-        sql_sort = 'l.date, l.move_id'
+        sql_sort = SQL('l.date, l.move_id')
         if sortby == 'sort_journal_partner':
-            sql_sort = 'j.code, p.name, l.move_id'
+            sql_sort = SQL('j.code, p.name, l.move_id')
 
         # Prepare SQL query based on selected parameters from wizard
         tables, where_clause, where_params = MoveLine._query_get()
@@ -92,7 +92,7 @@ class ReportBankBook(models.AbstractModel):
                     if acc_in.payment_account_id:
                         accounts += acc_in.payment_account_id
 
-        sql = ('''
+        sql = SQL('''
             SELECT l.id AS lid, l.account_id AS account_id, l.date AS ldate, j.code AS lcode, 
                    l.currency_id, l.amount_currency, l.ref AS lref, l.name AS lname, 
                    COALESCE(l.debit, 0) AS debit, COALESCE(l.credit, 0) AS credit, 
@@ -104,14 +104,12 @@ class ReportBankBook(models.AbstractModel):
             LEFT JOIN res_partner p ON (l.partner_id = p.id)
             JOIN account_journal j ON (l.journal_id = j.id)
             JOIN account_account acc ON (l.account_id = acc.id)
-            WHERE l.account_id IN %s ''' + filters + ''' 
+            WHERE l.account_id IN %s %s 
             GROUP BY l.id, l.account_id, l.date, j.code, l.currency_id, l.amount_currency, 
                      l.ref, l.name, m.name, c.symbol, p.name 
-            ORDER BY ''' + sql_sort
-               )
+            ORDER BY %s''', tuple(accounts.ids), SQL(filters, *where_params), sql_sort)
 
-        params = (tuple(accounts.ids),) + tuple(where_params)
-        cr.execute(sql, params)
+        cr.execute(sql)
 
         for row in cr.dictfetchall():
             balance = 0

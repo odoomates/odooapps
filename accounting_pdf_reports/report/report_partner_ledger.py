@@ -1,6 +1,7 @@
 import time
 from odoo import api, models, _
 from odoo.exceptions import UserError
+from odoo.tools import SQL
 
 
 # the amounts the report sums, as the template asks for them
@@ -17,6 +18,16 @@ class ReportPartnerLedger(models.AbstractModel):
     def _converts(self, data):
         """ Whether some companies of the report keep their books in another currency than the report """
         return self.with_context(data['form'].get('used_context', {}))._fx_converts()
+
+    def _get_query_get_sql(self, data, context=None):
+        """ :return: the tables and the conditions of the journal items of the report, and its condition on the
+        reconciled items, as SQL """
+        if context is None:
+            context = data['form'].get('used_context', {})
+        tables, where_clause, where_params = self.env['account.move.line'].with_context(context)._query_get()
+        reconcile_clause = SQL() if data['form']['reconciled'] else SQL(
+            ' AND "account_move_line".full_reconcile_id IS NULL ')
+        return SQL(tables), SQL(where_clause, *where_params), reconcile_clause
 
     def _get_converted_sums(self, data, context, domain):
         """ {partner id: {'debit', 'credit', 'balance'}} of the items of the partners with the filters of the
@@ -39,26 +50,26 @@ class ReportPartnerLedger(models.AbstractModel):
         if not partner_ids:
             return full_account
         currency = self.env['res.currency']
-        query_get_data = self.env['account.move.line'].with_context(data['form'].get('used_context', {}))._query_get()
-        reconcile_clause = "" if data['form']['reconciled'] else ' AND "account_move_line".full_reconcile_id IS NULL '
+        tables, where_clause, reconcile_clause = self._get_query_get_sql(data)
         lang_code = self.env.context.get('lang') or 'en_US'
-        params = ([lang_code, tuple(partner_ids), tuple(data['computed']['move_state']),
-                   tuple(data['computed']['account_ids'])] + query_get_data[2])
-        query = ("""
+        query = SQL("""
             SELECT "account_move_line".id, "account_move_line".partner_id, "account_move_line".date, j.code, COALESCE(acc.name->>%s, acc.name->>'en_US') as a_name, """
                  '''"account_move_line".ref, m.name as move_name, "account_move_line".name, '''
                  '''"account_move_line".debit, "account_move_line".credit, "account_move_line".amount_currency,'''
                  '''"account_move_line".currency_id, c.symbol AS currency_code
-            FROM ''' + query_get_data[0] + """
+            FROM %s'''
+                 """
             LEFT JOIN account_journal j ON ("account_move_line".journal_id = j.id)
             LEFT JOIN account_account acc ON ("account_move_line".account_id = acc.id)
             LEFT JOIN res_currency c ON ("account_move_line".currency_id=c.id)
             LEFT JOIN account_move m ON (m.id="account_move_line".move_id)
             WHERE "account_move_line".partner_id IN %s
                 AND m.state IN %s
-                AND "account_move_line".account_id IN %s AND """ + query_get_data[1] + reconcile_clause + """
-                ORDER BY "account_move_line".date, "account_move_line".move_id, "account_move_line".id""")
-        self.env.cr.execute(query, tuple(params))
+                AND "account_move_line".account_id IN %s AND %s%s
+                ORDER BY "account_move_line".date, "account_move_line".move_id, "account_move_line".id""",
+            lang_code, tables, tuple(partner_ids), tuple(data['computed']['move_state']),
+            tuple(data['computed']['account_ids']), where_clause, reconcile_clause)
+        self.env.cr.execute(query)
         # the running balance starts from the balance before the period
         initial_balances = data['computed'].get('initial_balances', {})
         progress = {partner_id: initial_balances.get(partner_id, 0.0) for partner_id in partner_ids}
@@ -99,25 +110,23 @@ class ReportPartnerLedger(models.AbstractModel):
         result = {partner_id: dict.fromkeys(SUMMED_FIELDS, 0.0) for partner_id in partner_ids}
         if not partner_ids:
             return result
-        query_get_data = self.env['account.move.line'].with_context(data['form'].get('used_context', {}))._query_get()
-        reconcile_clause = "" if data['form']['reconciled'] else ' AND "account_move_line".full_reconcile_id IS NULL '
-
-        params = ([tuple(partner_ids), tuple(data['computed']['move_state']), tuple(data['computed']['account_ids'])]
-                  + query_get_data[2])
+        tables, where_clause, reconcile_clause = self._get_query_get_sql(data)
         # the columns are qualified: the domain may join a table holding the same ones,
         # which PostgreSQL then refuses as an ambiguous reference
-        query = """SELECT "account_move_line".partner_id,
+        query = SQL("""SELECT "account_move_line".partner_id,
                     COALESCE(sum("account_move_line".debit), 0),
                     COALESCE(sum("account_move_line".credit), 0),
                     COALESCE(sum("account_move_line".debit - "account_move_line".credit), 0)
-                FROM """ + query_get_data[0] + """, account_move AS m
+                FROM %s, account_move AS m
                 WHERE "account_move_line".partner_id IN %s
                     AND m.id = "account_move_line".move_id
                     AND m.state IN %s
                     AND "account_move_line".account_id IN %s
-                    AND """ + query_get_data[1] + reconcile_clause + """
-                GROUP BY "account_move_line".partner_id"""
-        self.env.cr.execute(query, tuple(params))
+                    AND %s%s
+                GROUP BY "account_move_line".partner_id""",
+            tables, tuple(partner_ids), tuple(data['computed']['move_state']), tuple(data['computed']['account_ids']),
+            where_clause, reconcile_clause)
+        self.env.cr.execute(query)
         for partner_id, debit, credit, balance in self.env.cr.fetchall():
             result[partner_id] = {'debit': debit, 'credit': credit, 'debit - credit': balance}
         if self._converts(data):
@@ -140,20 +149,20 @@ class ReportPartnerLedger(models.AbstractModel):
         used_context = data['form'].get('used_context', {})
         if not data['form'].get('initial_balance') or not used_context.get('date_from'):
             return {}
-        query_get_data = self.env['account.move.line'].with_context(
-            dict(used_context, date_to=False, strict_range=True, initial_bal=True))._query_get()
-        reconcile_clause = "" if data['form']['reconciled'] else ' AND "account_move_line".full_reconcile_id IS NULL '
-        params = [tuple(data['computed']['move_state']), tuple(data['computed']['account_ids'])] + query_get_data[2]
-        query = """
+        tables, where_clause, reconcile_clause = self._get_query_get_sql(
+            data, dict(used_context, date_to=False, strict_range=True, initial_bal=True))
+        query = SQL("""
             SELECT "account_move_line".partner_id, SUM("account_move_line".debit - "account_move_line".credit)
-            FROM """ + query_get_data[0] + """, account_move AS m
+            FROM %s, account_move AS m
             WHERE "account_move_line".partner_id IS NOT NULL
                 AND m.id = "account_move_line".move_id
                 AND m.state IN %s
                 AND "account_move_line".account_id IN %s
-                AND """ + query_get_data[1] + reconcile_clause + """
-            GROUP BY "account_move_line".partner_id"""
-        self.env.cr.execute(query, tuple(params))
+                AND %s%s
+            GROUP BY "account_move_line".partner_id""",
+            tables, tuple(data['computed']['move_state']), tuple(data['computed']['account_ids']),
+            where_clause, reconcile_clause)
+        self.env.cr.execute(query)
         balances = dict(self.env.cr.fetchall())
         if self._converts(data):
             converted = self._get_converted_sums(
@@ -171,7 +180,7 @@ class ReportPartnerLedger(models.AbstractModel):
         data['computed'] = {}
 
         obj_partner = self.env['res.partner']
-        query_get_data = self.env['account.move.line'].with_context(data['form'].get('used_context', {}))._query_get()
+        tables, where_clause, reconcile_clause = self._get_query_get_sql(data)
         data['computed']['move_state'] = ['draft', 'posted']
         if data['form'].get('target_move', 'all') == 'posted':
             data['computed']['move_state'] = ['posted']
@@ -189,19 +198,19 @@ class ReportPartnerLedger(models.AbstractModel):
             WHERE a.account_type IN %s
             AND a.active""", (tuple(data['computed']['ACCOUNT_TYPE']),))
         data['computed']['account_ids'] = [a for (a,) in self.env.cr.fetchall()]
-        params = [tuple(data['computed']['move_state']), tuple(data['computed']['account_ids'])] + query_get_data[2]
-        reconcile_clause = "" if data['form']['reconciled'] else ' AND "account_move_line".full_reconcile_id IS NULL '
-        query = """
+        query = SQL("""
             SELECT DISTINCT "account_move_line".partner_id
-            FROM """ + query_get_data[0] + """, account_account AS account, account_move AS am
+            FROM %s, account_account AS account, account_move AS am
             WHERE "account_move_line".partner_id IS NOT NULL
                 AND "account_move_line".account_id = account.id
                 AND am.id = "account_move_line".move_id
                 AND am.state IN %s
                 AND "account_move_line".account_id IN %s
                 AND account.active
-                AND """ + query_get_data[1] + reconcile_clause
-        self.env.cr.execute(query, tuple(params))
+                AND %s%s""",
+            tables, tuple(data['computed']['move_state']), tuple(data['computed']['account_ids']),
+            where_clause, reconcile_clause)
+        self.env.cr.execute(query)
         if data['form']['partner_ids']:
             partner_ids = data['form']['partner_ids']
         else:

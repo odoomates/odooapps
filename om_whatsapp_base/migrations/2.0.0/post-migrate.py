@@ -1,7 +1,7 @@
 import logging
 
 from odoo import SUPERUSER_ID, api
-from odoo.tools import sql
+from odoo.tools import SQL, sql
 
 _logger = logging.getLogger(__name__)
 
@@ -31,17 +31,34 @@ def migrate(cr, version):
     env = api.Environment(cr, SUPERUSER_ID, {})
     for table, old, new in COPIES:
         if sql.column_exists(cr, table, old):
-            where = "channel_type = 'om_social'" if table == 'discuss_channel' else f'"{old}" IS NOT NULL'
-            cr.execute(f'UPDATE "{table}" SET "{new}" = "{old}" WHERE {where}')
+            if table == 'discuss_channel':
+                where = SQL("channel_type = 'om_social'")
+            else:
+                where = SQL('%s IS NOT NULL', SQL.identifier(old))
+            cr.execute(SQL('UPDATE %s SET %s = %s WHERE %s', SQL.identifier(table), SQL.identifier(new),
+                           SQL.identifier(old), where))
     if sql.column_exists(cr, 'mail_notification', 'om_whatsapp_number'):
-        user_id = 'om_whatsapp_user_id' if sql.column_exists(cr, 'mail_notification', 'om_whatsapp_user_id') else 'NULL'
-        cr.execute(f"""
+        cr.execute(SQL("""
             UPDATE mail_notification
-               SET om_social_address = COALESCE(NULLIF(om_whatsapp_number, ''), {user_id})
+               SET om_social_address = COALESCE(NULLIF(om_whatsapp_number, ''), %s)
              WHERE notification_type = 'om_social'
-        """)
+        """, _notification_user_id(cr)))
     _make_identities(env)
     check(cr)
+
+
+def _notification_user_id(cr):
+    """ :return: the column of the WhatsApp user ID of the notifications, NULL without it """
+    if sql.column_exists(cr, 'mail_notification', 'om_whatsapp_user_id'):
+        return SQL.identifier('om_whatsapp_user_id')
+    return SQL('NULL')
+
+
+def _differ(cr, table):
+    """ :return: the condition of the rows of the table whose new columns differ from the old ones """
+    return SQL(' OR ').join(
+        SQL('%s IS DISTINCT FROM %s', SQL.identifier(new), SQL.identifier(old)) for copy_table, old, new in COPIES
+        if copy_table == table and sql.column_exists(cr, copy_table, old))
 
 
 def _make_identities(env):
@@ -50,11 +67,14 @@ def _make_identities(env):
     by_user_ref = {}  # user ID: identities
     by_address = {}  # number: identities
     if sql.column_exists(cr, 'res_partner', 'om_whatsapp_user_id'):
-        username = 'om_whatsapp_username' if sql.column_exists(cr, 'res_partner', 'om_whatsapp_username') else 'NULL'
-        cr.execute(f"""
-            SELECT id, om_whatsapp_user_id, {username} FROM res_partner
+        if sql.column_exists(cr, 'res_partner', 'om_whatsapp_username'):
+            username = SQL.identifier('om_whatsapp_username')
+        else:
+            username = SQL('NULL')
+        cr.execute(SQL("""
+            SELECT id, om_whatsapp_user_id, %s FROM res_partner
              WHERE om_whatsapp_user_id IS NOT NULL AND om_whatsapp_user_id != '' ORDER BY id
-        """)
+        """, username))
         rows = cr.fetchall()
         identities = Identity.create([{
             'channel': 'whatsapp', 'partner_id': partner_id, 'user_ref': user_ref, 'username': name or False,
@@ -64,11 +84,15 @@ def _make_identities(env):
         _logger.info("%s identities from the WhatsApp user IDs of the contacts", len(identities))
 
     has_user_id = sql.column_exists(cr, 'discuss_channel', 'om_whatsapp_user_id')
-    cr.execute(f"""
+    if has_user_id:
+        user_columns = SQL('om_whatsapp_user_id, om_whatsapp_username')
+    else:
+        user_columns = SQL('NULL, NULL')
+    cr.execute(SQL("""
         SELECT id, om_whatsapp_account_id, om_whatsapp_number, om_whatsapp_partner_id, om_whatsapp_profile_name,
-               {'om_whatsapp_user_id, om_whatsapp_username' if has_user_id else 'NULL, NULL'}
+               %s
           FROM discuss_channel WHERE channel_type = 'om_social' ORDER BY id
-    """)
+    """, user_columns))
     used = set()  # (account, identity): one conversation of an account per identity
     count = 0
     for channel_id, account_id, number, partner_id, profile_name, user_ref, username in cr.fetchall():
@@ -129,9 +153,8 @@ def check(cr):
                 ON new.om_social_account_id = old.om_whatsapp_account_id AND new.res_users_id = old.res_users_id
              WHERE new.res_users_id IS NULL
         """)
-    differ = ' OR '.join(f'"{new}" IS DISTINCT FROM "{old}"' for table, old, new in COPIES
-                         if table == 'discuss_channel' and sql.column_exists(cr, table, old))
-    count("conversations not copied", f"SELECT COUNT(*) FROM discuss_channel WHERE channel_type = 'om_social' AND ({differ})")
+    count("conversations not copied", SQL("SELECT COUNT(*) FROM discuss_channel WHERE channel_type = 'om_social' AND (%s)",
+                                          _differ(cr, 'discuss_channel')))
     count("conversations without their account", """
         SELECT COUNT(*) FROM discuss_channel WHERE channel_type = 'om_social'
            AND (om_social_account_id IS NULL OR om_social_account_id NOT IN (SELECT id FROM om_social_account))
@@ -147,16 +170,13 @@ def check(cr):
              WHERE channel.channel_type = 'om_social' AND channel.om_whatsapp_user_id IS NOT NULL
                AND identity.user_ref IS DISTINCT FROM channel.om_whatsapp_user_id
         """)
-    differ = ' OR '.join(f'"{new}" IS DISTINCT FROM "{old}"' for table, old, new in COPIES
-                         if table == 'mail_message' and sql.column_exists(cr, table, old))
-    count("messages not copied", f"SELECT COUNT(*) FROM mail_message WHERE {differ}")
+    count("messages not copied", SQL("SELECT COUNT(*) FROM mail_message WHERE %s", _differ(cr, 'mail_message')))
     count("messages still WhatsApp", "SELECT COUNT(*) FROM mail_message WHERE message_type = 'om_whatsapp'")
     if sql.column_exists(cr, 'mail_notification', 'om_whatsapp_number'):
-        user_id = 'om_whatsapp_user_id' if sql.column_exists(cr, 'mail_notification', 'om_whatsapp_user_id') else 'NULL'
-        count("notifications not copied", f"""
+        count("notifications not copied", SQL("""
             SELECT COUNT(*) FROM mail_notification WHERE notification_type = 'om_social'
-               AND om_social_address IS DISTINCT FROM COALESCE(NULLIF(om_whatsapp_number, ''), {user_id})
-        """)
+               AND om_social_address IS DISTINCT FROM COALESCE(NULLIF(om_whatsapp_number, ''), %s)
+        """, _notification_user_id(cr)))
     count("notifications still WhatsApp", "SELECT COUNT(*) FROM mail_notification WHERE notification_type = 'om_whatsapp'")
     if sql.column_exists(cr, 'res_partner', 'om_whatsapp_user_id'):
         count("contacts without their WhatsApp user ID", """

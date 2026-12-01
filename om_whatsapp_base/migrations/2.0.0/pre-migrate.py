@@ -1,6 +1,6 @@
 import logging
 
-from odoo.tools import sql
+from odoo.tools import SQL, sql
 
 _logger = logging.getLogger(__name__)
 
@@ -54,7 +54,8 @@ def migrate(cr, version):
 
     for table, column, old, new in SELECTIONS:
         if sql.column_exists(cr, table, column):
-            cr.execute(f'UPDATE "{table}" SET "{column}" = %s WHERE "{column}" = %s', [new, old])
+            cr.execute(SQL('UPDATE %s SET %s = %s WHERE %s = %s', SQL.identifier(table), SQL.identifier(column), new,
+                           SQL.identifier(column), old))
             _logger.info("%s.%s: %s -> %s on %s row(s)", table, column, old, new, cr.rowcount)
 
     _copy_accounts(cr)
@@ -89,26 +90,26 @@ def _copy_accounts(cr):
     if taken := [row[0] for row in cr.fetchall()]:
         raise RuntimeError(f"The social accounts {taken} have the ids of WhatsApp accounts: they cannot be migrated.")
     values = {
-        'id': 'id',
-        'name': 'name',
-        'active': 'active',
-        'sequence': 'COALESCE(sequence, 10)',
-        'channel': "'whatsapp'",
-        'provider': "COALESCE(provider, 'link')",
-        'address': 'phone' if 'phone' in old else 'NULL',
-        'company_id': 'company_id',
-        'reply_days': 'reply_days' if 'reply_days' in old else '7',
-        'fetch_pictures': 'COALESCE(fetch_pictures, TRUE)' if 'fetch_pictures' in old else 'TRUE',
-        'receive_unknown': 'COALESCE(receive_unknown, TRUE)' if 'receive_unknown' in old else 'TRUE',
-        'create_uid': 'create_uid',
-        'create_date': 'create_date',
-        'write_uid': 'write_uid',
-        'write_date': 'write_date',
+        'id': SQL('id'),
+        'name': SQL('name'),
+        'active': SQL('active'),
+        'sequence': SQL('COALESCE(sequence, 10)'),
+        'channel': SQL("'whatsapp'"),
+        'provider': SQL("COALESCE(provider, 'link')"),
+        'address': SQL('phone') if 'phone' in old else SQL('NULL'),
+        'company_id': SQL('company_id'),
+        'reply_days': SQL('reply_days') if 'reply_days' in old else SQL('7'),
+        'fetch_pictures': SQL('COALESCE(fetch_pictures, TRUE)') if 'fetch_pictures' in old else SQL('TRUE'),
+        'receive_unknown': SQL('COALESCE(receive_unknown, TRUE)') if 'receive_unknown' in old else SQL('TRUE'),
+        'create_uid': SQL('create_uid'),
+        'create_date': SQL('create_date'),
+        'write_uid': SQL('write_uid'),
+        'write_date': SQL('write_date'),
     }
-    cr.execute(f"""
-        INSERT INTO om_social_account ({', '.join(values)})
-        SELECT {', '.join(values.values())} FROM om_whatsapp_account
-    """)
+    cr.execute(SQL("""
+        INSERT INTO om_social_account (%s)
+        SELECT %s FROM om_whatsapp_account
+    """, SQL(', ').join(SQL.identifier(column) for column in values), SQL(', ').join(values.values())))
     _logger.info("%s WhatsApp account(s) copied to the Social Inbox", cr.rowcount)
     cr.execute("""
         SELECT setval(pg_get_serial_sequence('om_social_account', 'id'),
@@ -130,13 +131,15 @@ def _repoint_model(cr):
     them with the old model. """
     for table, column in MODEL_REFERENCES:
         if sql.column_exists(cr, table, column):
-            cr.execute(f'UPDATE "{table}" SET "{column}" = %s WHERE "{column}" = %s', [NEW_MODEL, OLD_MODEL])
+            cr.execute(SQL('UPDATE %s SET %s = %s WHERE %s = %s', SQL.identifier(table), SQL.identifier(column),
+                           NEW_MODEL, SQL.identifier(column), OLD_MODEL))
     cr.execute("SELECT model, id FROM ir_model WHERE model IN %s", [(OLD_MODEL, NEW_MODEL)])
     ids = dict(cr.fetchall())
     if OLD_MODEL in ids and NEW_MODEL in ids:
         for table, column in MODEL_ID_REFERENCES:
             if sql.column_exists(cr, table, column):
-                cr.execute(f'UPDATE "{table}" SET "{column}" = %s WHERE "{column}" = %s', [ids[NEW_MODEL], ids[OLD_MODEL]])
+                cr.execute(SQL('UPDATE %s SET %s = %s WHERE %s = %s', SQL.identifier(table), SQL.identifier(column),
+                               ids[NEW_MODEL], SQL.identifier(column), ids[OLD_MODEL]))
 
 
 def _drop_foreign_keys(cr):

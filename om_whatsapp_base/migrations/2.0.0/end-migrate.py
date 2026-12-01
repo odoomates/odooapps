@@ -2,7 +2,7 @@ import logging
 from pathlib import Path
 
 from odoo.modules.module import load_script
-from odoo.tools import sql
+from odoo.tools import SQL, sql
 
 _logger = logging.getLogger(__name__)
 
@@ -30,8 +30,8 @@ def migrate(cr, version):
     for table, columns in OLD_COLUMNS.items():
         for column in columns:
             if sql.column_exists(cr, table, column):
-                cr.execute(f'ALTER TABLE "{table}" DROP COLUMN "{column}" CASCADE')
+                cr.execute(SQL('ALTER TABLE %s DROP COLUMN %s CASCADE', SQL.identifier(table), SQL.identifier(column)))
     for table in ('om_whatsapp_account_res_users_rel', 'om_whatsapp_account'):
         if sql.table_exists(cr, table):
-            cr.execute(f'DROP TABLE "{table}" CASCADE')
+            cr.execute(SQL('DROP TABLE %s CASCADE', SQL.identifier(table)))
     _logger.info("The WhatsApp columns moved to the Social Inbox are dropped")

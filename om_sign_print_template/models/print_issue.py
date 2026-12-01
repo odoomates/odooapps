@@ -38,16 +38,22 @@ class PrintIssue(models.Model):
             nonlocal placed
             role = match.group(1).strip()
             if signers is None:
-                return str(Request._render_signature_blocks([{'role': role}]))
+                return Request._render_signature_blocks([{'role': role}])
             found = signers.filtered(lambda signer: (signer.role_name or '').strip().lower() == role.lower())
             if not found:
-                return match.group(0)
+                return html[match.start():match.end()]
             placed |= found
-            return str(Request._render_signature_blocks(Request._signer_entries(found)))
+            return Request._render_signature_blocks(Request._signer_entries(found))
 
-        body = PLACEHOLDER.sub(replace, str(self.body_html or ''))
+        # the text is html: the parts around the placeholders stay as they are
+        html = self.body_html or Markup()
+        body, position = Markup(), 0
+        for match in PLACEHOLDER.finditer(html):
+            body += html[position:match.start()] + replace(match)
+            position = match.end()
+        body += html[position:]
         others = Request._signer_entries(signers - placed) if signers is not None else []
-        return Markup(body), others
+        return body, others
 
     def action_request_signature(self):
         self.ensure_one()
