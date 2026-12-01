@@ -438,4 +438,12 @@
         <field name="target">new</field>
         <field name="context">{'dialog_size': 'extra-large'}</field>
     </record>
+
+    <record id="om_shopify_operation_wizard_action" model="ir.actions.server">
+        <field name="name">Run an Operation</field>
+        <field name="model_id" ref="om_connector_base.model_om_connector_operation_wizard"/>
+        <field name="group_ids" eval="[Command.link(ref('group_om_shopify_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = model._action_open('om.shopify.store')</field>
+    </record>
 </odoo>

@@ -6,7 +6,7 @@ from requests import RequestException
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..models.om_shopify_store import SHOP_QUERY
+from ..models.om_shopify_store import ACCESS_SCOPES_QUERY, SHOP_QUERY
 from ..tools.client import (
     DEFAULT_SCOPES,
     ShopifyAuthError,
@@ -17,11 +17,6 @@ from ..tools.client import (
     normalize_shop_domain,
 )
 
-ACCESS_SCOPES_QUERY = """
-query OmShopifyAccessScopes {
-  currentAppInstallation { accessScopes { handle } }
-}
-"""
 # the address bar of the Shopify admin: admin.shopify.com/store/<handle>/...
 ADMIN_URL_RE = re.compile(r'admin\.shopify\.com/store/([a-z0-9][a-z0-9-]*)')
 # the pages of Shopify the assistant opens, for the store once its address is known
