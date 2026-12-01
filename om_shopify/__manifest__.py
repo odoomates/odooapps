@@ -31,6 +31,7 @@
     'assets': {
         'web.assets_backend': [
             'om_shopify/static/src/setup_wizard.scss',
+            'om_shopify/static/src/store_kanban.scss',
         ],
     },
     'application': True,

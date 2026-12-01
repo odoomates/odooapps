@@ -764,6 +764,12 @@ class OmShopifyStore(models.Model):
         for store in self._shopify_connected().filtered('stock_export'):
             store._connector_enqueue_once('_connector_job_shopify_export_stock', name=_("Send the stock"))
 
+    def action_shopify_run_operation(self):
+        """ The Run an Operation wizard, on this store. """
+        self.ensure_one()
+        return self.env['om.connector.operation.wizard'].with_context(
+            active_model=self._name, active_id=self.id)._action_open(self._name)
+
     def action_shopify_import_orders(self):
         self._shopify_ensure_connected()
         for store in self:
