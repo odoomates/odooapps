@@ -107,6 +107,36 @@ class OmConnectorBackendMixin(models.AbstractModel):
         self.activity_schedule('mail.mail_activity_data_todo', summary=summary, note=note,
                                user_id=(responsible or self.create_uid or self.env.user).id)
 
+    # ------------------------------------------------------------------
+    # Operations run by hand (the Run an Operation wizard)
+    # ------------------------------------------------------------------
+
+    def _connector_operations(self):
+        """ The operations a user may run on this connection from the Run an Operation wizard, in
+        their order: a list of dicts with
+
+        - ``key``: the name given back to ``_connector_run_operation``,
+        - ``label``, ``help``: the name and a one-line help shown to the user,
+        - ``supports_range``: the operation also imports only the records of a date range,
+        - ``run_now``: the operation runs at once (a test of the connection), not in jobs,
+        - ``groups``: the groups allowed to run it (xml ids, separated by commas), as its button.
+
+        A connector lists its operations; none by default. """
+        return []
+
+    def _connector_run_operation(self, key, date_from=None, date_to=None, by='updated'):
+        """ Run the operation ``key`` of ``_connector_operations`` by queuing the existing jobs of
+        the connector, and give these jobs (``om.connector.job``).
+
+        ``date_from``, ``date_to`` (UTC datetimes, both included, each may be None) restrict an
+        operation that supports a range to the records created (``by='created'``) or updated
+        (``by='updated'``) in the range, one job per record; such a run never moves the cursors of
+        the scheduled imports. Without dates the operation does what its button does.
+
+        An operation that runs at once (``run_now``) gives ``{'success': bool, 'message': str}``
+        instead; the message may be html (Markup). """
+        raise UserError(_("%(store)s has no operation %(operation)s.", store=self.display_name, operation=key))
+
     def _connector_job_domain(self):
         return [('backend_model', '=', self._name), ('backend_id', 'in', self.ids)]
 
