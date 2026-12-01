@@ -66,6 +66,21 @@ class TestSplitMoveLine(AccountTestInvoicingCommon):
         self.assertAlmostEqual(totals[self.rent][1] + totals[self.power][1], 33.33)
         self.assertAlmostEqual(sum(split.line_ids.mapped('balance')), 0.0)
 
+    def test_a_posted_item_split_in_a_locked_period(self):
+        """ The entry moving the parts never goes into a locked period: it is posted on the first open day, and
+        says so. """
+        move = self._entry(post=True)
+        line = move.line_ids.filtered(lambda line: line.account_id == self.expense)
+        self.env.company.fiscalyear_lock_date = '2026-02-20'
+        action = self._split(line, 'amount', [(self.rent, 40.0)])
+        split = self.env['account.move'].browse(action['res_id'])
+        self.assertEqual(split.state, 'posted')
+        self.assertEqual(str(split.date), '2026-02-21')
+        self.assertTrue(any('locked period' in str(message.body) for message in split.message_ids))
+        totals = self._totals(line | split.line_ids)
+        self.assertEqual(totals[self.expense], (60.0, 20.0))
+        self.assertEqual(totals[self.rent], (40.0, 13.33))
+
     def test_a_draft_item_split_in_part_or_in_full_stays_balanced(self):
         move = self._entry(post=False)
         line = move.line_ids.filtered(lambda line: line.account_id == self.expense)

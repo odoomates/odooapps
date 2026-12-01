@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from odoo import api, fields, models, Command, _
 from odoo.exceptions import UserError
+from odoo.tools.misc import format_date
 
 
 class OmSplitMoveLine(models.TransientModel):
@@ -90,12 +93,17 @@ class OmSplitMoveLine(models.TransientModel):
                 line.unlink()
             return {'type': 'ir.actions.act_window_close'}
         # a posted item stays as it is: an entry moves the parts from its account to the new ones
+        journal = line.journal_id if line.journal_id.type == 'general' else self.env['account.journal'].search([
+            *self.env['account.journal']._check_company_domain(line.company_id), ('type', '=', 'general')], limit=1)
+        # a date in a locked period: the entry goes on the first open day
+        date = self.date
+        lock_dates = line.company_id._get_violated_lock_dates(date, bool(line.tax_tag_ids), journal)
+        if lock_dates:
+            date = lock_dates[-1][0] + timedelta(days=1)
         move = self.env['account.move'].create({
             'move_type': 'entry',
-            'journal_id': line.journal_id.id if line.journal_id.type == 'general' else self.env['account.journal'].search([
-                *self.env['account.journal']._check_company_domain(line.company_id), ('type', '=', 'general')],
-                limit=1).id,
-            'date': self.date,
+            'journal_id': journal.id,
+            'date': date,
             'ref': _('Split of %s', line.move_id.name),
             'line_ids': [
                 Command.create({
@@ -111,6 +119,9 @@ class OmSplitMoveLine(models.TransientModel):
             ],
         })
         move.action_post()
+        if date != self.date:
+            move.message_post(body=_('Posted on %(date)s: %(asked)s is in a locked period.',
+                                     date=format_date(self.env, date), asked=format_date(self.env, self.date)))
         line.move_id.message_post(body=_('Split by the entry %s.', move._get_html_link()))
         return {
             'type': 'ir.actions.act_window',
