@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 16 Accounting Community',
-    'version': '16.0.1.4.3',
+    'version': '16.0.1.4.4',
     'category': 'Accounting',
     'summary': 'Annual Report, Bank Reconciliation Statement, Accounting Reports, '
                'Asset Management and Budget, Recurring Payments, '
