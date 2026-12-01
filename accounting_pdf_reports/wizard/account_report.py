@@ -1,10 +1,13 @@
 from odoo import api, fields, models
 
+from .account_report_common import ALL_COMPANIES_JOURNAL_DOMAIN
+
 
 class AccountingReport(models.TransientModel):
     _name = "accounting.report"
     _inherit = "account.common.report"
     _description = "Accounting Report"
+    _report_all_companies = True
 
     @api.model
     def _get_account_report(self):
@@ -14,6 +17,7 @@ class AccountingReport(models.TransientModel):
             reports = self.env['account.financial.report'].search([('name', 'ilike', menu)])
         return reports and reports[0] or False
 
+    journal_ids = fields.Many2many(domain=ALL_COMPANIES_JOURNAL_DOMAIN)
     enable_filter = fields.Boolean(string='Enable Comparison')
     account_report_id = fields.Many2one('account.financial.report', string='Account Reports',
                                         required=True, default=_get_account_report)
@@ -48,8 +52,7 @@ class AccountingReport(models.TransientModel):
         result = {}
         result['journal_ids'] = 'journal_ids' in data['form'] and data['form']['journal_ids'] or False
         result['state'] = 'target_move' in data['form'] and data['form']['target_move'] or ''
-        # the comparison context replaces the main one, so it must carry the company
-        # too, otherwise the comparison column spans every company of the switcher
+        # the comparison context replaces the main one, so it must carry the companies too
         result['company_id'] = self.company_id.id or False
         if data['form']['filter_cmp'] == 'filter_date':
             result['date_from'] = data['form']['date_from_cmp']
@@ -57,6 +60,7 @@ class AccountingReport(models.TransientModel):
             result['strict_range'] = True
             if self.is_balance_sheet:
                 result = self.env['report.accounting_pdf_reports.report_financial']._get_as_of_context(result)
+        result.update(self._get_currency_context(result.get('date_from'), result.get('date_to')))
         return result
 
     def check_report(self):

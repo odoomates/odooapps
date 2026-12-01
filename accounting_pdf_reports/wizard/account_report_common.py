@@ -1,6 +1,9 @@
 from odoo import api, fields, models, _
 from odoo.tools.misc import get_lang
 
+# the journals of the companies selected in the company switcher and of their branches
+ALL_COMPANIES_JOURNAL_DOMAIN = "[('company_id', 'child_of', allowed_company_ids)]"
+
 
 class ReportCompanyNotice(models.AbstractModel):
     _name = "om.report.company.notice"
@@ -10,9 +13,15 @@ class ReportCompanyNotice(models.AbstractModel):
     company_notice = fields.Char(string='Company Notice', readonly=True,
                                  default=lambda self: self._get_company_notice())
 
+    # the report covers the companies selected in the company switcher with their branches, converted to the
+    # currency of the active company; otherwise the active company with its branches only
+    _report_all_companies = False
+
     def _get_report_companies(self):
         """ :return: the companies the report covers: the active one with its branches, whatever else the switcher
-        has selected """
+        has selected; or the companies of the switcher with their branches (_report_all_companies) """
+        if self._report_all_companies:
+            return self.env['om.report.currency'].with_context(company_ids=False, company_id=False)._fx_companies()
         return self.env['res.company'].browse(self.env['account.move.line']._branch_ids(self.env.company.id))
 
     def _get_company_notice(self):
@@ -36,8 +45,8 @@ class AccountCommonReport(models.TransientModel):
         comodel_name='account.journal',
         string='Journals',
         required=True,
-        # 'child_of': the journals of the company and of the branches it consolidates
-        default=lambda self: self.env['account.journal'].search([('company_id', 'child_of', self.env.company.id)]),
+        # the journals of the companies of the report: the company and the branches it consolidates
+        default=lambda self: self._default_journal_ids(),
         domain="[('company_id', 'child_of', company_id)]",
     )
     date_from = fields.Date(string='Start Date')
@@ -46,9 +55,15 @@ class AccountCommonReport(models.TransientModel):
                                     ('all', 'All Entries'),
                                     ], string='Target Moves', required=True, default='posted')
 
+    @api.model
+    def _default_journal_ids(self):
+        return self.env['account.journal'].search([('company_id', 'in', self._get_report_companies().ids)])
+
     @api.onchange('company_id')
     def _onchange_company_id(self):
-        if self.company_id:
+        if self._report_all_companies:
+            self.journal_ids = self._default_journal_ids()
+        elif self.company_id:
             self.journal_ids = self.env['account.journal'].search(
                 [('company_id', 'child_of', self.company_id.id)])
         else:
@@ -62,7 +77,18 @@ class AccountCommonReport(models.TransientModel):
         result['date_to'] = data['form']['date_to'] or False
         result['strict_range'] = True if result['date_from'] else False
         result['company_id'] = data['form']['company_id'][0] or False
+        if self._report_all_companies:
+            result.update(self._get_currency_context(result['date_from'], result['date_to']))
         return result
+
+    def _get_currency_context(self, date_from, date_to):
+        """ The context of a report that covers the companies of the switcher: the companies, and the dates of
+        the rates their amounts are converted at (om.report.currency) """
+        return {
+            'company_ids': self._get_report_companies().ids,
+            'fx_rate_date': date_to or fields.Date.context_today(self),
+            'fx_period_start': date_from or False,
+        }
 
     def _print_report(self, data):
         raise NotImplementedError()

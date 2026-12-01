@@ -5,6 +5,7 @@ class AccountBalanceReport(models.TransientModel):
     _name = 'account.balance.report'
     _inherit = "account.common.account.report"
     _description = 'Trial Balance Report'
+    _report_all_companies = True
 
     journal_ids = fields.Many2many(
         'account.journal', 'account_balance_report_journal_rel',

@@ -9,6 +9,8 @@ class TestCompanyNotice(AccountTestInvoicingCommon):
     WIZARDS = ('account.balance.report', 'account.report.general.ledger', 'account.report.partner.ledger',
                'account.aged.trial.balance', 'account.tax.report.wizard', 'account.cash.flow.report',
                'accounting.report')
+    # the reports that stay per company: the taxes are those of the country of a company
+    PER_COMPANY = ('account.tax.report.wizard',)
 
     @classmethod
     def setUpClass(cls):
@@ -27,14 +29,17 @@ class TestCompanyNotice(AccountTestInvoicingCommon):
         self.assertFalse(any(self._notice(self.company).values()))
 
     def test_notice_names_the_active_company(self):
-        for model, notice in self._notice(self.company, self.other).items():
-            self.assertIn(self.company.name, notice, model)
-        for model, notice in self._notice(self.other, self.company).items():
-            self.assertIn(self.other.name, notice, model)
+        # only on the reports that stay per company; the others cover the companies of the switcher
+        for first, second in ((self.company, self.other), (self.other, self.company)):
+            for model, notice in self._notice(first, second).items():
+                if model in self.PER_COMPANY:
+                    self.assertIn(first.name, notice, model)
+                else:
+                    self.assertFalse(notice, model)
 
     def test_the_form_opens_with_it(self):
         env = self.env(context=dict(self.env.context, allowed_company_ids=[self.company.id, self.other.id]))
-        form = Form(env['account.balance.report'])
+        form = Form(env['account.tax.report.wizard'])
         self.assertIn(self.company.name, form.company_notice)
 
     def test_every_form_shows_it(self):
