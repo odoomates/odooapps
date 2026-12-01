@@ -33,6 +33,11 @@ class OmDynamicReportFinancial(models.AbstractModel):
         return self.env['account.financial.report']
 
     @api.model
+    def _odr_closes(self, root):
+        """Whether the amount of the root section closes the report as its last line."""
+        return self._odr_root_total
+
+    @api.model
     def _om_name_label(self, options):
         return ''
 
@@ -124,19 +129,13 @@ class OmDynamicReportFinancial(models.AbstractModel):
 
     @api.model
     def _odr_rates_label(self, options):
-        return _(
-            "%(currency)s: balances at the rates of %(date)s, income, expenses and cash flows at the average "
-            "rates of their months", currency=self._om_currency().name,
-            date=self._om_format_date(self.env.context.get('odr_rate_date') or options.get('date_to')))
+        return self._fx_rates_label(self.env.context.get('odr_rate_date') or options.get('date_to'), flows=True)
 
     @api.model
     def _odr_translation_anchor(self, root):
         """The section the currency translation adjustment goes in: the one holding the profit
         (loss) to report or the unallocated earnings, the equity."""
-        for section in root._get_children_by_order():
-            if section.type in ('account_report', 'earnings') and section.parent_id:
-                return section.parent_id
-        return root
+        return self._fx_translation_anchor(root)
 
     @api.model
     def _odr_section_accounts(self, section, account_sums):
@@ -358,7 +357,7 @@ class OmDynamicReportFinancial(models.AbstractModel):
 
         tree = [build(section, False, 0) for section in root.children_ids.sorted(lambda s: (s.sequence, s.id))]
         total = False
-        if self._odr_root_total:
+        if self._odr_closes(root):
             total = self._odr_values(amounts_of(root), float(root.sign), options)
         return tree, total
 

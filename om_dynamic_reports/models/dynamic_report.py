@@ -1,7 +1,5 @@
 from datetime import timedelta
 
-from dateutil.relativedelta import relativedelta
-
 from odoo import api, fields, models, _
 from odoo.osv.expression import AND, OR
 from odoo.addons.om_report_engine.models.report import PAGE_SIZE
@@ -26,7 +24,7 @@ class OmDynamicReport(models.AbstractModel):
     groups them (see om.report).
     """
     _name = 'om.dynamic.report'
-    _inherit = 'om.report'
+    _inherit = ['om.report', 'om.report.currency']
     _description = 'Dynamic Accounting Report'
 
     _report_app = 'accounting'
@@ -146,16 +144,38 @@ class OmDynamicReport(models.AbstractModel):
         currency = self.env['res.currency'].browse(self.env.context.get('odr_currency_id') or 0)
         return currency or self.env.company.currency_id
 
+    # the companies and the conversion are those of om.report.currency (accounting_pdf_reports), shared with the
+    # PDF reports: the companies of the switcher, the currency and the rates of the options
+
+    @api.model
+    def _fx_companies(self):
+        return self.env['res.company'].browse(self.env['account.move.line']._branch_ids(self.env.companies.ids))
+
+    @api.model
+    def _fx_currency(self):
+        return self._om_currency()
+
+    @api.model
+    def _fx_rate_company(self):
+        return self.env.company
+
+    @api.model
+    def _fx_rate_date(self):
+        return self.env.context.get('odr_rate_date') or fields.Date.context_today(self)
+
+    @api.model
+    def _fx_period_start(self):
+        return self.env.context.get('odr_period_start') or False
+
     @api.model
     def _odr_companies(self):
         """The companies of the report: those selected in the company switcher, and the branches
         they consolidate."""
-        return self.env['res.company'].browse(self.env['account.move.line']._branch_ids(self.env.companies.ids))
+        return self._fx_companies()
 
     @api.model
     def _odr_rates_label(self, options):
-        return _("%(currency)s, at the rates of %(date)s", currency=self._om_currency().name,
-                          date=self._om_format_date(self.env.context.get('odr_rate_date') or options.get('date_to')))
+        return self._fx_rates_label(self.env.context.get('odr_rate_date') or options.get('date_to'))
 
     @api.model
     def _odr_company_ids(self):
@@ -164,60 +184,25 @@ class OmDynamicReport(models.AbstractModel):
     @api.model
     def _odr_converts(self):
         """Whether some companies of the report keep their books in another currency."""
-        return bool(self._odr_companies().currency_id - self._om_currency())
+        return self._fx_converts()
 
     @api.model
     def _odr_convert(self, amount, company, date=None):
         """``amount``, in the currency of ``company``, in the currency of the report, at the rate of
         ``date`` (the end of the period by default: the closing rate)."""
-        currency = self._om_currency()
-        if not amount or company.currency_id == currency:
-            return amount
-        date = date or self.env.context.get('odr_rate_date') or fields.Date.context_today(self)
-        return company.currency_id._convert(amount, currency, self.env.company, date, round=False)
+        return self._fx_convert(amount, company, date)
 
     @api.model
     def _odr_average_factor(self, from_currency, start, end):
         """The average rate from ``from_currency`` to the currency of the report over the days from
         ``start`` to ``end``: each rate weighed by the days it applies."""
-        to_currency = self._om_currency()
-        if from_currency == to_currency:
-            return 1.0
-        start, end = fields.Date.to_date(start), fields.Date.to_date(end)
-        company = self.env.company.root_id
-        cache = self.env.cr.cache.setdefault('om_dynamic_reports.average_rates', {})
-        key = (from_currency.id, to_currency.id, company.id, start, end)
-        if key not in cache:
-            # a rate applies from the day after its date: the days the rates change split the period
-            changes = self.env['res.currency.rate'].sudo().search([
-                ('currency_id', 'in', (from_currency | to_currency).ids), ('company_id', 'in', (False, company.id)),
-                ('name', '>=', start), ('name', '<', end)])
-            boundaries = sorted({start} | {day + timedelta(days=1) for day in changes.mapped('name')})
-            total = 0.0
-            for index, first in enumerate(boundaries):
-                last = boundaries[index + 1] - timedelta(days=1) if index + 1 < len(boundaries) else end
-                days = (last - first).days + 1
-                total += days * self.env['res.currency']._get_conversion_rate(from_currency, to_currency, company, first)
-            cache[key] = total / ((end - start).days + 1)
-        return cache[key]
+        return self._fx_average_factor(from_currency, start, end)
 
     @api.model
     def _odr_convert_flow(self, amount, company, month):
         """An amount of the month starting on ``month``, at the average rate of the month (of its
         days in the period)."""
-        if not amount or company.currency_id == self._om_currency():
-            return amount
-        start = month
-        end = month + relativedelta(months=1, days=-1)
-        period_start = self.env.context.get('odr_period_start')
-        period_end = self.env.context.get('odr_rate_date')
-        if period_start:
-            start = max(start, fields.Date.to_date(period_start))
-        if period_end:
-            end = min(end, fields.Date.to_date(period_end))
-        if start > end:
-            start = end
-        return amount * self._odr_average_factor(company.currency_id, start, end)
+        return self._fx_convert_flow(amount, company, month)
 
     @api.model
     def _om_filter_summary(self, options):
@@ -308,34 +293,7 @@ class OmDynamicReport(models.AbstractModel):
     def _odr_grouped_sums(self, domain, groupbys, flow=False):
         """{(group values): {'debit', 'credit', 'balance'}}: _odr_sums by several fields at once,
         the records given by their ids (False for none)."""
-        result = {}
-        aggregates = ['debit:sum', 'credit:sum', 'balance:sum']
-        count = len(groupbys)
-
-        def key_of(row):
-            return tuple(value.id if hasattr(value, 'id') else value for value in row[:count])
-
-        if not self._odr_converts():
-            for row in self.env['account.move.line']._read_group(domain, list(groupbys), aggregates):
-                debit, credit, balance = row[-3:]
-                result[key_of(row)] = {'debit': debit, 'credit': credit, 'balance': balance}
-            return result
-        full = list(groupbys) + ([] if 'company_id' in groupbys else ['company_id'])
-        company_index = full.index('company_id')
-        if flow:
-            full.append('date:month')
-        for row in self.env['account.move.line']._read_group(domain, full, aggregates):
-            company = row[company_index]
-            debit, credit, balance = row[-3:]
-            if flow:
-                convert = lambda amount: self._odr_convert_flow(amount, company, row[len(full) - 1])  # noqa: E731
-            else:
-                convert = lambda amount: self._odr_convert(amount, company)  # noqa: E731
-            bucket = result.setdefault(key_of(row), {'debit': 0.0, 'credit': 0.0, 'balance': 0.0})
-            bucket['debit'] += convert(debit)
-            bucket['credit'] += convert(credit)
-            bucket['balance'] += convert(balance)
-        return result
+        return self._fx_grouped_sums(domain, groupbys, flow)
 
     @api.model
     def _odr_initial_domains(self, options, domain):
@@ -737,7 +695,8 @@ class OmDynamicReport(models.AbstractModel):
 
     @api.model
     def _odr_account_code(self, account):
-        return account.code or ''
+        """The code of an account."""
+        return self._fx_account_code(account)
 
     @api.model
     def _odr_account_name(self, account):

@@ -23,20 +23,17 @@ class TestCompanyNotice(AccountTestInvoicingCommon):
         # what the form opens with
         return {model: env[model].default_get(['company_notice']).get('company_notice') for model in self.WIZARDS}
 
-    def test_no_notice_with_one_company(self):
+    def test_no_notice_with_one_or_several_companies(self):
         self.assertFalse(any(self._notice(self.company).values()))
+        # the reports cover the companies of the switcher; the tax report lets the user choose (Companies)
+        for first, second in ((self.company, self.other), (self.other, self.company)):
+            for model, notice in self._notice(first, second).items():
+                self.assertFalse(notice, model)
 
-    def test_notice_names_the_active_company(self):
-        for model, notice in self._notice(self.company, self.other).items():
-            self.assertIn(self.company.name, notice, model)
-        for model, notice in self._notice(self.other, self.company).items():
-            self.assertIn(self.other.name, notice, model)
-
-    def test_the_form_opens_with_it(self):
+    def test_the_tax_form_opens_with_the_choice(self):
         env = self.env(context=dict(self.env.context, allowed_company_ids=[self.company.id, self.other.id]))
-        form = Form(env['account.balance.report'])
-        self.assertIn(self.company.name, form.company_notice)
-
-    def test_every_form_shows_it(self):
-        for model in self.WIZARDS:
-            self.assertIn('company_notice', self.env[model].get_view(view_type='form')['arch'], model)
+        form = Form(env['account.tax.report.wizard'])
+        self.assertEqual(form.tax_companies, 'all')
+        self.assertIn(self.company.name, form.tax_companies_notice)
+        form.tax_companies = 'active'
+        self.assertIn(self.company.name, form.tax_companies_notice)

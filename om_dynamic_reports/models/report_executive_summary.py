@@ -68,10 +68,7 @@ class OmDynamicReportExecutiveSummary(models.AbstractModel):
 
     @api.model
     def _odr_rates_label(self, options):
-        return _(
-            "%(currency)s: balances at the rates of %(date)s, income, expenses and cash flows at the average "
-            "rates of their months", currency=self._om_currency().name,
-            date=self._om_format_date(self.env.context.get('odr_rate_date') or options.get('date_to')))
+        return self._fx_rates_label(self.env.context.get('odr_rate_date') or options.get('date_to'), flows=True)
 
     @api.model
     def _odr_by_type(self, sums):

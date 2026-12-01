@@ -88,6 +88,8 @@ class TestPartnerLedgerInitialBalance(AccountTestInvoicingCommon):
             'invoice_date': '2025-03-01',
             'invoice_line_ids': [Command.create({'name': 'Other', 'price_unit': 900.0, 'tax_ids': []})],
         }).action_post()
+        # the report of the main company alone: the other company is not selected in the switcher
+        self.env = self.env(context=dict(self.env.context, allowed_company_ids=[self.env.company.id]))
         balances = self._ledger(date_from='2025-07-01')['data']['computed']['initial_balances']
         self.assertEqual(balances[self.partner_a.id], 100.0)
 
