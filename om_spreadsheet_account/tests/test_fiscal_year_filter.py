@@ -43,6 +43,10 @@ class TestFiscalYearData(TransactionCase):
         return data['current_fiscal_year_start'], data['current_fiscal_year_end']
 
     def test_the_fiscal_year_of_the_company(self):
+        # a new company: the fiscal year records of om_fiscal_year, when it is installed, come before the setting
+        company = self.env['res.company'].create({'name': 'Fiscal Year Setting'})
+        self.env.user.company_ids |= company
+        self.env = self.env(context=dict(self.env.context, allowed_company_ids=[company.id]))
         self.env.company.write({'fiscalyear_last_day': 31, 'fiscalyear_last_month': '3'})
         dates = self.env.company.compute_fiscalyear_dates(fields.Date.context_today(self.env.user))
         self.assertEqual((dates['date_from'].month, dates['date_to'].month), (4, 3))
