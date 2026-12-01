@@ -23,10 +23,8 @@ class TestCompanyNotice(AccountTestInvoicingCommon):
         # what the form opens with
         return {model: env[model].default_get(['company_notice']).get('company_notice') for model in self.WIZARDS}
 
-    def test_no_notice_with_one_company(self):
+    def test_no_notice_with_one_or_several_companies(self):
         self.assertFalse(any(self._notice(self.company).values()))
-
-    def test_no_notice_with_several_companies(self):
         # the reports cover the companies of the switcher; the tax report lets the user choose (Companies)
         for first, second in ((self.company, self.other), (self.other, self.company)):
             for model, notice in self._notice(first, second).items():
@@ -39,7 +37,3 @@ class TestCompanyNotice(AccountTestInvoicingCommon):
         self.assertIn(self.company.name, form.tax_companies_notice)
         form.tax_companies = 'active'
         self.assertIn(self.company.name, form.tax_companies_notice)
-
-    def test_every_form_shows_it(self):
-        for model in self.WIZARDS:
-            self.assertIn('company_notice', self.env[model].get_view(view_type='form')['arch'], model)

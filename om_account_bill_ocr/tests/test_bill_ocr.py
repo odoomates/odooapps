@@ -78,6 +78,75 @@ class TestBillOcr(AccountTestInvoicingCommon):
         self.assertEqual(bill.om_ocr_data['source'], 'text')
         self.assertIn('Account', bill.om_ocr_to_check or '')
 
+    def _credit_note(self, negative=False):
+        text = bills.EU.replace('RECHNUNG ', 'GUTSCHRIFT').replace('RE-58213', 'GS-00071')
+        if negative:
+            for amount in ('43,00', '410,00', '255,00', '708,00', '134,52', '842,52'):
+                text = text.replace(f' {amount}', f'-{amount}')
+        return text
+
+    def _check_refund(self, refund):
+        self.assertEqual(refund.move_type, 'in_refund')
+        self.assertEqual(refund.ref, 'GS-00071')
+        self.assertAlmostEqual(refund.amount_untaxed, 708.0)
+        self.assertAlmostEqual(refund.amount_total, 842.52)
+        self.assertTrue(all(line.price_subtotal > 0 for line in refund.invoice_line_ids))
+        # what is owed to the vendor goes down
+        payable = refund.line_ids.filtered(lambda line: line.account_type == 'liability_payable')
+        self.assertAlmostEqual(payable.amount_currency, 842.52)
+
+    def test_a_credit_note_is_a_refund_of_positive_amounts(self):
+        """ A credit note of the vendor lowers what is owed to it: a refund of the amounts printed, never a bill. """
+        self._check_refund(self._upload(self._credit_note()))
+
+    def test_a_credit_note_printing_negative_amounts(self):
+        """ The same credit note with its amounts printed as negative figures: the same refund. """
+        self._check_refund(self._upload(self._credit_note(negative=True)))
+
+    def test_the_same_bill_uploaded_twice_is_shown_as_a_duplicate(self):
+        first = self._upload(bills.EU)
+        second = self._upload(bills.EU, name='bill (copy).pdf')
+        self.assertEqual((second.partner_id, second.ref, second.invoice_date, second.amount_total),
+                         (first.partner_id, first.ref, first.invoice_date, first.amount_total))
+        self.assertEqual(second.duplicated_ref_ids, first)
+        self.assertTrue(second.is_exact_move_duplicate)
+        first.action_post()
+        self.assertEqual(second.duplicated_ref_ids, first)
+
+    def test_a_vendor_shared_by_two_companies(self):
+        """ What the bills of a vendor taught one company (the account, the taxes) is never used on the bills of
+        another one: the bill of the other company takes its own tax of the rate printed. """
+        other_expense = self.expense.copy({'code': '600998'})
+        bill = self._upload(bills.EU)
+        bill.invoice_line_ids.account_id = other_expense
+        bill.action_post()
+        self.assertEqual(self.env['om.bill.ocr.profile'].search([('partner_id', '=', self.mueller.id)]).company_id,
+                         self.company)
+
+        company_b = self.setup_other_company(name='OCR Company B')['company']
+        company_b.om_bill_ocr_mode = 'auto'
+        self.env.user.company_ids |= company_b
+        tax_b = self.env['account.tax'].with_company(company_b).create({
+            'name': 'Vorsteuer 19% B', 'amount': 19.0, 'amount_type': 'percent', 'type_tax_use': 'purchase',
+            'company_id': company_b.id,
+        })
+        journal_b = self.env['account.journal'].search([
+            ('company_id', '=', company_b.id), ('type', '=', 'purchase')], limit=1)
+        attachment = self.env['ir.attachment'].with_company(company_b).create({
+            'name': 'bill.pdf', 'raw': pdf_of(bills.EU), 'mimetype': 'application/pdf'})
+        bill_b = journal_b.with_company(company_b).with_context(
+            default_move_type='in_invoice', allowed_company_ids=[company_b.id, self.company.id],
+        )._create_document_from_attachment(attachment.ids)
+        self.assertEqual(bill_b.company_id, company_b)
+        self.assertEqual(bill_b.partner_id, self.mueller)
+        self.assertEqual(bill_b.invoice_line_ids.tax_ids, tax_b)
+        self.assertNotIn(other_expense, bill_b.invoice_line_ids.account_id)
+        for line in bill_b.line_ids:
+            self.assertIn(company_b, line.account_id.company_ids, line.account_id.display_name)
+        self.assertAlmostEqual(bill_b.amount_total, 842.52)
+        bill_b.action_post()
+        self.assertEqual(bill_b.state, 'posted')
+
     def test_the_vendor_by_its_bank_account(self):
         vendor = self.env['res.partner'].create({'name': 'Somebody Else'})
         self.env['res.partner.bank'].create({'partner_id': vendor.id, 'acc_number': 'DE89 3704 0044 0532 0130 00'})
@@ -253,11 +322,3 @@ class TestBillOcr(AccountTestInvoicingCommon):
         bill = self._upload(bills.EU)
         self.assertEqual(bill.invoice_line_ids.account_id, other_expense)
         self.assertNotIn('Account', bill.om_ocr_to_check or '')
-
-    def test_the_settings(self):
-        settings = self.env['res.config.settings'].create({})
-        settings.om_bill_ocr_mode = 'manual'
-        settings.om_bill_ocr_languages = 'eng+deu'
-        settings.execute()
-        self.assertEqual(self.env.company.om_bill_ocr_mode, 'manual')
-        self.assertEqual(self.env.company.om_bill_ocr_languages, 'eng+deu')

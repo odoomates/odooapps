@@ -1,4 +1,5 @@
 import logging
+from collections import Counter
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
@@ -216,6 +217,8 @@ class AccountStatementImport(models.TransientModel):
         ).mapped('unique_import_id')) if import_ids else set()
         new_values = [line for line in values
                       if not line['unique_import_id'] or line['unique_import_id'] not in already_imported]
+        if statement.get('match_by_content'):
+            new_values = self._without_lines_in_journal(values, new_values, journal)
         skipped = len(values) - len(new_values)
         if not new_values:
             return self.env['account.bank.statement'], skipped
@@ -232,6 +235,33 @@ class AccountStatementImport(models.TransientModel):
         })
         attachment.copy({'res_model': 'account.bank.statement', 'res_id': created.id})
         return created, skipped
+
+    def _without_lines_in_journal(self, values, new_values, journal):
+        """ The transactions of `new_values` not yet in the journal, told by their date, amount and label, for the
+        files whose transactions have no identifier: of n identical transactions of the file, when the journal
+        already has m of them, n - m are new, so that genuine identical transactions are still imported.
+
+        :param values: every transaction of the statement
+        """
+        currency = journal.currency_id or journal.company_id.currency_id
+
+        def key(line):
+            return line['date'], currency.round(line['amount']), line['payment_ref']
+
+        in_journal = Counter(
+            (line.date, currency.round(line.amount), line.payment_ref)
+            for line in self.env['account.bank.statement.line'].sudo().search_fetch(
+                [('journal_id', '=', journal.id), ('date', 'in', list({line['date'] for line in values}))],
+                ['date', 'amount', 'payment_ref'])
+        )
+        in_file = Counter(key(line) for line in values)
+        to_import = {transaction: max(0, count - in_journal[transaction]) for transaction, count in in_file.items()}
+        kept = []
+        for line in new_values:
+            if to_import[key(line)] > 0:
+                to_import[key(line)] -= 1
+                kept.append(line)
+        return kept
 
     def action_import(self):
         self.ensure_one()
