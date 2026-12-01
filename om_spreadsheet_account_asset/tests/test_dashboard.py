@@ -53,9 +53,11 @@ class TestDashboardInBrowser(AccountTestInvoicingHttpCommon):
             'method_number': 12,
             'method_period': 1,
         })
+        # five years: still running whatever the day of the year (a 12 month asset of 1 January is fully
+        # depreciated in December)
         self.env['account.asset.asset'].create({
             'name': 'Laptop', 'category_id': category.id, 'value': 1200.0, 'date': year_start,
-            'method_number': 12, 'method_period': 1,
+            'method_number': 60, 'method_period': 1,
         }).validate()
         # the gross value and the number of running assets
         check_dashboards(self, ['Assets'], expected={'Assets': {'Data!B1': 1200, 'Data!B6': 1}})
