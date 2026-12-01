@@ -271,7 +271,8 @@ class CrossoveredBudgetLines(models.Model):
                         theo_amt = (elapsed_timedelta.total_seconds() / line_timedelta.total_seconds()) * line.planned_amount
                     else:
                         theo_amt = line.planned_amount
-            line.theoritical_amount = theo_amt
+            # prorated by the time elapsed: rounded to the currency, as an amount of money
+            line.theoritical_amount = line.currency_id.round(theo_amt) if line.currency_id else theo_amt
 
     def _compute_percentage(self):
         for line in self:
