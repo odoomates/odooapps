@@ -1,5 +1,3 @@
-import unittest
-
 from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests import tagged
@@ -183,14 +181,33 @@ class TestStatementImport(AccountTestInvoicingCommon):
         ofx_lines = Line.search([('journal_id', '=', self.journal.id), ('unique_import_id', 'like', '-OFX-')])
         self.assertEqual(sorted(ofx_lines.mapped('amount')), [-60.0, -45.2, 1200.0])
 
-    @unittest.skip("Known issue: a QIF transaction is known by its date, its amount and its place in the file, so an "
-                   "export starting one transaction earlier imports the overlapping transactions again. Changing how "
-                   "they are known would import again the ones of the files taken before the change.")
     def test_an_overlapping_qif_export_brings_only_the_new_transactions(self):
+        """ A QIF transaction has no identifier: an export starting earlier than the one imported before brings
+        only the transactions the journal does not have yet, told by their date, amount and label. """
         self._import(QIF_FILE, 'statement.qif', journal_id=self.journal.id, date_format='%d/%m/%Y')
         earlier = '!Type:Bank\nD25/01/2026\nT-12.00\nPBakery\n^\n' + QIF_FILE.split('\n', 1)[1]
         action = self._import(earlier, 'statement2.qif', journal_id=self.journal.id, date_format='%d/%m/%Y')
         self.assertEqual(self._statements_of(action).line_ids.mapped('payment_ref'), ['Bakery'])
+
+    def test_identical_qif_transactions_of_one_day_are_all_imported_once(self):
+        """ Two coffees of the same price on the same day are two transactions: both are imported, an export
+        repeating them brings neither again, and one with a third coffee brings that one only. """
+        coffee = 'D03/02/2026\nT-3.50\nPCoffee\n^\n'
+        Line = self.env['account.bank.statement.line']
+
+        def coffees():
+            return Line.search_count([('journal_id', '=', self.journal.id), ('payment_ref', '=', 'Coffee')])
+
+        self._import('!Type:Bank\n' + coffee * 2, 'coffees.qif', journal_id=self.journal.id, date_format='%d/%m/%Y')
+        self.assertEqual(coffees(), 2)
+        # an export starting a day earlier: the coffees are known, only the stamp is new
+        action = self._import('!Type:Bank\nD02/02/2026\nT-1.00\nPStamp\n^\n' + coffee * 2, 'coffees2.qif',
+                              journal_id=self.journal.id, date_format='%d/%m/%Y')
+        self.assertEqual(self._statements_of(action).line_ids.mapped('payment_ref'), ['Stamp'])
+        self.assertEqual(coffees(), 2)
+        self._import('!Type:Bank\nD02/02/2026\nT-9.00\nPLunch\n^\n' + coffee * 3, 'coffees3.qif',
+                     journal_id=self.journal.id, date_format='%d/%m/%Y')
+        self.assertEqual(coffees(), 3)
 
     def test_import_ofx_finds_the_journal_by_its_account_number(self):
         action = self._import(OFX_FILE, 'statement.ofx')

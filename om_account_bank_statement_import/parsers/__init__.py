@@ -20,6 +20,8 @@ A statement is a dict::
         'currency_code': str | None,        # ISO code, checked against the journal
         'account_number': str | None,       # the bank account of the statement, used to find the journal
         'transactions': [transaction],
+        'match_by_content': bool,           # optional: the transactions have no identifier of the bank, those
+                                            # already in the journal are told by their date, amount and label
     }
 
 A transaction is a dict, where only ``date``, ``payment_ref`` and ``amount`` are required::
