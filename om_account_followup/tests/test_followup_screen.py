@@ -67,11 +67,6 @@ class TestFollowupScreen(AccountTestInvoicingCommon):
         self.assertEqual(self.customer.followup_status, 'with_overdue_invoices')
         self.assertEqual(self.customer.followup_next_date, date(2026, 3, 12), 'the second reminder is next')
 
-    def test_old_invoices_reach_the_highest_level(self):
-        self._invoice('2026-01-01')
-        self.env.invalidate_all()
-        self.assertEqual(self.customer.followup_level_due_id, self.second)
-
     def test_excluded_and_promise(self):
         self._invoice('2026-01-01')
         self.customer.followup_excluded = True
@@ -175,6 +170,8 @@ class TestFollowupScreen(AccountTestInvoicingCommon):
         billing = new_test_user(self.env, login='billing_followup', groups='account.group_account_invoice',
                                 company_id=self.company.id, company_ids=[Command.set(self.company.ids)])
         self._invoice('2026-01-01')
+        # old invoices reach the highest level
+        self.assertEqual(self.customer.followup_level_due_id, self.second)
         partners = self.env['res.partner'].with_user(billing).search(
             [('followup_status', '=', 'in_need_of_action'), ('id', '=', self.customer.id)])
         self.assertEqual(partners.followup_level_due_id, self.second)

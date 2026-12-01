@@ -7,6 +7,7 @@ from odoo.exceptions import UserError
 
 class ReportTrialBalance(models.AbstractModel):
     _name = 'report.accounting_pdf_reports.report_trialbalance'
+    _inherit = 'om.report.currency'
     _description = 'Trial Balance Report'
 
     def _get_balances(self, accounts, context):
@@ -14,13 +15,22 @@ class ReportTrialBalance(models.AbstractModel):
         if not accounts:
             return {}
         tables, where_clause, where_params = self.env['account.move.line'].with_context(context)._query_get()
-        tables = tables.replace('"', '') or 'account_move_line'
-        filters = " AND " + where_clause.strip() if where_clause.strip() else ""
+        filters = " AND " + where_clause if where_clause.strip() else ""
         self.env.cr.execute(
             "SELECT account_id AS id, SUM(debit) - SUM(credit) AS balance FROM " + tables
             + " WHERE account_id IN %s" + filters + " GROUP BY account_id",
             (tuple(accounts.ids),) + tuple(where_params))
-        return {row['id']: row['balance'] for row in self.env.cr.dictfetchall()}
+        balances = {row['id']: row['balance'] for row in self.env.cr.dictfetchall()}
+        if self._fx_converts():
+            balances = {account_id: sums['balance']
+                        for account_id, sums in self.with_context(context)._get_converted_sums(accounts).items()}
+        return balances
+
+    def _get_converted_sums(self, accounts):
+        """ {account id: {'debit', 'credit', 'balance'}} of the entries the context selects, in the currency of
+        the report, at the closing rate, when some companies of the report keep their books in another one """
+        domain = self.env['account.move.line']._query_get_domain() + [('account_id', 'in', accounts.ids)]
+        return {key[0]: sums for key, sums in self._fx_grouped_sums(domain, ['account_id']).items()}
 
     def _get_fiscal_year_start(self, date_from):
         company = self.env['res.company'].browse(self.env.context.get('company_id')) or self.env.company
@@ -79,13 +89,7 @@ class ReportTrialBalance(models.AbstractModel):
         account_result = {}
         # Prepare sql query base on selected parameters from wizard
         tables, where_clause, where_params = self.env['account.move.line']._query_get()
-        tables = tables.replace('"','')
-        if not tables:
-            tables = 'account_move_line'
-        wheres = [""]
-        if where_clause.strip():
-            wheres.append(where_clause.strip())
-        filters = " AND ".join(wheres)
+        filters = " AND " + where_clause if where_clause.strip() else ""
         # compute the balance, debit and credit for the provided accounts
         request = ("SELECT account_id AS id, SUM(debit) AS debit, SUM(credit) AS credit, "
                    "(SUM(debit) - SUM(credit)) AS balance" +\
@@ -94,9 +98,12 @@ class ReportTrialBalance(models.AbstractModel):
         self.env.cr.execute(request, params)
         for row in self.env.cr.dictfetchall():
             account_result[row.pop('id')] = row
+        if self._fx_converts():
+            account_result = self._get_converted_sums(accounts)
 
         initial_balances = self._get_initial_balances(accounts)
         has_start_date = bool(self.env.context.get('date_from'))
+        several_companies = self._fx_several_companies()
         account_res = []
         for account in accounts:
             res = dict((fn, 0.0) for fn in ['credit', 'debit', 'balance'])
@@ -105,6 +112,11 @@ class ReportTrialBalance(models.AbstractModel):
             currency = account.currency_id and account.currency_id or self.env.company.currency_id
             res['code'] = account.code
             res['name'] = account.name
+            if several_companies:
+                # the code of an account of another company is the one it has there
+                res['code'] = self._fx_account_code(account)
+                owner = self._fx_account_owner(account)
+                res['name'] = '%s (%s)' % (account.name, owner) if owner else account.name
             if account.id in account_result:
                 res['debit'] = account_result[account.id].get('debit')
                 res['credit'] = account_result[account.id].get('credit')
@@ -157,6 +169,7 @@ class ReportTrialBalance(models.AbstractModel):
                      self.env['account.journal'].search(
                          [('id', 'in', data['form']['journal_ids'])])]
         return {
+            'company_summary': self.with_context(context)._fx_summary(),
             'doc_ids': self.ids,
             'doc_model': model,
             'data': data['form'],

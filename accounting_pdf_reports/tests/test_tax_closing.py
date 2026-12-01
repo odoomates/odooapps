@@ -1,5 +1,7 @@
 from datetime import date, timedelta
 
+from freezegun import freeze_time
+
 from odoo import Command, fields
 from odoo.exceptions import UserError
 from odoo.tests import Form, tagged
@@ -57,3 +59,111 @@ class TestTaxClosing(AccountTestInvoicingCommon):
         with self.assertRaises(UserError):
             self.env['account.tax.closing.wizard'].create(dict(values, date_from='2024-01-01', date_to='2024-01-31'))\
                 .action_close()
+
+    def _closing_values(self, date_from, date_to):
+        if not getattr(self, '_closing_accounts', None):
+            self._closing_accounts = self.env['account.account'].create([
+                {'code': 'TAXPAY', 'name': 'Tax Payable', 'account_type': 'liability_current'},
+                {'code': 'TAXREC', 'name': 'Tax Receivable', 'account_type': 'asset_current'},
+            ])
+        payable, receivable = self._closing_accounts
+        return {'date_from': date_from, 'date_to': date_to, 'journal_id': self.company_data['default_journal_misc'].id,
+                'payable_account_id': payable.id, 'receivable_account_id': receivable.id}
+
+    def _close(self, date_from, date_to, company=None):
+        wizard = self.env['account.tax.closing.wizard'].with_company(company or self.env.company).create(
+            dict(self._closing_values(date_from, date_to), company_id=(company or self.env.company).id))
+        move = self.env['account.move'].browse(wizard.action_close()['res_id'])
+        move.action_post()
+        return move
+
+    def _owed(self, move):
+        return -move.line_ids.filtered(lambda line: line.account_id == self._closing_accounts[0]).balance
+
+    def _tax_accounts_balance(self, date_to):
+        accounts = (self.tax_sale_a.invoice_repartition_line_ids | self.tax_sale_a.refund_repartition_line_ids)\
+            .account_id
+        return sum(self.env['account.move.line'].search([
+            ('account_id', 'in', accounts.ids), ('parent_state', '=', 'posted'), ('date', '<=', date_to),
+        ]).mapped('balance'))
+
+    def test_a_locked_tax_period_is_closed_once(self):
+        """ Once a tax period is closed and locked, a late invoice of that period goes to the next open one: its
+        tax is closed there, once, and the closed period keeps the tax it was closed with. """
+        self._post('out_invoice', self.tax_sale_a, 1000.0)
+        self._freeze = freeze_time('2025-04-15')
+        self._freeze.start()
+        self.addCleanup(self._freeze.stop)
+        march = self._close('2025-03-01', '2025-03-31')
+        self.assertEqual(self._owed(march), 150.0)
+        # closing the period locks its taxes
+        self.assertEqual(self.env.company.tax_lock_date, date(2025, 3, 31))
+
+        late = self.env['account.move'].create({
+            'move_type': 'out_invoice', 'partner_id': self.partner_a.id, 'invoice_date': '2025-03-20',
+            'invoice_line_ids': [Command.create({'name': 'late', 'price_unit': 200.0,
+                                                 'tax_ids': [Command.set(self.tax_sale_a.ids)]})],
+        })
+        late.action_post()
+        self.assertGreater(late.date, date(2025, 3, 31), 'the tax of a locked period does not change')
+        with self.assertRaises(UserError):
+            self._close('2025-03-01', '2025-03-31')
+        april = self._close('2025-04-01', '2025-04-30')
+        self.assertEqual(self._owed(april), 30.0)
+        # every tax collected is closed, none twice
+        self.assertAlmostEqual(self._tax_accounts_balance('2025-04-30'), 0.0)
+
+    def test_a_period_is_closed_once_whatever_the_language(self):
+        """ A closed period is known by the tax lock date, not by the words of its entry. """
+        self.env['res.lang']._activate_lang('fr_FR')
+        self.env['ir.module.module']._load_module_terms(['accounting_pdf_reports'], ['fr_FR'])
+        self._post('out_invoice', self.tax_sale_a, 1000.0)
+        self._close('2025-03-01', '2025-03-31')
+        wizard = self.env['account.tax.closing.wizard'].with_context(lang='fr_FR').create(
+            self._closing_values('2025-03-01', '2025-03-31'))
+        with self.assertRaises(UserError):
+            wizard.action_close()
+
+    def test_an_earlier_period_and_a_gap(self):
+        """ A period inside the tax lock date set by hand is refused, with the way to reopen it; a period that
+        leaves days between the lock date and its start is accepted, with a warning. """
+        self._post('out_invoice', self.tax_sale_a, 1000.0)
+        self.env.company.tax_lock_date = '2025-04-30'
+        wizard = self.env['account.tax.closing.wizard'].create(self._closing_values('2025-03-01', '2025-03-31'))
+        with self.assertRaisesRegex(UserError, 'Taxes are closed up to .* move the tax lock date back'):
+            wizard.action_close()
+
+        self.env.company.tax_lock_date = '2025-01-31'
+        gap = self.env['account.tax.closing.wizard'].create(self._closing_values('2025-03-01', '2025-03-31'))
+        self.assertTrue(gap.lock_warning)
+        self._close('2025-03-01', '2025-03-31')
+        self.assertEqual(self.env.company.tax_lock_date, date(2025, 3, 31))
+        follows = self.env['account.tax.closing.wizard'].create(self._closing_values('2025-04-01', '2025-04-30'))
+        self.assertFalse(follows.lock_warning)
+        # closed by the closing itself: no hint about moving the lock date back
+        with self.assertRaises(UserError) as error:
+            self._close('2025-03-01', '2025-03-31')
+        self.assertNotIn('move the tax lock date back', str(error.exception))
+
+    def test_a_closed_period_takes_no_more_tax(self):
+        """ Once closed, the taxes of the period cannot change: a taxed entry of the period is refused or moved out
+        of it by Odoo. """
+        self._post('out_invoice', self.tax_sale_a, 1000.0)
+        self._close('2025-03-01', '2025-03-31')
+        entry = self.env['account.move'].create({
+            'move_type': 'entry', 'journal_id': self.company_data['default_journal_misc'].id, 'date': '2025-03-15',
+            'line_ids': [
+                Command.create({'name': 'taxed', 'account_id': self.company_data['default_account_revenue'].id,
+                                'balance': -100.0, 'tax_ids': [Command.set(self.tax_sale_a.ids)]}),
+                Command.create({'name': 'cash', 'account_id': self.company_data['default_account_receivable'].id,
+                                'partner_id': self.partner_a.id, 'balance': 115.0}),
+            ],
+        })
+        try:
+            entry.action_post()
+        except UserError:
+            self.assertEqual(entry.state, 'draft')
+        else:
+            self.assertGreater(entry.date, date(2025, 3, 31))
+        # what the closing cleared stays cleared
+        self.assertAlmostEqual(self._tax_accounts_balance('2025-03-31'), 0.0)

@@ -1,4 +1,5 @@
-from odoo import api, models, fields
+from odoo import _, api, models, fields
+from odoo.exceptions import ValidationError
 
 
 class AccountFinancialReport(models.Model):
@@ -81,3 +82,78 @@ class AccountFinancialReport(models.Model):
              "financial reports hierarchy (auto-computed field 'level').")
     children_ids = fields.One2many('account.financial.report', 'parent_id', string='Children')
 
+    menu_id = fields.Many2one('ir.ui.menu', string="Menu", readonly=True, copy=False, ondelete='set null',
+                              help="The menu that opens this report.")
+    menu_action_id = fields.Many2one('ir.actions.server', string="Menu Action", readonly=True, copy=False,
+                                     ondelete='set null')
+
+    def action_open_report(self):
+        """ What the menu of the report opens: the report wizard with this report chosen. """
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.name,
+            'res_model': 'accounting.report',
+            'view_mode': 'form',
+            'views': [(self.env.ref('accounting_pdf_reports.accounting_report_view').id, 'form')],
+            'target': 'new',
+            'context': {'default_account_report_id': self.id},
+        }
+
+    def action_create_menu(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _("Add to Menu"),
+            'res_model': 'account.financial.report.menu',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_report_id': self.id},
+        }
+
+    def action_remove_menu(self):
+        self._remove_menu()
+        return {'type': 'ir.actions.client', 'tag': 'reload'}
+
+    def _remove_menu(self):
+        menus = self.sudo().menu_id
+        actions = self.sudo().menu_action_id
+        self.sudo().write({'menu_id': False, 'menu_action_id': False})
+        menus.unlink()
+        actions.unlink()
+
+    def unlink(self):
+        self._remove_menu()
+        return super().unlink()
+
+    @api.constrains('parent_id')
+    def _check_parent_id(self):
+        if not self._check_recursion():
+            raise ValidationError(_('A section of a financial report cannot be placed under itself or under one of its sub-sections.'))
+
+    def _get_amount_sources(self):
+        """ The sections the amount of this one is computed from """
+        self.ensure_one()
+        if self.type == 'sum':
+            return self.children_ids
+        if self.type == 'account_report':
+            return self.account_report_id
+        return self.browse()
+
+    @api.constrains('type', 'account_report_id', 'parent_id')
+    def _check_amount_sources(self):
+        # the report computes the amount of a View from its children and the amount of a Report Value
+        # from the section it names: a section whose amount comes back to itself would never end
+        for report in self:
+            seen = set()
+            todo = report._get_amount_sources()
+            while todo:
+                section = todo[0]
+                todo = todo[1:]
+                if section == report:
+                    raise ValidationError(_(
+                        'The amount of the section "%s" depends on itself: a Report Value cannot name the '
+                        'section itself, nor a section that sums it.', report.name))
+                if section.id not in seen:
+                    seen.add(section.id)
+                    todo |= section._get_amount_sources()

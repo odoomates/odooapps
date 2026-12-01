@@ -18,8 +18,10 @@
     'depends': ['om_report_engine', 'accounting_pdf_reports'],
     'data': [
         'security/ir.model.access.csv',
+        'data/horizontal_group_data.xml',
         'views/menu.xml',
         'views/horizontal_group_views.xml',
+        'views/account_financial_report_views.xml',
     ],
     'assets': {
         'web.assets_tests': [

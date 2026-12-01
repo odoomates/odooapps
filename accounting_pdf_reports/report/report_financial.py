@@ -4,33 +4,28 @@ from datetime import timedelta
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
+# the balance, the debit and the credit of an account, as _compute_account_balance reads them
+BALANCE_COLUMNS = ("COALESCE(SUM(debit),0) - COALESCE(SUM(credit), 0) as balance, "
+                   "COALESCE(SUM(debit), 0) as debit, COALESCE(SUM(credit), 0) as credit")
+
 
 class ReportFinancial(models.AbstractModel):
     _name = 'report.accounting_pdf_reports.report_financial'
+    _inherit = 'om.report.currency'
     _description = 'Financial Reports'
 
     def _compute_account_balance(self, accounts):
         """ compute the balance, debit and credit for the provided accounts
         """
-        mapping = {
-            'balance': "COALESCE(SUM(debit),0) - COALESCE(SUM(credit), 0) as balance",
-            'debit': "COALESCE(SUM(debit), 0) as debit",
-            'credit': "COALESCE(SUM(credit), 0) as credit",
-        }
-
         res = {}
         for account in accounts:
-            res[account.id] = dict.fromkeys(mapping, 0.0)
+            res[account.id] = dict.fromkeys(('balance', 'debit', 'credit'), 0.0)
         if accounts:
             # the query below reads the journal items from the database
             self.env['account.move.line'].flush_model()
             tables, where_clause, where_params = self.env['account.move.line']._query_get()
-            tables = tables.replace('"', '') if tables else "account_move_line"
-            wheres = [""]
-            if where_clause.strip():
-                wheres.append(where_clause.strip())
-            filters = " AND ".join(wheres)
-            request = "SELECT account_id as id, " + ', '.join(mapping.values()) + \
+            filters = " AND " + where_clause if where_clause.strip() else ""
+            request = "SELECT account_id as id, " + BALANCE_COLUMNS + \
                        " FROM " + tables + \
                        " WHERE account_id IN %s " \
                             + filters + \
@@ -39,6 +34,8 @@ class ReportFinancial(models.AbstractModel):
             self.env.cr.execute(request, params)
             for row in self.env.cr.dictfetchall():
                 res[row['id']] = row
+            if self._fx_converts():
+                res.update(self._compute_converted_balance(accounts))
         return res
 
     def _get_earnings_accounts(self):
@@ -48,6 +45,32 @@ class ReportFinancial(models.AbstractModel):
         return self.env['account.account'].with_context(active_test=False).search([
             '|', ('internal_group', 'in', ('income', 'expense')), ('account_type', '=', 'equity_unaffected'),
         ])
+
+    def _compute_converted_balance(self, accounts):
+        """ The balance, debit and credit of the accounts, in the currency of the report, when some companies of
+        the report keep their books in another one: the movements of a period at the average rates of their
+        months, the balances at a date at its rate, the earnings in them at the rates they were earned at """
+        context = self.env.context
+        domain = self.env['account.move.line']._query_get_domain() + [('account_id', 'in', accounts.ids)]
+        period = bool(context.get('date_from') and context.get('strict_range') and not context.get('initial_bal'))
+        return self._fx_account_sums(domain, period)
+
+    def _compute_translation_adjustment(self, root):
+        """ The currency translation adjustment of a balance sheet that converts the amounts of some of its
+        companies: converted at different rates, the balances no longer add up to zero; what is left goes in the
+        equity.
+
+        :return: (the section it goes in, its amount), or (False, 0.0) """
+        if self.env.context.get('date_from') or not self._fx_converts():
+            return False, 0.0
+        anchor = self._fx_translation_anchor(root)
+        if anchor == root:
+            return False, 0.0
+        sums = self._fx_account_sums(self.env['account.move.line']._query_get_domain())
+        amount = -sum(values['balance'] for values in sums.values())
+        if self._fx_currency().is_zero(amount):
+            return False, 0.0
+        return anchor, amount
 
     def _compute_earnings_balance(self, report):
         """ The earnings not allocated yet at the date of the report, of the fiscal years before its own or of
@@ -119,7 +142,7 @@ class ReportFinancial(models.AbstractModel):
     @api.model
     def _get_as_of_context(self, context):
         """ The context of a balance sheet: the balances at the end date, whatever the start date. """
-        return dict(context or {}, date_from=False, strict_range=False)
+        return dict(context or {}, date_from=False, strict_range=False, fx_period_start=False)
 
     def get_account_lines(self, data):
         lines = []
@@ -127,16 +150,32 @@ class ReportFinancial(models.AbstractModel):
             [('id', '=', data['account_report_id'][0])])
         child_reports = account_report._get_children_by_order()
         res = self.with_context(data.get('used_context'))._compute_report_balance(child_reports)
+        anchor, translation = self.with_context(data.get('used_context'))._compute_translation_adjustment(
+            account_report)
+        translation_cmp = 0.0
         if data['enable_filter']:
             comparison_res = self.with_context(
                 data.get('comparison_context'))._compute_report_balance(
                 child_reports)
+            anchor_cmp, translation_cmp = self.with_context(
+                data.get('comparison_context'))._compute_translation_adjustment(account_report)
+            anchor = anchor or anchor_cmp
             for report_id, value in comparison_res.items():
                 res[report_id]['comp_bal'] = value['balance']
                 report_acc = res[report_id].get('account')
                 if report_acc:
                     for account_id, val in comparison_res[report_id].get('account').items():
                         report_acc[account_id]['comp_bal'] = val['balance']
+        translated = anchor._get_children_by_order() if anchor else self.env['account.financial.report']
+        chain = anchor
+        while chain:
+            # the section of the adjustment and the ones above it include it
+            if chain.id in res:
+                res[chain.id]['balance'] += translation
+                if data['enable_filter']:
+                    res[chain.id]['comp_bal'] += translation_cmp
+            chain = chain.parent_id
+        translation_index = False
         for report in child_reports:
             vals = {
                 'name': report.name,
@@ -155,6 +194,8 @@ class ReportFinancial(models.AbstractModel):
                 vals['balance_cmp'] = res[report.id]['comp_bal'] * float(report.sign)
 
             lines.append(vals)
+            if report in translated:
+                translation_index = len(lines)
             if report.display_detail == 'no_detail':
                 #the rest of the loop is used to display the details of the financial report, so it's not needed here.
                 continue
@@ -167,7 +208,7 @@ class ReportFinancial(models.AbstractModel):
                     flag = False
                     account = self.env['account.account'].browse(account_id)
                     vals = {
-                        'name': account.code + ' ' + account.name,
+                        'name': self._get_account_name(account),
                         'balance': value['balance'] * float(report.sign) or 0.0,
                         'type': 'account',
                         # must never be False: the template skips rows whose level is 0/False
@@ -188,7 +229,30 @@ class ReportFinancial(models.AbstractModel):
                     if flag:
                         sub_lines.append(vals)
                 lines += sorted(sub_lines, key=lambda sub_line: sub_line['name'])
+                if report in translated:
+                    translation_index = len(lines)
+        if anchor:
+            # the last line of the section of the adjustment, under the lines of the section
+            vals = {
+                'name': _('Currency translation adjustment'),
+                'balance': translation * float(anchor.sign),
+                'type': 'report',
+                'level': (int(anchor.style_overwrite or 0) or anchor.level) + 1,
+                'account_type': False,
+            }
+            if data['debit_credit']:
+                vals.update(debit=0.0, credit=0.0)
+            if data['enable_filter']:
+                vals['balance_cmp'] = translation_cmp * float(anchor.sign)
+            lines.insert(translation_index or len(lines), vals)
         return lines
+
+    def _get_account_name(self, account):
+        """ The code and name of an account; with several companies, the accounts of the others say whose they
+        are """
+        if self._fx_several_companies():
+            return self._fx_account_name(account)
+        return ' '.join(part for part in (account.code, account.name) if part)
 
     @api.model
     def _get_report_values(self, docids, data=None):
@@ -198,7 +262,9 @@ class ReportFinancial(models.AbstractModel):
         model = self.env.context.get('active_model')
         docs = self.env[model].browse(self.env.context.get('active_id'))
         report_lines = self.get_account_lines(data.get('form'))
+        used_context = data['form'].get('used_context') or {}
         return {
+            'company_summary': self.with_context(used_context)._fx_summary(flows=True),
             'doc_ids': self.ids,
             'doc_model': model,
             'data': data['form'],

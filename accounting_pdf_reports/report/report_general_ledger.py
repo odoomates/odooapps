@@ -7,7 +7,24 @@ from odoo.exceptions import UserError
 
 class ReportGeneralLedger(models.AbstractModel):
     _name = 'report.accounting_pdf_reports.report_general_ledger'
+    _inherit = 'om.report.currency'
     _description = 'General Ledger Report'
+
+    def _get_converted_initial_rows(self, accounts, context):
+        """ The rows of the initial balances of the accounts, in the currency of the report, at the closing
+        rate, when some companies of the report keep their books in another one """
+        domain = self.env['account.move.line'].with_context(context)._query_get_domain() + [
+            ('account_id', 'in', accounts.ids)]
+        rows = []
+        for (account_id,), sums in self.with_context(context)._fx_grouped_sums(domain, ['account_id']).items():
+            rows.append({
+                'lid': 0, 'account_id': account_id, 'ldate': '', 'lcode': '', 'amount_currency': 0.0,
+                'analytic_account_id': '', 'lref': '', 'lname': 'Initial Balance',
+                'debit': sums['debit'], 'credit': sums['credit'], 'balance': sums['debit'] - sums['credit'],
+                'lpartner_id': '', 'move_name': '', 'move_id': '', 'currency_code': '', 'currency_id': None,
+                'invoice_id': '', 'invoice_type': '', 'invoice_number': '', 'partner_name': '',
+            })
+        return rows
 
     def _get_account_move_entry(self, accounts, analytic_account_ids,
                                 partner_ids, init_balance,
@@ -33,6 +50,8 @@ class ReportGeneralLedger(models.AbstractModel):
         cr = self.env.cr
         MoveLine = self.env['account.move.line']
         move_lines = {x: [] for x in accounts.ids}
+        # some companies of the report keep their books in another currency: their amounts are converted
+        converts = self._fx_converts()
 
         def fetch_initial(init_accounts, **dates):
             """ :return: the row of the debit, credit and balance of each of the accounts, for these dates """
@@ -43,29 +62,27 @@ class ReportGeneralLedger(models.AbstractModel):
                 context['analytic_account_ids'] = analytic_account_ids
             if partner_ids:
                 context['partner_ids'] = partner_ids
+            if converts:
+                return self._get_converted_initial_rows(init_accounts, context)
             init_tables, init_where_clause, init_where_params = MoveLine.with_context(context)._query_get()
-            init_wheres = [""]
-            if init_where_clause.strip():
-                init_wheres.append(init_where_clause.strip())
-            init_filters = " AND ".join(init_wheres)
-            filters = init_filters.replace('account_move_line__move_id', 'm').replace('account_move_line', 'l')
-            sql = ("""SELECT 0 AS lid, l.account_id AS account_id, '' AS ldate,
+            filters = " AND " + init_where_clause if init_where_clause.strip() else ""
+            sql = ("""SELECT 0 AS lid, "account_move_line".account_id AS account_id, '' AS ldate,
                 '' AS lcode, 0.0 AS amount_currency, 
                 '' AS analytic_account_id, '' AS lref, 
-                'Initial Balance' AS lname, COALESCE(SUM(l.debit),0.0) AS debit, 
-                COALESCE(SUM(l.credit),0.0) AS credit, 
-                COALESCE(SUM(l.debit),0) - COALESCE(SUM(l.credit), 0) as balance, 
+                'Initial Balance' AS lname, COALESCE(SUM("account_move_line".debit),0.0) AS debit, 
+                COALESCE(SUM("account_move_line".credit),0.0) AS credit, 
+                COALESCE(SUM("account_move_line".debit),0) - COALESCE(SUM("account_move_line".credit), 0) as balance, 
                 '' AS lpartner_id,\
                 '' AS move_name, '' AS move_id, '' AS currency_code,\
                 NULL AS currency_id,\
                 '' AS invoice_id, '' AS invoice_type, '' AS invoice_number,\
                 '' AS partner_name\
-                FROM account_move_line l\
-                LEFT JOIN account_move m ON (l.move_id=m.id)\
-                LEFT JOIN res_currency c ON (l.currency_id=c.id)\
-                LEFT JOIN res_partner p ON (l.partner_id=p.id)\
-                JOIN account_journal j ON (l.journal_id=j.id)\
-                WHERE l.account_id IN %s""" + filters + ' GROUP BY l.account_id')
+                FROM """ + init_tables + """\
+                LEFT JOIN account_move m ON ("account_move_line".move_id=m.id)\
+                LEFT JOIN res_currency c ON ("account_move_line".currency_id=c.id)\
+                LEFT JOIN res_partner p ON ("account_move_line".partner_id=p.id)\
+                JOIN account_journal j ON ("account_move_line".journal_id=j.id)\
+                WHERE "account_move_line".account_id IN %s""" + filters + ' GROUP BY "account_move_line".account_id')
             params = (tuple(init_accounts.ids),) + tuple(init_where_params)
             cr.execute(sql, params)
             return cr.dictfetchall()
@@ -87,9 +104,9 @@ class ReportGeneralLedger(models.AbstractModel):
                 move_lines[row.pop('account_id')].append(row)
             brought_forward = fetch_initial(restarted, date_from=fiscal_year_start, date_to=False, initial_bal=True)
 
-        sql_sort = 'l.date, l.move_id'
+        sql_sort = '"account_move_line".date, "account_move_line".move_id, "account_move_line".id'
         if sortby == 'sort_journal_partner':
-            sql_sort = 'j.code, p.name, l.move_id'
+            sql_sort = 'j.code, p.name, "account_move_line".move_id, "account_move_line".id'
 
         # Prepare sql query base on selected parameters from wizard
         context = dict(self.env.context)
@@ -98,47 +115,64 @@ class ReportGeneralLedger(models.AbstractModel):
         if partner_ids:
             context['partner_ids'] = partner_ids
         tables, where_clause, where_params = MoveLine.with_context(context)._query_get()
-        wheres = [""]
-        if where_clause.strip():
-            wheres.append(where_clause.strip())
-        filters = " AND ".join(wheres)
-        filters = filters.replace('account_move_line__move_id', 'm').replace('account_move_line', 'l')
+        filters = " AND " + where_clause if where_clause.strip() else ""
 
         # Get move lines base on sql query and Calculate the total balance of move lines
-        sql = ('''SELECT l.id AS lid, l.account_id AS account_id, 
-            l.date AS ldate, j.code AS lcode, l.currency_id, 
-            l.amount_currency, '' AS analytic_account_id,
-            l.ref AS lref, l.name AS lname, COALESCE(l.debit,0) AS debit, 
-            COALESCE(l.credit,0) AS credit, 
-            COALESCE(SUM(l.debit),0) - COALESCE(SUM(l.credit), 0) AS balance,\
+        sql = ('''SELECT "account_move_line".id AS lid, "account_move_line".account_id AS account_id, 
+            "account_move_line".date AS ldate, j.code AS lcode, "account_move_line".currency_id, 
+            "account_move_line".amount_currency, '' AS analytic_account_id,
+            "account_move_line".ref AS lref, "account_move_line".name AS lname, COALESCE("account_move_line".debit,0) AS debit, 
+            COALESCE("account_move_line".credit,0) AS credit, 
+            COALESCE(SUM("account_move_line".debit),0) - COALESCE(SUM("account_move_line".credit), 0) AS balance,\
             m.name AS move_name, c.symbol AS currency_code, 
             p.name AS partner_name\
-            FROM account_move_line l\
-            JOIN account_move m ON (l.move_id=m.id)\
-            LEFT JOIN res_currency c ON (l.currency_id=c.id)\
-            LEFT JOIN res_partner p ON (l.partner_id=p.id)\
-            JOIN account_journal j ON (l.journal_id=j.id)\
-            JOIN account_account acc ON (l.account_id = acc.id) \
-            WHERE l.account_id IN %s ''' + filters + ''' GROUP BY l.id, 
-            l.account_id, l.date, j.code, l.currency_id, l.amount_currency, 
-            l.ref, l.name, m.name, c.symbol, p.name ORDER BY ''' + sql_sort)
+            FROM ''' + tables + '''\
+            JOIN account_move m ON ("account_move_line".move_id=m.id)\
+            LEFT JOIN res_currency c ON ("account_move_line".currency_id=c.id)\
+            LEFT JOIN res_partner p ON ("account_move_line".partner_id=p.id)\
+            JOIN account_journal j ON ("account_move_line".journal_id=j.id)\
+            JOIN account_account acc ON ("account_move_line".account_id = acc.id) \
+            WHERE "account_move_line".account_id IN %s ''' + filters + ''' GROUP BY "account_move_line".id, 
+            "account_move_line".account_id, "account_move_line".date, j.code, "account_move_line".currency_id, "account_move_line".amount_currency, 
+            "account_move_line".ref, "account_move_line".name, m.name, c.symbol, p.name ORDER BY ''' + sql_sort)
         params = (tuple(accounts.ids),) + tuple(where_params)
         cr.execute(sql, params)
 
-        for row in cr.dictfetchall():
+        # the running balance of each account: what its previous lines (and the initial balance) add up to,
+        # summed as the lines come, not again from the first line for each one
+        previous = {}
+        for account_id, lines in move_lines.items():
             balance = 0
-            for line in move_lines.get(row['account_id']):
+            for line in lines:
                 balance += line['debit'] - line['credit']
-            row['balance'] += balance
-            move_lines[row.pop('account_id')].append(row)
+            previous[account_id] = balance
+        rows = cr.dictfetchall()
+        if converts:
+            companies = {line.id: line.company_id for line in MoveLine.browse([row['lid'] for row in rows])}
+            for row in rows:
+                company = companies[row['lid']]
+                row['debit'] = self._fx_convert(row['debit'], company)
+                row['credit'] = self._fx_convert(row['credit'], company)
+                row['balance'] = row['debit'] - row['credit']
+        for row in rows:
+            account_id = row.pop('account_id')
+            row['balance'] += previous[account_id]
+            previous[account_id] += row['debit'] - row['credit']
+            move_lines[account_id].append(row)
 
         # Calculate the debit, credit and balance for Accounts
         account_res = []
+        several_companies = self._fx_several_companies()
         for account in accounts:
             currency = account.currency_id and account.currency_id or self.env.company.currency_id
             res = dict((fn, 0.0) for fn in ['credit', 'debit', 'balance'])
             res['code'] = account.code
             res['name'] = account.name
+            if several_companies:
+                # the code of an account of another company is the one it has there
+                res['code'] = self._fx_account_code(account)
+                owner = self._fx_account_owner(account)
+                res['name'] = '%s (%s)' % (account.name, owner) if owner else account.name
             res['move_lines'] = move_lines[account.id]
             for line in res.get('move_lines'):
                 res['debit'] += line['debit']
@@ -203,6 +237,7 @@ class ReportGeneralLedger(models.AbstractModel):
             partner_ids,
             init_balance, sortby, display_account)
         return {
+            'company_summary': self.with_context(data['form'].get('used_context', {}))._fx_summary(),
             'doc_ids': docids,
             'doc_model': model,
             'data': data['form'],

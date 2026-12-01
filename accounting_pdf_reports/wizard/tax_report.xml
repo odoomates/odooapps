@@ -7,12 +7,15 @@
         <field name="inherit_id" eval="False"/>
         <field name="arch" type="xml">
             <form string="Report Options">
-                <div class="alert alert-info" role="status" attrs="{'invisible': [('company_notice', '=', False)]}">
-                    <field name="company_notice" nolabel="1"/>
+                <div class="alert alert-warning" role="status" attrs="{'invisible': [('tax_companies_notice', '=', False)]}">
+                    <field name="tax_companies_notice" nolabel="1"/>
                 </div>
+                <field name="company_notice" invisible="1"/>
+                <field name="several_companies" invisible="1"/>
                 <group>
                     <group name="options">
                         <field name="report_kind" widget="radio"/>
+                        <field name="tax_companies" widget="radio" attrs="{'invisible': ['|', ('several_companies', '=', False), ('report_kind', '=', 'grid')]}"/>
                         <field name="tax_grid_report_id" attrs="{'invisible': [('report_kind', '!=', 'grid')], 'required': [('report_kind', '=', 'grid')]}"
                                options="{'no_create': True, 'no_open': True}"/>
                         <field name="target_move" widget="radio"/>
