@@ -105,6 +105,9 @@
                             <i t-if="this.state.reloading" class="oi o_omr_spin text-muted" data-icon="progress_activity"/>
                         </div>
                     </div>
+                    <div t-if="report.notice" class="alert alert-warning py-2 mb-2 o_omr_notice" role="status">
+                        <i class="oi me-1" data-icon="warning"/><t t-out="report.notice"/>
+                    </div>
                     <KpiCards t-if="report.kpis and report.kpis.length" kpis="report.kpis"
                               active="this.state.options.kpi_filter" report="report"
                               onSelect="(kpi) => this.toggleKpi(kpi)"/>
