@@ -196,6 +196,8 @@ again later:
 
 The exports say which companies, which currency and which rates.
 
+The horizontal group **By company** gives a column per company and the total.
+
 Menus
 =====
 
