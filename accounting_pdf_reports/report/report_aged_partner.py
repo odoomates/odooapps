@@ -8,6 +8,7 @@ from dateutil.relativedelta import relativedelta
 
 class ReportAgedPartnerBalance(models.AbstractModel):
     _name = 'report.accounting_pdf_reports.report_agedpartnerbalance'
+    _inherit = 'om.report.currency'
     _description = 'Aged Partner Balance Report'
 
     def _get_partner_move_lines(self, account_type, partner_ids,
@@ -229,15 +230,19 @@ class ReportAgedPartnerBalance(models.AbstractModel):
         else:
             account_type = ['asset_receivable', 'liability_payable']
         partner_ids = data['form']['partner_ids']
-        movelines, total, dummy = self.with_context(
-            company_id=self._get_form_company_id(data['form'])
-        )._get_partner_move_lines(
+        used_context = data['form'].get('used_context') or {}
+        context = {'company_id': self._get_form_company_id(data['form'])}
+        if used_context.get('company_ids'):
+            # the companies of the switcher, the items of the others converted at the rate of the date
+            context.update(company_ids=used_context['company_ids'], date=date_from)
+        movelines, total, dummy = self.with_context(**context)._get_partner_move_lines(
             account_type, partner_ids, date_from, target_move, data['form']['period_length']
         )
         if data['form']['result_selection'] == 'supplier':
             # what is owed to the suppliers is shown as a positive amount, like what the customers owe
             movelines, total = self._get_payable_display(movelines, total)
         return {
+            'company_summary': self.with_context(**context, fx_rate_date=date_from)._fx_summary(),
             'doc_ids': self.ids,
             'doc_model': model,
             'data': data['form'],

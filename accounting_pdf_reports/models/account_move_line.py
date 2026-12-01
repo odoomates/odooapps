@@ -46,7 +46,10 @@ class AccountMoveLine(models.Model):
         # parent that consolidates it. The ids are resolved here instead of with a 'child_of'
         # leaf: the reports splice this WHERE clause into a FROM clause of their own, where the
         # join such a leaf needs has no alias.
-        if context.get('company_id'):
+        if context.get('company_ids'):
+            # the companies of a report that covers those of the company switcher
+            domain += [('company_id', 'in', list(context['company_ids']))]
+        elif context.get('company_id'):
             domain += [('company_id', 'in', self._branch_ids(context['company_id']))]
         elif context.get('allowed_company_ids'):
             domain += [('company_id', 'in', self.env.companies.ids)]
