@@ -22,9 +22,10 @@ Features
   and vendors with the largest overdue balance.
 * Bank and Cash: the balance of the bank and cash accounts, the cash in and out by month, and the
   transactions left to reconcile by journal.
-* The statements cover any period chosen in the Period filter (the fiscal year to date by default)
-  and are compared, in the Compare With filter, with the same period last year or with the previous
-  period: the quarter before a quarter, the months before a number of months.
+* The statements cover any period chosen in the Period filter (by default Year to Date, from 1 January;
+  the fiscal year to date when the filter is empty) and are compared, in the Compare With filter, with
+  the same period last year or with the previous period: the quarter before a quarter, the months before
+  a number of months.
 * A Partner filter on the receivables and payables, and a Journal filter on the bank and cash.
 * All the figures add up the companies selected in the company switcher.
 * The OM.ACCOUNT.BALANCE spreadsheet formula gives the balance of account types over any period for
