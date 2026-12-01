@@ -243,9 +243,8 @@ class AccountCheckFormat(models.Model):
             if check_format.paperformat_id:
                 check_format.paperformat_id.sudo().write(values)
             else:
-                super(AccountCheckFormat, check_format).write({
-                    'paperformat_id': self.env['report.paperformat'].sudo().create(values).id,
-                })
+                # write() syncs again only when the size changes: not for the paper format itself
+                check_format.write({'paperformat_id': self.env['report.paperformat'].sudo().create(values).id})
 
     def unlink(self):
         paperformats = self.paperformat_id.sudo()
@@ -332,7 +331,7 @@ class AccountCheckFormat(models.Model):
             return ''
         return Markup(
             "@font-face { font-family: '%s'; src: url(data:font/ttf;base64,%s) format('truetype'); }"
-        ) % (self._get_micr_font_family(), Markup(self.micr_font.decode()))  # a binary field reads as base64
+        ) % (self._get_micr_font_family(), self.micr_font.decode())  # a binary field reads as base64
 
     def _get_micr_font_family(self):
         self.ensure_one()

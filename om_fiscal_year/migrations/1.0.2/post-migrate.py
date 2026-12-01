@@ -25,6 +25,8 @@ What this script deliberately does NOT do:
 
 import logging
 
+from odoo.tools import SQL
+
 _logger = logging.getLogger(__name__)
 
 LOCK_FIELDS = ('tax_lock_date', 'sale_lock_date', 'purchase_lock_date')
@@ -50,12 +52,12 @@ def migrate(cr, version):
     suspects = [c for c in companies if not any(c[f] for f in LOCK_FIELDS)]
 
     for field in LOCK_FIELDS:
-        cr.execute("""
+        cr.execute(SQL("""
             UPDATE res_company
-               SET {field} = hard_lock_date
+               SET %(field)s = hard_lock_date
              WHERE hard_lock_date IS NOT NULL
-               AND {field} IS NULL
-        """.format(field=field))
+               AND %(field)s IS NULL
+        """, field=SQL.identifier(field)))
         if cr.rowcount:
             _logger.info(
                 "om_fiscal_year: copied hard_lock_date into %s on %s compan%s",
