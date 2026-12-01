@@ -26,7 +26,14 @@ class TestDashboardFiles(TransactionCase):
             with self.subTest(file=file_name):
                 self.assertEqual(shipped_dashboard('om_spreadsheet_account', file_name), data)
 
-    def test_dashboards_in_the_finance_section(self):
+    def test_samples(self):
+        for xmlid in DASHBOARDS:
+            with self.subTest(dashboard=xmlid):
+                check_sample(self, xmlid)
+
+    def test_billing_users_only_see_the_partner_dashboard(self):
+        """ The dashboards are in the finance section, for the accounting readers; a billing user only sees the
+        partner one. """
         finance = self.env.ref('spreadsheet_dashboard.spreadsheet_dashboard_group_finance')
         for xmlid in DASHBOARDS:
             dashboard = self.env.ref(xmlid)
@@ -36,12 +43,6 @@ class TestDashboardFiles(TransactionCase):
                 self.assertIn(self.env.ref('account.group_account_readonly'), dashboard.group_ids)
                 self.assertTrue(json.loads(dashboard._get_serialized_readonly_dashboard())['snapshot']['sheets'])
 
-    def test_samples(self):
-        for xmlid in DASHBOARDS:
-            with self.subTest(dashboard=xmlid):
-                check_sample(self, xmlid)
-
-    def test_billing_users_only_see_the_partner_dashboard(self):
         billing = self.env['res.users'].create({
             'name': 'Dashboard Billing', 'login': 'dashboard_billing',
             'group_ids': [(6, 0, [self.env.ref('account.group_account_invoice').id])],

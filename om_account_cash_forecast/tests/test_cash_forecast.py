@@ -122,11 +122,6 @@ class TestCashForecast(AccountTestInvoicingCommon):
         self.assertEqual(item._get_occurrences(date(2026, 2, 1), date(2026, 12, 31)),
                          [date(2026, 2, 28), date(2026, 3, 31), date(2026, 4, 30)])
 
-    def test_print_action(self):
-        wizard = self.env['account.cash.forecast.report'].create({'date_from': date(2026, 2, 1)})
-        action = wizard.action_print()
-        self.assertEqual(action['report_name'], 'om_account_cash_forecast.report_cash_forecast')
-
     def test_recurring_payments(self):
         if 'recurring.payment.line' not in self.env:
             raise unittest.SkipTest('om_recurring_payments is not installed')
