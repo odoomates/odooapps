@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+from datetime import timedelta
+
 from odoo import api, fields, models, _
 from odoo.exceptions import RedirectWarning, ValidationError
 
@@ -53,3 +55,22 @@ class ResCompany(models.Model):
                 error_msg = _("There are still unreconciled bank statement lines in the period you want to lock."
                               "You should either reconcile or delete them.")
                 raise ValidationError(error_msg)
+
+    def compute_fiscalyear_dates(self, current_date):
+        """ The dates of the fiscal year record of the company that contains the date. Without such a record, the
+        fiscal year of the fiscal year end setting, shortened so that it doesn't overlap the records around it. """
+        current_date = fields.Date.to_date(current_date)
+        dates = super().compute_fiscalyear_dates(current_date)
+        fiscal_years = self.env['account.fiscal.year'].sudo().search([
+            ('company_id', '=', self.id),
+            ('date_from', '<=', dates['date_to']),
+            ('date_to', '>=', dates['date_from']),
+        ])
+        for fiscal_year in fiscal_years:
+            if fiscal_year.date_to < current_date:
+                dates['date_from'] = max(dates['date_from'], fiscal_year.date_to + timedelta(days=1))
+            elif fiscal_year.date_from > current_date:
+                dates['date_to'] = min(dates['date_to'], fiscal_year.date_from - timedelta(days=1))
+            else:
+                return {'date_from': fiscal_year.date_from, 'date_to': fiscal_year.date_to}
+        return dates
