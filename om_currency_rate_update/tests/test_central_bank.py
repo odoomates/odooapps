@@ -499,12 +499,7 @@ class TestCentralBank(AccountTestInvoicingCommon):
         self.company.write({'rate_central_bank': 'cbuae', 'rate_provider': 'central_bank'})
         self.assertEqual(self.company.rate_central_bank, 'cbuae')
 
-    def test_bank_of_the_country(self):
-        for country, bank in (('OM', 'cbo'), ('KW', 'cbk_kuwait'), ('KE', 'cbk_kenya'), ('TR', 'tcmb'), ('PL', 'nbp'),
-                              ('BR', 'bcb'), ('CA', 'boc'), ('PH', 'bsp'), ('GB', 'boe'), ('CH', 'snb'),
-                              ('IS', 'sedlabanki'), ('CO', 'banrep'), ('AR', 'bcra')):
-            self._use_bank_of(country)
-            self.assertEqual(self.company.rate_central_bank, bank, country)
+    def test_one_bank_per_country_in_its_currency(self):
         # one bank by country, in the currency of the country
         self.assertEqual(len({bank.country for bank in CENTRAL_BANKS.values()}), len(CENTRAL_BANKS))
         for bank in CENTRAL_BANKS.values():

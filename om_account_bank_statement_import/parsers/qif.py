@@ -111,4 +111,6 @@ def parse(data, filename, options=None):
         'currency_code': None,
         'account_number': account_number,
         'transactions': transactions,
+        # no identifier: a transaction already in the journal is known by its date, amount and label
+        'match_by_content': True,
     }]

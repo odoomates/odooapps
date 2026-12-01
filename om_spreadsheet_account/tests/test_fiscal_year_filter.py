@@ -7,25 +7,41 @@ from odoo.tests import TransactionCase, tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingHttpCommon
 
-# Opens the dashboard in the browser and reads the Fiscal Year option of the date filters, which Odoo hides when it
-# is not available or when the fiscal year is the calendar year.
+# Opens the dashboards in the browser and, for each company setting, reads the Fiscal Year option of the date
+# filters, which Odoo hides when it is not available or when the fiscal year is the calendar year. Each check loads
+# the dashboard again with a loader of its own, after the setting is written.
 CHECK_FISCAL_YEAR_JS = """
 (async () => {
     const { globalFilterDateRegistry } = odoo.loader.modules.get("@spreadsheet/global_filters/helpers");
-    const loader = odoo.__WOWL_DEBUG__.root.env.services.spreadsheet_dashboard_loader;
-    if (!loader.getDashboardGroups().length) {
-        await loader.load();
-    }
-    const dashboard = loader.getDashboard(%(dashboard_id)s);
-    await dashboard.promise;
-    const getters = dashboard.model.getters;
+    const { DashboardLoader } = odoo.loader.modules.get(
+        "@spreadsheet_dashboard/bundle/dashboard_action/dashboard_loader_service");
+    const env = odoo.__WOWL_DEBUG__.root.env;
     const option = globalFilterDateRegistry.get("fiscal_year");
-    const found = option.shouldBeHidden(getters) ? "hidden" : (() => {
-        const { from, to } = option.getDateRange(luxon.DateTime.now(), { type: "fiscal_year", offset: 0 }, 0, getters);
-        return [from.toISODate(), to.toISODate()];
-    })();
-    if (JSON.stringify(found) !== JSON.stringify(%(expected)s)) {
-        console.error(`Fiscal Year: ${JSON.stringify(found)}, expected ${JSON.stringify(%(expected)s)}`);
+    const errors = [];
+    for (const { values, expected } of %(checks)s) {
+        // a plain call: the web client reloads the page when it writes a company itself
+        await fetch("/web/dataset/call_kw/res.company/write", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", method: "call", params: {
+                model: "res.company", method: "write", args: [[%(company_id)s], values], kwargs: {} } }),
+        });
+        const loader = new DashboardLoader(env, env.services.orm, env.services.geo_json_service);
+        await loader.load();
+        const dashboard = loader.getDashboard(%(dashboard_id)s);
+        await dashboard.promise;
+        const getters = dashboard.model.getters;
+        const found = option.shouldBeHidden(getters) ? "hidden" : (() => {
+            const { from, to } = option.getDateRange(
+                luxon.DateTime.now(), { type: "fiscal_year", offset: 0 }, 0, getters);
+            return [from.toISODate(), to.toISODate()];
+        })();
+        if (JSON.stringify(found) !== JSON.stringify(expected)) {
+            errors.push(`Fiscal Year: ${JSON.stringify(found)}, expected ${JSON.stringify(expected)}`);
+        }
+    }
+    if (errors.length) {
+        console.error(errors.join("; "));
     } else {
         console.log("test successful");
     }
@@ -64,7 +80,8 @@ class TestFiscalYearData(TransactionCase):
 @tagged('post_install', '-at_install')
 class TestFiscalYearFilterInBrowser(AccountTestInvoicingHttpCommon):
 
-    def _check_fiscal_year(self, expected):
+    def test_the_fiscal_year_option(self):
+        """ The option gives the fiscal year of the company, and is hidden for a calendar year. """
         self.env.ref('base.user_admin').write({
             'company_id': self.env.company.id, 'company_ids': [(6, 0, self.env.company.ids)],
             'group_ids': [(4, self.env.ref('account.group_account_user').id),
@@ -72,20 +89,20 @@ class TestFiscalYearFilterInBrowser(AccountTestInvoicingHttpCommon):
         })
         # an entry, else the dashboard shows its sample, which has no filter
         self.init_invoice('out_invoice', amounts=[1000.0], taxes=[], invoice_date=fields.Date.today(), post=True)
+        march = {'fiscalyear_last_day': 31, 'fiscalyear_last_month': '3'}
+        self.env.company.write(march)
+        dates = self.env.company.compute_fiscalyear_dates(fields.Date.today())
+        checks = [
+            {'values': march,
+             'expected': [fields.Date.to_string(dates['date_from']), fields.Date.to_string(dates['date_to'])]},
+            {'values': {'fiscalyear_last_day': 31, 'fiscalyear_last_month': '12'}, 'expected': 'hidden'},
+        ]
         dashboard = self.env.ref('om_spreadsheet_account.dashboard_balance_sheet')
         self.browser_js(
             '/odoo/action-spreadsheet_dashboard.ir_actions_dashboard_action',
-            CHECK_FISCAL_YEAR_JS % {'dashboard_id': dashboard.id, 'expected': json.dumps(expected)},
+            CHECK_FISCAL_YEAR_JS % {'dashboard_id': dashboard.id, 'company_id': self.env.company.id,
+                                    'checks': json.dumps(checks)},
             ready="!!(odoo.__WOWL_DEBUG__ && document.querySelector('.o_spreadsheet_dashboard_action'))",
             login='admin',
             timeout=180,
         )
-
-    def test_the_fiscal_year_option_gives_the_fiscal_year(self):
-        self.env.company.write({'fiscalyear_last_day': 31, 'fiscalyear_last_month': '3'})
-        dates = self.env.company.compute_fiscalyear_dates(fields.Date.today())
-        self._check_fiscal_year([fields.Date.to_string(dates['date_from']), fields.Date.to_string(dates['date_to'])])
-
-    def test_the_fiscal_year_option_is_hidden_for_a_calendar_year(self):
-        self.env.company.write({'fiscalyear_last_day': 31, 'fiscalyear_last_month': '12'})
-        self._check_fiscal_year('hidden')

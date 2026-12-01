@@ -17,11 +17,13 @@ Features
   years left open and the points blocking the closing.
 * The closing posts a journal entry moving the unallocated earnings from the
   Current Year Earnings account to the retained earnings account you choose,
-  and stores the account on the company.
+  and stores the account on the company. A company with branches closes with
+  them: one entry per company, so that the balance sheet of each branch shows
+  its retained earnings; a branch does not close a fiscal year on its own.
 * Optionally set the global lock date to the end of the year when it is
   closed.
-* Reopen a closed fiscal year: the closing entry is reversed and the year goes
-  back to open.
+* Reopen a closed fiscal year: the closing entries are reversed and the year
+  goes back to open.
 * A closing entry cannot be reset to draft, cancelled or deleted, and the
   dates and company of a closed fiscal year cannot be changed.
 * Only accounting administrators can close or reopen a fiscal year.

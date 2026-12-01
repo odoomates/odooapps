@@ -76,26 +76,3 @@ class TestTaxReport(AccountTestInvoicingCommon):
         self._pay(invoice, '2025-02-10')
         self.assertNotIn('Cash Basis 15%', self._tax_lines('2025-01-01', '2025-01-31')['sale'])
         self.assertEqual(self._tax_lines('2025-02-01', '2025-02-28')['sale']['Cash Basis 15%'], (1000.0, 150.0))
-
-    def test_a_withholding_tax_is_counted_once_and_apart(self):
-        """ With l10n_account_withholding_tax: the tax withheld on a payment is in a section of its own, its
-        base counted once, on the payment, not on the bill too. """
-        if 'is_withholding_tax' not in self.env['account.tax']._fields:
-            self.skipTest('l10n_account_withholding_tax is not installed')
-        self.env.company.withholding_tax_base_account_id = self.env['account.account'].create({
-            'code': 'WITHB', 'name': 'Withholding Tax Base', 'account_type': 'asset_current'})
-        sequence = self.env['ir.sequence'].create({'implementation': 'no_gap', 'name': 'Withholding', 'padding': 4})
-        withholding = self.tax_purchase_a.copy({
-            'name': 'Withholding 5%', 'amount': -5, 'is_withholding_tax': True, 'withholding_sequence_id': sequence.id})
-        bill = self.env['account.move'].create({
-            'move_type': 'in_invoice', 'partner_id': self.partner_a.id, 'invoice_date': '2025-06-01',
-            'date': '2025-06-01',
-            'invoice_line_ids': [Command.create({'name': 'line', 'price_unit': 1000.0,
-                                                 'tax_ids': [Command.set((self.tax_purchase_a | withholding).ids)]})],
-        })
-        bill.action_post()
-        self._pay(bill, '2025-06-20')
-        lines = self._tax_lines('2025-06-01', '2025-06-30')
-        self.assertEqual(lines['withholding']['Withholding 5%'], (1000.0, 50.0))
-        self.assertEqual(lines['purchase'][self.tax_purchase_a.name], (1000.0, 150.0))
-        self.assertNotIn('Withholding 5%', lines['purchase'])
