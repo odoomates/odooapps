@@ -15,7 +15,8 @@ class ReportJournal(models.AbstractModel):
         if target_move == 'posted':
             move_state = ['posted']
 
-        query_get_clause = self._get_query_get_clause(data)
+        query_get_clause = self.env['account.move.line'].with_context(
+            data['form'].get('used_context', {}))._query_get()
         params = [tuple(move_state), tuple(journal_ids)] + query_get_clause[2]
         query = ('SELECT "account_move_line".id FROM ' + query_get_clause[0]
                  + ', account_move am, account_account acc WHERE "account_move_line".account_id = acc.id '
@@ -35,7 +36,8 @@ class ReportJournal(models.AbstractModel):
         if data['form'].get('target_move', 'all') == 'posted':
             move_state = ['posted']
 
-        query_get_clause = self._get_query_get_clause(data)
+        query_get_clause = self.env['account.move.line'].with_context(
+            data['form'].get('used_context', {}))._query_get()
         params = [tuple(move_state), tuple(journal_id.ids)] + query_get_clause[2]
         self.env.cr.execute('SELECT SUM(debit) FROM ' + query_get_clause[0] + ', account_move am '
                         'WHERE "account_move_line".move_id=am.id AND am.state IN %s '
@@ -48,7 +50,8 @@ class ReportJournal(models.AbstractModel):
         if data['form'].get('target_move', 'all') == 'posted':
             move_state = ['posted']
 
-        query_get_clause = self._get_query_get_clause(data)
+        query_get_clause = self.env['account.move.line'].with_context(
+            data['form'].get('used_context', {}))._query_get()
         params = [tuple(move_state), tuple(journal_id.ids)] + query_get_clause[2]
         self.env.cr.execute('SELECT SUM(credit) FROM ' + query_get_clause[0] + ', account_move am '
                         'WHERE "account_move_line".move_id=am.id AND am.state IN %s '
@@ -61,7 +64,8 @@ class ReportJournal(models.AbstractModel):
         if data['form'].get('target_move', 'all') == 'posted':
             move_state = ['posted']
 
-        query_get_clause = self._get_query_get_clause(data)
+        query_get_clause = self.env['account.move.line'].with_context(
+            data['form'].get('used_context', {}))._query_get()
         params = [tuple(move_state), tuple(journal_id.ids)] + query_get_clause[2]
         query = """
             SELECT rel.account_tax_id, SUM("account_move_line".balance) AS base_amount

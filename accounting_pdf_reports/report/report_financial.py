@@ -4,6 +4,10 @@ from datetime import timedelta
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
+# the balance, the debit and the credit of an account, as _compute_account_balance reads them
+BALANCE_COLUMNS = ("COALESCE(SUM(debit),0) - COALESCE(SUM(credit), 0) as balance, "
+                   "COALESCE(SUM(debit), 0) as debit, COALESCE(SUM(credit), 0) as credit")
+
 
 class ReportFinancial(models.AbstractModel):
     _name = 'report.accounting_pdf_reports.report_financial'
@@ -12,25 +16,15 @@ class ReportFinancial(models.AbstractModel):
     def _compute_account_balance(self, accounts):
         """ compute the balance, debit and credit for the provided accounts
         """
-        mapping = {
-            'balance': "COALESCE(SUM(debit),0) - COALESCE(SUM(credit), 0) as balance",
-            'debit': "COALESCE(SUM(debit), 0) as debit",
-            'credit': "COALESCE(SUM(credit), 0) as credit",
-        }
-
         res = {}
         for account in accounts:
-            res[account.id] = dict.fromkeys(mapping, 0.0)
+            res[account.id] = dict.fromkeys(('balance', 'debit', 'credit'), 0.0)
         if accounts:
             # the query below reads the journal items from the database
             self.env['account.move.line'].flush_model()
             tables, where_clause, where_params = self.env['account.move.line']._query_get()
-            tables = tables.replace('"', '') if tables else "account_move_line"
-            wheres = [""]
-            if where_clause.strip():
-                wheres.append(where_clause.strip())
-            filters = " AND ".join(wheres)
-            request = "SELECT account_id as id, " + ', '.join(mapping.values()) + \
+            filters = " AND " + where_clause if where_clause.strip() else ""
+            request = "SELECT account_id as id, " + BALANCE_COLUMNS + \
                        " FROM " + tables + \
                        " WHERE account_id IN %s " \
                             + filters + \

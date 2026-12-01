@@ -1,3 +1,5 @@
+from psycopg2 import sql
+
 from odoo.tools.sql import column_exists, create_column
 
 
@@ -9,12 +11,12 @@ def migrate(cr, version):
     for table in ('recurring_payment', 'recurring_payment_line'):
         if not column_exists(cr, table, 'currency_id'):
             create_column(cr, table, 'currency_id', 'int4')
-            cr.execute(f"""
-                UPDATE {table} rec
+            cr.execute(sql.SQL("""
+                UPDATE {} rec
                    SET currency_id = company.currency_id
                   FROM res_company company
                  WHERE company.id = rec.company_id
-            """)
+            """).format(sql.Identifier(table)))
     if not column_exists(cr, 'recurring_payment', 'journal_id'):
         create_column(cr, 'recurring_payment', 'journal_id', 'int4')
         cr.execute("""

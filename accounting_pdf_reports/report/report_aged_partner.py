@@ -5,6 +5,16 @@ from odoo.tools import float_is_zero
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
 
+# the period of an item: 6 when it is not due yet, else 1 to 5 for the periods '0' (the oldest, open at its
+# start) to '4' (the most recent), with their bounds as parameters
+PERIOD_CASE = """CASE WHEN COALESCE(l.date_maturity, l.date) >= %(date_from)s THEN 6
+                        WHEN COALESCE(l.date_maturity, l.date) <= %(stop_0)s THEN 1
+                        WHEN COALESCE(l.date_maturity, l.date) BETWEEN %(start_1)s AND %(stop_1)s THEN 2
+                        WHEN COALESCE(l.date_maturity, l.date) BETWEEN %(start_2)s AND %(stop_2)s THEN 3
+                        WHEN COALESCE(l.date_maturity, l.date) BETWEEN %(start_3)s AND %(stop_3)s THEN 4
+                        WHEN COALESCE(l.date_maturity, l.date) BETWEEN %(start_4)s AND %(stop_4)s THEN 5
+                   END"""
+
 
 class ReportAgedPartnerBalance(models.AbstractModel):
     _name = 'report.accounting_pdf_reports.report_agedpartnerbalance'
@@ -91,25 +101,15 @@ class ReportAgedPartnerBalance(models.AbstractModel):
             return [], [], {}
         args['partner_ids'] = tuple(partner_ids)
 
-        # the period of each item: 6 when it is not due yet, else 1 to 5 for the
-        # periods '0' (the oldest) to '4' (the most recent)
-        period_cases = ['WHEN COALESCE(l.date_maturity, l.date) >= %(date_from)s THEN 6']
+        # the bounds of the periods, for PERIOD_CASE
         for i in range(5):
-            start, stop = periods[str(i)]['start'], periods[str(i)]['stop']
-            args.update({f'start_{i}': start, f'stop_{i}': stop})
-            if start and stop:
-                condition = f'COALESCE(l.date_maturity, l.date) BETWEEN %(start_{i})s AND %(stop_{i})s'
-            elif start:
-                condition = f'COALESCE(l.date_maturity, l.date) >= %(start_{i})s'
-            else:
-                condition = f'COALESCE(l.date_maturity, l.date) <= %(stop_{i})s'
-            period_cases.append(f'WHEN {condition} THEN {i + 1}')
+            args.update({f'start_{i}': periods[str(i)]['start'], f'stop_{i}': periods[str(i)]['stop']})
 
         # the open items with what was reconciled with them until the date, in one query: an item
         # reconciled before the date and not after is settled, and left out
         query = '''
             SELECT l.id, l.partner_id, l.company_id, l.balance,
-                   CASE ''' + ' '.join(period_cases) + ''' END AS period,
+                   ''' + PERIOD_CASE + ''' AS period,
                    (SELECT COALESCE(SUM(p.amount), 0) FROM account_partial_reconcile p
                      WHERE p.credit_move_id = l.id AND p.max_date <= %(date_from)s) AS matched_debit,
                    (SELECT COALESCE(SUM(p.amount), 0) FROM account_partial_reconcile p
