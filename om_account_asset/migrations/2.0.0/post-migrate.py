@@ -3,6 +3,7 @@ from collections import defaultdict
 from datetime import timedelta
 
 from odoo import api, SUPERUSER_ID
+from odoo.tools import SQL
 from odoo.tools.sql import column_exists, table_exists
 
 from odoo.addons.om_account_asset.models.account_asset import _month_fraction
@@ -36,24 +37,24 @@ def migrate(cr, version):
     if cron:
         cron.unlink()
 
-    cr.execute(f"""
+    cr.execute(SQL("""
         SELECT move_id
-          FROM {LEGACY_LINE_TABLE}
+          FROM %s
          WHERE move_id IS NOT NULL
          GROUP BY move_id
         HAVING COUNT(DISTINCT asset_id) > 1
-    """)
+    """, SQL.identifier(LEGACY_LINE_TABLE)))
     grouped_move_ids = {move_id for move_id, in cr.fetchall()}
 
-    cr.execute(f"""
+    cr.execute(SQL("""
         SELECT line.asset_id, line.amount, line.depreciation_date, line.move_id, line.name, move.state AS move_state
-          FROM {LEGACY_LINE_TABLE} line
+          FROM %s line
           JOIN account_asset_asset asset ON asset.id = line.asset_id
      LEFT JOIN account_move move ON move.id = line.move_id
          WHERE asset.state NOT IN ('draft', 'cancelled')
            AND line.depreciation_date IS NOT NULL
       ORDER BY line.asset_id, line.depreciation_date, line.sequence, line.id
-    """)
+    """, SQL.identifier(LEGACY_LINE_TABLE)))
     lines_by_asset = defaultdict(list)
     for row in cr.dictfetchall():
         lines_by_asset[row['asset_id']].append(row)

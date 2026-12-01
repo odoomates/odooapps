@@ -1,4 +1,4 @@
-from odoo.tools import sql
+from odoo.tools import SQL, sql
 
 PREFIXES = ('device_',)
 
@@ -16,13 +16,18 @@ def migrate(cr, version):
     columns = [(name, kind) for name, kind in cr.fetchall() if name.startswith(PREFIXES)]
     for name, kind in columns:
         if not sql.column_exists(cr, 'om_social_account', name):
-            cr.execute(f'ALTER TABLE om_social_account ADD COLUMN "{name}" {kind}')
+            # the type as PostgreSQL gives it (format_type)
+            cr.execute(SQL('ALTER TABLE om_social_account ADD COLUMN %s %s', SQL.identifier(name), SQL(kind)))
     if columns:
-        assignments = ', '.join(f'"{name}" = old."{name}"' for name, _kind in columns)
-        cr.execute(f"UPDATE om_social_account new SET {assignments} FROM om_whatsapp_account old WHERE old.id = new.id")
-    cr.execute(f"""
+        assignments = SQL(', ').join(
+            SQL('%s = old.%s', SQL.identifier(name), SQL.identifier(name)) for name, _kind in columns)
+        cr.execute(SQL("UPDATE om_social_account new SET %s FROM om_whatsapp_account old WHERE old.id = new.id",
+                       assignments))
+    differences = SQL(' OR ').join(
+        SQL('new.%s IS DISTINCT FROM old.%s', SQL.identifier(name), SQL.identifier(name)) for name, _kind in columns)
+    cr.execute(SQL("""
         SELECT COUNT(*) FROM om_whatsapp_account old JOIN om_social_account new ON new.id = old.id
-         WHERE {' OR '.join(f'new."{name}" IS DISTINCT FROM old."{name}"' for name, _kind in columns) or 'FALSE'}
-    """)
+         WHERE %s
+    """, differences or SQL('FALSE')))
     if differ := cr.fetchone()[0]:
         raise RuntimeError(f"{differ} account(s) did not keep their {', '.join(PREFIXES)} fields: the upgrade stops.")

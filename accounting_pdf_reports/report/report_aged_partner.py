@@ -1,7 +1,7 @@
 import time
 from odoo import api, models, fields, _
 from odoo.exceptions import UserError
-from odoo.tools import float_is_zero
+from odoo.tools import SQL, float_is_zero
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
 
@@ -58,30 +58,31 @@ class ReportAgedPartnerBalance(models.AbstractModel):
         if target_move == 'posted':
             move_state = ['posted']
         # the open items as of the date: the items not reconciled yet, and the ones reconciled after it
-        reconciliation_clause = '''(l.reconciled IS FALSE
+        reconciliation_clause = SQL('''(l.reconciled IS FALSE
             OR EXISTS(SELECT 1 FROM account_partial_reconcile p
                        WHERE p.debit_move_id = l.id AND p.max_date > %(date_from)s)
             OR EXISTS(SELECT 1 FROM account_partial_reconcile p
-                       WHERE p.credit_move_id = l.id AND p.max_date > %(date_from)s))'''
+                       WHERE p.credit_move_id = l.id AND p.max_date > %(date_from)s))''', date_from=date_from)
         args = {
             'move_state': tuple(move_state),
             'account_type': tuple(account_type),
             'date_from': date_from,
             'company_ids': tuple(company_ids),
+            'reconciliation_clause': reconciliation_clause,
         }
-        query = ('''
+        query = SQL('''
             SELECT DISTINCT l.partner_id, UPPER(res_partner.name)
             FROM account_move_line AS l left join res_partner on l.partner_id = res_partner.id, '''
-                 '''account_account, account_move am
+                    '''account_account, account_move am
             WHERE (l.account_id = account_account.id)
                 AND (l.move_id = am.id)
                 AND (am.state IN %(move_state)s)
                 AND (account_account.account_type IN %(account_type)s)
-                AND ''' + reconciliation_clause + '''
+                AND %(reconciliation_clause)s
                 AND (l.date <= %(date_from)s)
                 AND l.company_id IN %(company_ids)s
-            ORDER BY UPPER(res_partner.name)''')
-        cr.execute(query, args)
+            ORDER BY UPPER(res_partner.name)''', **args)
+        cr.execute(query)
         partners = cr.dictfetchall()
         # put a total of 0
         for i in range(7):
@@ -97,23 +98,23 @@ class ReportAgedPartnerBalance(models.AbstractModel):
 
         # the period of each item: 6 when it is not due yet, else 1 to 5 for the
         # periods '0' (the oldest) to '4' (the most recent)
-        period_cases = ['WHEN COALESCE(l.date_maturity, l.date) >= %(date_from)s THEN 6']
+        period_cases = [SQL('WHEN COALESCE(l.date_maturity, l.date) >= %s THEN 6', date_from)]
         for i in range(5):
             start, stop = periods[str(i)]['start'], periods[str(i)]['stop']
-            args.update({f'start_{i}': start, f'stop_{i}': stop})
             if start and stop:
-                condition = f'COALESCE(l.date_maturity, l.date) BETWEEN %(start_{i})s AND %(stop_{i})s'
+                condition = SQL('COALESCE(l.date_maturity, l.date) BETWEEN %s AND %s', start, stop)
             elif start:
-                condition = f'COALESCE(l.date_maturity, l.date) >= %(start_{i})s'
+                condition = SQL('COALESCE(l.date_maturity, l.date) >= %s', start)
             else:
-                condition = f'COALESCE(l.date_maturity, l.date) <= %(stop_{i})s'
-            period_cases.append(f'WHEN {condition} THEN {i + 1}')
+                condition = SQL('COALESCE(l.date_maturity, l.date) <= %s', stop)
+            period_cases.append(SQL('WHEN %s THEN %s', condition, i + 1))
+        args['period_cases'] = SQL(' ').join(period_cases)
 
         # the open items with what was reconciled with them until the date, in one query: an item
         # reconciled before the date and not after is settled, and left out
-        query = '''
+        query = SQL('''
             SELECT l.id, l.partner_id, l.company_id, l.balance,
-                   CASE ''' + ' '.join(period_cases) + ''' END AS period,
+                   CASE %(period_cases)s END AS period,
                    (SELECT COALESCE(SUM(p.amount), 0) FROM account_partial_reconcile p
                      WHERE p.credit_move_id = l.id AND p.max_date <= %(date_from)s) AS matched_debit,
                    (SELECT COALESCE(SUM(p.amount), 0) FROM account_partial_reconcile p
@@ -123,10 +124,10 @@ class ReportAgedPartnerBalance(models.AbstractModel):
                 AND (am.state IN %(move_state)s)
                 AND (account_account.account_type IN %(account_type)s)
                 AND ((l.partner_id IN %(partner_ids)s) OR (l.partner_id IS NULL))
-                AND ''' + reconciliation_clause + '''
+                AND %(reconciliation_clause)s
                 AND (l.date <= %(date_from)s)
-                AND l.company_id IN %(company_ids)s'''
-        cr.execute(query, args)
+                AND l.company_id IN %(company_ids)s''', **args)
+        cr.execute(query)
 
         # This dictionary will store the not due amount of all partners
         undue_amounts = {}

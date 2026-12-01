@@ -163,7 +163,7 @@ class ApprovalFlow(models.Model):
                  if part]
         if not parts:
             return False
-        return Markup(' %s ' % escape(self.env._('and'))).join(
+        return (Markup(' %s ') % self.env._('and')).join(
             part if isinstance(part, Markup) else Markup('<em>%s</em>') % part for part in parts)
 
     def _describe_domain(self, domain):
@@ -179,7 +179,7 @@ class ApprovalFlow(models.Model):
             return self.env._('the conditions of Applies To')
         model = self.env[self.model] if self.model in self.env else None
         words = [self._describe_leaf(model, *leaf) for leaf in leaves]
-        return Markup(' %s ' % escape(self.env._('and'))).join(Markup('<em>%s</em>') % word for word in words)
+        return (Markup(' %s ') % self.env._('and')).join(Markup('<em>%s</em>') % word for word in words)
 
     def _describe_leaf(self, model, path, operator, value):
         label, field = path, None
@@ -586,7 +586,7 @@ class ApprovalStep(models.Model):
                  if part]
         if not parts:
             return False
-        return Markup(' %s ' % escape(self.env._('and'))).join(
+        return (Markup(' %s ') % self.env._('and')).join(
             part if isinstance(part, Markup) else Markup('<em>%s</em>') % part for part in parts)
 
     def _days(self, days):

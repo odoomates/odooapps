@@ -1,6 +1,7 @@
 import time
 from odoo import api, models, fields, _
 from odoo.exceptions import UserError
+from odoo.tools import SQL
 from datetime import timedelta, datetime
 
 
@@ -14,11 +15,11 @@ class ReportDayBook(models.AbstractModel):
             return {'debit': 0.0, 'credit': 0.0, 'balance': 0.0, 'lines': []}
 
         if form_data['target_move'] == 'posted':
-            target_move = "AND m.state = 'posted'"
+            target_move = SQL("AND m.state = 'posted'")
         else:
-            target_move = "AND m.state != 'cancel'"
+            target_move = SQL("AND m.state != 'cancel'")
 
-        sql = ("""
+        sql = SQL("""
                     SELECT 0 AS lid, 
                           l.account_id AS account_id, l.date AS ldate, j.code AS lcode, 
                           l.amount_currency AS amount_currency,l.ref AS lref,l.name AS lname, 
@@ -38,7 +39,7 @@ class ReportDayBook(models.AbstractModel):
                               JOIN account_account acc ON (l.account_id = acc.id) 
                             WHERE 
                               l.account_id IN %s 
-                              AND l.journal_id IN %s """ + target_move + """ 
+                              AND l.journal_id IN %s %s 
                               AND l.company_id IN %s 
                               AND l.display_type NOT IN ('line_section', 'line_note') 
                               AND l.date = %s 
@@ -54,11 +55,10 @@ class ReportDayBook(models.AbstractModel):
                               l.ref 
                             ORDER BY 
                               l.date DESC
-                     """)
+                     """, tuple(accounts.ids), tuple(form_data['journal_ids']), target_move,
+                  tuple(self.env.companies.ids), date)
 
-        where_params = (tuple(accounts.ids), tuple(form_data['journal_ids']),
-                        tuple(self.env.companies.ids), date)
-        cr.execute(sql, where_params)
+        cr.execute(sql)
         data = cr.dictfetchall()
         res = {}
         debit = credit = balance = 0.00

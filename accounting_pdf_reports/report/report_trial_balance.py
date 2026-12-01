@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
+from odoo.tools import SQL
 
 
 class ReportTrialBalance(models.AbstractModel):
@@ -17,10 +18,10 @@ class ReportTrialBalance(models.AbstractModel):
         tables, where_clause, where_params = self.env['account.move.line'].with_context(context)._query_get()
         tables = tables.replace('"', '') or 'account_move_line'
         filters = " AND " + where_clause.strip() if where_clause.strip() else ""
-        self.env.cr.execute(
-            "SELECT account_id AS id, SUM(debit) - SUM(credit) AS balance FROM " + tables
-            + " WHERE account_id IN %s" + filters + " GROUP BY account_id",
-            (tuple(accounts.ids),) + tuple(where_params))
+        self.env.cr.execute(SQL(
+            "SELECT account_id AS id, SUM(debit) - SUM(credit) AS balance FROM %s"
+            " WHERE account_id IN %s%s GROUP BY account_id",
+            SQL(tables), tuple(accounts.ids), SQL(filters, *where_params)))
         balances = {row['id']: row['balance'] for row in self.env.cr.dictfetchall()}
         if self._fx_converts():
             balances = {account_id: sums['balance']
@@ -98,11 +99,11 @@ class ReportTrialBalance(models.AbstractModel):
             wheres.append(where_clause.strip())
         filters = " AND ".join(wheres)
         # compute the balance, debit and credit for the provided accounts
-        request = ("SELECT account_id AS id, SUM(debit) AS debit, SUM(credit) AS credit, "
-                   "(SUM(debit) - SUM(credit)) AS balance" +\
-                   " FROM " + tables + " WHERE account_id IN %s " + filters + " GROUP BY account_id")
-        params = (tuple(accounts.ids),) + tuple(where_params)
-        self.env.cr.execute(request, params)
+        request = SQL("SELECT account_id AS id, SUM(debit) AS debit, SUM(credit) AS credit, "
+                      "(SUM(debit) - SUM(credit)) AS balance"
+                      " FROM %s WHERE account_id IN %s %s GROUP BY account_id",
+                      SQL(tables), tuple(accounts.ids), SQL(filters, *where_params))
+        self.env.cr.execute(request)
         for row in self.env.cr.dictfetchall():
             account_result[row.pop('id')] = row
         if self._fx_converts():
