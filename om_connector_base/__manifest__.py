@@ -4,7 +4,7 @@
     'author': 'Odoo Mates',
     'category': 'Sales',
     'summary': 'Job queue, retries, external ID mappings and webhook helpers for shop and marketplace connectors',
-    'description': 'The common engine of the Odoo Mates connectors (Shopify and others): a job queue with retries, '
+    'description': 'The common engine of the Odoo Mates connectors (Shopify, WooCommerce, Magento and others): a job queue with retries, '
                    'workflows for the imported orders (confirm, invoice, pay), mappings between external records and Odoo records, and webhook helpers.',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',

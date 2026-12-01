@@ -2,8 +2,8 @@
 Connector Base
 ==============
 
-The common engine of the Odoo Mates connectors to shops and marketplaces (the Shopify Connector, and the
-next ones). It has nothing to set up: the connectors that need it install it.
+The common engine of the Odoo Mates connectors to shops and marketplaces (the Shopify, WooCommerce and
+Magento Connectors, and the next ones). It has nothing to set up: the connectors that need it install it.
 
 Features
 ========
