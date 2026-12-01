@@ -8,19 +8,19 @@ from odoo.addons.accounting_pdf_reports.tests.common import user_type, debit_cre
 class TestBalanceSheet(OmAccountTestCommon):
     """ What the Balance Sheet of this module reports.
 
-    The tree of 19.0 is:
+    The tree is:
 
         Balance Sheet
         |-- Assets
-        `-- Liability                     (a sum)
-            |-- Liability                 (payable, credit card, liabilities)
+        `-- Liabilities and Equity        (a sum)
+            |-- Liabilities               (payable, credit card, liabilities)
             `-- Equity                    (a sum)
                 |-- Capital and Reserves  (equity)
                 |-- Previous Years Unallocated Earnings
                 `-- Current Year Unallocated Earnings
 
-    so two nodes carry the same name, and the liability side prints negative: changing the
-    sign changes a report people read every day. The tests below say what the report does.
+    The liabilities and the equity have credit balances: their sign is reversed, so both
+    sides print positive and face each other.
     """
 
     def _balance_sheet(self, date_to):
@@ -97,13 +97,8 @@ class TestBalanceSheet(OmAccountTestCommon):
     # How it reads
     # -------------------------------------------------------------------------
 
-    def test_the_two_sides_cancel_each_other(self):
-        """ 19.0 prints the liability side negative and the assets positive, so the two add
-        up to nothing rather than facing each other as two positive columns.
-
-        20.0 prints both sides positive. Changing the sign here changes a report people read
-        every day, so it is recorded rather than corrected.
-        """
+    def test_the_two_sides_face_each_other(self):
+        """ The assets and the liabilities and equity both print positive, and are equal. """
         self.init_invoice('out_invoice', amounts=[1000.0], invoice_date='2025-06-01', taxes=[], post=True)
 
         printed = [(line['name'], line['level'], line['balance'])
@@ -111,55 +106,43 @@ class TestBalanceSheet(OmAccountTestCommon):
         sides = {name: balance for name, level, balance in printed if level == 1}
 
         self.assertAlmostEqual(sides['Assets'], 1000.0)
-        self.assertAlmostEqual(sides['Liability'], -1000.0)
-        self.assertAlmostEqual(sides['Assets'] + sides['Liability'], 0.0)
+        self.assertAlmostEqual(sides['Liabilities and Equity'], 1000.0)
+        self.assertAlmostEqual(sides['Assets'], sides['Liabilities and Equity'])
         by_name = dict(((n, l), b) for n, l, b in printed)
-        self.assertAlmostEqual(by_name[('Equity', 2)], -1000.0, msg='the profit of the period sits on the side of the owners')
-        self.assertAlmostEqual(by_name[('Current Year Unallocated Earnings', 3)], -1000.0)
+        self.assertAlmostEqual(by_name[('Equity', 2)], 1000.0, msg='the profit of the period sits on the side of the owners')
+        self.assertAlmostEqual(by_name[('Current Year Unallocated Earnings', 3)], 1000.0)
         self.assertAlmostEqual(by_name[('Previous Years Unallocated Earnings', 3)], 0.0)
         self.assertAlmostEqual(by_name[('Capital and Reserves', 3)], 0.0)
 
     def test_the_lines_carry_their_level(self):
-        """ The sections are indented by their depth in the report.
+        """ The sections are indented by their depth in the report, and printed in order. """
+        levels = [(line['name'], line['level'])
+                  for line in self._lines() if line['type'] == 'report']
 
-        The order they come in is deliberately not asserted: only one record of the tree of
-        19.0 carries a sequence, so the sections come back in whatever order the database
-        returns them and Assets and Liability change places between runs. That is recorded
-        as a defect rather than tested for.
-        """
-        levels = sorted((line['name'], line['level'])
-                        for line in self._lines() if line['type'] == 'report')
-
-        self.assertEqual(levels, sorted([
+        self.assertEqual(levels, [
             ('Balance Sheet', 0),
             ('Assets', 1),
-            ('Liability', 1),
-            ('Liability', 2),
+            ('Liabilities and Equity', 1),
+            ('Liabilities', 2),
             ('Equity', 2),
             ('Capital and Reserves', 3),
             ('Previous Years Unallocated Earnings', 3),
             ('Current Year Unallocated Earnings', 3),
-        ]))
+        ])
 
         self.env.ref('accounting_pdf_reports.account_financial_report_liability0').style_overwrite = '1'
         promoted = [line['level'] for line in self._lines()
-                    if line['name'] == 'Liability' and line['type'] == 'report']
-        self.assertEqual(promoted, [1, 1], 'a style chosen on the line wins over its depth')
+                    if line['name'] == 'Liabilities' and line['type'] == 'report']
+        self.assertEqual(promoted, [1], 'a style chosen on the line wins over its depth')
 
-    def test_the_sections_come_back_in_no_particular_order(self):
-        """ 19.0 sets a sequence on one record of the tree, so the Balance Sheet can print
-        Assets above Liability on one run and below it on the next. 20.0 numbers every node.
-
-        Numbering them here would change a record the customer may have adapted, so the
-        defect is recorded and left for the decision it deserves.
-        """
+    def test_the_two_sides_are_numbered(self):
+        """ The assets print above the liabilities and equity, whatever order the database returns them in. """
         root = self.env.ref('accounting_pdf_reports.account_financial_report_balancesheet0')
 
-        self.assertTrue(all(child.sequence == 0 for child in root.children_ids),
-                        'nothing orders the two sides of the balance sheet')
+        self.assertEqual(root.children_ids.sorted('sequence').mapped('name'), ['Assets', 'Liabilities and Equity'])
 
     # -------------------------------------------------------------------------
-    # What the tree of 19.0 counts, and where
+    # What the tree counts, and where
     # -------------------------------------------------------------------------
 
     def test_nothing_is_counted_on_both_sides(self):
