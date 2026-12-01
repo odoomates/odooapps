@@ -12,10 +12,9 @@ class AccountMoveLine(models.Model):
         return self.env['res.company'].sudo().search([('id', 'child_of', company_id)]).ids
 
     @api.model
-    def _query_get(self, domain=None):
-        self.check_access('read')
-
-        context = dict(self._context or {})
+    def _query_get_domain(self, domain=None):
+        """ The domain of the journal items the context of a report selects. """
+        context = dict(self.env.context or {})
         domain = domain or []
         if not isinstance(domain, (list, tuple)):
             domain = ast.literal_eval(domain)
@@ -75,16 +74,21 @@ class AccountMoveLine(models.Model):
         if context.get('partner_categories'):
             domain += [('partner_id.category_id', 'in', context['partner_categories'].ids)]
 
+        domain.append(('display_type', 'not in', ('line_section', 'line_note')))
+        domain.append(('parent_state', '!=', 'cancel'))
+        if context.get('tax_exigible'):
+            # the tax report: a cash basis tax is due when it is paid, on its cash basis entry
+            domain = expression.AND([domain, self._get_tax_exigible_domain()])
+        return domain
+
+    @api.model
+    def _query_get(self, domain=None):
+        self.check_access('read')
+        domain = self._query_get_domain(domain)
         where_clause = ""
         where_clause_params = []
         tables = ''
         if domain:
-            domain.append(('display_type', 'not in', ('line_section', 'line_note')))
-            domain.append(('parent_state', '!=', 'cancel'))
-            if context.get('tax_exigible'):
-                # the tax report: a cash basis tax is due when it is paid, on its cash basis entry
-                domain = expression.AND([domain, self._get_tax_exigible_domain()])
-
             query = self._where_calc(domain)
             self._apply_ir_rules(query)
             from_string, from_params = query.from_clause

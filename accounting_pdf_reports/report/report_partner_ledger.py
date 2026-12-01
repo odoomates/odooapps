@@ -1,61 +1,62 @@
 import time
 from odoo import api, models, _
-from odoo.exceptions import UserError
 from odoo.tools import SQL
+from odoo.exceptions import UserError
 
 
-# the amounts the report sums, as the template asks for them, qualified with their table
-SUMMED_FIELDS = {
-    'debit': SQL('"account_move_line".debit'),
-    'credit': SQL('"account_move_line".credit'),
-    'debit - credit': SQL('"account_move_line".debit - "account_move_line".credit'),
-}
+# the amounts the report sums, as the template asks for them
+SUMMED_FIELDS = ('debit', 'credit', 'debit - credit')
+# the template asks for the lines partner by partner: they are read for this many partners at once
+LINES_BATCH = 500
 
 
 class ReportPartnerLedger(models.AbstractModel):
     _name = 'report.accounting_pdf_reports.report_partnerledger'
     _description = 'Partner Ledger Report'
 
-    def _get_query_get_sql(self, data, context=None):
-        """ :return: the tables and the conditions of the journal items of the report, and its condition on the
-        reconciled items, as SQL """
+    def _get_move_line_sql(self, data, context=None):
+        """ The FROM and WHERE clauses of the journal items the context of the report selects, as SQL """
         if context is None:
             context = data['form'].get('used_context', {})
-        tables, where_clause, where_params = self.env['account.move.line'].with_context(context)._query_get()
-        reconcile_clause = SQL() if data['form']['reconciled'] else SQL(
-            ' AND "account_move_line".full_reconcile_id IS NULL ')
-        return SQL(tables), SQL(where_clause, *where_params), reconcile_clause
+        MoveLine = self.env['account.move.line'].with_context(context)
+        MoveLine.check_access('read')
+        query = MoveLine._search(MoveLine._query_get_domain())
+        reconciled = SQL() if data['form']['reconciled'] else SQL('AND "account_move_line".full_reconcile_id IS NULL')
+        return query.from_clause, query.where_clause, reconciled
 
     def _lines(self, data, partner):
-        full_account = []
+        return self._lines_by_partner(data, partner.ids)[partner.id]
+
+    def _lines_by_partner(self, data, partner_ids):
+        """ The journal items of the partners, by partner, in one query """
+        full_account = {partner_id: [] for partner_id in partner_ids}
+        if not partner_ids:
+            return full_account
         currency = self.env['res.currency']
-        tables, where_clause, reconcile_clause = self._get_query_get_sql(data)
+        tables, where, reconciled = self._get_move_line_sql(data)
         lang_code = self.env.context.get('lang') or 'en_US'
-        query = SQL("""
-            SELECT "account_move_line".id, "account_move_line".date, j.code, COALESCE(acc.name->>%s, acc.name->>'en_US') as a_name, """
-                 '''"account_move_line".ref, m.name as move_name, "account_move_line".name, '''
-                 '''"account_move_line".debit, "account_move_line".credit, "account_move_line".amount_currency,'''
-                 '''"account_move_line".currency_id, c.symbol AS currency_code
-            FROM %s'''
-                 """
+        self.env.cr.execute(SQL("""
+            SELECT "account_move_line".id, "account_move_line".partner_id, "account_move_line".date, j.code,
+                   COALESCE(acc.name->>%s, acc.name->>'en_US') as a_name,
+                   "account_move_line".ref, m.name as move_name, "account_move_line".name,
+                   "account_move_line".debit, "account_move_line".credit, "account_move_line".amount_currency,
+                   "account_move_line".currency_id, c.symbol AS currency_code
+            FROM %s
             LEFT JOIN account_journal j ON ("account_move_line".journal_id = j.id)
             LEFT JOIN account_account acc ON ("account_move_line".account_id = acc.id)
             LEFT JOIN res_currency c ON ("account_move_line".currency_id=c.id)
             LEFT JOIN account_move m ON (m.id="account_move_line".move_id)
-            WHERE "account_move_line".partner_id = %s
+            WHERE "account_move_line".partner_id IN %s
                 AND m.state IN %s
-                AND "account_move_line".account_id IN %s AND %s%s
-                ORDER BY "account_move_line".date""",
-            lang_code, tables, partner.id, tuple(data['computed']['move_state']),
-            tuple(data['computed']['account_ids']), where_clause, reconcile_clause)
-        self.env.cr.execute(query)
-        res = self.env.cr.dictfetchall()
-        sum = data['computed'].get('initial_balances', {}).get(partner.id, 0.0)
-        lang = self.env['res.lang']
-        lang_id = lang._lang_get(lang_code)
-        date_format = lang_id.date_format
-        for r in res:
-            r['date'] = r['date']
+                AND "account_move_line".account_id IN %s AND %s %s
+                ORDER BY "account_move_line".date, "account_move_line".move_id, "account_move_line".id""",
+            lang_code, tables, tuple(partner_ids), tuple(data['computed']['move_state']),
+            tuple(data['computed']['account_ids']), where, reconciled))
+        # the running balance starts from the balance before the period
+        initial_balances = data['computed'].get('initial_balances', {})
+        progress = {partner_id: initial_balances.get(partner_id, 0.0) for partner_id in partner_ids}
+        for r in self.env.cr.dictfetchall():
+            partner_id = r.pop('partner_id')
             # move name, reference and label often repeat each other - the label
             # frequently ends with the move name - so anything a part already says is
             # dropped rather than printed twice
@@ -67,39 +68,44 @@ class ReportPartnerLedger(models.AbstractModel):
                 parts = [kept for kept in parts if kept not in value]
                 parts.append(value)
             r['displayed_name'] = ' - '.join(parts)
-            sum += r['debit'] - r['credit']
-            r['progress'] = sum
+            progress[partner_id] += r['debit'] - r['credit']
+            r['progress'] = progress[partner_id]
             r['currency_id'] = currency.browse(r.get('currency_id'))
-            full_account.append(r)
+            full_account[partner_id].append(r)
         return full_account
 
     def _sum_partner(self, data, partner, field):
-        if field not in ['debit', 'credit', 'debit - credit']:
+        if field not in SUMMED_FIELDS:
             return
-        result = 0.0
-        tables, where_clause, reconcile_clause = self._get_query_get_sql(data)
+        return self._sum_by_partner(data, partner.ids)[partner.id][field]
+
+    def _sum_by_partner(self, data, partner_ids):
+        """ The debit, the credit and the balance of the partners, in one query """
+        result = {partner_id: dict.fromkeys(SUMMED_FIELDS, 0.0) for partner_id in partner_ids}
+        if not partner_ids:
+            return result
+        tables, where, reconciled = self._get_move_line_sql(data)
         # the columns are qualified: the domain may join a table holding the same ones,
         # which PostgreSQL then refuses as an ambiguous reference
-        try:
-            summed = SUMMED_FIELDS[field]
-        except KeyError:
-            raise ValueError(f'The partner ledger cannot sum {field!r}.') from None
-        query = SQL("""SELECT sum(%s)
-                FROM %s, account_move AS m
-                WHERE "account_move_line".partner_id = %s
-                    AND m.id = "account_move_line".move_id
-                    AND m.state IN %s
-                    AND "account_move_line".account_id IN %s
-                    AND %s%s""",
-            summed, tables, partner.id, tuple(data['computed']['move_state']),
-            tuple(data['computed']['account_ids']), where_clause, reconcile_clause)
-        self.env.cr.execute(query)
-
-        contemp = self.env.cr.fetchone()
-        if contemp is not None:
-            result = contemp[0] or 0.0
-        if field == 'debit - credit':
-            result += data['computed'].get('initial_balances', {}).get(partner.id, 0.0)
+        self.env.cr.execute(SQL("""
+            SELECT "account_move_line".partner_id,
+                   COALESCE(sum("account_move_line".debit), 0),
+                   COALESCE(sum("account_move_line".credit), 0),
+                   COALESCE(sum("account_move_line".debit - "account_move_line".credit), 0)
+            FROM %s, account_move AS m
+            WHERE "account_move_line".partner_id IN %s
+                AND m.id = "account_move_line".move_id
+                AND m.state IN %s
+                AND "account_move_line".account_id IN %s
+                AND %s %s
+            GROUP BY "account_move_line".partner_id""",
+            tables, tuple(partner_ids), tuple(data['computed']['move_state']),
+            tuple(data['computed']['account_ids']), where, reconciled))
+        for partner_id, debit, credit, balance in self.env.cr.fetchall():
+            result[partner_id] = {'debit': debit, 'credit': credit, 'debit - credit': balance}
+        initial_balances = data['computed'].get('initial_balances', {})
+        for partner_id, partner_sums in result.items():
+            partner_sums['debit - credit'] += initial_balances.get(partner_id, 0.0)
         return result
 
     def _get_initial_balances(self, data):
@@ -111,20 +117,18 @@ class ReportPartnerLedger(models.AbstractModel):
         used_context = data['form'].get('used_context', {})
         if not data['form'].get('initial_balance') or not used_context.get('date_from'):
             return {}
-        tables, where_clause, reconcile_clause = self._get_query_get_sql(
+        tables, where, reconciled = self._get_move_line_sql(
             data, dict(used_context, date_to=False, strict_range=True, initial_bal=True))
-        query = SQL("""
+        self.env.cr.execute(SQL("""
             SELECT "account_move_line".partner_id, SUM("account_move_line".debit - "account_move_line".credit)
             FROM %s, account_move AS m
             WHERE "account_move_line".partner_id IS NOT NULL
                 AND m.id = "account_move_line".move_id
                 AND m.state IN %s
                 AND "account_move_line".account_id IN %s
-                AND %s%s
+                AND %s %s
             GROUP BY "account_move_line".partner_id""",
-            tables, tuple(data['computed']['move_state']), tuple(data['computed']['account_ids']),
-            where_clause, reconcile_clause)
-        self.env.cr.execute(query)
+            tables, tuple(data['computed']['move_state']), tuple(data['computed']['account_ids']), where, reconciled))
         return dict(self.env.cr.fetchall())
 
     @api.model
@@ -136,7 +140,6 @@ class ReportPartnerLedger(models.AbstractModel):
         data['computed'] = {}
 
         obj_partner = self.env['res.partner']
-        tables, where_clause, reconcile_clause = self._get_query_get_sql(data)
         data['computed']['move_state'] = ['draft', 'posted']
         if data['form'].get('target_move', 'all') == 'posted':
             data['computed']['move_state'] = ['posted']
@@ -154,7 +157,8 @@ class ReportPartnerLedger(models.AbstractModel):
             WHERE a.account_type IN %s
             AND NOT a.deprecated""", (tuple(data['computed']['ACCOUNT_TYPE']),))
         data['computed']['account_ids'] = [a for (a,) in self.env.cr.fetchall()]
-        query = SQL("""
+        tables, where, reconciled = self._get_move_line_sql(data)
+        self.env.cr.execute(SQL("""
             SELECT DISTINCT "account_move_line".partner_id
             FROM %s, account_account AS account, account_move AS am
             WHERE "account_move_line".partner_id IS NOT NULL
@@ -163,10 +167,8 @@ class ReportPartnerLedger(models.AbstractModel):
                 AND am.state IN %s
                 AND "account_move_line".account_id IN %s
                 AND NOT account.deprecated
-                AND %s%s""",
-            tables, tuple(data['computed']['move_state']), tuple(data['computed']['account_ids']),
-            where_clause, reconcile_clause)
-        self.env.cr.execute(query)
+                AND %s %s""",
+            tables, tuple(data['computed']['move_state']), tuple(data['computed']['account_ids']), where, reconciled))
         if data['form']['partner_ids']:
             partner_ids = data['form']['partner_ids']
         else:
@@ -181,12 +183,35 @@ class ReportPartnerLedger(models.AbstractModel):
         partners = obj_partner.browse(partner_ids)
         partners = sorted(partners, key=lambda x: (x.ref or '', x.name or ''))
 
+        # the template asks for the amounts and the lines of each partner: they are read
+        # beforehand, in a few queries instead of a few for each partner
+        sums = self._sum_by_partner(data, [partner.id for partner in partners])
+        position = {partner.id: index for index, partner in enumerate(partners)}
+        batch = {}
+
+        def lines(data, partner):
+            if partner.id not in batch:
+                start = position.get(partner.id)
+                if start is None:
+                    return self._lines(data, partner)
+                batch.clear()
+                batch.update(self._lines_by_partner(
+                    data, [p.id for p in partners[start:start + LINES_BATCH]]))
+            return batch.pop(partner.id)
+
+        def sum_partner(data, partner, field):
+            if field not in SUMMED_FIELDS:
+                return
+            if partner.id not in sums:
+                return self._sum_partner(data, partner, field)
+            return sums[partner.id][field]
+
         return {
             'doc_ids': partner_ids,
             'doc_model': self.env['res.partner'],
             'data': data,
             'docs': partners,
             'time': time,
-            'lines': self._lines,
-            'sum_partner': self._sum_partner,
+            'lines': lines,
+            'sum_partner': sum_partner,
         }
