@@ -203,3 +203,34 @@ class TestTaxClosing(AccountTestInvoicingCommon):
             self.assertGreater(entry.date, date(2025, 3, 31))
         # what the closing cleared stays cleared
         self.assertAlmostEqual(self._tax_accounts_balance('2025-03-31'), 0.0)
+
+    def test_the_branches_close_their_taxes_first(self):
+        """ The lock date of a company covers its branches: it closes its taxes once each branch with taxes on the
+        period has closed its own; a branch without taxes does not hold it up. """
+        country = self.env.company.country_id
+        with_taxes, without_taxes = self.env['res.company'].create([
+            {'name': 'Taxed Branch', 'parent_id': self.env.company.id, 'country_id': country.id},
+            {'name': 'Quiet Branch', 'parent_id': self.env.company.id, 'country_id': country.id},
+        ])
+        self.env.user.company_ids |= with_taxes | without_taxes
+        self.partner_a.with_company(with_taxes).property_account_receivable_id = \
+            self.company_data['default_account_receivable']
+        self._post('out_invoice', self.tax_sale_a, 1000.0)
+        self.env['account.move'].with_company(with_taxes).create({
+            'move_type': 'out_invoice', 'partner_id': self.partner_a.id,
+            'invoice_date': '2025-03-12', 'date': '2025-03-12',
+            'invoice_line_ids': [Command.create({'name': 'branch line', 'price_unit': 400.0,
+                                                 'account_id': self.company_data['default_account_revenue'].id,
+                                                 'tax_ids': [Command.set(self.tax_sale_a.ids)]})],
+        }).action_post()
+
+        self._closing_values('2025-03-01', '2025-03-31')  # the accounts of the closings, outside the savepoint
+        with self.assertRaises(UserError) as error:
+            self._close('2025-03-01', '2025-03-31')
+        self.assertIn('Close the taxes of Taxed Branch for this period first.', str(error.exception))
+        self.assertNotIn('Quiet Branch', str(error.exception))
+        self.assertFalse(self.env.company.tax_lock_date)
+
+        self.assertEqual(self._owed(self._close('2025-03-01', '2025-03-31', company=with_taxes)), 60.0)
+        self.assertEqual(self._owed(self._close('2025-03-01', '2025-03-31')), 150.0)
+        self.assertEqual(self.env.company.tax_lock_date, date(2025, 3, 31))

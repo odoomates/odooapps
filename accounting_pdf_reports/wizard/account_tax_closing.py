@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Domain
+from odoo.tools import format_list
 from odoo.tools.misc import format_date
 
 
@@ -55,18 +56,31 @@ class AccountTaxClosingWizard(models.TransientModel):
             ('parent_state', '!=', 'cancel'),
         ], limit=1))
 
+    def _branches_with_open_taxes(self):
+        """ The branches of the company with taxes on the period that they have not closed yet """
+        self.ensure_one()
+        branches = self.env['res.company'].sudo().search([
+            ('id', 'child_of', self.company_id.id), ('id', '!=', self.company_id.id)])
+        MoveLine = self.env['account.move.line'].sudo()
+        return branches.filtered(lambda branch: (
+            (not branch.tax_lock_date or branch.tax_lock_date < self.date_to)
+            and MoveLine.search_count(self._get_closing_domain(branch), limit=1)
+        ))
+
     def _closing_ref(self):
         self.ensure_one()
         return _('Tax closing %(date_from)s - %(date_to)s',
                  date_from=format_date(self.env, self.date_from), date_to=format_date(self.env, self.date_to))
 
-    def _get_closing_domain(self):
+    def _get_closing_domain(self, company=None):
         """ The tax lines due on the period: posted, the cash basis taxes on their payment, without the
-        withholding taxes, which are owed apart """
+        withholding taxes, which are owed apart
+
+        :param company: the company whose tax lines are read, the one of the closing by default """
         self.ensure_one()
         MoveLine = self.env['account.move.line']
         domain = [
-            ('company_id', '=', self.company_id.id),
+            ('company_id', '=', (company or self.company_id).id),
             ('parent_state', '=', 'posted'),
             ('date', '>=', self.date_from),
             ('date', '<=', self.date_to),
@@ -106,6 +120,11 @@ class AccountTaxClosingWizard(models.TransientModel):
             if not self._is_closing_lock(lock_date):
                 message += ' ' + _('To close an earlier period, move the tax lock date back.')
             raise UserError(message)
+        # each company closes its own taxes, the branches first: the lock date of a company covers its branches
+        open_branches = self._branches_with_open_taxes()
+        if open_branches:
+            raise UserError(_('Close the taxes of %s for this period first.',
+                              format_list(self.env, open_branches.mapped('name'))))
         ref = self._closing_ref()
         move = self.env['account.move'].create({
             'move_type': 'entry',
