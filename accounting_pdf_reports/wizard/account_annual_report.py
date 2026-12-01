@@ -3,20 +3,22 @@ from dateutil.relativedelta import relativedelta
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
+from .account_report_common import ALL_COMPANIES_JOURNAL_DOMAIN
+
 
 class AccountAnnualReport(models.TransientModel):
     _name = 'account.annual.report'
     _inherit = 'account.common.report'
     _description = 'Annual Report'
+    _report_all_companies = True
 
     date_from = fields.Date(string='Start Date', required=True, default=lambda self: self._default_date_from())
     date_to = fields.Date(string='End Date', required=True, default=lambda self: self._default_date_to())
     journal_ids = fields.Many2many(
         'account.journal', 'account_annual_report_journal_rel', 'report_id', 'journal_id',
         string='Journals', required=True,
-        # 'child_of': the journals of the company and of the branches it consolidates
-        default=lambda self: self.env['account.journal'].search([('company_id', 'child_of', self.env.company.id)]),
-        domain="[('company_id', 'child_of', company_id)]",
+        default=lambda self: self._default_journal_ids(),
+        domain=ALL_COMPANIES_JOURNAL_DOMAIN,
     )
     include_balance_sheet = fields.Boolean(string='Balance Sheet', default=True)
     include_profit_and_loss = fields.Boolean(string='Profit and Loss', default=True)
@@ -72,6 +74,7 @@ class AccountAnnualReport(models.TransientModel):
         date_to = self.date_to - relativedelta(years=1)
         context = dict(data['form'].get('used_context') or {})
         context.update({'date_from': date_from, 'date_to': date_to, 'strict_range': True})
+        context.update(self._get_currency_context(date_from, date_to))
         return {
             'enable_filter': True,
             'date_from_cmp': date_from,

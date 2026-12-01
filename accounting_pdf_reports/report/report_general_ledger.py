@@ -8,7 +8,24 @@ from odoo.tools import SQL
 
 class ReportGeneralLedger(models.AbstractModel):
     _name = 'report.accounting_pdf_reports.report_general_ledger'
+    _inherit = 'om.report.currency'
     _description = 'General Ledger Report'
+
+    def _get_converted_initial_rows(self, accounts, context):
+        """ The rows of the initial balances of the accounts, in the currency of the report, at the closing
+        rate, when some companies of the report keep their books in another one """
+        domain = self.env['account.move.line'].with_context(context)._query_get_domain() + [
+            ('account_id', 'in', accounts.ids)]
+        rows = []
+        for (account_id,), sums in self.with_context(context)._fx_grouped_sums(domain, ['account_id']).items():
+            rows.append({
+                'lid': 0, 'account_id': account_id, 'ldate': '', 'lcode': '', 'amount_currency': 0.0,
+                'analytic_account_id': '', 'lref': '', 'lname': 'Initial Balance',
+                'debit': sums['debit'], 'credit': sums['credit'], 'balance': sums['debit'] - sums['credit'],
+                'lpartner_id': '', 'move_name': '', 'move_id': '', 'currency_code': '', 'currency_id': None,
+                'invoice_id': '', 'invoice_type': '', 'invoice_number': '', 'partner_name': '',
+            })
+        return rows
 
     def _get_account_move_entry(self, accounts, analytic_account_ids,
                                 partner_ids, init_balance,
@@ -34,6 +51,8 @@ class ReportGeneralLedger(models.AbstractModel):
         cr = self.env.cr
         MoveLine = self.env['account.move.line']
         move_lines = {x: [] for x in accounts.ids}
+        # some companies of the report keep their books in another currency: their amounts are converted
+        converts = self._fx_converts()
 
         def fetch_initial(init_accounts, **dates):
             """ :return: the row of the debit, credit and balance of each of the accounts, for these dates """
@@ -44,6 +63,8 @@ class ReportGeneralLedger(models.AbstractModel):
                 context['analytic_account_ids'] = analytic_account_ids
             if partner_ids:
                 context['partner_ids'] = partner_ids
+            if converts:
+                return self._get_converted_initial_rows(init_accounts, context)
             init_tables, init_where_clause, init_where_params = MoveLine.with_context(context)._query_get()
             init_wheres = [""]
             if init_where_clause.strip():
@@ -134,7 +155,15 @@ class ReportGeneralLedger(models.AbstractModel):
             for line in lines:
                 balance += line['debit'] - line['credit']
             previous[account_id] = balance
-        for row in cr.dictfetchall():
+        rows = cr.dictfetchall()
+        if converts:
+            companies = {line.id: line.company_id for line in MoveLine.browse([row['lid'] for row in rows])}
+            for row in rows:
+                company = companies[row['lid']]
+                row['debit'] = self._fx_convert(row['debit'], company)
+                row['credit'] = self._fx_convert(row['credit'], company)
+                row['balance'] = row['debit'] - row['credit']
+        for row in rows:
             account_id = row.pop('account_id')
             row['balance'] += previous[account_id]
             previous[account_id] += row['debit'] - row['credit']
@@ -142,11 +171,17 @@ class ReportGeneralLedger(models.AbstractModel):
 
         # Calculate the debit, credit and balance for Accounts
         account_res = []
+        several_companies = self._fx_several_companies()
         for account in accounts:
             currency = account.currency_id and account.currency_id or self.env.company.currency_id
             res = dict((fn, 0.0) for fn in ['credit', 'debit', 'balance'])
             res['code'] = account.code
             res['name'] = account.name
+            if several_companies:
+                # the code of an account of another company is the one it has there
+                res['code'] = self._fx_account_code(account)
+                owner = self._fx_account_owner(account)
+                res['name'] = '%s (%s)' % (account.name, owner) if owner else account.name
             res['move_lines'] = move_lines[account.id]
             for line in res.get('move_lines'):
                 res['debit'] += line['debit']
@@ -211,6 +246,7 @@ class ReportGeneralLedger(models.AbstractModel):
             partner_ids,
             init_balance, sortby, display_account)
         return {
+            'company_summary': self.with_context(data['form'].get('used_context', {}))._fx_summary(),
             'doc_ids': docids,
             'doc_model': model,
             'data': data['form'],

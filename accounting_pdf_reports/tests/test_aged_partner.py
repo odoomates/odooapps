@@ -32,9 +32,10 @@ class TestAgedPartnerBalance(AccountTestInvoicingCommon):
         self.assertNotEqual(user.company_id, company_2)
 
         # the report of the company selected in the switcher, not the default company of the user
-        env_company_2 = self.env(context=dict(self.env.context, allowed_company_ids=[company_2.id, user.company_id.id]))
+        env_company_2 = self.env(context=dict(self.env.context, allowed_company_ids=[company_2.id]))
         self.assertEqual(self._aged_balance(env_company_2), {self.partner_b.id: 250.0})
-        self.assertEqual(self._aged_balance(self.env), {self.partner_a.id: 100.0})
+        env_company_1 = self.env(context=dict(self.env.context, allowed_company_ids=[user.company_id.id]))
+        self.assertEqual(self._aged_balance(env_company_1), {self.partner_a.id: 100.0})
 
     def test_aged_balance_as_of_a_date(self):
         """ An item counts with what was paid until the date of the report, not after it """
