@@ -73,6 +73,11 @@ class OmSplitMoveLine(models.TransientModel):
                 'amount_currency': amount_currency,
                 'balance': company_currency.round(amount_currency * rate),
             })
+        if self.currency_id.compare_amounts(self.split_total, self.amount) == 0:
+            # split in full: the last part takes what the rounding of the others leaves, so that nothing is left
+            # on the item, in its currency nor in the one of the company
+            parts[-1]['amount_currency'] = line.amount_currency - sum(vals['amount_currency'] for vals in parts[:-1])
+            parts[-1]['balance'] = line.balance - sum(vals['balance'] for vals in parts[:-1])
         moved_currency = sum(vals['amount_currency'] for vals in parts)
         moved_balance = sum(vals['balance'] for vals in parts)
         if line.move_id.state == 'draft':
