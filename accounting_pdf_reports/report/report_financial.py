@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
+from odoo.tools import SQL
 
 
 class ReportFinancial(models.AbstractModel):
@@ -14,9 +15,9 @@ class ReportFinancial(models.AbstractModel):
         """ compute the balance, debit and credit for the provided accounts
         """
         mapping = {
-            'balance': "COALESCE(SUM(debit),0) - COALESCE(SUM(credit), 0) as balance",
-            'debit': "COALESCE(SUM(debit), 0) as debit",
-            'credit': "COALESCE(SUM(credit), 0) as credit",
+            'balance': SQL("COALESCE(SUM(debit),0) - COALESCE(SUM(credit), 0) as balance"),
+            'debit': SQL("COALESCE(SUM(debit), 0) as debit"),
+            'credit': SQL("COALESCE(SUM(credit), 0) as credit"),
         }
 
         res = {}
@@ -31,13 +32,10 @@ class ReportFinancial(models.AbstractModel):
             if where_clause.strip():
                 wheres.append(where_clause.strip())
             filters = " AND ".join(wheres)
-            request = "SELECT account_id as id, " + ', '.join(mapping.values()) + \
-                       " FROM " + tables + \
-                       " WHERE account_id IN %s " \
-                            + filters + \
-                       " GROUP BY account_id"
-            params = (tuple(accounts._ids),) + tuple(where_params)
-            self.env.cr.execute(request, params)
+            request = SQL(
+                "SELECT account_id as id, %s FROM %s WHERE account_id IN %s %s GROUP BY account_id",
+                SQL(', ').join(mapping.values()), SQL(tables), tuple(accounts._ids), SQL(filters, *where_params))
+            self.env.cr.execute(request)
             for row in self.env.cr.dictfetchall():
                 res[row['id']] = row
             if self._fx_converts():
