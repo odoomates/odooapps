@@ -423,6 +423,11 @@ class OmReport(models.AbstractModel):
                           end=self._om_format_date(options['date_to']))
 
     @api.model
+    def _om_notice(self, options):
+        """A warning shown above the report on the screen, such as what the options leave out: '' for none."""
+        return ''
+
+    @api.model
     def _om_subtitle(self, options):
         """One line saying what the report shows, for the screen, the PDF and the Excel file."""
         if self._report_date_mode == 'none':
@@ -922,6 +927,7 @@ class OmReport(models.AbstractModel):
             'total': self._om_total(data, options),
             'currency_id': self._om_currency().id,
             'subtitle': self._om_subtitle(options),
+            'notice': self._om_notice(options),
             'page_size': self._report_page_size,
         }
 
