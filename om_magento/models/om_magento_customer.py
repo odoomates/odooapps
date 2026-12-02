@@ -38,6 +38,7 @@ class OmMagentoCustomer(models.Model):
         name = self._mag_name(customer.get('firstname'), customer.get('lastname')) or billing.get('name')
         email = customer.get('email')
         partner = self._connector_find(store, mag_id).partner_id
+        new = not partner
         if partner:
             # an existing contact gets the blanks filled, never its data replaced
             partner._connector_fill_blanks({
@@ -53,10 +54,12 @@ class OmMagentoCustomer(models.Model):
         if billing.get('company') and not partner.company_name and not partner.parent_id:
             partner.company_name = billing['company']
         store._mag_apply_fields('customer', partner, customer)
+        addresses = partner.browse()
         if billing:
-            partner._connector_address('invoice', billing)
+            addresses |= partner._connector_address('invoice', billing)
         if shipping:
-            partner._connector_address('delivery', shipping)
+            addresses |= partner._connector_address('delivery', shipping)
+        store._connector_customer_imported(partner, mag_id, new=new, addresses=addresses)
         return partner
 
     @api.model
@@ -84,6 +87,7 @@ class OmMagentoCustomer(models.Model):
             'city': address.get('city'),
             'zip': address.get('postcode'),
             'state_code': region_code,
+            'state_name': region.get('region') if isinstance(region, dict) else region,
             'country_code': address.get('country_id'),
             'phone': address.get('telephone'),
             'email': address.get('email') or email,
@@ -99,6 +103,7 @@ class OmMagentoCustomer(models.Model):
         shipping = self._mag_address(((assignments[:1] or [{}])[0].get('shipping') or {}).get('address'))
         customer_id = None if order.get('customer_is_guest') else order.get('customer_id')
         partner = self._connector_find(store, customer_id).partner_id if customer_id else None
+        new = bool(customer_id) and not partner
         if not partner:
             name = self._mag_name(order.get('customer_firstname'), order.get('customer_lastname')) \
                 or billing.get('name') or email or _("Magento order %(number)s", number=order.get('increment_id'))
@@ -110,4 +115,6 @@ class OmMagentoCustomer(models.Model):
                 self._connector_bind(store, customer_id, partner)
         invoice = partner._connector_address('invoice', billing) if billing else partner
         delivery = partner._connector_address('delivery', shipping) if shipping else invoice
+        if customer_id:
+            store._connector_customer_imported(partner, customer_id, new=new, addresses=invoice | delivery)
         return partner, invoice, delivery

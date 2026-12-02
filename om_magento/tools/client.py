@@ -11,6 +11,13 @@ from odoo.addons.om_connector_base.tools import RetryableJobError, request_with_
 _logger = logging.getLogger(__name__)
 
 PAGE_SIZE = 100
+# the APIs of modules a store may not have: the Multi-Source Inventory (Magento 2.3.0 and newer, can be
+# disabled; use the stock items instead) and the companies of Adobe Commerce B2B
+OPTIONAL_APIS = [
+    ('inventory/', "Multi-Source Inventory (its Inventory modules are disabled or missing: choose the Stock API "
+                   "Stock Items on the store)"),
+    ('company/', "B2B company (Adobe Commerce B2B only: untick Import Companies on the store)"),
+]
 
 
 class MagentoError(RetryableJobError):
@@ -126,6 +133,9 @@ class MagentoClient:
             raise MagentoAuthError(f"Magento refused the access token of {self.base_url} (HTTP {status}): {message}")
         if status == 404:
             if 'Request does not match any route' in message:
+                for prefix, feature in OPTIONAL_APIS:
+                    if path.lstrip('/').startswith(prefix):
+                        raise MagentoUserError(f"{self.base_url} has no {feature} API ({self.url(path)}): {message}")
                 raise MagentoUserError(f"{self.base_url} has no Magento REST API at {self.url(path)}: {message}")
             return None
         if status == 429 or status >= 500:

@@ -52,7 +52,8 @@ class OmMagentoSetupWizard(models.TransientModel):
                                      help="With their categories.")
     import_customers = fields.Boolean(string='Import the Customers')
     import_orders = fields.Boolean(string='Import Orders', default=True)
-    order_import_from = fields.Datetime(string='Import Orders From', default=lambda self: fields.Datetime.now())
+    order_import_from = fields.Datetime(string='Import Orders From', default=lambda self: fields.Datetime.now(),
+                                        help="The orders created in Magento before this date are not imported.")
     export_stock = fields.Boolean(string='Send the Stock', default=True,
                                   help="Every 15 minutes, for the linked products.")
     storeview_count = fields.Integer(compute='_compute_storeview_count')

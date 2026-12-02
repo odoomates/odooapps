@@ -2,8 +2,8 @@
 Magento 2 Connector
 ===================
 
-Connects Magento 2 stores (Magento Open Source and Adobe Commerce 2.4) to Odoo
-20 through the Magento REST API: websites and store views, categories,
+Connects Magento 2 stores (Magento Open Source and Adobe Commerce 2.3 and 2.4) to
+Odoo 20 through the Magento REST API: websites and store views, categories,
 products both ways, customers, orders, cancellations, refunds, stock and
 shipments. Every sync is a job that can be followed and tried again, on the
 free Connector Base module (``om_connector_base``) shared with the Shopify and
@@ -73,19 +73,38 @@ Features
   Magento.
 * **Webhooks**, optional: Adobe Commerce webhooks or an extension posting JSON.
 * **Digest**: the Magento orders of the period in the KPI digest emails.
+* **Link existing records**: when Odoo already has the customers, orders,
+  invoices and credit notes (a migration from Magento), the store's Link
+  Existing Records button matches them to Magento (customers by reference or
+  email, orders by their Magento number, invoices and credit notes by number
+  or total within their order), shows a dry run, and links only what matches
+  one record once confirmed. Nothing else is created or changed; the imports
+  then update the linked records instead of importing them again.
+* **Customer reference and tags**: an optional prefix gives the imported
+  customers the reference prefix + Magento ID (e.g. MAG-4273) and their
+  addresses <reference>-CONTACT, -CONTACT-2…; optional tags are added to the
+  customers the imports create or link.
+* **Comments**: optionally, the comments of the orders, invoices and credit
+  memos of Magento become internal notes, each once.
 
 Requirements
 ============
 
 * Odoo 20.0 Community or Enterprise, with Sales, Inventory and Delivery
   (installed with the module), and the free Connector Base module.
-* Magento 2.4.x, Open Source or Adobe Commerce, reachable over https.
+* Magento 2.3.0 or newer (2.3.x and 2.4.x), Open Source or Adobe Commerce,
+  reachable over https. The Multi-Source Inventory needs its Inventory modules
+  (bundled since 2.3.0); the companies need Adobe Commerce B2B.
 * An integration in Magento with API access to the resources Odoo uses
   (Sales, Catalog, Customers, Stores, and Inventory for the Multi-Source
   Inventory).
 * Magento 2.4.4 and newer accept an integration token as a bearer token only
   when Stores > Configuration > Services > OAuth > Consumer Settings > *Allow
   OAuth Access Tokens to be used as standalone Bearer tokens* is set to Yes.
+* Magento 2.3.x accepts an integration token as a bearer token without any
+  setting, and an admin user can connect (no two-factor authentication before
+  2.4). Magento 2.4.3 and newer, and some 2.3.7 patch releases, read at most
+  300 records per page: Odoo reads 100.
 
 Installation
 ============
@@ -199,7 +218,8 @@ which keeps running to catch what a webhook missed.
 What is supported
 =================
 
-* Magento 2.4 Open Source and Adobe Commerce, through the REST API.
+* Magento 2.3.0 and newer (2.3.x, 2.4.x) Open Source and Adobe Commerce,
+  through the REST API.
 * Simple, virtual, downloadable, configurable, bundle and grouped products.
 * Several stores, in one or several companies; one website per store if you
   want.
