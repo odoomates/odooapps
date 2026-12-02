@@ -89,8 +89,8 @@ class OmMagentoProductTemplateExport(models.Model):
         }
         if kind == 'simple':
             vals['weight'] = round(product.weight / (0.45359237 if store.weight_unit == 'lbs' else 1.0), 4)
-            if product.is_storable:
-                quantity = max(int(product.with_context(warehouse_id=store.warehouse_id.id)[store.stock_field]), 0)
+            if store._connector_stock_tracked(product):
+                quantity = max(int(store._connector_stock_quantities(product)[product.id]), 0)
                 vals['extension_attributes']['stock_item'] = {'qty': quantity, 'is_in_stock': quantity > 0,
                                                               'manage_stock': True}
         if store.website_id:

@@ -2,6 +2,7 @@ import logging
 from collections import defaultdict
 
 from odoo import _, api, fields, models
+from odoo.fields import Domain
 
 _logger = logging.getLogger(__name__)
 
@@ -37,6 +38,10 @@ class SaleOrder(models.Model):
     _woo_order_unique = models.UniqueIndex(
         '(woo_store_id, woo_order_id) WHERE woo_order_id IS NOT NULL',
         "A WooCommerce order is imported once per store.")
+
+    @api.model
+    def _connector_shop_order_domain(self):
+        return Domain.OR([super()._connector_shop_order_domain(), [('woo_store_id', '!=', False)]])
 
     def action_open_in_woocommerce(self):
         self.ensure_one()
@@ -144,6 +149,8 @@ class SaleOrder(models.Model):
             vals['name'] = f"{store.order_prefix or ''}{number}"
         if pricelist := store._woo_pricelist(data.get('currency')):
             vals['pricelist_id'] = pricelist.id
+        if fiscal_position := store._connector_origin_fiscal_position(warehouse, delivery):
+            vals['fiscal_position_id'] = fiscal_position.id
         carriers = self._woo_shipping_methods(store, data).carrier_id
         if carriers:
             vals['carrier_id'] = carriers[0].id

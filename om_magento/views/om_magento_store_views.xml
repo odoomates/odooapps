@@ -26,6 +26,8 @@
                             invisible="state != 'connected'"/>
                     <button name="action_mag_import_stock" type="object" string="Import Stock"
                             invisible="state != 'connected'"/>
+                    <button name="action_connector_link_records" type="object" string="Link Existing Records"
+                            invisible="state != 'connected'" groups="om_magento.group_om_magento_manager"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <div class="alert alert-info mb-0" role="alert" groups="base.group_system"
@@ -93,6 +95,7 @@
                                     <field name="order_status_ids" widget="many2many_tags"/>
                                     <field name="order_use_magento_number"/>
                                     <field name="order_prefix" invisible="not order_use_magento_number"/>
+                                    <field name="comment_import"/>
                                 </group>
                                 <group string="Sale Orders">
                                     <field name="warehouse_id"/>
@@ -100,6 +103,7 @@
                                     <field name="user_id"/>
                                     <field name="workflow_id"/>
                                     <field name="tax_mode"/>
+                                    <field name="fiscal_position_by_origin"/>
                                     <field name="tax_included" invisible="tax_mode != 'magento'"/>
                                     <field name="tax_account_id" invisible="tax_mode != 'magento'"/>
                                     <field name="order_deliver_complete"/>
@@ -162,6 +166,10 @@
                                     <field name="customer_cursor"/>
                                     <field name="customer_last_sync"/>
                                     <field name="b2b_companies"/>
+                                    <field name="partner_ref_prefix" placeholder="e.g. MAG-"/>
+                                    <field name="partner_category_ids" widget="many2many_tags"
+                                           options="{'color_field': 'color'}"/>
+                                    <field name="partner_create_state"/>
                                 </group>
                                 <group string="Export to Magento">
                                     <field name="export_status"/>
@@ -212,6 +220,7 @@
                                     <field name="msi_source_code" invisible="stock_api != 'msi'"
                                            required="stock_api == 'msi'"/>
                                     <field name="stock_field"/>
+                                    <field name="stock_include_kits"/>
                                     <field name="stock_last_sync"/>
                                     <field name="stock_import_apply"/>
                                 </group>

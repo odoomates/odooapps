@@ -3,6 +3,7 @@ from collections import defaultdict
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.fields import Domain
 
 from ..tools import queries
 
@@ -48,6 +49,10 @@ class SaleOrder(models.Model):
     _shopify_order_unique = models.UniqueIndex(
         '(shopify_store_id, shopify_order_gid) WHERE shopify_order_gid IS NOT NULL',
         "A Shopify order is imported once per store.")
+
+    @api.model
+    def _connector_shop_order_domain(self):
+        return Domain.OR([super()._connector_shop_order_domain(), [('shopify_store_id', '!=', False)]])
 
     def action_open_in_shopify(self):
         self.ensure_one()
@@ -199,6 +204,8 @@ class SaleOrder(models.Model):
             vals['payment_term_id'] = b2b['payment_term'].id
         if b2b and b2b.get('fiscal_position'):
             vals['fiscal_position_id'] = b2b['fiscal_position'].id
+        elif fiscal_position := store._connector_origin_fiscal_position(warehouse, delivery):
+            vals['fiscal_position_id'] = fiscal_position.id
         order = self.with_company(store.company_id).create(vals)
         order.order_line = [fields.Command.create(line) for line in self._shopify_line_vals(store, data, money)]
         order._shopify_check_total(data, money)

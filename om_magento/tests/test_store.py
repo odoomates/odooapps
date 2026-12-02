@@ -68,3 +68,54 @@ class TestStore(MagentoCase):
         self.assertEqual(sorted(methods), sorted([
             '_connector_job_mag_import_categories', '_connector_job_mag_fetch_products',
             '_connector_job_mag_fetch_orders', '_connector_job_mag_export_stock']))
+
+
+@tagged('post_install', '-at_install')
+class TestJobKindsAndProblems(MagentoCase):
+    """ The kinds of the jobs of the store (Jobs dashboard and filters) and the reasons of their
+    failures (Problems), with the fix of an unmapped product. """
+
+    def test_job_kinds_and_problems(self):
+        def job(method):
+            return self.store._connector_enqueue(f'_connector_job_mag_{method}', dedupe_key=method)
+
+        self.assertEqual({method: job(method).kind for method in (
+            'import_order', 'export_stock', 'import_product', 'import_customer', 'refund')}, {
+            'import_order': 'order', 'export_stock': 'stock', 'import_product': 'product',
+            'import_customer': 'customer', 'refund': 'refund'})
+        failed = job('import_order')
+        for error, problem in (("The product SKU-9 is not mapped", 'product'),
+                               ("No tax account on the tax 20%", 'tax'),
+                               ("The country XX is unknown", 'address'),
+                               ("Something else", 'other')):
+            failed.write({'state': 'pending', 'problem': False})
+            failed._failed(1, error, retry=False)
+            self.assertEqual((failed.state, failed.problem), ('failed', problem), error)
+        failed.write({'state': 'pending'})
+        failed._failed(1, "The product SKU-9 is not mapped", retry=False)
+        action = failed.action_fix()
+        self.assertEqual((action['res_model'], action['domain']), ('om.magento.product.template', [('store_id', '=', self.store.id)]))
+        failed._failed(1, "The country XX is unknown", retry=False)
+        self.assertEqual(failed.action_fix()['res_model'], self.store._name, "else the store")
+
+    def test_migration_computes_kind_and_connector(self):
+        """ The jobs queued before the update get their connector and kind, and those failed their
+        reason, once every connector is loaded (the end of the update). """
+        import importlib.util
+
+        from odoo.tools.misc import file_path
+
+        job = self.store._connector_enqueue('_connector_job_mag_export_stock')
+        job.write({'state': 'failed', 'error': "The product SKU-9 is not mapped"})
+        self.env.flush_all()
+        self.env.cr.execute("UPDATE om_connector_job SET kind = 'other', connector = backend_model, problem = NULL "
+                            "WHERE id = %s", [job.id])
+        self.env.invalidate_all()
+        self.assertEqual((job.kind, job.connector), ('other', 'om.magento.store'), "as an update leaves them")
+        spec = importlib.util.spec_from_file_location(
+            'end_migrate', file_path('om_connector_base/migrations/1.1.2/end-migrate.py'))
+        script = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(script)
+        script.migrate(self.env.cr, '20.0.1.1.1')
+        self.env.invalidate_all()
+        self.assertEqual((job.kind, job.connector, job.problem), ('stock', self.store._description, 'product'))

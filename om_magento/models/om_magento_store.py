@@ -1,5 +1,6 @@
 import hmac
 import logging
+import math
 import secrets
 import time
 from datetime import timedelta
@@ -10,7 +11,7 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.addons.om_connector_base.tools import crypto, verify_hmac_sha256
 
 from ..tools import MagentoClient, normalize_base_url
-from ..tools.client import quote_sku
+from ..tools.client import quote_sku, search_params
 
 _logger = logging.getLogger(__name__)
 
@@ -102,7 +103,9 @@ class OmMagentoStore(models.Model):
     order_auto_import = fields.Boolean(string='Import Orders Automatically', default=True,
                                        help="Every 15 minutes: Magento Open Source sends no webhooks.")
     order_import_from = fields.Datetime(string='Import Orders From',
-                                        help="The orders changed before this date are not imported.")
+                                        help="The orders created in Magento before this date are not imported. The "
+                                             "orders imported or linked before keep receiving their changes, whatever "
+                                             "their date.")
     order_cursor = fields.Datetime(string='Orders Changed Up To', copy=False,
                                    help="The orders changed in Magento after this date are fetched at the next import. "
                                         "Set it back to fetch older orders again.")
@@ -110,6 +113,10 @@ class OmMagentoStore(models.Model):
     order_use_magento_number = fields.Boolean(string='Use the Magento Order Number',
                                               help="The sale orders are named after the Magento order number.")
     order_prefix = fields.Char(string='Order Prefix', help="Put before the Magento order number, e.g. MG.")
+    comment_import = fields.Boolean(
+        string='Import Comments as Notes',
+        help="The comments of the Magento orders (status history), invoices and credit memos become internal notes "
+             "on the sale order, or on the invoice or credit note linked to them; each comment once.")
     order_deliver_complete = fields.Boolean(
         string='Deliver Complete Orders', default=True,
         help="An order already complete (shipped) in Magento when it reaches Odoo is delivered in Odoo.")
@@ -619,17 +626,24 @@ class OmMagentoStore(models.Model):
         """ Queue one job per order changed in Magento since the cursor: those in a status to import,
         and those imported before. """
         store = job.backend
-        since = store._mag_since(store.order_cursor, store.order_import_from, default_days=7)
+        # the cursor follows the date of change; Import Orders From is a date of creation: an order
+        # created after it is changed after it too, so the first fetch starts there
+        since = store._mag_since(store.order_cursor or store.order_import_from, default_days=7)
         filters = []
         if views := store._mag_storeview_ids():
             filters.append(('store_id', ','.join(map(str, views)), 'in'))
         orders, newest = store._mag_changes('orders', since, filters,
-                                            fields='entity_id,increment_id,state,status,updated_at')
+                                            fields='entity_id,increment_id,state,status,created_at,updated_at')
         statuses = set(store.order_status_ids.mapped('code'))
         known = set(self.env['sale.order'].search([('mag_store_id', '=', store.id)]).mapped('mag_order_id'))
         count = 0
         for order in orders:
-            if order.get('status') not in statuses and str(order['entity_id']) not in known:
+            if str(order['entity_id']) in known:
+                pass  # imported or linked before: follows its changes, whatever its status or date
+            elif order.get('status') not in statuses:
+                continue
+            elif store.order_import_from and (created := store._mag_parse_date(order.get('created_at'))) \
+                    and created < store.order_import_from:
                 continue
             store._connector_enqueue(
                 '_connector_job_mag_import_order', {'id': order['entity_id'], 'updated_at': order.get('updated_at')},
@@ -691,18 +705,15 @@ class OmMagentoStore(models.Model):
         store = job.backend
         started = fields.Datetime.now()
         variants = self.env['om.magento.product'].search([
-            ('store_id', '=', store.id), ('active', '=', True), ('product_id.is_storable', '=', True),
+            ('store_id', '=', store.id), ('active', '=', True), *store._connector_stock_domain(),
             ('sku', '!=', False)])
         if store.stock_last_sync and not (job.payload or {}).get('full'):
-            moved = self.env['stock.move'].search([
-                ('product_id', 'in', variants.product_id.ids),
-                ('write_date', '>=', store.stock_last_sync - timedelta(minutes=10)),
-            ]).product_id
+            moved = store._connector_stock_changed(variants.product_id, store.stock_last_sync - timedelta(minutes=10))
             variants = variants.filtered(lambda v: v.product_id in moved)
         if store.stock_api == 'msi':
             sent = store._mag_send_source_items(variants)
         else:
-            levels = store._mag_levels(variants, {'warehouse_id': store.warehouse_id.id})
+            levels = store._mag_levels(variants, store._connector_stock_context())
             sent = sum(variant._mag_send_stock_item(quantity) for variant, quantity in levels)
         store.stock_last_sync = started
         return _("%(count)s stock level(s) sent", count=sent)
@@ -711,9 +722,8 @@ class OmMagentoStore(models.Model):
         """ ``[(variant binding, quantity)]``: the stock of ``variants`` in the warehouse or location of
         ``context``, as the store counts it. """
         self.ensure_one()
-        products = variants.product_id.with_context(**context)
-        return [(variant, max(int(products.browse(variant.product_id.id)[self.stock_field]), 0))
-                for variant in variants]
+        levels = self._connector_stock_quantities(variants.product_id, context)
+        return [(variant, max(int(levels[variant.product_id.id]), 0)) for variant in variants]
 
     def _mag_stock_sources(self):
         """ ``[(source code, stock context)]``: the sources of the Multi-Source Inventory that get the
@@ -722,9 +732,9 @@ class OmMagentoStore(models.Model):
         self.ensure_one()
         sources = self.source_ids.filtered(lambda s: s.export_stock and (s.location_id or s.warehouse_id))
         if not sources:
-            return [((self.msi_source_code or 'default').strip(), {'warehouse_id': self.warehouse_id.id})]
-        return [(source.code, {'location': source.location_id.id} if source.location_id
-                 else {'warehouse_id': source.warehouse_id.id}) for source in sources]
+            return [((self.msi_source_code or 'default').strip(), self._connector_stock_context())]
+        return [(source.code, self._connector_stock_context(source.warehouse_id, source.location_id))
+                for source in sources]
 
     def _mag_send_source_items(self, variants, chunk=100):
         """ The quantities of each source of the Multi-Source Inventory, by batches. """
@@ -906,6 +916,270 @@ class OmMagentoStore(models.Model):
         self.ensure_one()
         self._connector_activity(_("Magento jobs failed"),
                                  _("%(job)s failed: %(error)s", job=job.name, error=(job.error or '')[:300]))
+
+    @api.model
+    def _connector_job_kinds(self):
+        return {
+            '_connector_job_mag_fetch_orders': 'order',
+            '_connector_job_mag_import_order': 'order',
+            '_connector_job_mag_cancel': 'order',
+            '_connector_job_mag_ship': 'order',
+            '_connector_job_mag_invoice': 'order',
+            '_connector_job_mag_refund': 'refund',
+            '_connector_job_mag_fetch_products': 'product',
+            '_connector_job_mag_import_product': 'product',
+            '_connector_job_mag_export_product': 'product',
+            '_connector_job_mag_export_prices': 'product',
+            '_connector_job_mag_import_categories': 'product',
+            '_connector_job_mag_export_stock': 'stock',
+            '_connector_job_mag_import_stock': 'stock',
+            '_connector_job_mag_fetch_customers': 'customer',
+            '_connector_job_mag_import_customer': 'customer',
+        }
+
+    def _connector_job_problem(self, job, error, exception=None):
+        return self._connector_problem_by_words(error) or super()._connector_job_problem(job, error, exception)
+
+    def _connector_problem_action(self, job):
+        """ An unknown or unmapped product: the products of the store. """
+        self.ensure_one()
+        if job.problem != 'product':
+            return super()._connector_problem_action(job)
+        action = self.env['ir.actions.act_window']._for_xml_id('om_magento.om_magento_product_template_action')
+        action['domain'] = [('store_id', '=', self.id)]
+        return action
+
+    # ------------------------------------------------------------------
+    # Link existing records (wizard of om_connector_base)
+    # ------------------------------------------------------------------
+
+    def _connector_link_kinds(self):
+        return ['customer', 'order', 'invoice', 'refund']
+
+    def _mag_link_fetch(self, path, fields, date_from=None, date_to=None, limit=None, filters=()):
+        """ ``(items, total)``: the items of ``path`` created in the period, the oldest first, at most
+        ``limit``; page after page, only the fields needed. """
+        self.ensure_one()
+        filters = list(filters)
+        if date_from:
+            filters.append(('created_at', self._mag_date(date_from), 'gteq'))
+        if date_to:
+            filters.append(('created_at', self._mag_date(date_to), 'lteq'))
+        page_size = self.env.context.get('om_magento_page_size') or 100
+        client = self._mag_client()
+        items, total, page = [], None, 1
+        while True:
+            body = client.get(path, search_params(filters, page, page_size, ('created_at', 'ASC'),
+                                                  f'items[{fields}],total_count')) or {}
+            batch = body.get('items') or []
+            total = body.get('total_count') or 0
+            items += batch
+            if limit and len(items) >= limit:
+                return items[:limit], total
+            if not batch or page >= math.ceil(total / page_size):
+                return items, total
+            page += 1
+
+    def _connector_link_candidates(self, kind, memo, date_from=None, date_to=None, limit=None):
+        self.ensure_one()
+        method = getattr(self, f'_mag_link_{kind}s')
+        return method(memo, date_from, date_to, limit)
+
+    def _mag_link_customers(self, memo, date_from, date_to, limit):
+        """ The Magento customers and their contacts: by the reference of the customer (prefix + ID,
+        when the store has a prefix), else by email (a company or a person without a parent). """
+        filters = [('website_id', self.website_id.external_id, 'eq')] if self.website_id else []
+        customers, total = self._mag_link_fetch('customers/search', 'id,email,firstname,lastname,created_at',
+                                                date_from, date_to, limit, filters)
+        Binding = self.env['om.magento.customer'].with_context(active_test=False)
+        bindings = Binding.search([('store_id', '=', self.id)])
+        partner_of = {b.external_id: b.partner_id for b in bindings}
+        customers_of = {}
+        for binding in bindings:
+            customers_of.setdefault(binding.partner_id.id, []).append(binding.external_id)
+        Partner = self.env['res.partner'].with_context(active_test=False)
+        company = [('company_id', 'in', [False, self.company_id.id])]
+        refs = {str(c['id']): self._connector_customer_ref(c['id']) for c in customers}
+        by_ref = {}
+        if any(refs.values()):
+            for partner in Partner.search([('ref', 'in', [r for r in refs.values() if r])] + company):
+                by_ref.setdefault(partner.ref, Partner)
+                by_ref[partner.ref] |= partner
+        emails = {(c.get('email') or '').strip().lower() for c in customers} - {''}
+        by_email = {}
+        if emails:
+            for partner in Partner.search([('email_normalized', 'in', list(emails)), ('parent_id', '=', False)]
+                                          + company):
+                by_email.setdefault(partner.email_normalized, Partner)
+                by_email[partner.email_normalized] |= partner
+        items = []
+        for customer in customers:
+            mag_id = str(customer['id'])
+            email = (customer.get('email') or '').strip().lower()
+            label = ' '.join(filter(None, [customer.get('firstname'), customer.get('lastname')]))
+            label = f"{label} <{email}>" if label and email else (label or email or mag_id)
+            item = {'external_id': mag_id, 'label': label}
+            if mag_id in partner_of:
+                item.update(already=True, records=partner_of[mag_id], reason=_("linked"))
+            elif refs[mag_id] and by_ref.get(refs[mag_id]):
+                item.update(records=by_ref[refs[mag_id]], reason=_("reference %(ref)s", ref=refs[mag_id]))
+            elif email and by_email.get(email):
+                item.update(records=by_email[email], reason=_("email %(email)s", email=email))
+            else:
+                item.update(records=Partner, reason=_("no contact with this reference or email"))
+            records = item['records']
+            if not item.get('already') and len(records) == 1 and customers_of.get(records.id):
+                item.update(conflict=True, reason=_("%(contact)s is already linked to the Magento customer %(other)s",
+                                                    contact=records.display_name,
+                                                    other=', '.join(customers_of[records.id])))
+            items.append(item)
+        return items, total
+
+    def _mag_order_keys(self, number):
+        """ The names and references a sale order of the Magento order ``number`` may have. """
+        keys = {number, f'#{number}'}
+        if self.order_prefix:
+            keys |= {f'{self.order_prefix}{number}', f'#{self.order_prefix}{number}'}
+        return keys
+
+    def _mag_link_orders(self, memo, date_from, date_to, limit):
+        """ The Magento orders and the sale orders of the company named or referenced by their number
+        (with the prefix of the store, with or without #): name, customer reference or source. """
+        orders, total = self._mag_link_fetch('orders', 'entity_id,increment_id,created_at,grand_total',
+                                             date_from, date_to, limit)
+        SaleOrder = self.env['sale.order'].with_context(active_test=False)
+        linked = {o.mag_order_id: o for o in SaleOrder.search([
+            ('mag_store_id', '=', self.id), ('mag_order_id', 'in', [str(o['entity_id']) for o in orders])])}
+        keys = set()
+        for order in orders:
+            keys |= self._mag_order_keys(str(order.get('increment_id') or order['entity_id']))
+        found = {}
+        if keys:
+            keys = list(keys)
+            for sale in SaleOrder.search([('company_id', '=', self.company_id.id), '|', '|',
+                                          ('name', 'in', keys), ('client_order_ref', 'in', keys),
+                                          ('origin', 'in', keys)]):
+                for field in ('name', 'client_order_ref', 'origin'):
+                    if sale[field]:
+                        found.setdefault(sale[field], []).append((sale, field))
+        labels = {'name': _("order name"), 'client_order_ref': _("customer reference"), 'origin': _("source")}
+        items = []
+        for order in orders:
+            mag_id = str(order['entity_id'])
+            number = str(order.get('increment_id') or mag_id)
+            item = {'external_id': mag_id, 'label': f'#{number}', 'values': {'number': number}}
+            if mag_id in linked:
+                item.update(already=True, records=linked[mag_id], reason=_("linked"))
+                items.append(item)
+                continue
+            records, reasons = SaleOrder, []
+            for key in sorted(self._mag_order_keys(number)):
+                for sale, field in found.get(key, []):
+                    if sale not in records:
+                        records |= sale
+                    reasons.append(f'{labels[field]} {key}')
+            item.update(records=records, reason=', '.join(dict.fromkeys(reasons)) or _(
+                "no sale order named or referenced %(number)s", number=number))
+            if len(records) == 1 and records.mag_order_id:
+                item.update(conflict=True, reason=_("%(order)s is already the Magento order %(other)s",
+                                                    order=records.name, other=records.mag_order_number
+                                                    or records.mag_order_id))
+            items.append(item)
+        return items, total
+
+    def _mag_linked_order(self, memo, mag_order_id):
+        """ The sale order of the Magento order ``mag_order_id``: linked, or to link in this run. """
+        mag_order_id = str(mag_order_id or '')
+        return (memo.get('order') or {}).get(mag_order_id) or self.env['sale.order'].search(
+            [('mag_store_id', '=', self.id), ('mag_order_id', '=', mag_order_id)], limit=1) if mag_order_id \
+            else self.env['sale.order']
+
+    def _mag_link_moves(self, memo, date_from, date_to, limit, path, move_type, field):
+        """ The Magento invoices or credit memos and the invoices or credit notes of their sale order:
+        by the Magento number (reference, number or payment reference of the entry), else by the
+        total among the entries of the order not linked yet. """
+        records, total = self._mag_link_fetch(path, 'entity_id,increment_id,order_id,grand_total,created_at',
+                                              date_from, date_to, limit)
+        Move = self.env['account.move']
+        linked = {m[field]: m for m in Move.search([('mag_store_id', '=', self.id),
+                                                    (field, 'in', [str(r['entity_id']) for r in records])])}
+        items = []
+        for record in records:
+            mag_id = str(record['entity_id'])
+            number = str(record.get('increment_id') or mag_id)
+            item = {'external_id': mag_id, 'label': number}
+            if mag_id in linked:
+                item.update(already=True, records=linked[mag_id], reason=_("linked"))
+                items.append(item)
+                continue
+            order = self._mag_linked_order(memo, record.get('order_id'))
+            if order and not order.mag_order_id:
+                # an order to link in this run: the entry is linked with it only
+                item['values'] = {'depends_on': ['order', str(record.get('order_id'))]}
+            if move_type == 'out_refund' and order and mag_id in (order.mag_creditmemo_ids or '').split():
+                item.update(already=True, records=order, reason=_("applied to the order"))
+                items.append(item)
+                continue
+            if not order:
+                item.update(records=Move, reason=_("its Magento order %(id)s is not linked", id=record.get('order_id')))
+                items.append(item)
+                continue
+            moves = order.invoice_ids.filtered(lambda m: m.move_type == move_type and m.state != 'cancel'
+                                               and not m[field])
+            keys = {number, f'#{number}'}
+            by_number = moves.filtered(lambda m: keys & {m.ref, m.name, m.payment_reference})
+            if by_number:
+                item.update(records=by_number, reason=_("number %(number)s in %(order)s", number=number,
+                                                        order=order.name))
+            else:
+                amount = abs(float(record.get('grand_total') or 0.0))
+                by_total = moves.filtered(lambda m: m.currency_id.compare_amounts(m.amount_total, amount) == 0)
+                item.update(records=by_total, reason=_("total %(amount)s in %(order)s", amount=amount, order=order.name)
+                            if by_total else _("no entry of %(order)s with this number or total", order=order.name))
+            items.append(item)
+        return items, total
+
+    def _mag_link_invoices(self, memo, date_from, date_to, limit):
+        return self._mag_link_moves(memo, date_from, date_to, limit, 'invoices', 'out_invoice', 'mag_invoice_id')
+
+    def _mag_link_refunds(self, memo, date_from, date_to, limit):
+        return self._mag_link_moves(memo, date_from, date_to, limit, 'creditmemos', 'out_refund',
+                                    'mag_creditmemo_id')
+
+    def _connector_link_bind(self, kind, external_id, record, values):
+        """ The links of the Magento connector, and nothing else: the customer binding, the Magento ID
+        of the sale order, the Magento invoice or credit memo of the entry. """
+        self.ensure_one()
+        external_id = str(external_id)
+        if kind == 'customer':
+            Binding = self.env['om.magento.customer'].with_context(active_test=False)
+            binding = Binding._connector_find(self, external_id)
+            if binding:
+                return binding
+            return Binding.create({'store_id': self.id, 'external_id': external_id, 'partner_id': record.id,
+                                   'sync_date': fields.Datetime.now()})
+        if kind == 'order':
+            if record.mag_order_id:
+                if record.mag_store_id == self and record.mag_order_id == external_id:
+                    return record
+                raise UserError(_("%(order)s is already linked to a Magento order.", order=record.name))
+            if self.env['sale.order'].search_count([('mag_store_id', '=', self.id),
+                                                     ('mag_order_id', '=', external_id)]):
+                raise UserError(_("The Magento order %(id)s is already linked.", id=external_id))
+            record.write({'mag_store_id': self.id, 'mag_order_id': external_id,
+                          'mag_order_number': (values or {}).get('number') or external_id})
+            return record
+        field = {'invoice': 'mag_invoice_id', 'refund': 'mag_creditmemo_id'}.get(kind)
+        if not field:
+            return super()._connector_link_bind(kind, external_id, record, values)
+        if record[field]:
+            if record[field] == external_id and record.mag_store_id == self:
+                return record
+            raise UserError(_("%(move)s is already linked to Magento.", move=record.name))
+        if self.env['account.move'].search_count([('mag_store_id', '=', self.id), (field, '=', external_id)]):
+            raise UserError(_("This Magento record is already linked."))
+        record.write({'mag_store_id': self.id, field: external_id})
+        return record
 
     # ------------------------------------------------------------------
     # Views

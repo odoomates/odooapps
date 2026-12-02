@@ -31,6 +31,10 @@ class OmConnectorOrderWorkflow(models.Model):
     journal_id = fields.Many2one(
         'account.journal', string='Payment Journal', check_company=True,
         domain="[('type', 'in', ('bank', 'cash', 'credit'))]")
+    invoice_journal_id = fields.Many2one(
+        'account.journal', string='Invoice Journal', check_company=True, domain="[('type', '=', 'sale')]",
+        help="The journal of the invoices of the orders of this workflow, unless the order has one. Empty: the "
+             "default sales journal.")
     invoice_date_is_order_date = fields.Boolean(
         string='Invoice on the Order Date',
         help="Dates the invoice and the payment on the date of the order, instead of today.")
@@ -45,10 +49,15 @@ class OmConnectorOrderWorkflow(models.Model):
 
     def _connector_process(self, order, paid=False):
         """ Run the workflow on a sale order. ``paid``: the shop says the order is paid.
-        Gives the posted or draft invoices made. """
+        Gives the posted or draft invoices made. A linked order (update only) is left as it is. """
         self.ensure_one()
         order.ensure_one()
         invoices = self.env['account.move']
+        if order.connector_update_only:
+            return invoices
+        if self.invoice_journal_id and not order.journal_id:
+            # every invoice of the order goes to this journal, also those made later (on delivery, by hand)
+            order.journal_id = self.invoice_journal_id
         if self.confirm_order and order.state in ('draft', 'sent'):
             order.action_confirm()
         if order.state != 'sale' or not self.create_invoice:
@@ -65,8 +74,10 @@ class OmConnectorOrderWorkflow(models.Model):
 
     def _connector_register_payment(self, order, amount=None, journal=None):
         """ Pay the open posted invoices of ``order``: all that is due, or ``amount``, in the payment
-        journal of the workflow or in ``journal``. """
+        journal of the workflow or in ``journal``. Never for a linked order (update only). """
         self.ensure_one()
+        if order.connector_update_only:
+            return self.env['account.payment']
         invoices = order.invoice_ids.filtered(
             lambda m: m.state == 'posted' and m.move_type == 'out_invoice'
             and m.payment_state != 'reversed' and not m.currency_id.is_zero(m.amount_residual))
@@ -98,8 +109,11 @@ class OmConnectorOrderWorkflow(models.Model):
         return sum(payments.mapped('amount'))
 
     def _connector_refund_payment(self, credit_note, amount=None, journal=None):
-        """ Pay back a posted credit note: all of it, or ``amount``. """
+        """ Pay back a posted credit note: all of it, or ``amount``. Never for a credit note of a
+        linked order (update only). """
         self.ensure_one()
+        if credit_note.invoice_line_ids.sale_line_ids.order_id.filtered('connector_update_only'):
+            return self.env['account.payment']
         journal = journal or self.journal_id
         if credit_note.state != 'posted' or credit_note.payment_state not in ('not_paid', 'partial') or not journal:
             return self.env['account.payment']

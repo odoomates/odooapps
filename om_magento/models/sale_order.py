@@ -1,7 +1,10 @@
 import logging
 from collections import defaultdict
 
+from markupsafe import Markup
+
 from odoo import _, api, fields, models
+from odoo.fields import Domain
 from odoo.tools import float_round
 
 _logger = logging.getLogger(__name__)
@@ -31,10 +34,16 @@ class SaleOrder(models.Model):
     mag_cancelled = fields.Boolean(string='Cancelled in Magento', readonly=True, copy=False)
     mag_creditmemo_ids = fields.Text(string='Magento Credit Memos Applied', readonly=True, copy=False,
                                      help="The Magento credit memos already applied to this order, one per line.")
+    mag_comment_keys = fields.Text(string='Magento Comments Imported', readonly=True, copy=False,
+                                   help="The Magento comments already imported as notes, one per line.")
 
     _mag_order_unique = models.UniqueIndex(
         '(mag_store_id, mag_order_id) WHERE mag_order_id IS NOT NULL',
         "A Magento order is imported once per store.")
+
+    @api.model
+    def _connector_shop_order_domain(self):
+        return Domain.OR([super()._connector_shop_order_domain(), [('mag_store_id', '!=', False)]])
 
     def action_open_in_magento(self):
         self.ensure_one()
@@ -97,12 +106,15 @@ class SaleOrder(models.Model):
             return _("Order %(id)s does not exist anymore", id=mag_id)
         order = self.search([('mag_store_id', '=', store.id), ('mag_order_id', '=', str(data['entity_id']))], limit=1)
         if order:
-            return order._mag_update(data)
+            order = order._mag_update(data)
+            order._mag_import_comments(data)
+            return order
         if data.get('status') not in store.order_status_ids.mapped('code'):
             return _("#%(number)s is %(status)s: not imported", number=data.get('increment_id'),
                      status=data.get('status'))
         order = self._mag_create(store, data)
         order._mag_process(data)
+        order._mag_import_comments(data)
         return order
 
     @api.model
@@ -177,6 +189,8 @@ class SaleOrder(models.Model):
             vals['name'] = f"{store.order_prefix or ''}{number}"
         if pricelist := store._mag_pricelist(data.get('order_currency_code')):
             vals['pricelist_id'] = pricelist.id
+        if fiscal_position := store._connector_origin_fiscal_position(warehouse, delivery):
+            vals['fiscal_position_id'] = fiscal_position.id
         shipping = self.env['om.magento.shipping']._mag_get(store, method, data.get('shipping_description')) \
             if method else None
         if shipping and shipping.carrier_id:
@@ -360,8 +374,8 @@ class SaleOrder(models.Model):
 
     def _mag_invoice_delivered(self):
         """ After a delivery: invoice the products invoiced on delivered quantities, and register their
-        payment when the order is paid. """
-        for order in self.filtered(lambda o: o.state == 'sale'):
+        payment when the order is paid. Never for a linked order (update only). """
+        for order in self.filtered(lambda o: o.state == 'sale' and not o.connector_update_only):
             workflow = order._mag_workflow()
             if not workflow or not workflow.create_invoice or order.invoice_status != 'to invoice':
                 continue
@@ -396,6 +410,11 @@ class SaleOrder(models.Model):
         self.mag_cancelled = True
         delivered = self.picking_ids.filtered(lambda p: p.state == 'done')
         posted = self.invoice_ids.filtered(lambda m: m.state == 'posted' and m.move_type == 'out_invoice')
+        if posted and self.connector_update_only:
+            self.message_post(body=_(
+                "This order was canceled in Magento. It is a linked order with a posted invoice: its invoice is left "
+                "as it is; cancel the order or credit the invoice by hand if needed."))
+            return
         if delivered or posted.filtered(lambda m: m.payment_state != 'not_paid'):
             self.message_post(body=_(
                 "This order was canceled in Magento, but it is already delivered or paid in Odoo: its credit memos are "
@@ -405,6 +424,58 @@ class SaleOrder(models.Model):
         self.invoice_ids.filtered(lambda m: m.state == 'draft').button_cancel()
         self.with_context(disable_cancel_warning=True, om_magento_no_cancel=True).action_cancel()
         self.message_post(body=_("Canceled in Magento."))
+
+    # ------------------------------------------------------------------
+    # Comments of Magento
+    # ------------------------------------------------------------------
+
+    def _mag_import_comments(self, data):
+        """ The comments of the Magento order (its status history), of its invoices and of its credit
+        memos not imported yet, as internal notes: on the invoice or credit note linked to the Magento
+        invoice or credit memo, else on the order. When the store imports the comments. """
+        self.ensure_one()
+        store = self.mag_store_id
+        if not store.comment_import:
+            return
+        known = set((self.mag_comment_keys or '').split())
+        found = []  # (key, record, title, comment)
+        for history in data.get('status_histories') or []:
+            found.append((f"order:{history.get('entity_id') or history.get('created_at')}", self,
+                          _("Magento order comment"), history))
+        Move = self.env['account.move']
+        for path, field, title, prefix, amount in (
+                ('invoices', 'mag_invoice_id', _("Magento invoice comment"), 'invoice', 'total_invoiced'),
+                ('creditmemos', 'mag_creditmemo_id', _("Magento credit memo comment"), 'creditmemo', 'total_refunded')):
+            if _float(data.get(amount)) <= 0:
+                continue
+            for record in store._mag_search(path, [('order_id', self.mag_order_id, 'eq')]):
+                comments = record.get('comments') or []
+                if not comments:
+                    continue
+                move = Move.search([('mag_store_id', '=', store.id), (field, '=', str(record.get('entity_id')))],
+                                   limit=1)
+                for comment in comments:
+                    found.append((f"{prefix}:{comment.get('entity_id') or comment.get('created_at')}", move or self,
+                                  f"{title} {record.get('increment_id') or record.get('entity_id')}", comment))
+        new_keys = []
+        for key, record, title, comment in sorted(found, key=lambda f: (str(f[3].get('created_at') or ''), f[0])):
+            text = (comment.get('comment') or '').strip()
+            if key in known or not text:
+                continue
+            details = [_("%(date)s (UTC)", date=comment.get('created_at'))] if comment.get('created_at') else []
+            if comment.get('status'):
+                details.append(_("status %(status)s", status=comment['status']))
+            if comment.get('is_customer_notified'):
+                details.append(_("customer notified"))
+            if comment.get('is_visible_on_front'):
+                details.append(_("visible to the customer"))
+            body = Markup("<p><b>%s</b> %s</p><p>%s</p>") % (
+                title, ', '.join(details), Markup('<br/>').join(text.splitlines()))
+            record.message_post(body=body, subtype_xmlid='mail.mt_note', message_type='comment')
+            known.add(key)
+            new_keys.append(key)
+        if new_keys:
+            self.mag_comment_keys = '\n'.join(filter(None, [self.mag_comment_keys, *new_keys]))
 
     # ------------------------------------------------------------------
     # Credit memos of Magento
@@ -423,6 +494,16 @@ class SaleOrder(models.Model):
         for memo in store._mag_search('creditmemos', [('order_id', self.mag_order_id, 'eq')]):
             memo_id = str(memo.get('entity_id'))
             if memo_id in known:
+                continue
+            if self.connector_update_only:
+                # a linked order: its refunds may be in Odoo already, nothing is credited nor returned
+                self.message_post(body=_(
+                    "Magento credit memo %(number)s (%(amount)s) is not imported: this order is a linked order "
+                    "(update only). Credit it by hand if needed.",
+                    number=memo.get('increment_id') or memo_id,
+                    amount=self.currency_id.format(abs(_float(memo.get('grand_total'))))))
+                known.add(memo_id)
+                self.mag_creditmemo_ids = '\n'.join(filter(None, [self.mag_creditmemo_ids, memo_id]))
                 continue
             quantities = self._mag_refunded_quantities(memo)
             self._mag_credit_note(memo, quantities)

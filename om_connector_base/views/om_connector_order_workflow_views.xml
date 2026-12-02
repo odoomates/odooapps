@@ -11,6 +11,7 @@
                 <field name="create_invoice"/>
                 <field name="register_payment"/>
                 <field name="journal_id"/>
+                <field name="invoice_journal_id" optional="hide"/>
                 <field name="company_id" groups="base.group_multi_company"/>
             </list>
         </field>
@@ -36,6 +37,7 @@
                             <field name="journal_id" invisible="not register_payment" required="register_payment"/>
                         </group>
                         <group>
+                            <field name="invoice_journal_id" invisible="not create_invoice"/>
                             <field name="invoice_date_is_order_date" invisible="not create_invoice"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                             <field name="active" invisible="1"/>

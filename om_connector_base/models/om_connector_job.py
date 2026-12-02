@@ -16,6 +16,20 @@ _logger = logging.getLogger(__name__)
 
 JOB_METHOD_PREFIX = '_connector_job_'
 DEFAULT_KEEP_DAYS = 30
+JOB_KINDS = [
+    ('order', 'Orders'),
+    ('product', 'Products'),
+    ('stock', 'Stock'),
+    ('customer', 'Customers'),
+    ('refund', 'Refunds'),
+    ('other', 'Other'),
+]
+JOB_PROBLEMS = [
+    ('product', 'Unknown or Unmapped Product'),
+    ('tax', 'Missing Tax'),
+    ('address', 'Address Problem'),
+    ('other', 'Other'),
+]
 
 
 class OmConnectorJob(models.Model):
@@ -61,6 +75,13 @@ class OmConnectorJob(models.Model):
     record_model = fields.Char(readonly=True)
     record_id = fields.Many2oneReference(string='Record ID', model_field='record_model', readonly=True)
     record_name = fields.Char(string='Record', compute='_compute_record_name')
+    connector = fields.Char(compute='_compute_connector', store=True, readonly=True,
+                            help="The kind of connection: Shopify, WooCommerce, Magento…")
+    kind = fields.Selection(JOB_KINDS, compute='_compute_kind', store=True, readonly=True, index=True,
+                            help="What the job is about, as its connector declares it.")
+    problem = fields.Selection(JOB_PROBLEMS, readonly=True, index=True, copy=False,
+                               help="Why the job failed for good, as its connector reads its error.")
+    error_summary = fields.Char(string='Reason', compute='_compute_error_summary')
 
     _dedupe_key_unique = models.Constraint(
         'unique (backend_model, backend_id, dedupe_key)', "A connection has one job per key.")
@@ -77,6 +98,28 @@ class OmConnectorJob(models.Model):
         for job in self:
             record = job._get_record()
             job.record_name = record.sudo().display_name if record else False
+
+    @api.depends('backend_model')
+    def _compute_connector(self):
+        for job in self:
+            model = self.env.get(job.backend_model) if job.backend_model else None
+            job.connector = model._description if model is not None else job.backend_model
+
+    @api.depends('backend_model', 'method_name')
+    def _compute_kind(self):
+        for job in self:
+            model = self.env.get(job.backend_model) if job.backend_model else None
+            kind = model._connector_job_kind(job.method_name) if model is not None \
+                and hasattr(model, '_connector_job_kind') and job.method_name else 'other'
+            job.kind = kind if kind in dict(JOB_KINDS) else 'other'
+
+    @api.depends('error')
+    def _compute_error_summary(self):
+        for job in self:
+            lines = [line.strip() for line in (job.error or '').splitlines() if line.strip()]
+            # a traceback ends with the error, a message starts with it
+            line = (lines[-1] if lines and lines[0].startswith('Traceback') else lines[0]) if lines else ''
+            job.error_summary = line[:200] or False
 
     @api.depends('payload')
     def _compute_payload_text(self):
@@ -126,7 +169,7 @@ class OmConnectorJob(models.Model):
                     job.write({'payload': payload, 'priority': min(job.priority, priority)})
                 elif job.payload != payload:
                     job.write({'payload': payload, 'state': 'pending', 'attempts': 0, 'error': False,
-                               'eta': eta, 'date_done': False})
+                               'eta': eta, 'date_done': False, 'problem': False})
                     self._trigger_runner(eta)
                 return job
         if company is None:
@@ -195,6 +238,8 @@ class OmConnectorJob(models.Model):
                                                       model=self.model_name, method=self.method_name)})
             return
         target = self.env[self.model_name].sudo().with_company(self.company_id)
+        if hasattr(backend, '_connector_job_context') and (context := backend._connector_job_context()):
+            target = target.with_context(**context)
         method = getattr(target, self.method_name, None)
         if method is None:
             self.write({'state': 'failed', 'error': _("Unknown method %(model)s.%(method)s",
@@ -205,23 +250,24 @@ class OmConnectorJob(models.Model):
             with self.env.cr.savepoint():
                 result = method(self.with_company(self.company_id))
         except RetryableJobError as e:
-            self._failed(attempts, str(e), retry=True, delay=e.delay)
+            self._failed(attempts, str(e), retry=True, delay=e.delay, exception=e)
         except (UserError, ValidationError) as e:
-            self._failed(attempts, str(e), retry=False)
+            self._failed(attempts, str(e), retry=False, exception=e)
         except (requests.ConnectionError, requests.Timeout) as e:
-            self._failed(attempts, _("Network error: %(error)s", error=e), retry=True)
-        except Exception:
+            self._failed(attempts, _("Network error: %(error)s", error=e), retry=True, exception=e)
+        except Exception as e:
             _logger.exception("Connector job %s (%s) failed", self.id, self.name)
-            self._failed(attempts, traceback.format_exc(limit=8), retry=True)
+            self._failed(attempts, traceback.format_exc(limit=8), retry=True, exception=e)
         else:
-            vals = {'state': 'done', 'attempts': attempts, 'date_done': fields.Datetime.now(), 'error': False}
+            vals = {'state': 'done', 'attempts': attempts, 'date_done': fields.Datetime.now(), 'error': False,
+                    'problem': False}
             if isinstance(result, models.BaseModel) and len(result) == 1:
                 vals.update(record_model=result._name, record_id=result.id)
             elif isinstance(result, str):
                 vals['result'] = result[:250]
             self.write(vals)
 
-    def _failed(self, attempts, error, retry, delay=None):
+    def _failed(self, attempts, error, retry, delay=None, exception=None):
         vals = {'attempts': attempts, 'error': error}
         if retry and attempts < self.max_attempts:
             # 2, 4, 8, 16… minutes, at most 2 hours
@@ -231,6 +277,7 @@ class OmConnectorJob(models.Model):
             self._trigger_runner(vals['eta'])
         else:
             vals['state'] = 'failed'
+            vals['problem'] = self._problem_of(error, exception)
             self.write(vals)
             backend = self.backend
             if backend is not None and hasattr(backend, '_connector_job_failed'):
@@ -240,13 +287,25 @@ class OmConnectorJob(models.Model):
                 except Exception:
                     _logger.exception("Connector job %s: the failure could not be notified", self.id)
 
+    def _problem_of(self, error, exception=None):
+        """ The reason of the failure, as the connection reads it; ``other`` when it cannot tell. """
+        self.ensure_one()
+        backend = self.backend
+        problem = None
+        if backend is not None and hasattr(backend, '_connector_job_problem'):
+            try:
+                problem = backend._connector_job_problem(self, error or '', exception)
+            except Exception:  # noqa: BLE001 - the reason is a hint, it never stops the failure from being kept
+                _logger.exception("Connector job %s: the reason of the failure could not be read", self.id)
+        return problem if problem in dict(JOB_PROBLEMS) else 'other'
+
     # ------------------------------------------------------------------
     # Actions
     # ------------------------------------------------------------------
 
     def action_retry(self):
         jobs = self.filtered(lambda j: j.state in ('failed', 'cancelled'))
-        jobs.write({'state': 'pending', 'attempts': 0, 'eta': False, 'error': False})
+        jobs.write({'state': 'pending', 'attempts': 0, 'eta': False, 'error': False, 'problem': False})
         if jobs:
             self._trigger_runner()
 
@@ -256,7 +315,7 @@ class OmConnectorJob(models.Model):
     def action_run_now(self):
         for job in self.filtered(lambda j: j.state in ('pending', 'failed')):
             if job.state == 'failed':
-                job.write({'state': 'pending', 'attempts': 0, 'error': False})
+                job.write({'state': 'pending', 'attempts': 0, 'error': False, 'problem': False})
             job.eta = False
             job._run()
 
@@ -269,6 +328,25 @@ class OmConnectorJob(models.Model):
             'type': 'ir.actions.act_window',
             'res_model': record._name,
             'res_id': record.id,
+            'view_mode': 'form',
+        }
+
+    def action_fix(self):
+        """ Open what fixes the failure of the job: as the connection tells (the product mappings for
+        an unmapped product…), else the record of the job, else the connection. """
+        self.ensure_one()
+        backend = self.backend
+        if backend is None:
+            raise UserError(_("The connection of this job has been deleted."))
+        action = backend._connector_problem_action(self) if hasattr(backend, '_connector_problem_action') else None
+        if action:
+            return action
+        if self._get_record():
+            return self.action_open_record()
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': backend._name,
+            'res_id': backend.id,
             'view_mode': 'form',
         }
 

@@ -301,9 +301,9 @@ class OmWoocommerceProductTemplate(models.Model):
 
     @api.model
     def _woo_stock_values(self, store, product, binding=None):
-        if not product.is_storable:
+        if not store._connector_stock_tracked(product):
             return {'manage_stock': False}
-        quantity = product.with_context(warehouse_id=store.warehouse_id.id)[store.stock_field]
+        quantity = store._connector_stock_quantities(product)[product.id]
         if binding:
             quantity = binding._woo_stock_quantity(quantity)
         return {'manage_stock': True, 'stock_quantity': max(int(quantity), 0)}
