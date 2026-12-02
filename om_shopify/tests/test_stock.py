@@ -1,3 +1,6 @@
+from datetime import timedelta
+
+from odoo import Command, fields
 from odoo.tests import tagged
 
 from .common import ShopifyCase, line, mock_shopify, order
@@ -65,3 +68,35 @@ class TestStockAndFulfillment(ShopifyCase):
             'fulfillmentOrderLineItems': [{'id': 'gid://shopify/FulfillmentOrderLineItem/51', 'quantity': 2}]}])
         self.assertEqual(fulfillment['trackingInfo']['number'], 'TRACK123')
         self.assertEqual(picking.shopify_fulfillment_gid, 'gid://shopify/Fulfillment/9')
+
+    def test_export_stock_of_kits(self):
+        """ With Manufacturing and the option, a kit gets the number of kits its components make, and is
+        sent again when a component moves; without the option, it is not sent. """
+        if 'mrp.bom' not in self.env:
+            self.skipTest("Manufacturing is not installed")
+        kit = self.env['product.product'].create({'name': 'Mug Pair', 'type': 'consu'})
+        self.env['mrp.bom'].create({'product_tmpl_id': kit.product_tmpl_id.id, 'type': 'phantom',
+                                    'bom_line_ids': [Command.create({'product_id': self.mug.id, 'product_qty': 2})]})
+        template = self.env['om.shopify.product.template'].create({
+            'store_id': self.store.id, 'external_id': 'gid://shopify/Product/2', 'product_tmpl_id': kit.product_tmpl_id.id})
+        self.env['om.shopify.product'].create({
+            'store_id': self.store.id, 'external_id': 'gid://shopify/ProductVariant/21', 'product_id': kit.id,
+            'template_binding_id': template.id, 'inventory_item_gid': 'gid://shopify/InventoryItem/21', 'tracked': True})
+        answer = {'data': {'inventorySetQuantities': {'inventoryAdjustmentGroup': {'id': 'g'}, 'userErrors': []}}}
+
+        def sent(payload):
+            job = self.store._connector_enqueue('_connector_job_shopify_export_stock', payload)
+            with mock_shopify({'OmShopifyInventorySet': answer}) as fake:
+                job._run()
+            self.assertEqual(job.state, 'done', job.error)
+            return {q['inventoryItemId'][-2:]: q['quantity'] for call in fake.calls
+                    for q in call[1]['input']['quantities']}
+
+        self.assertEqual(sent({'full': True}), {'11': 7})
+        self.store.stock_include_kits = True
+        self.assertEqual(sent({'full': True, 'kits': 1}), {'11': 7, '21': 3})
+        self.store.stock_last_sync = fields.Datetime.now() - timedelta(hours=1)
+        self.env['stock.quant'].with_context(inventory_mode=True).create({
+            'product_id': self.mug.id, 'location_id': self.warehouse.lot_stock_id.id,
+            'inventory_quantity': 9}).action_apply_inventory()
+        self.assertEqual(sent({'moved': 1}), {'11': 9, '21': 4}, "the mug moved: the kit is sent too")
