@@ -16,7 +16,12 @@
         'data/ir_cron.xml',
         'views/om_connector_job_views.xml',
         'views/om_connector_order_workflow_views.xml',
+        'views/om_connector_link_wizard_views.xml',
+        'wizard/om_connector_operation_wizard_views.xml',
         'views/menu.xml',
+        'views/om_connector_job_dashboard_views.xml',
+        'views/digest_views.xml',
+        'views/om_connector_fiscal_rule_views.xml',
     ],
     'images': ['static/description/banner.gif'],
 }

@@ -9,11 +9,14 @@
                 <field name="create_date" string="Queued On"/>
                 <field name="name"/>
                 <field name="backend_name"/>
+                <field name="connector" optional="hide"/>
+                <field name="kind" optional="hide"/>
                 <field name="record_name" optional="show"/>
                 <field name="attempts" optional="show"/>
                 <field name="eta" optional="hide"/>
                 <field name="date_done" optional="hide"/>
                 <field name="error" optional="show"/>
+                <field name="problem" optional="hide"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
                 <field name="state" widget="badge" decoration-success="state == 'done'"
                        decoration-danger="state == 'failed'" decoration-info="state == 'pending'"/>
@@ -32,6 +35,7 @@
                             invisible="state not in ('pending', 'failed')" groups="om_connector_base.group_om_connector_manager"/>
                     <button name="action_retry" type="object" string="Try Again" invisible="state not in ('failed', 'cancelled')"/>
                     <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('pending', 'failed')"/>
+                    <button name="action_fix" type="object" string="Fix" invisible="state != 'failed'"/>
                     <field name="state" widget="statusbar" statusbar_visible="pending,done"/>
                 </header>
                 <sheet>
@@ -47,6 +51,8 @@
                     <group>
                         <group>
                             <field name="backend_name"/>
+                            <field name="kind"/>
+                            <field name="problem" invisible="not problem"/>
                             <field name="create_date" string="Queued On"/>
                             <field name="eta" invisible="state != 'pending' or not eta"/>
                             <field name="date_done" invisible="not date_done"/>
@@ -97,7 +103,23 @@
                 <separator/>
                 <filter name="filter_today" string="Today"
                         domain="[('create_date', '>=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="filter_yesterday" string="Yesterday"
+                        domain="[('create_date', '>=', (context_today() - relativedelta(days=1)).strftime('%Y-%m-%d')),
+                                 ('create_date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="filter_week" string="This Week"
+                        domain="[('create_date', '>=', (context_today() + relativedelta(days=-6, weekday=0)).strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="filter_orders" string="Orders" domain="[('kind', '=', 'order')]"/>
+                <filter name="filter_products" string="Products" domain="[('kind', '=', 'product')]"/>
+                <filter name="filter_stock" string="Stock" domain="[('kind', '=', 'stock')]"/>
+                <filter name="filter_customers" string="Customers" domain="[('kind', '=', 'customer')]"/>
+                <filter name="filter_refunds" string="Refunds" domain="[('kind', '=', 'refund')]"/>
+                <separator/>
+                <filter name="filter_cancelled" string="Cancelled" domain="[('state', '=', 'cancelled')]"/>
                 <group>
+                    <filter name="group_connector" string="Connector" context="{'group_by': 'connector'}"/>
+                    <filter name="group_kind" string="Kind" context="{'group_by': 'kind'}"/>
+                    <filter name="group_problem" string="Problem" context="{'group_by': 'problem'}"/>
                     <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
                     <filter name="group_name" string="Job" context="{'group_by': 'name'}"/>
                     <filter name="group_date" string="Queued On" context="{'group_by': 'create_date:day'}"/>

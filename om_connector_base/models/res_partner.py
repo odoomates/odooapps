@@ -6,7 +6,8 @@ class ResPartner(models.Model):
 
     The connectors give an address as a dict with the keys ``name``, ``company``, ``street``,
     ``street2``, ``city``, ``zip``, ``state_code``, ``country_code``, ``phone`` and ``email``
-    (all optional), whatever the format of their own API. """
+    (all optional), whatever the format of their own API, and ``state_name`` (the name of the state,
+    used when a missing state is created). """
     _inherit = 'res.partner'
 
     @api.model
@@ -19,6 +20,8 @@ class ResPartner(models.Model):
         state = self.env['res.country.state']
         if country and address.get('state_code'):
             state = state.search([('country_id', '=', country.id), ('code', '=ilike', address['state_code'])], limit=1)
+            if not state and self.env.context.get('connector_create_state'):
+                state = self._connector_create_state(country, address['state_code'], address.get('state_name'))
         return {
             'street': address.get('street') or False,
             'street2': address.get('street2') or False,
@@ -27,6 +30,17 @@ class ResPartner(models.Model):
             'country_id': country.id,
             'state_id': state.id,
         }
+
+    @api.model
+    def _connector_create_state(self, country, code, name=None):
+        """ The state ``code`` of ``country`` missing in Odoo, created with ``name`` (else its code); the
+        state of this name when there is one: a state is never created twice. """
+        code, name = (code or '').strip(), (name or '').strip() or (code or '').strip()
+        State = self.env['res.country.state'].sudo()
+        if not code:
+            return State.browse()
+        return State.search([('country_id', '=', country.id), '|', ('code', '=ilike', code), ('name', '=ilike', name)],
+                            limit=1) or State.create({'country_id': country.id, 'code': code, 'name': name})
 
     @api.model
     def _connector_find_or_create(self, company, email, name, address=None, phone=None):

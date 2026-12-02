@@ -102,3 +102,34 @@ class TestConnectorJob(TransactionCase):
     def test_method_prefix_is_required(self):
         with self.assertRaises(Exception):
             self.Job._enqueue(self.backend, 'unlink')
+
+    def test_problem_of_a_failed_job(self):
+        """ A job failed for good keeps the reason its connection reads from the error (``other`` when
+        it cannot tell), cleared when it is tried again. """
+        def handler(model, job):
+            raise UserError("No tax of 7% in the company\nsecond line")
+        job = self._enqueue()
+        with self._handler(handler):
+            job._run()
+        self.assertEqual((job.state, job.problem), ('failed', 'other'), "a connection that cannot tell")
+        self.assertEqual(job.error_summary, "No tax of 7% in the company")
+        job.action_retry()
+        self.assertFalse(job.problem)
+        with self._handler(handler), patch.object(self.Partner, '_connector_job_problem', create=True,
+                                                  new=lambda backend, job, error, exception=None: 'tax'):
+            job._run()
+        self.assertEqual(job.problem, 'tax')
+
+        def broken(backend, job, error, exception=None):
+            raise ValueError("cannot read")
+        job.action_retry()
+        with self._handler(handler), patch.object(self.Partner, '_connector_job_problem', create=True, new=broken), \
+                self.assertLogs('odoo.addons.om_connector_base.models.om_connector_job', 'ERROR'):
+            job._run()
+        self.assertEqual((job.state, job.problem), ('failed', 'other'), "the failure is kept all the same")
+
+    def test_kind_of_a_job(self):
+        self.assertEqual(self._enqueue().kind, 'other')
+        with patch.object(self.Partner, '_connector_job_kind', create=True, new=lambda model, method: 'stock'):
+            self.assertEqual(self._enqueue(dedupe_key='k').kind, 'stock')
+        self.assertEqual(self._enqueue().connector, self.env['res.partner']._description)

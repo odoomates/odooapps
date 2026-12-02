@@ -1,10 +1,24 @@
 from odoo import _, api, fields, models
+from odoo.fields import Domain
 from odoo.tools import float_round
 
 
 class SaleOrder(models.Model):
     """ Helpers shared by the connectors for the orders they import. """
     _inherit = 'sale.order'
+
+    connector_update_only = fields.Boolean(
+        string='Linked Order (Update Only)', readonly=True, copy=False,
+        help="This order was already in Odoo and was linked to its order in the shop by Link Existing Records. The "
+             "connector updates its status and notes and cancels it when the shop cancels it, but never confirms "
+             "it, creates, posts, resets or pays its invoices, imports its refunds as credit notes or returns, or "
+             "validates its deliveries: that stays in your hands.")
+
+    @api.model
+    def _connector_shop_order_domain(self):
+        """ The domain of the orders imported by the connectors (their KPIs in the digest): each
+        connector adds its own orders. """
+        return Domain.FALSE
 
     @api.model
     def _connector_discount(self, amount, discount_amount):
@@ -26,8 +40,10 @@ class SaleOrder(models.Model):
     def _connector_deliver(self, context=None):
         """ The order was shipped by the shop before it reached Odoo: its open deliveries are done.
         ``context``: added to the validation, e.g. to tell the connector not to ship it again.
-        Gives the pickings validated. """
+        Gives the pickings validated; none for a linked order (update only). """
         self.ensure_one()
+        if self.connector_update_only:
+            return self.env['stock.picking']
         pickings = self.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel')
                                              and p.picking_type_code == 'outgoing')
         if not pickings:
@@ -48,8 +64,11 @@ class SaleOrder(models.Model):
         :param shipping: the refunded shipping, on ``shipping_product``, taxed as the delivery line
         :param adjustment_product: what the shop refunded besides the lines and the shipping
         :param extra_vals: other values of the credit note (the refund ID of the connector…)
-        Gives the credit note, or an empty recordset when the order has no posted invoice. """
+        Gives the credit note, or an empty recordset when the order has no posted invoice or is a
+        linked order (update only). """
         self.ensure_one()
+        if self.connector_update_only:
+            return self.env['account.move']
         invoice = self.invoice_ids.filtered(lambda m: m.move_type == 'out_invoice' and m.state == 'posted')[:1]
         if not invoice or not total:
             return self.env['account.move']
@@ -107,8 +126,11 @@ class SaleOrder(models.Model):
         :param quantities: ``{sale order line: quantity}`` to return
         :param validate: validate the return at once
         :param context: added to the validation
-        Gives the return, or None when there is nothing to return. """
+        Gives the return, or None when there is nothing to return or the order is a linked order
+        (update only). """
         self.ensure_one()
+        if self.connector_update_only:
+            return None
         quantities = {line: qty for line, qty in quantities.items() if qty > 0}
         picking = self.picking_ids.filtered(lambda p: p.state == 'done' and p.picking_type_code == 'outgoing')[:1]
         if not quantities or not picking:
