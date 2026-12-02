@@ -854,18 +854,15 @@ class OmWoocommerceStore(models.Model):
         started = fields.Datetime.now()
         variants = self.env['om.woocommerce.product'].search([
             ('store_id', '=', store.id), ('active', '=', True),
-            '|', ('product_id.is_storable', '=', True), ('stock_rule', '=', 'fixed'),
+            '|', *store._connector_stock_domain(), ('stock_rule', '=', 'fixed'),
         ])
         if store.stock_last_sync and not (job.payload or {}).get('full'):
-            moved = self.env['stock.move'].search([
-                ('product_id', 'in', variants.product_id.ids),
-                ('write_date', '>=', store.stock_last_sync - timedelta(minutes=10)),
-            ]).product_id
+            moved = store._connector_stock_changed(variants.product_id, store.stock_last_sync - timedelta(minutes=10))
             variants = variants.filtered(lambda v: v.product_id in moved or v.stock_rule == 'fixed')
-        products = variants.product_id.with_context(warehouse_id=store.warehouse_id.id)
+        levels = store._connector_stock_quantities(variants.product_id)
         simple, by_parent = [], {}
         for variant in variants:
-            quantity = variant._woo_stock_quantity(products.browse(variant.product_id.id)[store.stock_field])
+            quantity = variant._woo_stock_quantity(levels[variant.product_id.id])
             item = {'id': int(variant.external_id), 'manage_stock': True, 'stock_quantity': quantity}
             if variant.parent_woo_id:
                 by_parent.setdefault(variant.parent_woo_id, []).append(item)
@@ -938,6 +935,39 @@ class OmWoocommerceStore(models.Model):
         self.ensure_one()
         self._connector_activity(_("WooCommerce jobs failed"),
                                  _("%(job)s failed: %(error)s", job=job.name, error=(job.error or '')[:300]))
+
+    @api.model
+    def _connector_job_kinds(self):
+        return {
+            '_connector_job_woo_fetch_orders': 'order',
+            '_connector_job_woo_import_order': 'order',
+            '_connector_job_woo_order_webhook': 'order',
+            '_connector_job_woo_complete': 'order',
+            '_connector_job_woo_refund': 'refund',
+            '_connector_job_woo_fetch_products': 'product',
+            '_connector_job_woo_import_product': 'product',
+            '_connector_job_woo_product_webhook': 'product',
+            '_connector_job_woo_product_deleted': 'product',
+            '_connector_job_woo_export_product': 'product',
+            '_connector_job_woo_export_prices': 'product',
+            '_connector_job_woo_export_stock': 'stock',
+            '_connector_job_woo_import_stock': 'stock',
+            '_connector_job_woo_fetch_customers': 'customer',
+            '_connector_job_woo_import_customer': 'customer',
+            '_connector_job_woo_customer_webhook': 'customer',
+        }
+
+    def _connector_job_problem(self, job, error, exception=None):
+        return self._connector_problem_by_words(error) or super()._connector_job_problem(job, error, exception)
+
+    def _connector_problem_action(self, job):
+        """ An unknown or unmapped product: the products of the store. """
+        self.ensure_one()
+        if job.problem != 'product':
+            return super()._connector_problem_action(job)
+        action = self.env['ir.actions.act_window']._for_xml_id('om_woocommerce.om_woocommerce_product_template_action')
+        action['domain'] = [('store_id', '=', self.id)]
+        return action
 
     # ------------------------------------------------------------------
     # Views
