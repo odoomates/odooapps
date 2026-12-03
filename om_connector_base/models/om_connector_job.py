@@ -6,7 +6,7 @@ from datetime import timedelta
 import requests
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Domain
 from odoo.tools import SQL
 
@@ -15,6 +15,8 @@ from ..tools.exceptions import RetryableJobError
 _logger = logging.getLogger(__name__)
 
 JOB_METHOD_PREFIX = '_connector_job_'
+# what a user may change on a job (Try Again, Cancel): its state, never what it runs or with which data
+JOB_USER_FIELDS = {'state', 'eta', 'attempts', 'error', 'problem'}
 DEFAULT_KEEP_DAYS = 30
 JOB_KINDS = [
     ('order', 'Orders'),
@@ -44,6 +46,26 @@ class OmConnectorJob(models.Model):
     _name = 'om.connector.job'
     _description = 'Connector Job'
     _order = 'id desc'
+
+    # ------------------------------------------------------------------
+    # Access: a job runs its method as superuser, so only the code of the connectors creates jobs and sets
+    # what they run; a user changes only their state
+    # ------------------------------------------------------------------
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if not self.env.su:
+            raise AccessError(_("Connector jobs are created by the connectors only."))
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if not self.env.su and set(vals) - JOB_USER_FIELDS:
+            raise AccessError(_("Only the state of a connector job can be changed, not what it runs."))
+        return super().write(vals)
+
+    def _check_job_manager(self):
+        if not self.env.su and not self.env.user.has_group('om_connector_base.group_om_connector_manager'):
+            raise AccessError(_("Only the connector managers can run a job now."))
 
     name = fields.Char(required=True)
     backend_model = fields.Char(string='Backend Model', required=True, index=True, readonly=True)
@@ -313,11 +335,13 @@ class OmConnectorJob(models.Model):
         self.filtered(lambda j: j.state in ('pending', 'failed')).write({'state': 'cancelled'})
 
     def action_run_now(self):
+        self._check_job_manager()
         for job in self.filtered(lambda j: j.state in ('pending', 'failed')):
             if job.state == 'failed':
                 job.write({'state': 'pending', 'attempts': 0, 'error': False, 'problem': False})
             job.eta = False
-            job._run()
+            # checked above: the run records its result as the job runner does
+            job.sudo()._run()
 
     def action_open_record(self):
         self.ensure_one()
