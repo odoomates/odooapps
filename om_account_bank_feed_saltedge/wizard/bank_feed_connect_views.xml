@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="bank_feed_connect_wizard_view_form" model="ir.ui.view">
+        <field name="name">bank.feed.connect.wizard.form.inherit.saltedge</field>
+        <field name="model">bank.feed.connect.wizard</field>
+        <field name="inherit_id" ref="om_account_bank_feed.bank_feed_connect_wizard_view_form"/>
+        <field name="arch" type="xml">
+            <div name="provider_steps" position="inside">
+
+                <!-- SALT EDGE: THE ACCOUNT -->
+                <div invisible="step != 'saltedge_account'" name="step_saltedge_account">
+                    <h3>Your Salt Edge account</h3>
+                    <p>Odoo connects to the banks through <b>your own Salt Edge account</b>: Odoo Mates has no
+                        agreement with Salt Edge, you sign up with Salt Edge and use your own keys.</p>
+                    <field name="saltedge_link_product" widget="url" text="Salt Edge Account Information"
+                           readonly="1" nolabel="1" class="o_bank_feed_link d-inline-block"/>
+                    <field name="saltedge_link_docs" widget="url" text="Salt Edge documentation"
+                           readonly="1" nolabel="1" class="o_bank_feed_link d-inline-block"/>
+                    <ol class="mt-2">
+                        <li>On the Account Information page of Salt Edge, click <b>Get API keys</b> and create your
+                            account and an application.</li>
+                        <li>Your application starts in status <b>Pending</b>: only the fake banks of Salt Edge, up to
+                            10 connections. Enough to try the whole flow in Odoo (tick Offer the test banks on the
+                            next page).</li>
+                        <li>Ask for <b>Test</b>: Salt Edge asks for your application and company information and
+                            valid callback addresses (the next page lists those of this Odoo), and grants it within
+                            about two business days. Test allows real banks, up to 100 connections, for 90 days.</li>
+                        <li>Ask for <b>Live</b> at least 7 days before you need it: HTTPS callbacks, signed requests
+                            (the RSA key of the next page) and a review by Salt Edge. Live has no such limits.</li>
+                    </ol>
+                    <div class="alert alert-info" role="status">
+                        <p class="mb-1"><b>No PSD2 licence?</b> Salt Edge offers a <b>Partner Program</b> to companies
+                            without their own licence (an agreement with Salt Edge): ask Salt Edge whether it fits
+                            your case.</p>
+                        <p class="mb-0">The prices of Salt Edge are not public: ask Salt Edge for them.</p>
+                        <field name="saltedge_link_partner_program" widget="url" text="Salt Edge Partner Program"
+                               readonly="1" nolabel="1" class="o_bank_feed_link d-inline-block mt-2"/>
+                    </div>
+                </div>
+
+                <!-- SALT EDGE: THE KEYS AND THE ADDRESSES -->
+                <div invisible="step != 'saltedge_keys'" name="step_saltedge_keys">
+                    <h3>The keys of your Salt Edge application</h3>
+                    <p>In the Salt Edge dashboard, open the API keys of your application and copy the <b>App ID</b>
+                        and the <b>Secret</b>. They are saved on the company, visible to the administrators only.</p>
+                    <group>
+                        <group>
+                            <field name="saltedge_app_id" string="App ID" password="True"/>
+                            <field name="saltedge_secret" string="Secret" password="True"/>
+                            <field name="saltedge_private_key" string="Private Key" password="True"
+                                   placeholder="Required in Live status"/>
+                            <field name="saltedge_include_fake" string="Offer the test banks"/>
+                        </group>
+                        <group>
+                            <div colspan="2" class="text-muted">
+                                <p class="mb-1"><b>Private Key</b> (optional before Live): generate an RSA key pair,
+                                    put the public key in the Salt Edge dashboard and paste the private key (PEM)
+                                    here. Odoo then signs every request, as Salt Edge requires in Live status.</p>
+                                <p class="mb-0"><b>Offer the test banks</b>: the fake banks of Salt Edge, to try the
+                                    flow without a real bank.</p>
+                            </div>
+                        </group>
+                    </group>
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                        <button name="action_saltedge_test" type="object" string="Save and Test Connection"
+                                icon="check" class="btn-secondary"/>
+                        <field name="saltedge_check" nolabel="1" readonly="1" invisible="not saltedge_check"/>
+                    </div>
+
+                    <h5 class="mt-3">The addresses of this Odoo</h5>
+                    <div class="alert alert-warning" role="alert" invisible="base_url_public">
+                        <p class="mb-1">This Odoo is at <b><field name="base_url" readonly="1" class="d-inline"/></b>,
+                            which the internet cannot reach over HTTPS (http, localhost or a private address).</p>
+                        <p class="mb-0">Salt Edge accepts plain HTTP callbacks in Pending and Test only, and HTTPS for
+                            Live; the page of the bank consent also comes back to this address. Set the public HTTPS
+                            address of this Odoo in Settings, Technical, System Parameters, <code>web.base.url</code>
+                            (and its reverse proxy), then come back here.</p>
+                    </div>
+                    <p class="mb-1">Paste them in the <b>callbacks</b> page of your Salt Edge application. Odoo reads
+                        the data of the bank at each sync, so these addresses only acknowledge the notifications of
+                        Salt Edge.</p>
+                    <field name="saltedge_link_callbacks" widget="url" text="Open the Salt Edge callbacks page"
+                           readonly="1" nolabel="1" class="o_bank_feed_link d-inline-block"/>
+                    <group class="o_bank_feed_url_list">
+                        <field name="saltedge_callback_success" widget="CopyClipboardChar" readonly="1"/>
+                        <field name="saltedge_callback_fail" widget="CopyClipboardChar" readonly="1"/>
+                        <field name="saltedge_callback_notify" widget="CopyClipboardChar" readonly="1"/>
+                        <field name="saltedge_callback_destroy" widget="CopyClipboardChar" readonly="1"/>
+                        <field name="return_url" readonly="1"/>
+                    </group>
+                    <p class="text-muted">The return address is sent to Salt Edge with each connection, with the
+                        connection and a single use token: nothing to register for it.</p>
+                </div>
+            </div>
+        </field>
+    </record>
+
+</odoo>

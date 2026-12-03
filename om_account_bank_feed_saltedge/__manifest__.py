@@ -16,6 +16,7 @@
     'external_dependencies': {'python': ['requests', 'cryptography']},
     'data': [
         'views/res_config_settings_views.xml',
+        'wizard/bank_feed_connect_views.xml',
     ],
     'installable': True,
     'application': False,
