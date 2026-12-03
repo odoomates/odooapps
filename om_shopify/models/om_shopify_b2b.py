@@ -1,5 +1,6 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.sql import escape_psql
 
 from ..tools import queries
 
@@ -41,7 +42,9 @@ class OmShopifyCompany(models.Model):
     def _shopify_import_company(self, store, gid):
         """ Create or update the company contact of the Shopify company ``gid``, its locations as
         addresses (with their payment terms and tax exemption), and its contacts as its people. """
-        data = store._shopify_execute(queries.COMPANY, {'id': gid}).get('company')
+        data = store._connector_receive('company', gid,
+                                        lambda: store._shopify_execute(queries.COMPANY, {'id': gid}).get('company'),
+                                        reference=lambda d: d.get('name'))
         if not data:
             return _("Company %(id)s does not exist anymore", id=gid)
         Partner = self.env['res.partner']
@@ -109,7 +112,7 @@ class OmShopifyCompanyLocation(models.Model):
         if not template or not template.get('name'):
             return self.env['account.payment.term']
         Term = self.env['account.payment.term']
-        term = Term.search([('name', '=ilike', template['name'])], limit=1)
+        term = Term.search([('name', '=ilike', escape_psql(template['name']))], limit=1)
         if not term and template.get('dueInDays') is not None:
             term = Term.create({'name': template['name'], 'line_ids': [fields.Command.create({
                 'value': 'percent', 'value_amount': 100.0, 'nb_days': int(template['dueInDays'])})]})

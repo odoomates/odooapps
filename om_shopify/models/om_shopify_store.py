@@ -6,6 +6,9 @@ import secrets
 import uuid
 from datetime import timedelta
 
+from markupsafe import Markup
+from requests import RequestException
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import SQL
@@ -20,6 +23,7 @@ from ..tools.client import (
     ShopifyAuthError,
     ShopifyError,
     ShopifyClient,
+    ShopifyUserError,
     is_valid_shop_domain,
     normalize_shop_domain,
 )
@@ -32,6 +36,12 @@ STOCK_BATCH = 250
 SHOP_QUERY = """
 query OmShopifyShop {
   shop { id name email myshopifyDomain currencyCode ianaTimezone }
+}
+"""
+
+ACCESS_SCOPES_QUERY = """
+query OmShopifyAccessScopes {
+  currentAppInstallation { accessScopes { handle } }
 }
 """
 
@@ -742,19 +752,69 @@ class OmShopifyStore(models.Model):
         return self.search([('state', '=', 'connected')])
 
     @api.model
-    def _cron_shopify_import_orders(self):
-        for store in self._shopify_connected().filtered('order_auto_import'):
+    def _connector_syncs(self):
+        return [
+            {'key': 'orders', 'label': _("Import the new orders"), 'method': '_shopify_schedule_orders',
+             'field': 'order_auto_import', 'interval_number': 15, 'interval_type': 'minutes',
+             'cron': 'om_shopify.ir_cron_om_shopify_import_orders'},
+            {'key': 'stock', 'label': _("Send the stock"), 'method': '_shopify_schedule_stock',
+             'field': 'stock_export', 'interval_number': 15, 'interval_type': 'minutes',
+             'cron': 'om_shopify.ir_cron_om_shopify_export_stock'},
+            {'key': 'products', 'label': _("Import the changed products"), 'method': '_shopify_schedule_products',
+             'field': 'product_auto_import', 'interval_number': 1, 'interval_type': 'days',
+             'cron': 'om_shopify.ir_cron_om_shopify_import_products'},
+            {'key': 'prices', 'label': _("Send the prices"), 'method': '_shopify_schedule_prices',
+             'field': 'price_auto_export', 'interval_number': 1, 'interval_type': 'days',
+             'cron': 'om_shopify.ir_cron_om_shopify_daily'},
+            {'key': 'payouts', 'label': _("Import the payouts"), 'method': '_shopify_schedule_payouts',
+             'field': 'payout_import', 'interval_number': 1, 'interval_type': 'days',
+             'cron': 'om_shopify.ir_cron_om_shopify_daily'},
+        ]
+
+    @api.model
+    def _connector_setup_action(self):
+        return self.env['ir.actions.act_window']._for_xml_id('om_shopify.om_shopify_setup_wizard_action')
+
+    def _shopify_schedule_orders(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.order_auto_import):
             store._connector_enqueue_once('_connector_job_shopify_fetch_orders', name=_("Look for new orders"))
+
+    def _shopify_schedule_products(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.product_auto_import):
+            store._connector_enqueue_once('_connector_job_shopify_fetch_products', name=_("Look for changed products"))
+
+    def _shopify_schedule_stock(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.stock_export):
+            store._connector_enqueue_once('_connector_job_shopify_export_stock', name=_("Send the stock"))
+
+    def _shopify_schedule_prices(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.price_auto_export):
+            store._connector_enqueue_once('_connector_job_shopify_export_prices', name=_("Send the prices"))
+
+    def _shopify_schedule_payouts(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.payout_import and s.payout_journal_id):
+            store._connector_enqueue_once('_connector_job_shopify_import_payouts', name=_("Import the payouts"))
+
+    # the scheduled actions of the connector before the engine ran the syncs (Sync Schedule of the
+    # store): kept for databases where one is still on
+    @api.model
+    def _cron_shopify_import_orders(self):
+        self._shopify_connected()._shopify_schedule_orders()
 
     @api.model
     def _cron_shopify_import_products(self):
-        for store in self._shopify_connected().filtered('product_auto_import'):
-            store._connector_enqueue_once('_connector_job_shopify_fetch_products', name=_("Look for changed products"))
+        self._shopify_connected()._shopify_schedule_products()
 
     @api.model
     def _cron_shopify_export_stock(self):
-        for store in self._shopify_connected().filtered('stock_export'):
-            store._connector_enqueue_once('_connector_job_shopify_export_stock', name=_("Send the stock"))
+        self._shopify_connected()._shopify_schedule_stock()
+
+    def action_shopify_run_operation(self):
+        """ The Run an Operation wizard, on this store. """
+        self.ensure_one()
+        # the code of the menu's server action, on this store: no external id needed at load time
+        return self.env['om.connector.operation.wizard'].with_context(
+            active_model=self._name, active_id=self.id)._action_open(self._name)
 
     def action_shopify_import_orders(self):
         self._shopify_ensure_connected()
@@ -790,6 +850,46 @@ class OmShopifyStore(models.Model):
         return fields.Datetime.to_datetime(value).strftime('%Y-%m-%dT%H:%M:%SZ')
 
     @api.model
+    def _shopify_date_search(self, field, date_from=None, date_to=None):
+        """ The search of Shopify for the records whose ``field`` (``updated_at``, ``created_at``)
+        is from ``date_from`` to ``date_to``, both included; None without dates. """
+        terms = []
+        if date_from:
+            terms.append(f"{field}:>='{self._shopify_search_date(date_from)}'")
+        if date_to:
+            terms.append(f"{field}:<='{self._shopify_search_date(date_to)}'")
+        return ' '.join(terms) or None
+
+    def _shopify_queue_orders(self, search):
+        """ Queue one import job per order of ``search``; gives the jobs, in the order of Shopify. """
+        self.ensure_one()
+        return [self._connector_enqueue('_connector_job_shopify_import_order', {'id': node['id'],
+                                                                                'updatedAt': node['updatedAt']},
+                                        model_name='sale.order', name=_("Order %(name)s", name=node['name']),
+                                        dedupe_key=f"order:{node['id']}")
+                for node in self._shopify_paginate(queries.ORDER_IDS, {'query': search}, 'orders')]
+
+    def _shopify_queue_products(self, search):
+        """ Queue one import job per product of ``search`` (all of them without search). """
+        self.ensure_one()
+        return [self._connector_enqueue('_connector_job_shopify_import_product', {'id': node['id'],
+                                                                                  'updatedAt': node['updatedAt']},
+                                        model_name='om.shopify.product.template',
+                                        name=_("Product %(id)s", id=node['id'].rsplit('/', 1)[-1]),
+                                        dedupe_key=f"product:{node['id']}", priority=20)
+                for node in self._shopify_paginate(queries.PRODUCT_IDS, {'query': search}, 'products')]
+
+    def _shopify_queue_customers(self, search):
+        """ Queue one import job per customer of ``search`` (all of them without search). """
+        self.ensure_one()
+        return [self._connector_enqueue('_connector_job_shopify_import_customer',
+                                        {'id': node['id'], 'updatedAt': node['updatedAt']},
+                                        model_name='om.shopify.customer',
+                                        name=_("Customer %(id)s", id=node['id'].rsplit('/', 1)[-1]),
+                                        dedupe_key=f"customer:{node['id']}", priority=30)
+                for node in self._shopify_paginate(queries.CUSTOMER_IDS, {'query': search}, 'customers')]
+
+    @api.model
     def _connector_job_shopify_fetch_orders(self, job):
         """ Queue one job per order updated in Shopify since the last import. """
         store = job.backend
@@ -798,14 +898,7 @@ class OmShopifyStore(models.Model):
             store.order_import_from,
             store.order_last_sync and store.order_last_sync - timedelta(minutes=10),
         ]), default=started - timedelta(days=7))
-        search = f"updated_at:>='{self._shopify_search_date(since)}'"
-        count = 0
-        for node in store._shopify_paginate(queries.ORDER_IDS, {'query': search}, 'orders'):
-            store._connector_enqueue('_connector_job_shopify_import_order', {'id': node['id'],
-                                                                             'updatedAt': node['updatedAt']},
-                                     model_name='sale.order', name=_("Order %(name)s", name=node['name']),
-                                     dedupe_key=f"order:{node['id']}")
-            count += 1
+        count = len(store._shopify_queue_orders(self._shopify_date_search('updated_at', since)))
         store.order_last_sync = started
         return _("%(count)s order(s) to import", count=count)
 
@@ -817,15 +910,8 @@ class OmShopifyStore(models.Model):
         started = fields.Datetime.now()
         search = None
         if store.product_last_sync and not (job.payload or {}).get('full'):
-            search = f"updated_at:>='{self._shopify_search_date(store.product_last_sync - timedelta(minutes=10))}'"
-        count = 0
-        for node in store._shopify_paginate(queries.PRODUCT_IDS, {'query': search}, 'products'):
-            store._connector_enqueue('_connector_job_shopify_import_product', {'id': node['id'],
-                                                                               'updatedAt': node['updatedAt']},
-                                     model_name='om.shopify.product.template',
-                                     name=_("Product %(id)s", id=node['id'].rsplit('/', 1)[-1]),
-                                     dedupe_key=f"product:{node['id']}", priority=20)
-            count += 1
+            search = self._shopify_date_search('updated_at', store.product_last_sync - timedelta(minutes=10))
+        count = len(store._shopify_queue_products(search))
         store.product_last_sync = started
         return _("%(count)s product(s) to import", count=count)
 
@@ -902,21 +988,19 @@ class OmShopifyStore(models.Model):
         started = fields.Datetime.now()
         variants = self.env['om.shopify.product'].search([
             ('store_id', '=', store.id), ('tracked', '=', True), ('inventory_item_gid', '!=', False),
-            '|', ('product_id.is_storable', '=', True), ('stock_rule', '=', 'fixed'),
+            '|', *store._connector_stock_domain(), ('stock_rule', '=', 'fixed'),
         ])
         if store.stock_last_sync and not (job.payload or {}).get('full'):
-            moved = self.env['stock.move'].search([
-                ('product_id', 'in', variants.product_id.ids),
-                ('write_date', '>=', store.stock_last_sync - timedelta(minutes=10)),
-            ]).product_id
+            moved = store._connector_stock_changed(variants.product_id, store.stock_last_sync - timedelta(minutes=10))
             variants = variants.filtered(lambda v: v.product_id in moved or v.stock_rule == 'fixed')
         sent = 0
         for location in store.location_ids.filtered(lambda l: l.warehouse_id and l.shopify_active):
-            products = variants.product_id.with_context(warehouse_id=location.warehouse_id.id)
+            levels = store._connector_stock_quantities(variants.product_id,
+                                                       store._connector_stock_context(location.warehouse_id))
             quantities = [{
                 'inventoryItemId': variant.inventory_item_gid,
                 'locationId': location.shopify_gid,
-                'quantity': variant._shopify_stock_quantity(products.browse(variant.product_id.id)[store.stock_field]),
+                'quantity': variant._shopify_stock_quantity(levels[variant.product_id.id]),
                 'changeFromQuantity': None,
             } for variant in variants]
             for start in range(0, len(quantities), STOCK_BATCH):
@@ -932,10 +1016,8 @@ class OmShopifyStore(models.Model):
     @api.model
     def _cron_shopify_daily(self):
         for store in self._shopify_connected():
-            if store.price_auto_export:
-                store._connector_enqueue_once('_connector_job_shopify_export_prices', name=_("Send the prices"))
-            if store.payout_import and store.payout_journal_id:
-                store._connector_enqueue_once('_connector_job_shopify_import_payouts', name=_("Import the payouts"))
+            store._shopify_schedule_prices()
+            store._shopify_schedule_payouts()
 
     def action_shopify_export_prices(self):
         self._shopify_ensure_connected()
@@ -1020,6 +1102,108 @@ class OmShopifyStore(models.Model):
             store._connector_enqueue_once('_connector_job_shopify_import_payouts', name=_("Import the payouts"))
         return self._shopify_notification(_("The payouts are being imported: follow it in Jobs."), kind='info')
 
+    # ------------------------------------------------------------------
+    # Operations run by hand (Run an Operation)
+    # ------------------------------------------------------------------
+
+    def _connector_operations(self):
+        users, managers = 'om_shopify.group_om_shopify_user', 'om_shopify.group_om_shopify_manager'
+        return [
+            {'key': 'test_connection', 'label': _("Test Connection"), 'run_now': True, 'groups': managers,
+             'help': _("Checks at once that Shopify accepts the credentials of the store and grants every scope "
+                       "Odoo needs. Changes nothing.")},
+            {'key': 'import_orders', 'label': _("Import Orders"), 'supports_range': True, 'groups': users,
+             'help': _("Imports the orders new or changed since the last import; with dates, the orders of the "
+                       "range.")},
+            {'key': 'import_customers', 'label': _("Import Customers"), 'supports_range': True, 'groups': users,
+             'help': _("Imports the customers new or changed since the last import; with dates, the customers of "
+                       "the range.")},
+            {'key': 'import_products', 'label': _("Import Products"), 'supports_range': True, 'groups': users,
+             'help': _("Imports the whole catalogue (in one file when Bulk Import is ticked on the store); with "
+                       "dates, the products of the range, page after page.")},
+            {'key': 'import_stock', 'label': _("Import Stock"), 'groups': users,
+             'help': _("Counts the stock of Shopify in the warehouse of each location.")},
+            {'key': 'export_stock', 'label': _("Send Stock"), 'groups': users,
+             'help': _("Sends the stock of all the linked products to the Shopify locations that have a "
+                       "warehouse.")},
+            {'key': 'export_prices', 'label': _("Send Prices"), 'groups': users,
+             'help': _("Sends the prices and compare-at prices of the linked products.")},
+            {'key': 'import_payouts', 'label': _("Import Payouts"), 'groups': users,
+             'help': _("Imports the payouts of Shopify Payments into the payout journal.")},
+        ]
+
+    def _connector_run_operation(self, key, date_from=None, date_to=None, by='updated'):
+        """ The operations of ``_connector_operations``, through the jobs of the buttons of the
+        store. A range queues one import job per record of the range, and moves no cursor
+        (``order_last_sync``, ``order_import_from``, ``product_last_sync``, ``customer_last_sync``). """
+        self.ensure_one()
+        if key == 'test_connection':
+            return self._shopify_test_connection()
+        self._shopify_ensure_connected()
+        if (date_from or date_to) and key in ('import_orders', 'import_customers', 'import_products'):
+            search = self._shopify_date_search('created_at' if by == 'created' else 'updated_at', date_from, date_to)
+            queue = {'import_orders': self._shopify_queue_orders, 'import_customers': self._shopify_queue_customers,
+                     'import_products': self._shopify_queue_products}[key]
+            return self.env['om.connector.job'].union(*queue(search))
+        if key == 'import_orders':
+            return self._connector_enqueue_once('_connector_job_shopify_fetch_orders', name=_("Look for new orders"))
+        if key == 'import_customers':
+            return self._connector_enqueue_once('_connector_job_shopify_fetch_customers',
+                                                name=_("Import the customers"))
+        if key == 'import_products':
+            if self.product_bulk_import:
+                return self._connector_enqueue_once('_connector_job_shopify_bulk_products',
+                                                    name=_("Import all products (bulk)"))
+            return self._connector_enqueue_once('_connector_job_shopify_fetch_products', {'full': True},
+                                                name=_("Import all products"))
+        if key == 'import_stock':
+            return self._connector_enqueue_once('_connector_job_shopify_import_stock', name=_("Import the stock"))
+        if key == 'export_stock':
+            return self._connector_enqueue_once('_connector_job_shopify_export_stock', {'full': True},
+                                                name=_("Send all the stock"))
+        if key == 'export_prices':
+            return self._connector_enqueue_once('_connector_job_shopify_export_prices', name=_("Send the prices"))
+        if key == 'import_payouts':
+            if not self.payout_journal_id:
+                raise UserError(_("Set the payout journal of %(store)s.", store=self.name))
+            return self._connector_enqueue_once('_connector_job_shopify_import_payouts', name=_("Import the payouts"))
+        return super()._connector_run_operation(key, date_from=date_from, date_to=date_to, by=by)
+
+    def _shopify_test_connection(self):
+        """ ``{'success', 'message'}``: whether Shopify accepts the credentials of the store, and the
+        scopes it misses, with the words of the guided connection. Writes nothing on the store. """
+        self.ensure_one()
+        store = self.sudo()
+        domain = store.shop_domain
+        helper = self.env['om.shopify.setup.wizard'].new({'auth_type': store.auth_type, 'shop_domain': domain})
+        try:
+            shop = self._shopify_execute(SHOP_QUERY).get('shop') or {}
+        except ShopifyAuthError:
+            if helper._store_missing(domain):
+                message = helper._missing_store_message(domain)
+            elif store.auth_type == 'oauth':
+                message = _("Shopify refuses the installation of the app on %(domain)s: click Connect with Shopify "
+                            "on the store to install it again.", domain=domain)
+            else:
+                message = helper._refused_message(domain, store.access_token or '')
+            return {'success': False, 'message': helper._check_html('fail', message)}
+        except ShopifyUserError as error:
+            message = helper._missing_store_message(domain) if str(error).startswith('No store') \
+                else _("Shopify says: %(error)s", error=error)
+            return {'success': False, 'message': helper._check_html('fail', message)}
+        except (ShopifyError, RequestException):
+            return {'success': False, 'message': helper._check_html('fail', _(
+                "Shopify cannot be reached right now: check the internet connection of this Odoo, then try again."))}
+        checks = [helper._check_html('ok', _("Connected to %(shop)s (%(domain)s).", shop=shop.get('name') or domain,
+                                             domain=shop.get('myshopifyDomain') or domain))]
+        try:
+            installation = self._shopify_execute(ACCESS_SCOPES_QUERY).get('currentAppInstallation') or {}
+            granted = {scope.get('handle') for scope in installation.get('accessScopes') or []}
+        except (UserError, ShopifyError, RequestException):
+            granted = None
+        checks.append(helper._scopes_check(granted))
+        return {'success': True, 'message': Markup('').join(checks)}
+
     # Prices and product export helpers
 
     def _shopify_prices(self, product):
@@ -1085,28 +1269,19 @@ class OmShopifyStore(models.Model):
     def _connector_job_shopify_import_stock(self, job):
         """ Count the stock of Shopify in the warehouse of each location. """
         store = job.backend
-        Quant = self.env['stock.quant'].with_context(inventory_mode=True)
         variants = {v.inventory_item_gid: v for v in self.env['om.shopify.product'].search(
             [('store_id', '=', store.id), ('inventory_item_gid', '!=', False), ('product_id.is_storable', '=', True)])}
-        quants = Quant.browse()
+        counts = []
         for location in store.location_ids.filtered(lambda l: l.warehouse_id and l.shopify_active):
             stock_location = location.warehouse_id.lot_stock_id
             for node in store._shopify_paginate(queries.INVENTORY_LEVELS, {'id': location.shopify_gid},
                                                 'location.inventoryLevels'):
                 variant = variants.get((node.get('item') or {}).get('id'))
-                if not variant or variant.product_id.tracking not in (False, 'none'):
+                if not variant:
                     continue
                 available = next((q['quantity'] for q in node.get('quantities') or [] if q['name'] == 'available'), 0)
-                quant = Quant.search([('product_id', '=', variant.product_id.id),
-                                      ('location_id', '=', stock_location.id), ('lot_id', '=', False)], limit=1)
-                if quant:
-                    quant.write({'inventory_quantity': max(available, 0), 'inventory_quantity_set': True})
-                else:
-                    quant = Quant.create({'product_id': variant.product_id.id, 'location_id': stock_location.id,
-                                          'inventory_quantity': max(available, 0), 'inventory_quantity_set': True})
-                quants |= quant
-        if store.stock_import_apply and quants:
-            quants.action_apply_inventory()
+                counts.append((variant.product_id, stock_location, available))
+        quants = store._connector_set_inventory(counts, apply=store.stock_import_apply)
         return _("%(count)s quantity(ies) imported", count=len(quants))
 
     @api.model
@@ -1115,15 +1290,8 @@ class OmShopifyStore(models.Model):
         started = fields.Datetime.now()
         search = None
         if store.customer_last_sync:
-            search = f"updated_at:>='{self._shopify_search_date(store.customer_last_sync - timedelta(minutes=10))}'"
-        count = 0
-        for node in store._shopify_paginate(queries.CUSTOMER_IDS, {'query': search}, 'customers'):
-            store._connector_enqueue('_connector_job_shopify_import_customer',
-                                     {'id': node['id'], 'updatedAt': node['updatedAt']},
-                                     model_name='om.shopify.customer',
-                                     name=_("Customer %(id)s", id=node['id'].rsplit('/', 1)[-1]),
-                                     dedupe_key=f"customer:{node['id']}", priority=30)
-            count += 1
+            search = self._shopify_date_search('updated_at', store.customer_last_sync - timedelta(minutes=10))
+        count = len(store._shopify_queue_customers(search))
         store.customer_last_sync = started
         return _("%(count)s customer(s) to import", count=count)
 
@@ -1136,6 +1304,44 @@ class OmShopifyStore(models.Model):
         self.ensure_one()
         self._connector_activity(_("Shopify jobs failed"),
                                  _("%(job)s failed: %(error)s", job=job.name, error=(job.error or '')[:300]))
+
+    @api.model
+    def _connector_job_kinds(self):
+        return {
+            '_connector_job_shopify_fetch_orders': 'order',
+            '_connector_job_shopify_import_order': 'order',
+            '_connector_job_shopify_order_webhook': 'order',
+            '_connector_job_shopify_fulfill': 'order',
+            '_connector_job_shopify_refund': 'refund',
+            '_connector_job_shopify_refund_webhook': 'refund',
+            '_connector_job_shopify_fetch_products': 'product',
+            '_connector_job_shopify_import_product': 'product',
+            '_connector_job_shopify_product_webhook': 'product',
+            '_connector_job_shopify_product_deleted': 'product',
+            '_connector_job_shopify_export_product': 'product',
+            '_connector_job_shopify_export_prices': 'product',
+            '_connector_job_shopify_bulk_products': 'product',
+            '_connector_job_shopify_export_stock': 'stock',
+            '_connector_job_shopify_import_stock': 'stock',
+            '_connector_job_shopify_fetch_customers': 'customer',
+            '_connector_job_shopify_import_customer': 'customer',
+            '_connector_job_shopify_customer_webhook': 'customer',
+            '_connector_job_shopify_fetch_companies': 'customer',
+            '_connector_job_shopify_import_company': 'customer',
+            '_connector_job_shopify_company_webhook': 'customer',
+        }
+
+    def _connector_job_problem(self, job, error, exception=None):
+        return self._connector_problem_by_words(error) or super()._connector_job_problem(job, error, exception)
+
+    def _connector_problem_action(self, job):
+        """ An unknown or unmapped product: the products of the store. """
+        self.ensure_one()
+        if job.problem != 'product':
+            return super()._connector_problem_action(job)
+        action = self.env['ir.actions.act_window']._for_xml_id('om_shopify.om_shopify_product_template_action')
+        action['domain'] = [('store_id', '=', self.id)]
+        return action
 
     # ------------------------------------------------------------------
     # Privacy (GDPR)
@@ -1150,8 +1356,9 @@ class OmShopifyStore(models.Model):
             partner = self.env['om.shopify.customer']._connector_find(
                 self, f"gid://shopify/Customer/{customer['id']}").partner_id
         if not partner and customer.get('email'):
-            partner = self.env['res.partner'].search([('email', '=ilike', customer['email']),
-                                                      ('parent_id', '=', False)], limit=1)
+            Partner = self.env['res.partner']
+            partner = Partner.search([*Partner._connector_email_domain(customer['email']), ('parent_id', '=', False)],
+                                     limit=1)
         order_ids = payload.get('orders_requested') or payload.get('orders_to_redact') or []
         orders = self.env['sale.order'].search([
             ('shopify_store_id', '=', self.id),
@@ -1167,16 +1374,21 @@ class OmShopifyStore(models.Model):
         self._connector_activity(summary, note, once=False)
 
     def _shopify_scrub_jobs(self, needles=None):
-        """ Remove the Shopify data kept in the finished jobs: all of them, or those that mention one of
-        ``needles`` (an email, an ID). """
+        """ Remove the Shopify data kept in the jobs: the data of the finished jobs, and the data
+        received of all jobs; of all of them, or of those that mention one of ``needles`` (an email,
+        an ID). """
         self.ensure_one()
-        jobs = self.env['om.connector.job'].sudo().search(
-            self._connector_job_domain() + [('state', '!=', 'pending'), ('payload', '!=', False)])
+        Job = self.env['om.connector.job'].sudo()
+        jobs = Job.search(self._connector_job_domain() + [('state', '!=', 'pending'), ('payload', '!=', False)])
+        received = Job.search(self._connector_job_domain() + ['|', ('received_kept', '=', True),
+                                                              ('received_reference', '!=', False)])
         if needles:
             needles = [str(n) for n in needles if n]
             jobs = jobs.filtered(lambda j: any(n in json.dumps(j.payload) for n in needles))
+            received = received._received_mentions(needles)
         jobs.write({'payload': False})
-        return len(jobs)
+        received._received_clear(note=_("Removed at the request of Shopify (privacy)."))
+        return len(jobs | received)
 
     @api.model
     def _connector_job_shopify_gdpr_data_request(self, job):

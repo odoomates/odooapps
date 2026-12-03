@@ -482,3 +482,32 @@ class TestPayoutEntries(ShopifyCase):
         reversal = payout.move_id.reversal_move_ids
         self.assertEqual(reversal.state, 'posted')
         self.assertEqual(reversal.amount_total, payout.move_id.amount_total)
+
+
+@tagged('post_install', '-at_install')
+class TestJobKindsAndProblems(ShopifyCase):
+    """ The kinds of the jobs of the store (Jobs dashboard and filters) and the reasons of their
+    failures (Problems), with the fix of an unmapped product. """
+
+    def test_job_kinds_and_problems(self):
+        def job(method):
+            return self.store._connector_enqueue(f'_connector_job_shopify_{method}', dedupe_key=method)
+
+        self.assertEqual({method: job(method).kind for method in (
+            'import_order', 'export_stock', 'import_product', 'import_customer', 'refund')}, {
+            'import_order': 'order', 'export_stock': 'stock', 'import_product': 'product',
+            'import_customer': 'customer', 'refund': 'refund'})
+        failed = job('import_order')
+        for error, problem in (("The product SKU-9 is not mapped", 'product'),
+                               ("No tax account on the tax 20%", 'tax'),
+                               ("The country XX is unknown", 'address'),
+                               ("Something else", 'other')):
+            failed.write({'state': 'pending', 'problem': False})
+            failed._failed(1, error, retry=False)
+            self.assertEqual((failed.state, failed.problem), ('failed', problem), error)
+        failed.write({'state': 'pending'})
+        failed._failed(1, "The product SKU-9 is not mapped", retry=False)
+        action = failed.action_fix()
+        self.assertEqual((action['res_model'], action['domain']), ('om.shopify.product.template', [('store_id', '=', self.store.id)]))
+        failed._failed(1, "The country XX is unknown", retry=False)
+        self.assertEqual(failed.action_fix()['res_model'], self.store._name, "else the store")

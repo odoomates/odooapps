@@ -78,10 +78,13 @@ class StockPicking(models.Model):
         return self
 
     def _shopify_tracking_info(self):
+        """ The tracking of the fulfillment: its number, or its numbers when the delivery has several
+        parcels (the numbers of its tracking reference, separated by commas, and of its packages). """
         self.ensure_one()
-        if not self.carrier_tracking_ref:
+        numbers = self._connector_tracking_numbers()
+        if not numbers:
             return {}
-        info = {'number': self.carrier_tracking_ref}
+        info = {'number': numbers[0]} if len(numbers) == 1 else {'numbers': numbers}
         if self.carrier_id:
             info['company'] = self.carrier_id.name
         url = self.carrier_tracking_url if 'carrier_tracking_url' in self._fields else False

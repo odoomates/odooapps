@@ -41,26 +41,26 @@
                 </div>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_open_products" type="object" class="oe_stat_button" icon="inventory_2">
+                        <button name="action_open_products" type="object" class="oe_stat_button" icon="fa-cubes">
                             <field name="product_count" widget="statinfo"/>
                         </button>
-                        <button name="action_open_orders" type="object" class="oe_stat_button" icon="shopping_cart">
+                        <button name="action_open_orders" type="object" class="oe_stat_button" icon="fa-shopping-cart">
                             <field name="order_count" widget="statinfo"/>
                         </button>
-                        <button name="action_open_connector_jobs" type="object" class="oe_stat_button" icon="task_alt">
+                        <button name="action_open_connector_jobs" type="object" class="oe_stat_button" icon="fa-tasks">
                             <div class="o_stat_info">
                                 <span class="o_stat_value"><field name="connector_job_todo_count"/></span>
                                 <span class="o_stat_text">To Do</span>
                             </div>
                         </button>
                         <button name="action_open_connector_jobs" type="object" class="oe_stat_button text-danger"
-                                icon="warning" invisible="not connector_job_failed_count">
+                                icon="fa-exclamation-triangle" invisible="not connector_job_failed_count">
                             <div class="o_stat_info">
                                 <span class="o_stat_value"><field name="connector_job_failed_count"/></span>
                                 <span class="o_stat_text">Failed</span>
                             </div>
                         </button>
-                        <button name="action_open_webhooks" type="object" class="oe_stat_button" icon="bolt">
+                        <button name="action_open_webhooks" type="object" class="oe_stat_button" icon="fa-bolt">
                             <field name="webhook_count" string="Webhooks" widget="statinfo"/>
                         </button>
                     </div>
@@ -103,6 +103,7 @@
                                     <field name="order_warehouse_from_location"/>
                                     <field name="workflow_id"/>
                                     <field name="tax_mode"/>
+                                    <field name="fiscal_position_by_origin"/>
                                     <field name="tax_account_id" invisible="tax_mode != 'shopify'"/>
                                     <field name="order_deliver_fulfilled"/>
                                     <field name="order_sync_edits"/>
@@ -169,6 +170,7 @@
                                     <field name="price_pricelist_id"/>
                                     <field name="compare_pricelist_id"/>
                                     <field name="price_auto_export"/>
+                                    <field name="shop_pricelist_id"/>
                                 </group>
                             </group>
                         </page>
@@ -177,6 +179,7 @@
                                 <group string="Stock">
                                     <field name="stock_export"/>
                                     <field name="stock_field" invisible="not stock_export"/>
+                                    <field name="stock_include_kits" invisible="not stock_export"/>
                                     <field name="stock_last_sync" invisible="not stock_export"/>
                                     <field name="stock_import_apply"/>
                                 </group>
@@ -270,8 +273,17 @@
                                 </group>
                                 <group>
                                     <field name="customer_last_sync"/>
+                                    <field name="partner_create_state"/>
                                 </group>
                             </group>
+                        </page>
+                        <page string="Sync Schedule" name="sync_schedule" groups="om_shopify.group_om_shopify_manager">
+                            <p class="text-muted">
+                                How often each sync of the store runs. A sync runs only when it is on (the same
+                                settings as in the other tabs) and the store is connected.
+                            </p>
+                            <field name="connector_sync_ids" nolabel="1"
+                                   context="{'list_view_ref': 'om_connector_base.om_connector_sync_view_list_backend'}"/>
                         </page>
                         <page string="Connection" name="connection" groups="om_shopify.group_om_shopify_manager">
                             <group>
@@ -322,7 +334,7 @@
         <field name="name">om.shopify.store.list</field>
         <field name="model">om.shopify.store</field>
         <field name="arch" type="xml">
-            <list>
+            <list js_class="om_connector_store_list">
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="shop_domain"/>
@@ -338,7 +350,7 @@
         <field name="name">om.shopify.store.kanban</field>
         <field name="model">om.shopify.store</field>
         <field name="arch" type="xml">
-            <kanban class="o_kanban_dashboard" highlight_color="color">
+            <kanban js_class="om_connector_store_kanban" class="o_kanban_dashboard o_om_shopify_store_kanban" highlight_color="color">
                 <field name="color"/>
                 <templates>
                     <t t-name="menu">
@@ -348,33 +360,45 @@
                     <t t-name="card">
                         <div class="d-flex align-items-start gap-2">
                             <div class="flex-grow-1 text-truncate">
-                                <field name="name" class="fw-bold fs-4"/>
+                                <field name="name" class="fw-bold fs-3"/>
                                 <div class="text-muted text-truncate"><field name="shop_domain"/></div>
                             </div>
                             <field name="state" widget="badge" class="flex-shrink-0 me-4"
                                    decoration-success="state == 'connected'" decoration-danger="state == 'error'"/>
                         </div>
-                        <div class="d-flex gap-4 mt-3 fs-5" name="store_stats">
-                            <a name="action_open_orders" type="object"><field name="order_count" class="fw-bold"/> orders</a>
-                            <a name="action_open_products" type="object"><field name="product_count" class="fw-bold"/> products</a>
-                        </div>
-                        <div class="d-flex gap-3 mt-2 small">
-                            <a name="action_open_connector_jobs" type="object" class="text-muted">
-                                <field name="connector_job_todo_count"/> jobs to do
+                        <div class="o_om_shopify_stats d-flex gap-2 mt-3" name="store_stats">
+                            <a name="action_open_orders" type="object" class="o_om_shopify_stat">
+                                <field name="order_count" class="o_om_shopify_stat_value"/>
+                                <span class="o_om_shopify_stat_label">Orders</span>
                             </a>
-                            <a name="action_open_connector_jobs" type="object" class="text-danger"
+                            <a name="action_open_products" type="object" class="o_om_shopify_stat">
+                                <field name="product_count" class="o_om_shopify_stat_value"/>
+                                <span class="o_om_shopify_stat_label">Products</span>
+                            </a>
+                            <a name="action_open_connector_jobs" type="object" class="o_om_shopify_stat">
+                                <field name="connector_job_todo_count" class="o_om_shopify_stat_value"/>
+                                <span class="o_om_shopify_stat_label">Jobs to do</span>
+                            </a>
+                            <a name="action_open_connector_jobs" type="object" class="o_om_shopify_stat o_om_shopify_stat_failed"
                                invisible="not connector_job_failed_count">
-                                <field name="connector_job_failed_count"/> failed
+                                <field name="connector_job_failed_count" class="o_om_shopify_stat_value"/>
+                                <span class="o_om_shopify_stat_label">Failed</span>
                             </a>
                         </div>
-                        <div class="text-muted small mt-1" invisible="not order_last_sync">
-                            Orders imported on <field name="order_last_sync"/>
+                        <div class="o_om_shopify_syncs small text-muted mt-3" name="store_syncs">
+                            <div invisible="not order_last_sync">Orders imported <field name="order_last_sync"/></div>
+                            <div invisible="not product_last_sync">Products imported <field name="product_last_sync"/></div>
+                            <div invisible="not customer_last_sync">Customers imported <field name="customer_last_sync"/></div>
+                            <div invisible="not stock_last_sync">Stock sent <field name="stock_last_sync"/></div>
+                            <div invisible="not payout_last_sync">Payouts imported <field name="payout_last_sync"/></div>
                         </div>
                         <div class="mt-3 d-flex gap-2 flex-wrap" name="store_actions">
                             <button name="action_shopify_connect" type="object" class="btn btn-primary btn-sm"
                                     invisible="state == 'connected' or auth_type == 'oauth'" groups="om_shopify.group_om_shopify_manager">Connect</button>
                             <button name="action_shopify_oauth_start" type="object" class="btn btn-primary btn-sm"
                                     invisible="state == 'connected' or auth_type != 'oauth'" groups="om_shopify.group_om_shopify_manager">Connect with Shopify</button>
+                            <button name="action_shopify_run_operation" type="object" class="btn btn-primary btn-sm"
+                                    invisible="state != 'connected'">Run an Operation</button>
                             <button name="action_shopify_import_orders" type="object" class="btn btn-secondary btn-sm"
                                     invisible="state != 'connected'">Import Orders</button>
                             <button name="action_shopify_import_products" type="object" class="btn btn-secondary btn-sm"
@@ -406,7 +430,7 @@
         <field name="view_mode">kanban,list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Connect your first Shopify store</p>
-            <p>Use Configuration &gt; Connect a Store: the address of the store and the credentials of your Shopify
+            <p>The guided setup asks the address of the store and the credentials of your Shopify
                app, then the first imports.</p>
         </field>
     </record>
@@ -416,6 +440,11 @@
         <field name="res_model">om.shopify.store</field>
         <field name="view_mode">list,form</field>
         <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Connect your first Shopify store</p>
+            <p>The guided setup asks the address of the store and the credentials of your Shopify
+               app, then the first imports.</p>
+        </field>
     </record>
 
     <record id="om_shopify_job_action" model="ir.actions.act_window">

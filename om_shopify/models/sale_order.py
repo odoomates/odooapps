@@ -3,6 +3,7 @@ from collections import defaultdict
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.osv import expression
 
 from ..tools import queries
 
@@ -50,6 +51,10 @@ class SaleOrder(models.Model):
          "A Shopify order is imported once per store."),
     ]
 
+    @api.model
+    def _connector_shop_order_domain(self):
+        return expression.OR([super()._connector_shop_order_domain(), [('shopify_store_id', '!=', False)]])
+
     def action_open_in_shopify(self):
         self.ensure_one()
         return {
@@ -81,6 +86,14 @@ class SaleOrder(models.Model):
         for order in self:
             self._shopify_sync_order(order.shopify_store_id, order.shopify_order_gid)
 
+    def _connector_backend(self):
+        return self.shopify_store_id or super()._connector_backend()
+
+    def _connector_retry_workflow(self):
+        if not self.shopify_store_id:
+            return super()._connector_retry_workflow()
+        self._shopify_sync_now()
+
     # ------------------------------------------------------------------
     # Jobs
     # ------------------------------------------------------------------
@@ -109,7 +122,9 @@ class SaleOrder(models.Model):
     def _shopify_sync_order(self, store, gid):
         """ Import the Shopify order ``gid``, or apply its news (edited, paid, fulfilled, refunded,
         cancelled) to the sale order imported before. Gives the sale order, or a text when skipped. """
-        data = store._shopify_execute(store._shopify_query(queries.ORDER), {'id': gid}).get('order')
+        data = store._connector_receive(
+            'order', gid, lambda: store._shopify_execute(store._shopify_query(queries.ORDER), {'id': gid}).get('order'),
+            reference=lambda d: d.get('name'))
         if not data:
             return _("Order %(id)s does not exist anymore", id=gid)
         order = self.search([('shopify_store_id', '=', store.id), ('shopify_order_gid', '=', gid)], limit=1)
@@ -200,6 +215,8 @@ class SaleOrder(models.Model):
             vals['payment_term_id'] = b2b['payment_term'].id
         if b2b and b2b.get('fiscal_position'):
             vals['fiscal_position_id'] = b2b['fiscal_position'].id
+        elif fiscal_position := store._connector_origin_fiscal_position(warehouse, delivery, partner=invoice):
+            vals['fiscal_position_id'] = fiscal_position.id
         order = self.with_company(store.company_id).create(vals)
         order.order_line = [fields.Command.create(line) for line in self._shopify_line_vals(store, data, money)]
         order._shopify_check_total(data, money)
@@ -332,6 +349,10 @@ class SaleOrder(models.Model):
             match = Variant._shopify_match(store, {'sku': item['sku']})
             if match:
                 return match
+        if variant_gid or item.get('sku'):
+            self.env['om.connector.mismatch']._connector_add(store, 'product', _(
+                "%(item)s is not a product known in Odoo: the order line has the product of the custom items.",
+                item=item.get('name') or item.get('sku') or variant_gid), sku=item.get('sku'))
         return store.custom_product_id
 
     def _shopify_check_total(self, data, money='shopMoney'):
@@ -349,23 +370,26 @@ class SaleOrder(models.Model):
         return self.shopify_workflow_id or self.shopify_gateway_id.workflow_id or self.shopify_store_id.workflow_id
 
     def _shopify_process(self, data):
-        """ Run the workflow, register the payments, deliver what is fulfilled, and import the refunds. """
+        """ Run the workflow, register the payments, deliver what is fulfilled, and import the refunds.
+        A step that fails is noted on the order, the order is kept (``_connector_workflow_step``). """
         self.ensure_one()
         if self.shopify_on_hold or self.state == 'cancel':
             return
         workflow = self._shopify_workflow()
         if not workflow:
             return
+        self._connector_workflow_start()
         date_order = self.date_order
-        workflow._connector_process(self, paid=False)
+        fulfilled = data.get('displayFulfillmentStatus') == 'FULFILLED' and self.shopify_store_id.order_deliver_fulfilled
+        workflow._connector_process(self, paid=False, shipped=fulfilled)
         if self.date_order != date_order:
             # confirming dates the order of today: it keeps the date of Shopify
             self.date_order = date_order
         if data.get('displayFinancialStatus') in PAID_STATUSES or self._shopify_payments(data):
-            self._shopify_register_payments(data, workflow)
-        if self.state == 'sale' and data.get('displayFulfillmentStatus') == 'FULFILLED' \
-                and self.shopify_store_id.order_deliver_fulfilled:
-            self._shopify_deliver()
+            self._connector_workflow_step(_("Register the payment"), self._shopify_register_payments, data, workflow)
+        if self.state == 'sale' and fulfilled:
+            self._connector_workflow_step(_("Deliver the order"), self._shopify_deliver)
+        self._connector_workflow_finish()
         self._shopify_import_refunds(data)
 
     @api.model
@@ -411,14 +435,11 @@ class SaleOrder(models.Model):
         their payment when Shopify says the order is paid. """
         for order in self.filtered(lambda o: o.state == 'sale' and not o.shopify_on_hold):
             workflow = order._shopify_workflow()
-            if not workflow or not workflow.create_invoice or order.invoice_status != 'to invoice':
+            if not workflow:
                 continue
-            invoices = order._create_invoices()
-            if workflow.post_invoice:
-                invoices.action_post()
-                if workflow.register_payment and order.shopify_financial_status in PAID_STATUSES:
-                    workflow._connector_register_payment(
-                        order, journal=order._shopify_gateway_journal(order.shopify_gateway_id.name, workflow))
+            order._connector_invoice_delivered(
+                workflow, paid=order.shopify_financial_status in PAID_STATUSES,
+                journal=order._shopify_gateway_journal(order.shopify_gateway_id.name, workflow))
 
     def _shopify_deliver(self):
         """ The order was fulfilled in Shopify before it reached Odoo: its deliveries are done. """
