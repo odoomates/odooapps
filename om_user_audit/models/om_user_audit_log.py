@@ -199,7 +199,9 @@ class OmUserAuditLog(models.Model):
             self.env.cr.execute("DELETE FROM om_user_audit_log WHERE id IN %s", [tuple(lines.ids)])
             self.invalidate_model()
             if self.env.context.get('ir_cron_progress_id'):
-                self.env['ir.cron']._commit_progress(len(lines))
+                # a scheduled run keeps each batch deleted, also when a later batch fails
+                self.env['ir.cron']._notify_progress(done=len(lines), remaining=0)
+                self.env.cr.commit()  # pylint: disable=invalid-commit
             if len(lines) < batch:
                 return
 
