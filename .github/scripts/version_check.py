@@ -5,7 +5,8 @@
 The rules say how each side of a change between two versions looks. The lines are checked from every other version
 the rules know towards this branch, so both kinds of code show:
 - code of a newer version (a method that does not exist yet on this branch): an error, unless the rule is in WARN_ONLY;
-- code of an older version (a form this branch replaced, often still working): a notice;
+- code of an older version (a form this branch replaced, often still working): a notice, in the job summary only
+  (a rule of an older form also matches the new form often: on the lines it would be noise);
 - rules that hold on every version (a conflict marker, the label of another branch): an error, unless in WARN_ONLY.
 
 A line that is meant as it is takes a comment `omh: ignore <rule>` (several rules separated by commas), on the line
@@ -81,6 +82,19 @@ def ignored(path, line):
     return rules
 
 
+def table(items):
+    """ The rows of a markdown table of findings (the first SUMMARY_LIMIT ones). """
+    if not items:
+        return []
+    rows = ['', '| | Line | Rule | |', '|---|---|---|---|']
+    for kind, finding in items[:SUMMARY_LIMIT]:
+        message = finding.message.replace('|', '\\|')
+        rows.append(f'| {kind} | `{finding.path}:{finding.line}` | `{finding.rule}` | {message} |')
+    if len(items) > SUMMARY_LIMIT:
+        rows += ['', f'And {len(items) - SUMMARY_LIMIT} more.']
+    return rows
+
+
 def level(finding):
     if finding.direction == 'up':
         return 'notice'
@@ -137,6 +151,8 @@ def main(argv=None):
             continue
         kind = level(finding)
         reported[kind].append(finding)
+        if kind == 'notice':
+            continue
         properties = f'file={escape(path, True)},line={line},title={escape(f"Version check: {rule}", True)}'
         print(f'::{kind} {properties}::{escape(finding.message)}')
 
@@ -145,14 +161,11 @@ def main(argv=None):
             f'On the lines this pull request adds: {len(errors)} error(s), {len(warnings)} warning(s), '
             f'{len(notices)} notice(s) (code of an older version)'
             + (f', {meant} line(s) marked `omh: ignore`.' if meant else '.')]
-    shown = [(kind, item) for kind in ('error', 'warning', 'notice') for item in reported[kind]]
-    if shown:
-        rows += ['', '| | Line | Rule | |', '|---|---|---|---|']
-        for kind, finding in shown[:SUMMARY_LIMIT]:
-            message = finding.message.replace('|', '\\|')
-            rows.append(f'| {kind} | `{finding.path}:{finding.line}` | `{finding.rule}` | {message} |')
-        if len(shown) > SUMMARY_LIMIT:
-            rows += ['', f'And {len(shown) - SUMMARY_LIMIT} more in the log.']
+    shown = [(kind, item) for kind in ('error', 'warning') for item in reported[kind]]
+    rows += table(shown)
+    if notices:
+        rows += ['', f'<details><summary>{len(notices)} notice(s): code of an older version, often still working</summary>',
+                 ''] + table([('notice', item) for item in notices]) + ['', '</details>']
         if errors:
             rows += ['', 'A line meant as it is takes a comment `omh: ignore <rule>` on it or on the line above.']
     summary('\n'.join(rows))
