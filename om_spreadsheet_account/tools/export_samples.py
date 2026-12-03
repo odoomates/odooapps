@@ -115,6 +115,12 @@ async (name) => {
             figure.data.fieldMatching = {};
         }
     }
+    // a figure opening the records of a data source opens nothing without it
+    for (const [figureId, link] of Object.entries(data.odooLinkReferences || {})) {
+        if (link.type === "dataSource") {
+            delete data.odooLinkReferences[figureId];
+        }
+    }
     data.pivots = {};
     data.pivotNextId = 1;
     data.lists = {};

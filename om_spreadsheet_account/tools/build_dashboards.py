@@ -58,8 +58,8 @@ def card_x(index):
 
 def period_cells(workbook, data):
     """ The Period and Compare With filters, and the dates the statements are computed at (rows 1 to 12 of the
-    Data sheet). Without a period, the fiscal year to date. """
-    workbook.date_filter('period', 'Period', 'year_to_date')
+    Data sheet). Without a period, the fiscal year to date. :return: the id of the Period filter """
+    period = workbook.date_filter('period', 'Period', 'year_to_date')
     # the options of the comparison; the default is compared with the first one, whatever the language
     data.set(6, 0, label('Same Period Last Year'), TEXT)
     data.set(6, 1, label('Previous Period'), TEXT)
@@ -87,6 +87,7 @@ def period_cells(workbook, data):
         data.set(1, row, formula, fmt=fmt)
     data.set(2, 0, None, fmt=DATE_FORMAT)
     data.col_sizes.update({0: 200, 1: 130, 2: 130, 6: 180})
+    return period
 
 
 def month_rows(data, first_row, count=12):
@@ -123,11 +124,20 @@ def blank_baseline(data, col, row, source):
 # Accounting Overview
 # ---------------------------------------------------------------------------------------------------------------
 
+OVERVIEW_CARDS = [
+    # key, title, colour of a rise, colour of a fall
+    ('revenue', 'Revenue', GREEN, RED), ('gross', 'Gross Profit', GREEN, RED),
+    ('expenses', 'Expenses', RED, GREEN), ('net', 'Net Profit', GREEN, RED),
+    ('cash', 'Bank and Cash', GREEN, RED), ('receivable', 'Receivables', RED, GREEN),
+    ('payable', 'Payables', RED, GREEN), ('current_ratio', 'Current Ratio', GREEN, RED),
+]
+
+
 def build_overview():
     workbook = Workbook('overview')
     dashboard = dashboard_sheet(workbook)
     data = workbook.sheet('Data')
-    period_cells(workbook, data)
+    period = period_cells(workbook, data)
 
     # key, label, formula of the period, formula of the comparison
     kpis = [
@@ -178,22 +188,39 @@ def build_overview():
         data.set(5, row, month_balance(ALL_EXPENSES, row))
         data.set(6, row, '=IF(D%s,E%s-F%s,"")' % ((row + 1,) * 3))
 
+    # the journal items behind each card, opened by a click on it: the period's items for the profit and loss
+    # figures, every item to date for the balances; the companies are those of the company switcher
+    posted = [['parent_state', '=', 'posted']]
+    drill_downs = {
+        'revenue': (INCOME + OTHER_INCOME, True),
+        'gross': (INCOME + OTHER_INCOME + COST_OF_REVENUE, True),
+        'expenses': (ALL_EXPENSES, True),
+        'net': (PROFIT_AND_LOSS, True),
+        'cash': (('asset_cash',), False),
+        'receivable': (('asset_receivable',), False),
+        'payable': (('liability_payable',), False),
+        'current_ratio': (('asset_cash', 'asset_receivable', 'asset_current', 'asset_prepayments',
+                           'liability_payable', 'liability_credit_card', 'liability_current'), False),
+    }
+    titles = dict((key, title) for key, title, _up, _down in OVERVIEW_CARDS)
+    drill_lists = {
+        key: workbook.odoo_list(
+            titles[key], 'account.move.line', posted + [['account_id.account_type', 'in', list(types)]],
+            [('date', 'Date'), ('move_name', 'Number'), ('account_id', 'Account'), ('partner_id', 'Partner'),
+             ('name', 'Label'), ('balance', 'Balance')],
+            order_by=[('date', False)],
+            field_matching={period: ('date', 'date')} if in_period else None,
+            action_xmlid='account.action_account_moves_all')
+        for key, (types, in_period) in drill_downs.items()
+    }
+
     dashboard.set(0, 0, '=Data!B11', NOTE)
-    cards = [
-        ('revenue', 'Revenue', GREEN, RED), ('gross', 'Gross Profit', GREEN, RED),
-        ('expenses', 'Expenses', RED, GREEN), ('net', 'Net Profit', GREEN, RED),
-        ('cash', 'Bank and Cash', GREEN, RED), ('receivable', 'Receivables', RED, GREEN),
-        ('payable', 'Payables', RED, GREEN), ('current_ratio', 'Current Ratio', GREEN, RED),
-    ]
-    for index, (key, title, up, down) in enumerate(cards):
+    for index, (key, title, up, down) in enumerate(OVERVIEW_CARDS):
         figure = dashboard.scorecard(
             key, title, refs[key][0], card_x(index % 4), 30 + (index // 4) * (CARD_HEIGHT + GAP),
             CARD_WIDTH, CARD_HEIGHT, baseline=refs[key][1], baseline_text='vs comparison')
         dashboard.figures[-1]['data'].update(baselineColorUp=up, baselineColorDown=down)
-        if key == 'receivable':
-            workbook.link_menu(figure, 'account.menu_action_move_out_invoice_type')
-        elif key == 'payable':
-            workbook.link_menu(figure, 'account.menu_action_move_in_invoice_type')
+        workbook.link_list(figure, drill_lists[key])
     last = months[-1]
     dashboard.chart(
         'monthly', 'combo', 'Revenue and Expenses by Month', data.range(0, months[0], 0, last),
