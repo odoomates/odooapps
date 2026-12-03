@@ -47,6 +47,33 @@
                                 confirm="Stop the bank feed of this journal? The transactions already imported stay. When the connection feeds no other journal, it is removed at the provider."/>
                     </div>
                 </group>
+                <group name="bank_feed_settlement" string="Deferred Debit Card" invisible="type not in ('bank', 'credit')"
+                       groups="account.group_account_manager">
+                    <group>
+                        <field name="bank_feed_settlement_currency_id" invisible="1"/>
+                        <field name="bank_feed_settlement_journal_id" string="Settled From"
+                               options="{'no_create': True}"/>
+                        <field name="bank_feed_settlement_mode" string="Booking" widget="radio"
+                               invisible="not bank_feed_settlement_journal_id"/>
+                        <div colspan="2" class="text-muted" invisible="bank_feed_settlement_journal_id">
+                            For a deferred debit card: choose the bank journal on which the bank debits the total
+                            of the card once a month. That debit is then booked as a transfer between the two
+                            journals, so that the expenses of the card are not counted twice.
+                        </div>
+                    </group>
+                    <group invisible="not bank_feed_settlement_journal_id">
+                        <field name="bank_feed_settlement_tolerance" string="Tolerance"/>
+                        <field name="bank_feed_settlement_days" string="Window (Days)"/>
+                        <field name="bank_feed_settlement_label" string="Label Contains"
+                               placeholder="e.g. CARD SETTLEMENT"/>
+                    </group>
+                    <div colspan="2" class="d-flex flex-wrap gap-1" invisible="not bank_feed_settlement_journal_id or not id">
+                        <button name="action_bank_feed_find_settlements" type="object" string="Find Settlements"
+                                icon="search" class="btn-secondary"/>
+                        <button name="action_bank_feed_view_settlements" type="object" class="btn-secondary"
+                                icon="list" string="Card Settlements"/>
+                    </div>
+                </group>
             </xpath>
         </field>
     </record>

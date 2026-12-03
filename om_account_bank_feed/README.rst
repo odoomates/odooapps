@@ -13,6 +13,13 @@ first one is **Salt Edge** (``om_account_bank_feed_saltedge``).
 Features
 ========
 
+* **Guided setup**: Connect a Bank (Accounting, Configuration, Bank Feeds, the
+  Connect Bank button of a journal, the settings, or the empty Bank Feeds
+  list) leads through numbered steps: the provider, the steps of the provider
+  (for Salt Edge: the account, the keys, the addresses to register), Sync
+  From, the consent at the bank, then the accounts linked to their bank or card
+  journals (Create Bank Journal, Create Card Journal). The journal is optional:
+  without it, each account of the bank is linked after the consent.
 * **Connections** per company: provider, bank, status (Not Connected,
   Connected, Expiring Soon, Expired, Error), consent expiry date, last sync,
   error message and the bank accounts of the connection.
@@ -33,6 +40,14 @@ Features
   provider, unique per journal; a transaction already imported is skipped.
   After the first sync, a few days before the last transaction are read again
   for the transactions the bank books late.
+* **Lines imported earlier**: at the first sync of an account, and for the
+  days read again after the last transaction imported, a booked transaction
+  that matches a line of the journal entered without the feed (imported from a
+  file, typed by hand) on the same date, amount and label or reference (case,
+  spaces and punctuation ignored) is linked to that line instead of being
+  imported again. One line per transaction: two identical transactions of the
+  same day at the bank find a line each only when the journal has two. Pending
+  transactions are never linked. The log counts the linked transactions.
 * **Booked and pending**: only booked transactions by default. With Import
   Pending Transactions (on the connection), pending ones are imported marked
   as pending, replaced by the booked transaction when it comes, and removed
@@ -43,6 +58,24 @@ Features
 * **Balance check** after each sync: the balance of the bank against the
   balance of the statement lines of the journal, with a warning on the
   account, the dashboard card and in the log when they differ.
+* **Opening balance**: when the balance differs and the journal has no line
+  before the Sync From date of the account, **Create the Opening Balance**
+  creates one line dated the day before Sync From for the difference
+  (administrators only, after a confirmation, written in the log and on the
+  connection).
+* **Deferred debit cards**: a card journal (credit card or bank) set as
+  *Deferred Debit Card, Settled From* a bank journal keeps its transactions;
+  the monthly debit on the bank journal that equals the card transactions of
+  one period (within the tolerance, at most Window days after the period, and
+  containing the optional label text) is suggested in Card Settlements, or
+  booked automatically (Booking: Book Automatically, when only one period
+  matches). Booked, the debit and the payment line of the card journal (the
+  one the bank sent, else a new line) go to the liquidity transfer account of
+  the company and are reconciled together: the expenses stay in the card
+  journal, the debit is a transfer, nothing is counted twice. A debit with the
+  label text and another amount is reported (Amount Differs), never booked.
+  Undo puts both lines back on the suspense account. A payment line created
+  this way is linked when the card feed brings it later.
 * **Sync logs**: imported, already imported and pending transactions, warnings
   and errors, per account; logs older than 180 days are removed.
 * **Consent reminders**: a daily check marks the connections whose consent
@@ -59,22 +92,27 @@ Features
 Configuration
 =============
 
-1. Install a provider module, such as ``om_account_bank_feed_saltedge``, and
-   enter your provider keys in Accounting, Configuration, Settings.
-2. On a bank journal, click **Connect Bank** (journal form or the menu of the
-   dashboard card), choose the provider and the first date to fetch, and give
-   your consent on the page of the provider.
-3. Back in Odoo, map each bank account of the connection to its journal, or
-   click **Create Journal**.
+1. Install a provider module, such as ``om_account_bank_feed_saltedge``.
+2. Accounting, Configuration, Bank Feeds, **Connect a Bank** (or **Connect
+   Bank** on a journal): follow the steps of the provider (its keys), choose
+   the Sync From date and continue to the page of the provider to give your
+   consent.
+3. Back in Odoo, click **Link Accounts** and link each bank account to its
+   bank or card journal, or create the journal from the line.
 4. Click **Sync Now**. The next transactions come with the scheduled sync.
+5. For a deferred debit card, open the card journal and set **Settled From**
+   (Journal Entries tab of the journal, section Deferred Debit Card).
+
+The user guide is in ``doc/index.rst``.
 
 Accounting, Configuration, Bank Feeds lists the connections and the sync logs.
 
 Security
 ========
 
-Accounting administrators manage the connections; bookkeepers see them and
-can sync. Nothing of Odoo Mates is embedded: each company uses its own
+Accounting administrators manage the connections, create the opening balance
+and confirm, dismiss or undo the card settlements (checked on the server);
+bookkeepers see them and can sync. Nothing of Odoo Mates is embedded: each company uses its own
 provider account and keys, which the provider modules keep in fields visible
 to the administrators only.
 

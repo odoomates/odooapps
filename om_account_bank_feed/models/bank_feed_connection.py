@@ -63,6 +63,7 @@ class BankFeedConnection(models.Model):
              "booked transactions are imported.")
     account_ids = fields.One2many('bank.feed.account', 'connection_id', string='Bank Accounts')
     account_count = fields.Integer(compute='_compute_account_count', string='Accounts')
+    has_unmapped_accounts = fields.Boolean(compute='_compute_account_count')
     journal_ids = fields.Many2many('account.journal', compute='_compute_journal_ids', string='Journals')
     log_ids = fields.One2many('bank.feed.log', 'connection_id', string='Sync Logs')
     log_count = fields.Integer(compute='_compute_log_count', string='Logs')
@@ -76,10 +77,11 @@ class BankFeedConnection(models.Model):
     access_token = fields.Char(copy=False, groups='base.group_system')
     access_token_expiry = fields.Datetime(copy=False, groups='base.group_system')
 
-    @api.depends('account_ids')
+    @api.depends('account_ids.journal_id')
     def _compute_account_count(self):
         for connection in self:
             connection.account_count = len(connection.account_ids)
+            connection.has_unmapped_accounts = any(not account.journal_id for account in connection.account_ids)
 
     @api.depends('account_ids.journal_id')
     def _compute_journal_ids(self):
@@ -324,7 +326,24 @@ class BankFeedConnection(models.Model):
             values['state'] = 'connected'
         self.write(values)
         self._update_consent_state()
+        self._find_card_settlements()
         return imported
+
+    def _find_card_settlements(self):
+        """ Look for the settlements of the deferred debit cards fed by or settled from the journals of the
+        connection. A problem there never stops the sync: it is logged. """
+        self.ensure_one()
+        Settlement = self.env['bank.feed.card.settlement'].sudo()
+        cards = Settlement._card_journals_for(self.account_ids.journal_id)
+        if not cards:
+            return
+        try:
+            with self.env.cr.savepoint():
+                Settlement._find_settlements(cards)
+        except UserError as error:
+            self.env.invalidate_all()
+            self._log('warning', self.env._('The settlements of the deferred debit cards were not checked: %s',
+                                            error))
 
     @api.model
     def _cron_sync(self):
@@ -435,6 +454,18 @@ class BankFeedConnection(models.Model):
             'message': message,
             **counts,
         } for connection in self])
+
+    def action_link_accounts(self):
+        """ Open the setup assistant on its last step: link the accounts of the bank to the journals """
+        self.ensure_one()
+        self._check_manager()
+        wizard = self.env['bank.feed.connect.wizard'].create({
+            'connection_id': self.id,
+            'provider': self.provider,
+            'company_id': self.company_id.id,
+            'step': 'accounts',
+        })
+        return wizard._reopen()
 
     def action_view_logs(self):
         self.ensure_one()
