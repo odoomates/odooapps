@@ -53,6 +53,14 @@ class SaleOrder(models.Model):
         for order in self.filtered('mag_store_id'):
             self._mag_sync_order(order.mag_store_id, order.mag_order_id)
 
+    def _connector_backend(self):
+        return self.mag_store_id or super()._connector_backend()
+
+    def _connector_retry_workflow(self):
+        if not self.mag_store_id:
+            return super()._connector_retry_workflow()
+        self.action_mag_sync()
+
     def _action_cancel(self):
         """ A Magento order cancelled in Odoo is cancelled in Magento, unless Magento cancelled it. """
         to_push = self.filtered(lambda o: o.mag_store_id.cancel_push and o.mag_order_id and not o.mag_cancelled
@@ -101,7 +109,8 @@ class SaleOrder(models.Model):
     def _mag_sync_order(self, store, mag_id, data=None):
         """ Import the Magento order ``mag_id``, or apply its news (paid, complete, refunded, canceled)
         to the sale order imported before. Gives the sale order, or a text when skipped. """
-        data = data or store._mag_get(f'orders/{mag_id}')
+        data = store._connector_receive('order', mag_id, lambda: store._mag_get(f'orders/{mag_id}'),
+                                        reference=lambda d: d.get('increment_id'), data=data or None)
         if not data:
             return _("Order %(id)s does not exist anymore", id=mag_id)
         order = self.search([('mag_store_id', '=', store.id), ('mag_order_id', '=', str(data['entity_id']))], limit=1)
@@ -189,7 +198,7 @@ class SaleOrder(models.Model):
             vals['name'] = f"{store.order_prefix or ''}{number}"
         if pricelist := store._mag_pricelist(data.get('order_currency_code')):
             vals['pricelist_id'] = pricelist.id
-        if fiscal_position := store._connector_origin_fiscal_position(warehouse, delivery):
+        if fiscal_position := store._connector_origin_fiscal_position(warehouse, delivery, partner=invoice):
             vals['fiscal_position_id'] = fiscal_position.id
         shipping = self.env['om.magento.shipping']._mag_get(store, method, data.get('shipping_description')) \
             if method else None
@@ -334,7 +343,12 @@ class SaleOrder(models.Model):
         elif sku:
             Template._mag_import_product(store, sku, force=True)
         binding = Variant._connector_find(store, ordered.get('product_id')) if ordered.get('product_id') else Variant
-        return binding.product_id[:1] or Variant._mag_match(store, sku) or store.custom_product_id
+        product = binding.product_id[:1] or Variant._mag_match(store, sku)
+        if not product:
+            self.env['om.connector.mismatch']._connector_add(store, 'product', _(
+                "%(item)s is not a product known in Odoo: the order line has the product of unknown items.",
+                item=ordered.get('name') or item.get('name') or sku), sku=sku or False)
+        return product or store.custom_product_id
 
     # ------------------------------------------------------------------
     # Workflow, payments, deliveries
@@ -349,41 +363,45 @@ class SaleOrder(models.Model):
         return self.mag_payment_id.workflow_id.journal_id or workflow.journal_id
 
     def _mag_process(self, data):
-        """ Run the workflow, register the payment, deliver a complete order, import the credit memos. """
+        """ Run the workflow, register the payment, deliver a complete order, import the credit memos. A
+        step that fails is noted on the order, the order is kept (``_connector_workflow_step``). """
         self.ensure_one()
         if self.state == 'cancel':
             return
         workflow = self._mag_workflow()
         if not workflow:
             return
+        self._connector_workflow_start()
         date_order = self.date_order
+        complete = data.get('state') == 'complete' and self.mag_store_id.order_deliver_complete
         if not self.invoice_ids.filtered(lambda m: m.move_type == 'out_refund' and m.state == 'posted'):
             # after a credit note, what it credits is not invoiced again
-            workflow._connector_process(self, paid=False)
+            workflow._connector_process(self, paid=False, shipped=complete)
         if self.date_order != date_order:
             # confirming dates the order of today: it keeps the date of Magento
             self.date_order = date_order
         if self.mag_paid and workflow.register_payment:
-            workflow._connector_register_payment(self, journal=self._mag_journal(workflow))
-        if self.state == 'sale' and data.get('state') == 'complete' \
-                and self.mag_store_id.order_deliver_complete:
-            if self._connector_deliver({'om_magento_no_ship': True}):
-                self._mag_invoice_delivered()
+            self._connector_workflow_step(_("Register the payment"), workflow._connector_register_payment, self,
+                                          journal=self._mag_journal(workflow))
+        if self.state == 'sale' and complete:
+            self._connector_workflow_step(_("Deliver the order"), self._mag_deliver)
+        self._connector_workflow_finish()
         if _float(data.get('total_refunded')) > 0:
             self._mag_import_creditmemos()
+
+    def _mag_deliver(self):
+        """ The order was complete in Magento before it reached Odoo: its deliveries are done. """
+        self.ensure_one()
+        if self._connector_deliver({'om_magento_no_ship': True}):
+            self._mag_invoice_delivered()
 
     def _mag_invoice_delivered(self):
         """ After a delivery: invoice the products invoiced on delivered quantities, and register their
         payment when the order is paid. Never for a linked order (update only). """
         for order in self.filtered(lambda o: o.state == 'sale' and not o.connector_update_only):
             workflow = order._mag_workflow()
-            if not workflow or not workflow.create_invoice or order.invoice_status != 'to invoice':
-                continue
-            invoices = order._create_invoices()
-            if workflow.post_invoice:
-                invoices.action_post()
-                if workflow.register_payment and order.mag_paid:
-                    workflow._connector_register_payment(order, journal=order._mag_journal(workflow))
+            if workflow:
+                order._connector_invoice_delivered(workflow, paid=order.mag_paid, journal=order._mag_journal(workflow))
 
     # ------------------------------------------------------------------
     # Updates

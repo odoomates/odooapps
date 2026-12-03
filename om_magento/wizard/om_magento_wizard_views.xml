@@ -29,40 +29,156 @@
         <field name="name">om.magento.setup.wizard.form</field>
         <field name="model">om.magento.setup.wizard</field>
         <field name="arch" type="xml">
-            <form>
-                <field name="step" widget="statusbar"/>
+            <form string="Connect a Magento Store">
+                <field name="step" invisible="1"/>
                 <field name="store_id" invisible="1"/>
-                <div invisible="step != 'credentials'">
-                    <group>
-                        <field name="base_url" placeholder="https://shop.example.com" required="step == 'credentials'"/>
-                        <field name="store_code" required="step == 'credentials'"/>
-                        <field name="auth_method" widget="radio"/>
-                        <field name="access_token" password="True"
-                               required="step == 'credentials' and auth_method == 'token'"
-                               invisible="auth_method != 'token'"/>
-                        <field name="admin_username" required="step == 'credentials' and auth_method == 'admin'"
-                               invisible="auth_method != 'admin'"/>
-                        <field name="admin_password" password="True"
-                               required="step == 'credentials' and auth_method == 'admin'"
-                               invisible="auth_method != 'admin'"/>
-                        <field name="company_id" groups="base.group_multi_company"/>
-                    </group>
-                    <div class="text-muted" invisible="auth_method != 'token'">
-                        <p class="mb-1">In the Magento admin, open <strong>System &gt; Extensions &gt; Integrations</strong>,
-                            add an integration with access to Sales, Catalog, Customers, Stores and (for MSI) Inventory,
-                            activate it, and copy its <strong>Access Token</strong>.</p>
-                        <p class="mb-0">Magento 2.4.4 and newer: set <strong>Stores &gt; Configuration &gt; Services &gt;
-                            OAuth &gt; Consumer Settings &gt; Allow OAuth Access Tokens to be used as standalone Bearer
-                            tokens</strong> to Yes.</p>
-                    </div>
-                    <div class="text-muted" invisible="auth_method != 'admin'">
-                        Odoo asks Magento for a token of this admin user every few hours. Not possible while the
-                        two-factor authentication of the admin is on: use an integration then.
+                <field name="progress" nolabel="1" readonly="1" class="d-block mb-3"/>
+
+                <!-- 1. THE STORE ADDRESS -->
+                <div invisible="step != 'store'">
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <h3>The address of your store</h3>
+                            <p>The address of the Magento 2 store as customers open it, e.g.
+                                <code>https://shop.example.com</code>, with <b>https://</b>: Odoo sends the token over
+                                https only. Odoo calls the REST API of the store at
+                                <code>&lt;address&gt;/rest/&lt;store code&gt;/V1/</code>, and checks it at once.</p>
+                            <ul>
+                                <li>An address of the admin or of the API pasted as is (with <code>/admin</code> or
+                                    <code>/rest</code>) is fine: Odoo keeps the part before it.</li>
+                                <li><b>Store Code</b>: <b>all</b> (the values of every store view, the usual choice),
+                                    <b>default</b>, or the code of one store view (Stores › Settings › All Stores).</li>
+                            </ul>
+                            <group>
+                                <field name="base_url" placeholder="https://shop.example.com"/>
+                                <field name="store_code"/>
+                                <field name="api_url" readonly="1" invisible="not api_url"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                            </group>
+                            <field name="store_check" nolabel="1" readonly="1" force_save="1" class="d-block mb-2" invisible="not store_check"/>
+                        </div>
+                        <div class="col-lg-5 d-none d-lg-block">
+                            <div class="o_om_magento_figure">
+                                <img src="/om_magento/static/img/setup_store.svg" alt="The address of the store, and the address of its REST API with the store code"/>
+                                <div class="o_om_magento_figure_caption">A simplified drawing of the two addresses.</div>
+                            </div>
+                        </div>
                     </div>
                 </div>
+
+                <!-- 2. THE METHOD -->
+                <div invisible="step != 'method'">
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <h3>How should Odoo connect to your store?</h3>
+                            <field name="auth_method" widget="radio" nolabel="1" class="d-block mb-3"/>
+                            <ul class="o_om_magento_choices">
+                                <li><b>Integration Access Token</b>: you add an <b>integration</b> in the Magento admin,
+                                    tick the API resources Odoo needs, activate it, and copy its Access Token. The token
+                                    does not expire, and works with the two-factor authentication of the admin.
+                                    <span class="badge text-bg-success">Recommended</span></li>
+                                <li><b>Admin User</b>: a user name and password of the Magento admin; Odoo asks Magento
+                                    for a token every few hours. Not possible while the two-factor authentication of the
+                                    admin is on.</li>
+                            </ul>
+                        </div>
+                        <div class="col-lg-5 d-none d-lg-block">
+                            <div class="o_om_magento_figure">
+                                <img src="/om_magento/static/img/setup_method.svg" alt="The two ways to connect: an integration token, or an admin user"/>
+                                <div class="o_om_magento_figure_caption">A simplified drawing of the two ways.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. THE INTEGRATION IN MAGENTO -->
+                <div invisible="step != 'integration'">
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <h3>Add the integration in the Magento admin</h3>
+                            <ol>
+                                <li>In the admin, <b>System › Extensions › Integrations</b>, click
+                                    <b>Add New Integration</b>.</li>
+                                <li>Tab <b>Integration Info</b>: <b>Name</b> e.g. <i>Odoo</i>; leave Email, Callback URL
+                                    and Identity link URL empty; type your admin password in <b>Your Password</b>.</li>
+                                <li>Tab <b>API</b>: <b>Resource Access</b> <b>Custom</b>, and tick the resources of the list
+                                    below in the <b>Resources</b> tree (<b>All</b> works too, but gives Odoo more than it
+                                    needs).</li>
+                                <li>Click <b>Save</b>. In the list of integrations, click <b>Activate</b>, then
+                                    <b>Allow</b>.</li>
+                            </ol>
+                            <h5 class="mt-3">The API resources Odoo needs</h5>
+                            <p class="mb-1">Ticking a branch ticks everything under it.</p>
+                            <field name="resources_html" nolabel="1" readonly="1" class="d-block"/>
+                            <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                                <field name="resources_lines" widget="CopyClipboardButton" string="Copy the list"
+                                       options="{'btn_class': 'secondary'}" readonly="1" nolabel="1"/>
+                            </div>
+                            <div class="alert alert-info" role="status">
+                                <b>Magento 2.4.4 and newer</b>: the Access Token of an integration works with Odoo only
+                                when <b>Stores › Settings › Configuration › Services › OAuth › Consumer Settings ›
+                                Allow OAuth Access Tokens to be used as standalone Bearer tokens</b> is <b>Yes</b> (it is
+                                No out of the box). Magento 2.3 and 2.4.0 to 2.4.3 have no such setting: their tokens
+                                work as they are.
+                            </div>
+                        </div>
+                        <div class="col-lg-5 d-none d-lg-block">
+                            <div class="o_om_magento_figure">
+                                <img src="/om_magento/static/img/setup_integration.svg" alt="New Integration: Name, Your Password, and the API resources in the API tab"/>
+                                <div class="o_om_magento_figure_caption">A simplified drawing: the page of Magento may look
+                                    a little different.</div>
+                                <img src="/om_magento/static/img/setup_bearer.svg" class="mt-3" alt="Stores, Configuration, Services, OAuth, Consumer Settings: Allow OAuth Access Tokens to be used as standalone Bearer tokens"/>
+                                <div class="o_om_magento_figure_caption">A simplified drawing: the page of Magento may look
+                                    a little different.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. THE CREDENTIALS, CHECKED AT ONCE -->
+                <div invisible="step != 'credentials'">
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <div invisible="auth_method != 'token'">
+                                <h3>Copy the Access Token</h3>
+                                <ol>
+                                    <li>After <b>Allow</b>, Magento shows four values: copy the <b>Access Token</b> (not
+                                        the Consumer Key, the Consumer Secret, nor the Access Token Secret), then click
+                                        <b>Done</b>.</li>
+                                    <li>Paste it below. Closed too soon? Edit the integration: its
+                                        <b>Integration Details</b> show the Access Token again.</li>
+                                </ol>
+                            </div>
+                            <div invisible="auth_method != 'admin'">
+                                <h3>The admin user</h3>
+                                <p>A user of the Magento admin whose role gives access to Sales, Catalog, Customers and
+                                    Stores. Odoo keeps the password encrypted.</p>
+                            </div>
+                            <group>
+                                <field name="base_url" readonly="1" string="Store"/>
+                                <field name="access_token" password="True" invisible="auth_method != 'token'"/>
+                                <field name="admin_username" invisible="auth_method != 'admin'"/>
+                                <field name="admin_password" password="True" invisible="auth_method != 'admin'"/>
+                            </group>
+                            <field name="connection_check" nolabel="1" readonly="1" force_save="1" class="d-block mb-2" invisible="not connection_check"/>
+                            <p class="text-muted">Odoo checks the token with Magento as soon as it is pasted, and each
+                                resource it reads. Connect saves the store and reads its websites and store views.</p>
+                        </div>
+                        <div class="col-lg-5 d-none d-lg-block" invisible="auth_method != 'token'">
+                            <div class="o_om_magento_figure">
+                                <img src="/om_magento/static/img/setup_activate.svg" alt="Integrations: Activate, Allow, then the Access Token among the Integration Tokens for Extensions"/>
+                                <div class="o_om_magento_figure_caption">A simplified drawing: the page of Magento may look
+                                    a little different.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. ODOO SETTINGS -->
                 <div invisible="step != 'settings'">
-                    <p invisible="not storeview_count">Connected: <field name="storeview_count" readonly="1"/> store
-                        view(s).</p>
+                    <h3>Connected: <field name="storeview_count" readonly="1" class="oe_inline"/> store view(s)</h3>
+                    <p class="text-muted">The store is saved: you can close this window, and finish later from
+                        Configuration › Stores.</p>
                     <group>
                         <group string="Orders">
                             <field name="website_id" options="{'no_create': True}"/>
@@ -78,8 +194,24 @@
                             <field name="msi_source_code" invisible="stock_api != 'msi'"/>
                         </group>
                     </group>
+                    <div invisible="not store_id" class="mt-2">
+                        <h4>Sync Schedule</h4>
+                        <p class="text-muted">How often each sync of the store runs; change it later in the Sync
+                            Schedule tab of the store. A sync runs only when it is on in the settings of the store.</p>
+                        <field name="sync_ids" nolabel="1">
+                            <list editable="bottom" create="0" delete="0">
+                                <field name="name"/>
+                                <field name="interval_number"/>
+                                <field name="interval_type"/>
+                                <field name="next_run"/>
+                            </list>
+                        </field>
+                    </div>
                 </div>
+
+                <!-- 6. FIRST IMPORTS -->
                 <div invisible="step != 'imports'">
+                    <h3>First imports</h3>
                     <group>
                         <group string="First Imports">
                             <field name="import_products"/>
@@ -89,19 +221,32 @@
                             <field name="export_stock"/>
                         </group>
                     </group>
-                    <div class="text-muted">Everything runs as jobs in the background: follow them in Magento &gt;
-                        Jobs. Magento Open Source sends no webhooks: the changed orders are fetched every 15 minutes.
-                        Each setting can be changed later on the store.</div>
+                    <div class="alert alert-info" role="status">
+                        <b>Magento Open Source sends no webhooks</b>: Odoo asks the store for the changed orders every 15
+                        minutes, and for the changed products and customers every day. Nothing to set up in Magento.
+                        Adobe Commerce webhooks, or an extension posting the changes, can also be sent to Odoo
+                        (Webhooks, on the store).
+                    </div>
+                    <p class="text-muted">Everything runs as jobs in the background: follow them in Magento › Jobs. Each
+                        setting can be changed later on the store.</p>
                 </div>
+
                 <footer>
-                    <button name="action_back" type="object" string="Back" invisible="step == 'credentials'"/>
+                    <button name="action_store_given" type="object" string="Next" class="btn-primary"
+                            invisible="step != 'store'" data-hotkey="q"/>
+                    <button name="action_method_chosen" type="object" string="Next" class="btn-primary"
+                            invisible="step != 'method'" data-hotkey="q"/>
+                    <button name="action_integration_ready" type="object" string="My integration is ready"
+                            class="btn-primary" invisible="step != 'integration'" data-hotkey="q"/>
                     <button name="action_connect" type="object" string="Connect" class="btn-primary"
-                            invisible="step != 'credentials'"/>
+                            invisible="step != 'credentials'" data-hotkey="q"/>
                     <button name="action_settings" type="object" string="Next" class="btn-primary"
-                            invisible="step != 'settings'"/>
+                            invisible="step != 'settings'" data-hotkey="q"/>
                     <button name="action_finish" type="object" string="Start" class="btn-primary"
-                            invisible="step != 'imports'"/>
-                    <button special="cancel" string="Close"/>
+                            invisible="step != 'imports'" data-hotkey="q"/>
+                    <button name="action_back" type="object" string="Back"
+                            invisible="step in ('store', 'settings')"/>
+                    <button special="cancel" string="Close" data-hotkey="x"/>
                 </footer>
             </form>
         </field>
@@ -112,6 +257,15 @@
         <field name="res_model">om.magento.setup.wizard</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>
+        <field name="context">{'dialog_size': 'extra-large'}</field>
+    </record>
+
+    <record id="om_magento_operation_wizard_action" model="ir.actions.server">
+        <field name="name">Run an Operation</field>
+        <field name="model_id" ref="om_connector_base.model_om_connector_operation_wizard"/>
+        <field name="group_ids" eval="[Command.link(ref('group_om_magento_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = model._action_open('om.magento.store')</field>
     </record>
 
     <record id="om_magento_export_wizard_view_form" model="ir.ui.view">

@@ -554,24 +554,66 @@ class OmMagentoStore(models.Model):
         return self.search([('state', '=', 'connected')])
 
     @api.model
-    def _cron_mag_import_orders(self):
-        for store in self._mag_connected().filtered('order_auto_import'):
+    def _connector_syncs(self):
+        return [
+            {'key': 'orders', 'label': _("Import the changed orders"), 'method': '_mag_schedule_orders',
+             'field': 'order_auto_import', 'interval_number': 15, 'interval_type': 'minutes',
+             'cron': 'om_magento.ir_cron_om_magento_import_orders'},
+            {'key': 'stock', 'label': _("Send the stock"), 'method': '_mag_schedule_stock',
+             'field': 'stock_export', 'interval_number': 15, 'interval_type': 'minutes',
+             'cron': 'om_magento.ir_cron_om_magento_export_stock'},
+            {'key': 'products', 'label': _("Import the changed products"), 'method': '_mag_schedule_products',
+             'field': 'product_auto_import', 'interval_number': 1, 'interval_type': 'days',
+             'cron': 'om_magento.ir_cron_om_magento_import_products'},
+            {'key': 'customers', 'label': _("Import the changed customers"), 'method': '_mag_schedule_customers',
+             'field': 'customer_auto_import', 'interval_number': 1, 'interval_type': 'days',
+             'cron': 'om_magento.ir_cron_om_magento_import_customers'},
+            {'key': 'prices', 'label': _("Send the prices"), 'method': '_mag_schedule_prices',
+             'field': 'price_auto_export', 'interval_number': 1, 'interval_type': 'days',
+             'cron': 'om_magento.ir_cron_om_magento_export_prices'},
+        ]
+
+    @api.model
+    def _connector_setup_action(self):
+        return self.env['ir.actions.act_window']._for_xml_id('om_magento.om_magento_setup_wizard_action')
+
+    def _mag_schedule_orders(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.order_auto_import):
             store._connector_enqueue_once('_connector_job_mag_fetch_orders', name=_("Look for changed orders"))
+
+    def _mag_schedule_products(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.product_auto_import):
+            store._connector_enqueue_once('_connector_job_mag_fetch_products', name=_("Look for changed products"))
+
+    def _mag_schedule_customers(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.customer_auto_import):
+            store._connector_enqueue_once('_connector_job_mag_fetch_customers', name=_("Look for changed customers"))
+
+    def _mag_schedule_stock(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.stock_export):
+            store._connector_enqueue_once('_connector_job_mag_export_stock', name=_("Send the stock"))
+
+    def _mag_schedule_prices(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.price_auto_export):
+            store._connector_enqueue_once('_connector_job_mag_export_prices', name=_("Send the prices"))
+
+    # the scheduled actions of the connector before the engine ran the syncs (Sync Schedule of the
+    # store): kept for databases where one is still on
+    @api.model
+    def _cron_mag_import_orders(self):
+        self._mag_connected()._mag_schedule_orders()
 
     @api.model
     def _cron_mag_import_products(self):
-        for store in self._mag_connected().filtered('product_auto_import'):
-            store._connector_enqueue_once('_connector_job_mag_fetch_products', name=_("Look for changed products"))
+        self._mag_connected()._mag_schedule_products()
 
     @api.model
     def _cron_mag_import_customers(self):
-        for store in self._mag_connected().filtered('customer_auto_import'):
-            store._connector_enqueue_once('_connector_job_mag_fetch_customers', name=_("Look for changed customers"))
+        self._mag_connected()._mag_schedule_customers()
 
     @api.model
     def _cron_mag_export_stock(self):
-        for store in self._mag_connected().filtered('stock_export'):
-            store._connector_enqueue_once('_connector_job_mag_export_stock', name=_("Send the stock"))
+        self._mag_connected()._mag_schedule_stock()
 
     def action_mag_import_orders(self):
         self._mag_ensure_connected()
@@ -790,19 +832,9 @@ class OmMagentoStore(models.Model):
                 item = store._mag_get(f'stockItems/{quote_sku(sku)}') or {}
                 if item.get('manage_stock', True) is not False and item.get('qty') is not None:
                     counts.append((variant, location, item['qty']))
-        Quant = self.env['stock.quant'].with_context(inventory_mode=True)
-        quants = Quant.browse()
-        for variant, location, quantity in counts:
-            quant = Quant.search([('product_id', '=', variant.product_id.id), ('location_id', '=', location.id),
-                                  ('lot_id', '=', False)], limit=1)
-            vals = {'inventory_quantity': max(float(quantity), 0.0), 'inventory_quantity_set': True}
-            if quant:
-                quant.write(vals)
-            else:
-                quant = Quant.create({'product_id': variant.product_id.id, 'location_id': location.id, **vals})
-            quants |= quant
-        if store.stock_import_apply and quants:
-            quants.action_apply_inventory()
+        quants = store._connector_set_inventory([(variant.product_id, location, quantity)
+                                                 for variant, location, quantity in counts],
+                                                apply=store.stock_import_apply)
         return _("%(count)s quantity(ies) imported", count=len(quants))
 
     # ------------------------------------------------------------------
@@ -817,8 +849,7 @@ class OmMagentoStore(models.Model):
 
     @api.model
     def _cron_mag_export_prices(self):
-        for store in self._mag_connected().filtered('price_auto_export'):
-            store._connector_enqueue_once('_connector_job_mag_export_prices', name=_("Send the prices"))
+        self._mag_connected()._mag_schedule_prices()
 
     def _mag_price_rows(self, variants):
         """ ``[{sku, price, store_id}]``: the price of each variant in each website with a price list;
@@ -948,6 +979,155 @@ class OmMagentoStore(models.Model):
         action = self.env['ir.actions.act_window']._for_xml_id('om_magento.om_magento_product_template_action')
         action['domain'] = [('store_id', '=', self.id)]
         return action
+
+    # ------------------------------------------------------------------
+    # Operations run by hand (Run an Operation)
+    # ------------------------------------------------------------------
+
+    def action_mag_run_operation(self):
+        """ The Run an Operation wizard, on this store. """
+        self.ensure_one()
+        return self.env['om.connector.operation.wizard'].with_context(
+            active_model=self._name, active_id=self.id)._action_open(self._name)
+
+    def _connector_operations(self):
+        users, managers = 'om_magento.group_om_magento_user', 'om_magento.group_om_magento_manager'
+        return [
+            {'key': 'test_connection', 'label': _("Test Connection"), 'run_now': True, 'groups': managers,
+             'help': _("Checks at once that Magento accepts the token of the store, and the API resources Odoo "
+                       "reads. Changes nothing.")},
+            {'key': 'import_orders', 'label': _("Import Orders"), 'supports_range': True, 'groups': users,
+             'help': _("Imports the orders changed since the last import; with dates, the orders of the range. "
+                       "Only the orders in a status to import, or imported before.")},
+            {'key': 'import_customers', 'label': _("Import Customers"), 'supports_range': True, 'groups': users,
+             'help': _("Imports the customers changed since the last import; with dates, the customers of the "
+                       "range.")},
+            {'key': 'import_products', 'label': _("Import Products"), 'supports_range': True, 'groups': users,
+             'help': _("Imports the whole catalogue; with dates, the products of the range.")},
+            {'key': 'import_categories', 'label': _("Import Categories"), 'groups': users,
+             'help': _("Imports the categories of Magento as product categories.")},
+            {'key': 'import_stock', 'label': _("Import Stock"), 'groups': users,
+             'help': _("Counts the stock of Magento in the warehouse of the store, or of each mapped source.")},
+            {'key': 'export_stock', 'label': _("Send Stock"), 'groups': users,
+             'help': _("Sends the stock of all the linked products.")},
+            {'key': 'export_prices', 'label': _("Send Prices"), 'groups': users,
+             'help': _("Sends the prices of the linked products, per website when it has a price list.")},
+            {'key': 'import_websites', 'label': _("Import Websites"), 'run_now': True, 'groups': users,
+             'help': _("Reads the websites and store views of Magento at once, with their currency.")},
+            {'key': 'link_records', 'label': _("Link Existing Records"), 'opens': True, 'groups': managers,
+             'help': _("Opens Link Existing Records: links the customers, orders, invoices and credit memos already "
+                       "in Odoo to those of Magento, after a dry run.")},
+        ]
+
+    def _connector_run_operation(self, key, date_from=None, date_to=None, by='updated'):
+        """ The operations of ``_connector_operations``, through the jobs of the buttons of the
+        store. A range queues one import job per record of the range, and moves no cursor
+        (``order_cursor``, ``order_last_sync``, ``product_cursor``, ``product_last_sync``,
+        ``customer_cursor``, ``customer_last_sync``). """
+        self.ensure_one()
+        if key == 'test_connection':
+            return self._mag_test_connection()
+        self._mag_ensure_connected()
+        if key == 'link_records':
+            return self.action_connector_link_records()
+        if key == 'import_websites':
+            count = self._mag_import_websites()
+            return {'success': True, 'message': _("Websites and store views are up to date: %(websites)s website(s), "
+                                                  "%(views)s store view(s).", websites=count,
+                                                  views=len(self.storeview_ids))}
+        if (date_from or date_to) and key in ('import_orders', 'import_customers', 'import_products'):
+            queue = {'import_orders': self._mag_queue_orders_range,
+                     'import_customers': self._mag_queue_customers_range,
+                     'import_products': self._mag_queue_products_range}[key]
+            return self.env['om.connector.job'].union(queue(date_from, date_to, by))
+        if key == 'import_orders':
+            return self._connector_enqueue_once('_connector_job_mag_fetch_orders', name=_("Look for changed orders"))
+        if key == 'import_customers':
+            return self._connector_enqueue_once('_connector_job_mag_fetch_customers', {'full': True},
+                                                name=_("Import all customers"))
+        if key == 'import_products':
+            return self._connector_enqueue_once('_connector_job_mag_fetch_products', {'full': True},
+                                                name=_("Import all products"))
+        if key == 'import_categories':
+            return self._connector_enqueue_once('_connector_job_mag_import_categories',
+                                                model_name='om.magento.category', name=_("Import the categories"))
+        if key == 'import_stock':
+            return self._connector_enqueue_once('_connector_job_mag_import_stock', name=_("Import the stock"))
+        if key == 'export_stock':
+            return self._connector_enqueue_once('_connector_job_mag_export_stock', {'full': True},
+                                                name=_("Send all the stock"))
+        if key == 'export_prices':
+            return self._connector_enqueue_once('_connector_job_mag_export_prices', name=_("Send the prices"))
+        return super()._connector_run_operation(key, date_from=date_from, date_to=date_to, by=by)
+
+    def _mag_range_filters(self, date_from, date_to, by):
+        """ The searchCriteria filters of a range, on the date of creation or of change (UTC, both
+        included), and the field to sort on. """
+        field = 'created_at' if by == 'created' else 'updated_at'
+        filters = []
+        if date_from:
+            filters.append((field, self._mag_date(date_from), 'gteq'))
+        if date_to:
+            filters.append((field, self._mag_date(date_to), 'lteq'))
+        return filters, (field, 'ASC')
+
+    def _mag_queue_orders_range(self, date_from, date_to, by):
+        """ One import job per order of the range in a status to import, or imported before (of the
+        website of the store); the same jobs as the scheduled import. """
+        self.ensure_one()
+        filters, sort = self._mag_range_filters(date_from, date_to, by)
+        if views := self._mag_storeview_ids():
+            filters.append(('store_id', ','.join(map(str, views)), 'in'))
+        statuses = set(self.order_status_ids.mapped('code'))
+        known = set(self.env['sale.order'].search([('mag_store_id', '=', self.id)]).mapped('mag_order_id'))
+        jobs = []
+        for order in self._mag_search('orders', filters, sort=sort,
+                                      fields='entity_id,increment_id,state,status,created_at,updated_at'):
+            if str(order['entity_id']) not in known and order.get('status') not in statuses:
+                continue
+            jobs.append(self._connector_enqueue(
+                '_connector_job_mag_import_order', {'id': order['entity_id'], 'updated_at': order.get('updated_at')},
+                model_name='sale.order', name=_("Order %(number)s", number=order.get('increment_id') or order['entity_id']),
+                dedupe_key=f"order:{order['entity_id']}"))
+        return jobs
+
+    def _mag_queue_products_range(self, date_from, date_to, by):
+        self.ensure_one()
+        filters, sort = self._mag_range_filters(date_from, date_to, by)
+        return [self._connector_enqueue(
+            '_connector_job_mag_import_product', {'sku': product['sku'], 'updated_at': product.get('updated_at')},
+            model_name='om.magento.product.template', name=_("Product %(name)s", name=product.get('name') or product['sku']),
+            dedupe_key=f"product:{product['id']}", priority=19 if product.get('type_id') == 'configurable' else 20)
+            for product in self._mag_search('products', filters, sort=sort, fields='id,sku,name,type_id,updated_at')]
+
+    def _mag_queue_customers_range(self, date_from, date_to, by):
+        self.ensure_one()
+        filters, sort = self._mag_range_filters(date_from, date_to, by)
+        if self.website_id:
+            filters.append(('website_id', self.website_id.external_id, 'eq'))
+        return [self._connector_enqueue(
+            '_connector_job_mag_import_customer', {'id': customer['id'], 'data': customer},
+            model_name='om.magento.customer', name=_("Customer %(email)s", email=customer.get('email') or customer['id']),
+            dedupe_key=f"customer:{customer['id']}", priority=30)
+            for customer in self._mag_search('customers/search', filters, sort=sort)]
+
+    def _mag_test_connection(self):
+        """ ``{'success', 'message'}``: the address and the token of the store, and the API resources
+        Odoo reads, with the words of the guided connection. Writes nothing on the store. """
+        self.ensure_one()
+        store = self.sudo()
+        helper = self.env['om.magento.setup.wizard']
+        state, message = helper._mag_check_store(store.base_url, store.store_code)
+        site = helper._check_html(state, message)
+        if state == 'fail':
+            return {'success': False, 'message': site}
+        try:
+            client = MagentoClient(store.base_url, store.store_code, self._mag_token)
+            client.token_getter(False)
+        except UserError as e:
+            return {'success': False, 'message': site + helper._check_html('fail', str(e))}
+        success, html = helper._mag_check_token(client, store.auth_method, store.stock_api)
+        return {'success': success, 'message': site + html}
 
     # ------------------------------------------------------------------
     # Link existing records (wizard of om_connector_base)

@@ -80,7 +80,8 @@ class OmMagentoProductTemplate(models.Model):
         each variant, and link them. ``force``: a simple product that is only the variant of a
         configurable product is imported anyway (an order line of it). Gives the linked template, or
         a text when skipped. """
-        data = data or store._mag_get(f'products/{quote_sku(sku)}')
+        data = store._connector_receive('product', sku, lambda: store._mag_get(f'products/{quote_sku(sku)}'),
+                                        reference=lambda d: d.get('sku'), data=data or None)
         if not data:
             bindings = self.with_context(active_test=False).search([('store_id', '=', store.id), ('sku', '=', sku)])
             if bindings:
@@ -135,6 +136,7 @@ class OmMagentoProductTemplate(models.Model):
         for variant in variants:
             Variant._mag_bind_variant(store, binding, variant, products[variant['id']])
             store._mag_apply_fields('variant', products[variant['id']], variant.get('data'))
+            store._connector_shop_price(products[variant['id']], (variant.get('data') or {}).get('price'))
         store._mag_apply_fields('product', template, data)
         stale = binding.with_context(active_test=False).variant_ids.filtered(
             lambda b: b.external_id not in {v['id'] for v in variants})
@@ -268,25 +270,14 @@ class OmMagentoProductTemplate(models.Model):
                 if not info:
                     attribute = self.env['om.magento.attribute'].search(
                         [('store_id', '=', store.id), ('attribute_id.name', '=', name)], limit=1).attribute_id or \
-                        Attribute.search([('name', '=ilike', name), ('create_variant', '!=', 'no_variant')],
-                                                 limit=1) or Attribute.create({'name': name,
-                                                                               'create_variant': 'dynamic'})
+                        Attribute._connector_find_or_create(name)
                     info = attribute_values[name] = {'attribute': attribute, 'values': {}}
                 key = (option or '').lower()
                 if key and key not in info['values']:
-                    attribute = info['attribute']
-                    info['values'][key] = attribute.value_ids.filtered(lambda v: v.name.lower() == key)[:1] or \
-                        self.env['product.attribute.value'].create({'attribute_id': attribute.id, 'name': option})
-        for info in attribute_values.values():
-            line = template.attribute_line_ids.filtered(lambda l: l.attribute_id == info['attribute'])
-            wanted = self.env['product.attribute.value'].union(info['values'].values())
-            if line:
-                line.value_ids = [fields.Command.link(v.id) for v in wanted]
-            else:
-                template.attribute_line_ids = [fields.Command.create({
-                    'attribute_id': info['attribute'].id,
-                    'value_ids': [fields.Command.set(wanted.ids)],
-                })]
+                    info['values'][key] = info['attribute']._connector_value(option)
+        template._connector_add_attribute_values(
+            (info['attribute'], self.env['product.attribute.value'].union(info['values'].values()))
+            for info in attribute_values.values())
         result = {}
         for variant in variants:
             ptavs = self.env['product.template.attribute.value']
@@ -303,10 +294,8 @@ class OmMagentoProductTemplate(models.Model):
             Variant._mag_update_variant(store, product, variant)
             result[variant['id']] = product
         # the combinations Magento does not have: removed, as long as they were just made here
-        made = self.env['product.product'].union(result.values())
-        bound = Variant.with_context(active_test=False).search(
-            [('product_id', 'in', template.with_context(active_test=False).product_variant_ids.ids)]).product_id
-        (template.product_variant_ids - variants_before - made - bound).unlink()
+        template._connector_remove_extra_variants(variants_before, self.env['product.product'].union(result.values()),
+                                                  'om.magento.product')
         return result
 
 

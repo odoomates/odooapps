@@ -6,3 +6,5 @@ from . import test_export
 from . import test_after_sale
 from . import test_link
 from . import test_options
+from . import test_guided
+from . import test_queue_upgrade

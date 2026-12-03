@@ -48,15 +48,17 @@ class StockPicking(models.Model):
         if not items:
             return _("No Magento item in %(picking)s", picking=self.name)
         body = {'items': items, 'notify': store.shipment_notify}
-        if self.carrier_tracking_ref:
+        numbers = self._connector_tracking_numbers()
+        if numbers:
             shipping = self.env['om.magento.shipping'].search(
                 [('store_id', '=', store.id), ('carrier_id', '=', self.carrier_id.id)], limit=1) \
                 if self.carrier_id else self.env['om.magento.shipping']
+            # one track per parcel
             body['tracks'] = [{
-                'track_number': self.carrier_tracking_ref,
+                'track_number': number,
                 'title': self.carrier_id.name or _("Carrier"),
                 'carrier_code': shipping.carrier_code or 'custom',
-            }]
+            } for number in numbers]
         shipment_id = store._mag_post(f'order/{order.mag_order_id}/ship', body)
         self.mag_shipment_id = str(shipment_id or '')
         order.message_post(body=_("Shipped in Magento: %(picking)s, shipment %(shipment)s.", picking=self.name,
