@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-26 04:14+0000\n"
-"PO-Revision-Date: 2026-11-26 04:14+0000\n"
+"POT-Creation-Date: 2026-12-03 09:42+0000\n"
+"PO-Revision-Date: 2026-12-03 09:42+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -28,6 +28,15 @@ msgid "%s pending transaction(s) no longer reported by the bank were removed."
 msgstr ""
 
 #. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_account.py:0
+msgid ""
+"%s transaction(s) were already in the journal (same date, amount and label, "
+"entered without the feed): linked to those lines instead of being imported "
+"again."
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connection_view_form
 msgid ""
 ":\n"
@@ -40,8 +49,29 @@ msgid "<i class=\"oi me-1\" data-icon=\"link\"/>Bank Feed"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connection_view_form
+msgid ""
+"<span class=\"flex-grow-1\">Some bank accounts of this connection feed no journal yet: link\n"
+"                        each of them to its bank or card journal.</span>"
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/account_journal.py:0
+msgid ""
+"A deferred debit card is settled from another bank journal, not from %s."
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model:ir.model.constraint,message:om_account_bank_feed.constraint_bank_feed_account_journal_uniq
 msgid "A journal receives the transactions of one bank account only."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+msgid ""
+"A transaction already in the journal with the same date, amount and label is linked to\n"
+"                            its line at the first sync, not imported twice."
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -70,6 +100,7 @@ msgid "Accounts"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__message_needaction
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__message_needaction
 msgid "Action Needed"
 msgstr ""
@@ -105,6 +136,11 @@ msgid "Activity Type Icon"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__base_url
+msgid "Address of this Odoo"
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_connection__consent_expiry_date
 msgid ""
 "After this date the bank refuses to share the transactions until the consent"
@@ -125,14 +161,31 @@ msgid ""
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__ambiguous
+msgid "Ambiguous"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields.selection,name:om_account_bank_feed.selection__bank_feed_card_settlement__state__mismatch
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_card_settlement_view_search
+msgid "Amount Differs"
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connection_view_form
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connection_view_search
 msgid "Archived"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__message_attachment_count
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__message_attachment_count
 msgid "Attachment Count"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+msgid "Back"
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -147,6 +200,8 @@ msgid "Balance Mismatch"
 msgstr ""
 
 #. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/wizard/bank_feed_connect.py:0
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__institution_name
 msgid "Bank"
 msgstr ""
@@ -159,6 +214,7 @@ msgid "Bank Account"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__account_ids
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__account_ids
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connection_view_form
 msgid "Bank Accounts"
@@ -172,6 +228,7 @@ msgstr ""
 #. module: om_account_bank_feed
 #. odoo-python
 #: code:addons/om_account_bank_feed/models/account_journal.py:0
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__connection_id
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.account_journal_dashboard_kanban_view
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connection_view_form
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.view_account_journal_form
@@ -212,6 +269,16 @@ msgid "Bank Feed Last Sync"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_account_journal__bank_feed_settlement_count
+msgid "Bank Feed Settlement Count"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_account_journal__bank_feed_settlement_currency_id
+msgid "Bank Feed Settlement Currency"
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_account_journal__bank_feed_state
 msgid "Bank Feed Status"
 msgstr ""
@@ -248,6 +315,11 @@ msgid "Bank Feeds: fetch the new transactions"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__bank_journal_id
+msgid "Bank Journal"
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model:ir.model,name:om_account_bank_feed.model_account_bank_statement_line
 msgid "Bank Statement Line"
 msgstr ""
@@ -267,8 +339,76 @@ msgid ""
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__base_url_public
+msgid "Base Url Public"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields.selection,name:om_account_bank_feed.selection__account_journal__bank_feed_settlement_mode__auto
+msgid "Book Automatically"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_card_settlement_view_form
+msgid ""
+"Book this debit as a transfer from the bank journal to the card journal?"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields.selection,name:om_account_bank_feed.selection__bank_feed_card_settlement__state__done
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_card_settlement_view_search
+msgid "Booked"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.view_account_journal_form
+msgid "Booking"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_account__can_create_opening_balance
+msgid "Can Create Opening Balance"
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
 msgid "Cancel"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__card_journal_id
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_card_settlement_view_search
+msgid "Card Journal"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_card_settlement_view_form
+msgid "Card Settlement"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.actions.act_window,name:om_account_bank_feed.action_bank_feed_card_settlement
+#: model:ir.ui.menu,name:om_account_bank_feed.menu_bank_feed_card_settlement
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_card_settlement_view_list
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_card_settlement_view_search
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.view_account_journal_form
+msgid "Card Settlements"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__card_total
+msgid "Card Total"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__card_line_ids
+msgid "Card Transactions"
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_card_settlement.py:0
+msgid "Card settlement from %s"
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -278,8 +418,22 @@ msgid "Choose the bank account of the journal."
 msgstr ""
 
 #. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/wizard/bank_feed_connect.py:0
+msgid "Choose the journal of the bank account."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+msgid ""
+"Click <b>Continue to the Bank</b>: you choose the bank and give your consent on the page of\n"
+"                        the provider, then come back to Odoo to link the accounts to the journals."
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model:ir.model,name:om_account_bank_feed.model_res_company
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_account__company_id
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__company_id
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__company_id
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__company_id
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_log__company_id
@@ -287,13 +441,19 @@ msgid "Company"
 msgstr ""
 
 #. module: om_account_bank_feed
-#: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_connect_wizard__company_id
+#: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_card_settlement__company_id
 msgid "Company related to this journal"
 msgstr ""
 
 #. module: om_account_bank_feed
 #: model:ir.model,name:om_account_bank_feed.model_res_config_settings
 msgid "Config Settings"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_card_settlement_view_form
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_card_settlement_view_list
+msgid "Confirm"
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -313,9 +473,18 @@ msgstr ""
 
 #. module: om_account_bank_feed
 #. odoo-python
+#: code:addons/om_account_bank_feed/wizard/bank_feed_connect.py:0
+#: model:ir.actions.act_window,name:om_account_bank_feed.action_bank_feed_connect_wizard
+#: model:ir.ui.menu,name:om_account_bank_feed.menu_bank_feed_connect
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.res_config_settings_view_form
+msgid "Connect a Bank"
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
 #: code:addons/om_account_bank_feed/models/account_journal.py:0
 #: model:ir.model,name:om_account_bank_feed.model_bank_feed_connect_wizard
-#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
 msgid "Connect a Bank Feed"
 msgstr ""
 
@@ -327,6 +496,16 @@ msgstr ""
 #. module: om_account_bank_feed
 #: model:ir.model.fields.selection,name:om_account_bank_feed.selection__bank_feed_connect_wizard__mode__new
 msgid "Connect a new bank"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+msgid "Connect your bank"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.actions.act_window,help:om_account_bank_feed.action_bank_feed_connection
+msgid "Connect your first bank"
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -370,7 +549,23 @@ msgstr ""
 
 #. module: om_account_bank_feed
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
-msgid "Continue"
+msgid "Continue to the Bank"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__counterpart_created
+msgid "Counterpart Created"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+msgid "Create Bank Journal"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connection_view_form
+msgid "Create Card Journal"
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -379,7 +574,20 @@ msgid "Create Journal"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connection_view_form
+msgid ""
+"Create one transaction, the day before Sync From, for the difference between"
+" the balance of the bank and the balance of the journal?"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connection_view_form
+msgid "Create the Opening Balance"
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_account__create_uid
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__create_uid
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__create_uid
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__create_uid
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_log__create_uid
@@ -388,6 +596,7 @@ msgstr ""
 
 #. module: om_account_bank_feed
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_account__create_date
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__create_date
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__create_date
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__create_date
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_log__create_date
@@ -396,6 +605,7 @@ msgstr ""
 
 #. module: om_account_bank_feed
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_account__currency_id
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__currency_id
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connection_view_form
 msgid "Currency"
 msgstr ""
@@ -413,7 +623,39 @@ msgid "Date"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__amount
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_card_settlement_view_list
+msgid "Debit"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__date
+msgid "Debit Date"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__bank_line_id
+msgid "Debit on the Bank Journal"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.view_account_journal_form
+msgid "Deferred Debit Card"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model,name:om_account_bank_feed.model_bank_feed_card_settlement
+msgid "Deferred Debit Card Settlement"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_account_journal__bank_feed_settlement_journal_id
+msgid "Deferred Debit Card, Settled From"
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_account__balance_difference
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__difference
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connection_view_form
 msgid "Difference"
 msgstr ""
@@ -431,9 +673,20 @@ msgid "Disconnected from the bank."
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_card_settlement_view_form
+msgid "Dismiss"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields.selection,name:om_account_bank_feed.selection__bank_feed_card_settlement__state__dismissed
+msgid "Dismissed"
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_account_bank_statement_line__display_name
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_account_journal__display_name
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_account__display_name
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__display_name
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__display_name
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__display_name
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_log__display_name
@@ -444,7 +697,16 @@ msgstr ""
 
 #. module: om_account_bank_feed
 #: model:ir.model.fields.selection,name:om_account_bank_feed.selection__bank_feed_log__level__info
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
 msgid "Done"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+msgid ""
+"Each account of the bank feeds its own journal: the current account a bank journal, each card\n"
+"                        a credit card journal (or a bank journal). Choose the journal, or create it from the line.\n"
+"                        A deferred debit card is then set on its journal: Deferred Debit Card, Settled From."
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -494,13 +756,42 @@ msgid ""
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.view_account_journal_form
+msgid "Find Settlements"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__message_follower_ids
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__message_follower_ids
 msgid "Followers"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__message_partner_ids
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__message_partner_ids
 msgid "Followers (Partners)"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.view_account_journal_form
+msgid ""
+"For a deferred debit card: choose the bank journal on which the bank debits the total\n"
+"                            of the card once a month. That debit is then booked as a transfer between the two\n"
+"                            journals, so that the expenses of the card are not counted twice."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_account_journal__bank_feed_settlement_journal_id
+msgid ""
+"For a deferred debit card: the bank journal on which the bank debits the "
+"total of the card transactions once a month. That debit is recognised and "
+"booked as a transfer between the two journals, so that the expenses are not "
+"counted twice."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+msgid "From which date?"
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -509,6 +800,12 @@ msgid "Has Balance"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__has_free_accounts
+msgid "Has Free Accounts"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__has_message
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__has_message
 msgid "Has Message"
 msgstr ""
@@ -516,6 +813,11 @@ msgstr ""
 #. module: om_account_bank_feed
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__has_providers
 msgid "Has Providers"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__has_unmapped_accounts
+msgid "Has Unmapped Accounts"
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -532,6 +834,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_account_bank_statement_line__id
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_account_journal__id
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_account__id
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__id
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__id
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__id
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_log__id
@@ -551,11 +854,14 @@ msgid "Icon to indicate an exception activity."
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_card_settlement__message_needaction
 #: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_connection__message_needaction
 msgid "If checked, new messages require your attention."
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_card_settlement__message_has_error
+#: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_card_settlement__message_has_sms_error
 #: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_connection__message_has_error
 #: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_connection__message_has_sms_error
 msgid "If checked, some messages have a delivery error."
@@ -584,6 +890,7 @@ msgid "Install a bank feed provider module first, then choose it here."
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__message_is_follower
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__message_is_follower
 msgid "Is Follower"
 msgstr ""
@@ -612,6 +919,11 @@ msgid "Journals"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.view_account_journal_form
+msgid "Label Contains"
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_account__last_sync
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__last_sync
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.view_account_journal_form
@@ -620,6 +932,7 @@ msgstr ""
 
 #. module: om_account_bank_feed
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_account__write_uid
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__write_uid
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__write_uid
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__write_uid
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_log__write_uid
@@ -628,6 +941,7 @@ msgstr ""
 
 #. module: om_account_bank_feed
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_account__write_date
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__write_date
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__write_date
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__write_date
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_log__write_date
@@ -635,8 +949,41 @@ msgid "Last Updated on"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+msgid ""
+"Leave the journal empty to link each account of the bank (current account, cards) to its own\n"
+"                        bank or card journal after the consent."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+msgid "Link"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connection_view_form
+msgid "Link Accounts"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+msgid "Link the accounts to the journals"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_log__linked_count
+msgid "Linked"
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__log_count
 msgid "Logs"
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_account.py:0
+msgid "Map the bank account %s to a journal first."
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -656,11 +1003,13 @@ msgid "Message"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__message_has_error
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__message_has_error
 msgid "Message Delivery error"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__message_ids
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__message_ids
 msgid "Messages"
 msgstr ""
@@ -671,6 +1020,7 @@ msgid "My Activity Deadline"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__name
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__name
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__name
 msgid "Name"
@@ -679,6 +1029,11 @@ msgstr ""
 #. module: om_account_bank_feed
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connection_view_search
 msgid "Needs Attention"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+msgid "Next"
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -699,8 +1054,26 @@ msgstr ""
 #. module: om_account_bank_feed
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
 msgid ""
-"No bank feed provider is installed. Install the module of a provider, then "
-"connect the bank."
+"No bank feed provider is installed. Install the module of a provider (for example\n"
+"                        <b>Bank Feeds: Salt Edge</b>), then connect the bank."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.actions.act_window,help:om_account_bank_feed.action_bank_feed_card_settlement
+msgid "No card settlement yet"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+msgid ""
+"No connected bank has an account without a journal: connect a new bank "
+"instead."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/account_journal.py:0
+msgid "No debit on %s matches the card total of a period."
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -714,23 +1087,52 @@ msgid "Not Connected"
 msgstr ""
 
 #. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_card_settlement.py:0
+msgid "Not booked automatically: %s"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__note
+msgid "Note"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__message_needaction_counter
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__message_needaction_counter
 msgid "Number of Actions"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__message_has_error_counter
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__message_has_error_counter
 msgid "Number of errors"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_card_settlement__message_needaction_counter
 #: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_connection__message_needaction_counter
 msgid "Number of messages requiring action"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_card_settlement__message_has_error_counter
 #: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_connection__message_has_error_counter
 msgid "Number of messages with delivery error"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+msgid ""
+"Odoo reads the transactions of your bank through a <b>bank feed provider</b>: you give your\n"
+"                        consent at the bank on the page of the provider, the credentials of the bank are never entered\n"
+"                        in Odoo. The access is read-only: accounts, balances and transactions."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/account_journal.py:0
+msgid "Only a bank or credit card journal is a deferred debit card."
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -747,8 +1149,31 @@ msgstr ""
 #. module: om_account_bank_feed
 #: model_terms:ir.actions.act_window,help:om_account_bank_feed.action_bank_feed_connection
 msgid ""
-"Open a bank journal and click Connect Bank: the transactions of the bank account then arrive\n"
-"                every few hours. A bank feed provider module is needed."
+"Open a bank journal and click Connect Bank, or let the assistant guide you: the transactions of the\n"
+"                bank accounts then arrive every few hours. A bank feed provider module is needed."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_account.py:0
+msgid "Opening balance"
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_account.py:0
+msgid ""
+"Opening balance of %(amount)s created on %(date)s in %(journal)s by "
+"%(user)s."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_account_journal__bank_feed_settlement_label
+msgid ""
+"Optional: a text the label or the reference of the debit on the bank journal"
+" contains (case and spaces ignored). When set, only such debits are "
+"settlements, and a debit with this text whose amount does not equal the card"
+" total is reported instead of being booked."
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -764,6 +1189,21 @@ msgstr ""
 #. module: om_account_bank_feed
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_account_bank_statement_line__bank_feed_pending
 msgid "Pending at the Bank"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__period_start
+msgid "Period From"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__period_end
+msgid "Period To"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__progress
+msgid "Progress"
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -844,12 +1284,98 @@ msgid "Result"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__return_url
+msgid "Return Address"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__message_has_sms_error
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__message_has_sms_error
 msgid "SMS Delivery error"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model_terms:ir.actions.act_window,help:om_account_bank_feed.action_bank_feed_card_settlement
+msgid ""
+"Set a card journal as a deferred debit card (section Deferred Debit Card, Settled From, in the\n"
+"                Journal Entries tab of the journal): the monthly debit of the card on the bank journal is then found\n"
+"                here, to book as a transfer between the two journals."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_card_settlement.py:0
+msgid "Set the liquidity transfer account of %s first."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.view_account_journal_form
+msgid "Settled From"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_account_journal__bank_feed_settlement_mode
+msgid "Settlement Booking"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_account_journal__bank_feed_settlement_label
+msgid "Settlement Label Contains"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_account_journal__bank_feed_settlement_tolerance
+msgid "Settlement Tolerance"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_account_journal__bank_feed_settlement_days
+msgid "Settlement Window (Days)"
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_card_settlement.py:0
+msgid ""
+"Settlement of %(amount)s booked as a transfer from %(bank)s to %(card)s."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__card_line_id
+msgid "Settlement on the Card Journal"
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_card_settlement.py:0
+msgid "Settlement undone."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_card_settlement__ambiguous
+msgid ""
+"Several periods or cards match the debit: check the transactions before "
+"confirming."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_card_settlement.py:0
+msgid ""
+"Several periods or cards match this debit: check the card transactions "
+"before confirming."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_card_settlement.py:0
+msgid "Some card transactions of %s are already in another settlement."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_card_settlement__state
 #: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connection__state
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_card_settlement_view_search
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connection_view_search
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.view_account_journal_form
 msgid "Status"
@@ -865,10 +1391,28 @@ msgid ""
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,field_description:om_account_bank_feed.field_bank_feed_connect_wizard__step
+msgid "Step"
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.view_account_journal_form
 msgid ""
 "Stop the bank feed of this journal? The transactions already imported stay. "
 "When the connection feeds no other journal, it is removed at the provider."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields.selection,name:om_account_bank_feed.selection__account_journal__bank_feed_settlement_mode__suggest
+msgid "Suggest, Confirm by Hand"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_account_journal__bank_feed_settlement_mode
+msgid ""
+"Suggest: the settlement found on the bank journal waits for a click on "
+"Confirm. Book Automatically: it is booked at once when its amount equals the"
+" card total of one period only."
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -910,6 +1454,7 @@ msgstr ""
 
 #. module: om_account_bank_feed
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.account_journal_dashboard_kanban_view
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connection_view_form
 #: model_terms:ir.ui.view,arch_db:om_account_bank_feed.view_account_journal_form
 msgid "Sync Now"
@@ -919,6 +1464,30 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_account_bank_feed/models/bank_feed_account.py:0
 msgid "Sync done."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+msgid "The accounts appear here once the bank is connected."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_card_settlement__amount
+msgid "The amount the bank debited, as a positive amount."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_account__can_create_opening_balance
+msgid ""
+"The balance differs and the journal has no transaction before the Sync From "
+"date: the difference is likely the opening balance."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_account.py:0
+msgid ""
+"The balance of the bank and of the journal %s are the same: nothing to do."
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -993,6 +1562,29 @@ msgid "The bank journal receiving the transactions of this account."
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_connect_wizard__journal_id
+msgid ""
+"The bank or card journal receiving the transactions. Leave it empty to link "
+"the accounts of the bank to their journals after the consent."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/account_journal.py:0
+msgid ""
+"The card journal %(card)s and the bank journal %(bank)s must be in the same "
+"currency."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_card_settlement.py:0
+msgid ""
+"The card transactions or the debit of %s changed: the amounts no longer "
+"match."
+msgstr ""
+
+#. module: om_account_bank_feed
 #. odoo-python
 #: code:addons/om_account_bank_feed/models/bank_feed_connection.py:0
 msgid "The connection %s is not connected yet."
@@ -1038,6 +1630,45 @@ msgid "The consent of the bank was renewed until %s."
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_account_journal__bank_feed_settlement_days
+msgid ""
+"The debit arrives on the bank journal at most this number of days after the "
+"last card transaction of the period it settles."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_card_settlement.py:0
+msgid ""
+"The debit of %(debit)s on %(bank)s does not equal the card total of "
+"%(total)s (%(start)s to %(end)s): the difference is %(difference)s. Nothing "
+"was booked: check the card transactions (missing, pending or entered twice) "
+"or book the debit by hand."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_card_settlement.py:0
+msgid ""
+"The debit of %(debit)s on %(date)s looks like the settlement of the card "
+"%(card)s: confirm it in Card Settlements."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_card_settlement.py:0
+msgid "The debit of %s is already reconciled."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+msgid ""
+"The first sync imports the transactions from this date, for each account of the bank. Choose\n"
+"                        the day after the last transaction already in the journal (imported from a file or typed by\n"
+"                        hand), or the first day of your accounting in Odoo."
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_account__sync_start_date
 #: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_connect_wizard__sync_start_date
 msgid "The first sync imports the transactions from this date."
@@ -1064,6 +1695,14 @@ msgstr ""
 
 #. module: om_account_bank_feed
 #. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_account.py:0
+msgid ""
+"The journal %(journal)s already has transactions before %(date)s: check them"
+" instead of adding an opening balance."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
 #: code:addons/om_account_bank_feed/models/account_journal.py:0
 msgid ""
 "The journal %(journal)s no longer receives the transactions of %(account)s."
@@ -1084,9 +1723,79 @@ msgid ""
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_account_journal__bank_feed_settlement_tolerance
+msgid ""
+"The largest difference accepted between the debit on the bank journal and "
+"the card total."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_card_settlement.py:0
+msgid "The liquidity transfer account %s must allow reconciliation."
+msgstr ""
+
+#. module: om_account_bank_feed
 #. odoo-python
 #: code:addons/om_account_bank_feed/models/bank_feed_connection.py:0
 msgid "The provider of the connection %s is not installed."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_card_settlement.py:0
+msgid "The settlement %s is not waiting for a confirmation."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/account_journal.py:0
+msgid "The settlement window and tolerance cannot be negative."
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_connection.py:0
+msgid "The settlements of the deferred debit cards were not checked: %s"
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_card_settlement.py:0
+msgid "The statement line %s is already partly booked."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_card_settlement__card_line_id
+msgid ""
+"The statement line of the card journal receiving the payment of the bank."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_card_settlement__counterpart_created
+msgid "The statement line of the card journal was created by the settlement."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_card_settlement__card_total
+msgid ""
+"The total of the card transactions of the period, as a positive amount."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields.selection,name:om_account_bank_feed.selection__bank_feed_card_settlement__state__suggested
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_card_settlement_view_search
+msgid "To Confirm"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.view_account_journal_form
+msgid "Tolerance"
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_card_settlement_view_form
+msgid "Total"
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -1095,8 +1804,33 @@ msgid "Transactions"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_log__linked_count
+msgid ""
+"Transactions already in the journal, entered without the feed: linked to "
+"their lines instead of being imported again."
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_connection__activity_exception_decoration
 msgid "Type of the exception activity on record."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_card_settlement_view_form
+msgid "Undo"
+msgstr ""
+
+#. module: om_account_bank_feed
+#. odoo-python
+#: code:addons/om_account_bank_feed/models/bank_feed_card_settlement.py:0
+msgid "Undo the booked settlement %s instead."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_card_settlement_view_form
+msgid ""
+"Undo the booking? Both statement lines go back to the suspense account, the "
+"line created on the card journal is removed."
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -1115,9 +1849,28 @@ msgid "Warnings and Errors"
 msgstr ""
 
 #. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
+msgid ""
+"When the balance of the bank then differs from the journal and nothing is before this\n"
+"                            date, the connection offers to create the opening balance."
+msgstr ""
+
+#. module: om_account_bank_feed
 #: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_account__sync_cursor
 msgid ""
 "Where the provider continues reading the transactions at the next sync."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model:ir.model.fields,help:om_account_bank_feed.field_bank_feed_connect_wizard__return_url
+msgid ""
+"Where the provider sends the user back after the consent at the bank. Odoo "
+"adds the connection and a single use token to it."
+msgstr ""
+
+#. module: om_account_bank_feed
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.view_account_journal_form
+msgid "Window (Days)"
 msgstr ""
 
 #. module: om_account_bank_feed
@@ -1127,11 +1880,8 @@ msgid "You are not allowed to sync the bank feeds."
 msgstr ""
 
 #. module: om_account_bank_feed
-#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.bank_feed_connect_wizard_view_form
-msgid ""
-"You go to the page of the provider to choose the bank and give your consent, then come back\n"
-"                    here to map the bank accounts. The credentials of the bank are entered at the provider, never\n"
-"                    in Odoo."
+#: model_terms:ir.ui.view,arch_db:om_account_bank_feed.view_account_journal_form
+msgid "e.g. CARD SETTLEMENT"
 msgstr ""
 
 #. module: om_account_bank_feed

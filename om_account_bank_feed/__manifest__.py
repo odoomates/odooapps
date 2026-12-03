@@ -18,11 +18,17 @@
         'data/ir_cron.xml',
         'views/bank_feed_connection_views.xml',
         'views/bank_feed_log_views.xml',
+        'views/bank_feed_card_settlement_views.xml',
         'wizard/bank_feed_connect_views.xml',
         'views/account_journal_views.xml',
         'views/res_config_settings_views.xml',
         'views/menu.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'om_account_bank_feed/static/src/connect_wizard.scss',
+        ],
+    },
     'uninstall_hook': 'uninstall_hook',
     'installable': True,
     'application': False,

@@ -45,6 +45,14 @@
                     The consent of the bank expires on <field name="consent_expiry_date" class="fw-bold"/>:
                     click Renew Consent to keep the transactions coming.
                 </div>
+                <field name="has_unmapped_accounts" invisible="1"/>
+                <div class="alert alert-info mb-0 d-flex align-items-center gap-2" role="status"
+                     invisible="not has_unmapped_accounts or state == 'draft'">
+                    <span class="flex-grow-1">Some bank accounts of this connection feed no journal yet: link
+                        each of them to its bank or card journal.</span>
+                    <button name="action_link_accounts" type="object" string="Link Accounts" class="btn-primary btn-sm"
+                            groups="account.group_account_manager"/>
+                </div>
                 <div class="alert alert-warning mb-0" role="alert" invisible="state != 'expired'">
                     The consent of the bank has expired: the transactions are no longer fetched until you click
                     Renew Consent.
@@ -97,8 +105,16 @@
                                     <field name="balance_difference" optional="show" string="Difference"
                                            invisible="not balance_mismatch"/>
                                     <field name="balance_mismatch" column_invisible="1"/>
+                                    <field name="can_create_opening_balance" column_invisible="1"/>
                                     <button name="action_create_journal" type="object" string="Create Journal"
                                             icon="add" invisible="journal_id" groups="account.group_account_manager"/>
+                                    <button name="action_create_card_journal" type="object" string="Create Card Journal"
+                                            icon="credit_card" invisible="journal_id" groups="account.group_account_manager"/>
+                                    <button name="action_create_opening_balance" type="object"
+                                            string="Create the Opening Balance" icon="account_balance"
+                                            invisible="not can_create_opening_balance"
+                                            groups="account.group_account_manager"
+                                            confirm="Create one transaction, the day before Sync From, for the difference between the balance of the bank and the balance of the journal?"/>
                                     <button name="action_open_journal" type="object" string="Transactions"
                                             icon="east" invisible="not journal_id"/>
                                 </list>
@@ -146,8 +162,9 @@
         <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Connect a bank</p>
-            <p>Open a bank journal and click Connect Bank: the transactions of the bank account then arrive
-                every few hours. A bank feed provider module is needed.</p>
+            <p>Open a bank journal and click Connect Bank, or let the assistant guide you: the transactions of the
+                bank accounts then arrive every few hours. A bank feed provider module is needed.</p>
+            <p><a type="action" name="om_account_bank_feed.action_bank_feed_connect_wizard" class="btn btn-primary">Connect your first bank</a></p>
         </field>
     </record>
 

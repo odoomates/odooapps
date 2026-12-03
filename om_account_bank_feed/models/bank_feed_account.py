@@ -4,9 +4,11 @@ from datetime import timedelta
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
-from odoo.tools import format_amount
+from odoo.tools import format_amount, format_date
 from odoo.tools.sql import escape_like_value
 from odoo.addons.base.models.res_partner_bank import sanitize_account_number
+
+from .bank_feed_card_settlement import _normalize
 
 # the days read again before the last transaction, for the transactions the bank books late
 SYNC_OVERLAP_DAYS = 15
@@ -49,6 +51,10 @@ class BankFeedAccount(models.Model):
         string='Difference', currency_field='currency_id', readonly=True,
         help="The balance of the bank minus the balance of the transactions of the journal, at the last sync.")
     balance_mismatch = fields.Boolean(string='Balance Mismatch', readonly=True)
+    can_create_opening_balance = fields.Boolean(
+        compute='_compute_can_create_opening_balance',
+        help="The balance differs and the journal has no transaction before the Sync From date: the difference "
+             "is likely the opening balance.")
 
     _journal_uniq = models.Constraint(
         'UNIQUE(journal_id)',
@@ -65,6 +71,19 @@ class BankFeedAccount(models.Model):
             account.display_name = (f'{account.name} ({account.account_number})'
                                     if account.account_number and account.account_number != account.name
                                     else account.name)
+
+    @api.depends('balance_mismatch', 'journal_id', 'sync_start_date')
+    def _compute_can_create_opening_balance(self):
+        for account in self:
+            account.can_create_opening_balance = bool(
+                account.balance_mismatch and account.journal_id and account.sync_start_date
+                and not account._has_lines_before_sync_start())
+
+    def _has_lines_before_sync_start(self):
+        self.ensure_one()
+        return bool(self.env['account.bank.statement.line'].sudo().search_count([
+            ('journal_id', '=', self.journal_id.id), ('date', '<', self.sync_start_date),
+        ], limit=1))
 
     @api.constrains('journal_id', 'currency_id')
     def _check_journal_currency(self):
@@ -90,6 +109,13 @@ class BankFeedAccount(models.Model):
 
     def action_create_journal(self):
         """ Create a bank journal for this account, with its number and currency """
+        return self._create_journal('bank')
+
+    def action_create_card_journal(self):
+        """ Create a credit card journal for this account (a card of the bank) """
+        return self._create_journal('credit')
+
+    def _create_journal(self, journal_type):
         self.ensure_one()
         self.connection_id._check_manager()
         if self.journal_id:
@@ -102,14 +128,16 @@ class BankFeedAccount(models.Model):
         currency = self.currency_id if self.currency_id and self.currency_id != company.currency_id else False
         journal = self.env['account.journal'].create({
             'name': self.name if not self.account_number else f'{self.name} {self.account_number[-4:]}',
-            'type': 'bank',
+            'type': journal_type,
             'company_id': company.id,
             'currency_id': currency.id if currency else False,
             'bank_statements_source': 'bank_feed',
             'bank_account_id': self._find_or_create_company_bank_account().id,
         })
         self.journal_id = journal
-        return True
+        # created from the setup assistant: stay in it
+        wizard = self.env['bank.feed.connect.wizard'].browse(self.env.context.get('bank_feed_wizard_id')).exists()
+        return wizard._reopen() if wizard else True
 
     def _find_or_create_company_bank_account(self):
         """ :return: the bank account of the company with the number of this account, created if needed """
@@ -125,6 +153,41 @@ class BankFeedAccount(models.Model):
             'account_number': self.account_number,
             'partner_id': partner.id,
         })
+
+    def action_create_opening_balance(self):
+        """ Create the statement line of the opening balance, the day before Sync From, for the difference
+        between the balance of the bank and the balance of the journal """
+        self.ensure_one()
+        self.connection_id._check_manager()
+        if not self.journal_id:
+            raise UserError(self.env._('Map the bank account %s to a journal first.', self.display_name))
+        self._check_balance()
+        if not self.balance_mismatch:
+            raise UserError(self.env._('The balance of the bank and of the journal %s are the same: nothing to do.',
+                                       self.journal_id.display_name))
+        if self._has_lines_before_sync_start():
+            raise UserError(self.env._(
+                'The journal %(journal)s already has transactions before %(date)s: check them instead of adding an '
+                'opening balance.', journal=self.journal_id.display_name,
+                date=format_date(self.env, self.sync_start_date)))
+        journal = self.journal_id
+        currency = journal.currency_id or journal.company_id.currency_id
+        amount = self.balance_difference
+        date = self.sync_start_date - timedelta(days=1)
+        self.env['account.bank.statement.line'].sudo().with_company(journal.company_id).create({
+            'journal_id': journal.id,
+            'date': date,
+            'amount': amount,
+            'payment_ref': self.env._('Opening balance'),
+        })
+        self._check_balance()
+        message = self.env._(
+            'Opening balance of %(amount)s created on %(date)s in %(journal)s by %(user)s.',
+            amount=format_amount(self.env, amount, currency), date=format_date(self.env, date),
+            journal=journal.display_name, user=self.env.user.name)
+        self.connection_id._log('info', message, account=self)
+        self.connection_id.message_post(body=message)
+        return True
 
     def action_sync(self):
         return self.connection_id.action_sync()
@@ -148,6 +211,71 @@ class BankFeedAccount(models.Model):
             return self.sync_start_date
         return max(self.sync_start_date, last.date - timedelta(days=SYNC_OVERLAP_DAYS))
 
+    def _get_last_imported_date(self):
+        """ :return: the date of the last booked transaction imported by the feed in the journal, or None """
+        last = self.env['account.bank.statement.line'].sudo().search(
+            [('bank_feed_account_id', '=', self.id), ('journal_id', '=', self.journal_id.id),
+             ('bank_feed_pending', '=', False)], order='date desc', limit=1)
+        return last.date or None
+
+    def _link_existing_lines(self, transactions, existing):
+        """ Find the statement lines of the journal entered earlier without the feed (imported from a file,
+        typed by hand, or the settlement created on a card journal) that are the same transaction as a booked
+        transaction of the feed: same date, amount and label or reference. Only for the first sync and the
+        days read again after the last transaction imported, and one line for one transaction: two identical
+        transactions of the feed on the same day both find a line only when the journal has two.
+
+        :return: dict {transaction id: statement line}
+        """
+        journal = self.journal_id
+        currency = journal.currency_id or journal.company_id.currency_id
+        last_date = self._get_last_imported_date()
+        candidates = [
+            transaction for transaction in transactions
+            if str(transaction['id']) not in existing and not transaction.get('pending') and transaction['amount']
+            and (last_date is None or transaction['date'] <= last_date)
+        ]
+        links = {}
+        if not candidates:
+            return links
+        Line = self.env['account.bank.statement.line'].sudo()
+        lines = Line.search([
+            ('journal_id', '=', journal.id),
+            ('bank_feed_transaction_id', '=', False),
+            ('date', 'in', list({transaction['date'] for transaction in candidates})),
+        ], order='id')
+        used = set()
+        for transaction in sorted(candidates, key=lambda transaction: str(transaction['id'])):
+            amount = currency.round(transaction['amount'])
+            labels = {_normalize(transaction.get('payment_ref')), _normalize(transaction.get('ref'))} - {''}
+            for line in lines:
+                if line.id in used or line.date != transaction['date'] \
+                        or currency.compare_amounts(line.amount, amount):
+                    continue
+                if labels & ({_normalize(line.payment_ref), _normalize(line.move_id.ref)} - {''}):
+                    links[str(transaction['id'])] = line
+                    used.add(line.id)
+                    break
+        # the payment of a deferred debit card, created by its settlement before the card feed brings it
+        settlements = self.env['bank.feed.card.settlement'].sudo().search([
+            ('card_journal_id', '=', journal.id), ('state', '=', 'done'), ('counterpart_created', '=', True),
+            ('card_line_id.bank_feed_transaction_id', '=', False),
+        ])
+        window = timedelta(days=journal.bank_feed_settlement_days)
+        for transaction in transactions:
+            transaction_id = str(transaction['id'])
+            if transaction_id in existing or transaction_id in links or transaction.get('pending') \
+                    or transaction['amount'] <= 0:
+                continue
+            for settlement in settlements:
+                line = settlement.card_line_id
+                if line.id not in used and abs((line.date - transaction['date']).days) <= window.days \
+                        and not currency.compare_amounts(line.amount, currency.round(transaction['amount'])):
+                    links[transaction_id] = line
+                    used.add(line.id)
+                    break
+        return links
+
     def _sync_transactions(self):
         """ Import the new transactions of the account in its journal.
 
@@ -169,6 +297,7 @@ class BankFeedAccount(models.Model):
             ])
         } if ids else {}
 
+        links = self._link_existing_lines(transactions, existing)
         to_create = []
         to_replace = Line
         skipped = pending = 0
@@ -193,6 +322,8 @@ class BankFeedAccount(models.Model):
             if not transaction['amount']:
                 skipped += 1
                 continue
+            if transaction_id in links:
+                continue
             to_create.append(self._statement_line_values(transaction, is_pending, currencies))
             pending += is_pending
 
@@ -209,6 +340,8 @@ class BankFeedAccount(models.Model):
             to_replace |= stale
         if to_replace:
             to_replace.unlink()
+        for transaction_id, line in links.items():
+            line.write({'bank_feed_transaction_id': transaction_id, 'bank_feed_account_id': self.id})
 
         to_create.sort(key=lambda values: (values['date'], values['bank_feed_transaction_id']))
         self._set_partners(to_create)
@@ -221,9 +354,16 @@ class BankFeedAccount(models.Model):
                 self.env._('%s pending transaction(s) no longer reported by the bank were removed.', removed),
                 message,
             ]))
+        if links:
+            message = '\n'.join(filter(None, [
+                self.env._('%s transaction(s) were already in the journal (same date, amount and label, entered '
+                           'without the feed): linked to those lines instead of being imported again.', len(links)),
+                message,
+            ]))
         connection._log(
             level, message or self.env._('Sync done.'), account=self,
             imported_count=len(lines), skipped_count=skipped, pending_count=pending, date_from=date_from,
+            linked_count=len(links),
         )
         return len(lines)
 

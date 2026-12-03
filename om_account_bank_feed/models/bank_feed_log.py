@@ -25,6 +25,10 @@ class BankFeedLog(models.Model):
     imported_count = fields.Integer(string='Imported')
     skipped_count = fields.Integer(string='Already Imported')
     pending_count = fields.Integer(string='Pending')
+    linked_count = fields.Integer(
+        string='Linked', default=0,
+        help="Transactions already in the journal, entered without the feed: linked to their lines instead of "
+             "being imported again.")
     message = fields.Text(string='Message')
 
     @api.autovacuum

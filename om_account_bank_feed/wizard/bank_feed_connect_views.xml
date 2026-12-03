@@ -5,37 +5,125 @@
         <field name="name">bank.feed.connect.wizard.form</field>
         <field name="model">bank.feed.connect.wizard</field>
         <field name="arch" type="xml">
-            <form string="Connect a Bank Feed">
-                <field name="company_id" invisible="1"/>
+            <form string="Connect a Bank">
+                <field name="step" invisible="1"/>
                 <field name="has_providers" invisible="1"/>
-                <div class="alert alert-warning" role="alert" invisible="has_providers">
-                    No bank feed provider is installed. Install the module of a provider, then connect the bank.
+                <field name="has_free_accounts" invisible="1"/>
+                <field name="base_url_public" invisible="1"/>
+                <field name="connection_id" invisible="1"/>
+                <field name="progress" nolabel="1" readonly="1" class="d-block mb-3"
+                       invisible="mode == 'existing' and step == 'start'"/>
+
+                <!-- 1. THE PROVIDER -->
+                <div invisible="step != 'start'" name="step_start">
+                    <h3>Connect your bank</h3>
+                    <p>Odoo reads the transactions of your bank through a <b>bank feed provider</b>: you give your
+                        consent at the bank on the page of the provider, the credentials of the bank are never entered
+                        in Odoo. The access is read-only: accounts, balances and transactions.</p>
+                    <div class="alert alert-warning" role="alert" invisible="has_providers">
+                        No bank feed provider is installed. Install the module of a provider (for example
+                        <b>Bank Feeds: Salt Edge</b>), then connect the bank.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="mode" widget="radio"/>
+                            <field name="provider" widget="radio" invisible="mode != 'new' or not has_providers"/>
+                        </group>
+                        <group>
+                            <field name="journal_id" options="{'no_create': True}" required="mode == 'existing'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="journal_id"/>
+                            <field name="feed_account_id" invisible="mode != 'existing'" required="mode == 'existing'"
+                                   options="{'no_create': True}"/>
+                            <field name="sync_start_date" invisible="mode != 'existing'"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="status" invisible="mode != 'existing' or has_free_accounts">
+                        No connected bank has an account without a journal: connect a new bank instead.
+                    </div>
+                    <p class="text-muted" invisible="mode != 'new'">
+                        Leave the journal empty to link each account of the bank (current account, cards) to its own
+                        bank or card journal after the consent.
+                    </p>
                 </div>
-                <group>
+
+                <!-- the steps of the provider come here -->
+                <div name="provider_steps"/>
+
+                <!-- 2. SYNC FROM, THEN THE BANK -->
+                <div invisible="step != 'sync'" name="step_sync">
+                    <h3>From which date?</h3>
+                    <p>The first sync imports the transactions from this date, for each account of the bank. Choose
+                        the day after the last transaction already in the journal (imported from a file or typed by
+                        hand), or the first day of your accounting in Odoo.</p>
                     <group>
-                        <field name="journal_id" readonly="1"/>
-                        <field name="mode" widget="radio"/>
+                        <group>
+                            <field name="name" required="step == 'sync'"/>
+                            <field name="sync_start_date"/>
+                        </group>
                     </group>
-                    <group>
-                        <field name="provider" invisible="mode != 'new'" required="mode == 'new'"/>
-                        <field name="name" invisible="mode != 'new'" required="mode == 'new'"/>
-                        <field name="feed_account_id" invisible="mode != 'existing'" required="mode == 'existing'"
-                               options="{'no_create': True}"/>
-                        <field name="sync_start_date"/>
-                    </group>
-                </group>
-                <p class="text-muted" invisible="mode != 'new'">
-                    You go to the page of the provider to choose the bank and give your consent, then come back
-                    here to map the bank accounts. The credentials of the bank are entered at the provider, never
-                    in Odoo.
-                </p>
+                    <ul class="text-muted">
+                        <li>A transaction already in the journal with the same date, amount and label is linked to
+                            its line at the first sync, not imported twice.</li>
+                        <li>When the balance of the bank then differs from the journal and nothing is before this
+                            date, the connection offers to create the opening balance.</li>
+                    </ul>
+                    <p>Click <b>Continue to the Bank</b>: you choose the bank and give your consent on the page of
+                        the provider, then come back to Odoo to link the accounts to the journals.</p>
+                </div>
+
+                <!-- 3. BACK FROM THE BANK: LINK THE ACCOUNTS -->
+                <div invisible="step != 'accounts'" name="step_accounts">
+                    <h3>Link the accounts to the journals</h3>
+                    <p>Each account of the bank feeds its own journal: the current account a bank journal, each card
+                        a credit card journal (or a bank journal). Choose the journal, or create it from the line.
+                        A deferred debit card is then set on its journal: Deferred Debit Card, Settled From.</p>
+                    <field name="account_ids" nolabel="1" invisible="not connection_id">
+                        <list editable="bottom" create="0" delete="0">
+                            <field name="company_id" column_invisible="1"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="name"/>
+                            <field name="account_number"/>
+                            <field name="balance"/>
+                            <field name="journal_id" options="{'no_create': True}"/>
+                            <field name="sync_start_date"/>
+                            <button name="action_create_journal" type="object" string="Create Bank Journal"
+                                    icon="add" invisible="journal_id" context="{'bank_feed_wizard_id': parent.id}"/>
+                            <button name="action_create_card_journal" type="object" string="Create Card Journal"
+                                    icon="credit_card" invisible="journal_id"
+                                    context="{'bank_feed_wizard_id': parent.id}"/>
+                        </list>
+                    </field>
+                    <div class="alert alert-info" role="status" invisible="connection_id">
+                        The accounts appear here once the bank is connected.
+                    </div>
+                </div>
+
                 <footer>
-                    <button name="action_connect" type="object" string="Continue" class="btn-primary"
-                            data-hotkey="q"/>
+                    <button name="action_next" type="object" string="Next" class="btn-primary" data-hotkey="q"
+                            invisible="step in ('sync', 'accounts') or (step == 'start' and mode == 'existing')"/>
+                    <button name="action_connect" type="object" string="Link" class="btn-primary" data-hotkey="q"
+                            invisible="step != 'start' or mode != 'existing'"/>
+                    <button name="action_connect" type="object" string="Continue to the Bank" class="btn-primary"
+                            data-hotkey="q" invisible="step != 'sync'"/>
+                    <button name="action_finish_sync" type="object" string="Sync Now" class="btn-primary"
+                            data-hotkey="q" invisible="step != 'accounts' or not connection_id"
+                            groups="account.group_account_basic"/>
+                    <button name="action_finish" type="object" string="Done" class="btn-secondary"
+                            invisible="step != 'accounts' or not connection_id"/>
+                    <button name="action_back" type="object" string="Back"
+                            invisible="step in ('start', 'accounts')"/>
                     <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
                 </footer>
             </form>
         </field>
+    </record>
+
+    <record id="action_bank_feed_connect_wizard" model="ir.actions.act_window">
+        <field name="name">Connect a Bank</field>
+        <field name="res_model">bank.feed.connect.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'dialog_size': 'extra-large'}</field>
     </record>
 
 </odoo>
