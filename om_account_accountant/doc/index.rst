@@ -212,6 +212,10 @@ need into your addons folder and install them from the Apps menu.
   deferrals as reports too (`Assets and Deferrals <https://apps.odoo.com/apps/modules/20.0/om_dynamic_reports_asset>`__);
   with Budget Management, budget and achievement columns in the Profit and Loss
   (`Budgets <https://apps.odoo.com/apps/modules/20.0/om_dynamic_reports_budget>`__). Both install themselves.
+* Once it is installed, the PDF report menus that have a dynamic version are
+  hidden. To see the PDF reports again, go to Accounting > Configuration >
+  Settings > Accounting Reports, enable **Show Classic PDF Reports** and save
+  (already enabled on a database updated from an earlier version).
 
 `Batch Payments <https://apps.odoo.com/apps/modules/20.0/om_account_batch_payment>`__
 
