@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Jobs dashboard: the jobs counted per connector, kind and status -->
+    <record id="om_connector_job_view_pivot" model="ir.ui.view">
+        <field name="name">om.connector.job.pivot</field>
+        <field name="model">om.connector.job</field>
+        <field name="arch" type="xml">
+            <pivot string="Jobs" sample="1">
+                <field name="connector" type="row"/>
+                <field name="kind" type="row"/>
+                <field name="state" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="om_connector_job_view_graph" model="ir.ui.view">
+        <field name="name">om.connector.job.graph</field>
+        <field name="model">om.connector.job</field>
+        <field name="arch" type="xml">
+            <graph string="Jobs" type="bar" stacked="1" sample="1">
+                <field name="kind"/>
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="om_connector_job_dashboard_action" model="ir.actions.act_window">
+        <field name="name">Jobs Dashboard</field>
+        <field name="res_model">om.connector.job</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'pivot', 'view_id': ref('om_connector_job_view_pivot')}),
+            (0, 0, {'view_mode': 'graph', 'view_id': ref('om_connector_job_view_graph')})]"/>
+        <field name="context">{'search_default_filter_week': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No jobs in this period</p>
+            <p>The jobs of the connectors per connector, kind and status. Click a number to see its jobs.</p>
+        </field>
+    </record>
+
+    <!-- Problems: the jobs failed for good, by reason, to fix and try again -->
+    <record id="om_connector_job_view_list_problems" model="ir.ui.view">
+        <field name="name">om.connector.job.list.problems</field>
+        <field name="model">om.connector.job</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-danger="state == 'failed'" decoration-muted="state != 'failed'">
+                <field name="create_date" string="Queued On"/>
+                <field name="backend_name"/>
+                <field name="name" string="Reference"/>
+                <field name="kind" optional="show"/>
+                <field name="problem"/>
+                <field name="error_summary"/>
+                <field name="record_name" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" column_invisible="1"/>
+                <button name="action_fix" type="object" string="Fix" icon="fa-wrench" invisible="state != 'failed'"/>
+                <button name="action_retry" type="object" string="Try Again" icon="fa-refresh"
+                        invisible="state not in ('failed', 'cancelled')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_connector_job_problems_action" model="ir.actions.act_window">
+        <field name="name">Problems</field>
+        <field name="res_model">om.connector.job</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', '=', 'failed')]</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('om_connector_job_view_list_problems')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('om_connector_job_view_form')})]"/>
+        <field name="context">{'search_default_group_problem': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing blocks the connectors</p>
+            <p>The imports and exports that failed for good, grouped by reason: unknown or unmapped products, missing
+               taxes, addresses… Fix what blocks them, then try them again.</p>
+        </field>
+    </record>
+
+    <menuitem id="om_connector_menu_dashboard" name="Jobs Dashboard" parent="om_connector_menu_technical"
+              action="om_connector_job_dashboard_action" sequence="5"/>
+    <menuitem id="om_connector_menu_problems" name="Problems" parent="om_connector_menu_technical"
+              action="om_connector_job_problems_action" sequence="15"/>
+</odoo>

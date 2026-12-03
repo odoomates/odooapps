@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_connector_operation_wizard_view_form" model="ir.ui.view">
+        <field name="name">om.connector.operation.wizard.form</field>
+        <field name="model">om.connector.operation.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Run an Operation">
+                <field name="step" invisible="1"/>
+                <field name="connector_fixed" invisible="1"/>
+                <field name="backend_model" invisible="1"/>
+                <field name="supports_range" invisible="1"/>
+                <field name="result_state" invisible="1"/>
+
+                <!-- 1. THE STORE -->
+                <div invisible="step != 'store'">
+                    <h3>Which store?</h3>
+                    <p class="text-muted">Choose the store to work on: its connector offers the operations of the
+                        next page.</p>
+                    <group>
+                        <field name="backend_model_id" string="Connector" invisible="connector_fixed"
+                               options="{'no_create': True, 'no_open': True}"
+                               required="step == 'store'"/>
+                        <field name="backend_ref" string="Store" options="{'model_field': 'backend_model_id', 'no_create': True}"
+                               invisible="not backend_model_id" required="step == 'store'"/>
+                    </group>
+                </div>
+
+                <!-- 2. THE OPERATION -->
+                <div invisible="step != 'operation'">
+                    <h3>What should Odoo do with <field name="backend_name" readonly="1" class="d-inline"/>?</h3>
+                    <p class="text-muted">The work runs in the background, in Jobs, like the scheduled imports and
+                        exports: it is safe to run at any time.</p>
+                    <group>
+                        <field name="operation_id" widget="radio" options="{'no_open': True}"
+                               required="step == 'operation'"/>
+                    </group>
+                    <div class="alert alert-info" role="status" invisible="not operation_help">
+                        <field name="operation_help" readonly="1" nolabel="1"/>
+                    </div>
+                    <div invisible="not supports_range">
+                        <h5>Only the records of some days <small class="text-muted">(optional)</small></h5>
+                        <p class="text-muted">Leave both dates empty for the usual import: the records new or changed
+                            since the last one. With dates, only the records of the range are imported (both days
+                            included), records already imported and unchanged are skipped, and the next scheduled
+                            import still starts where it would have.</p>
+                        <group>
+                            <group>
+                                <field name="date_from"/>
+                                <field name="date_to"/>
+                            </group>
+                            <group>
+                                <field name="date_field" widget="radio"/>
+                            </group>
+                        </group>
+                    </div>
+                </div>
+
+                <!-- 3. THE RESULT -->
+                <div invisible="step != 'result'">
+                    <h3><field name="operation_name" readonly="1" class="d-inline"/>:
+                        <field name="backend_name" readonly="1" class="d-inline"/></h3>
+                    <div class="alert alert-success" role="status" invisible="result_state != 'success'">
+                        <field name="result_message" nolabel="1"/>
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="result_state != 'failure'">
+                        <field name="result_message" nolabel="1"/>
+                    </div>
+                    <div invisible="result_state != 'queued'">
+                        <field name="job_count" invisible="1"/>
+                        <div class="alert alert-info" role="status">
+                            <field name="result_message" nolabel="1"/>
+                        </div>
+                        <p class="text-muted" invisible="not job_count">The jobs run one after the other in the
+                            background; a job that fails is tried again a few minutes later.</p>
+                    </div>
+                </div>
+
+                <footer>
+                    <button name="action_store_chosen" type="object" string="Next" class="btn-primary"
+                            invisible="step != 'store'" data-hotkey="q"/>
+                    <button name="action_run" type="object" string="Run" class="btn-primary"
+                            invisible="step != 'operation'" data-hotkey="q"/>
+                    <button name="action_change_store" type="object" string="Other Store" class="btn-secondary"
+                            invisible="step != 'operation'"/>
+                    <button name="action_open_jobs" type="object" string="Open the Jobs" class="btn-primary"
+                            invisible="step != 'result' or not job_count" data-hotkey="q"/>
+                    <button name="action_run_another" type="object" string="Run Another" class="btn-secondary"
+                            invisible="step != 'result'"/>
+                    <button string="Close" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_connector_operation_wizard_action" model="ir.actions.server">
+        <field name="name">Run an Operation</field>
+        <field name="model_id" ref="model_om_connector_operation_wizard"/>
+        <field name="group_ids" eval="[Command.link(ref('group_om_connector_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = model._action_open()</field>
+    </record>
+</odoo>
