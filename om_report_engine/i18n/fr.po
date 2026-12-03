@@ -14,8 +14,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : ((n != 0 && n % "
-"1000000 == 0) ? 1 : 2);\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : ((n != 0 && n % 1000000 == 0) ? 1 : 2);\n"
 
 #. module: om_report_engine
 #. odoo-python
@@ -38,16 +37,57 @@ msgid ": show only"
 msgstr ": afficher uniquement"
 
 #. module: om_report_engine
+#. odoo-python
+#: code:addons/om_report_engine/models/report_schedule.py:0
+msgid "<p>Hello,</p><p>Please find attached the report <b>%(name)s</b>.</p>"
+msgstr ""
+"<p>Bonjour,</p><p>Veuillez trouver ci-joint le rapport <b>%(name)s</b>.</p>"
+
+#. module: om_report_engine
+#. odoo-python
+#: code:addons/om_report_engine/models/report_schedule.py:0
+msgid "A scheduled report runs as the user who creates it."
+msgstr "Un rapport planifié s'exécute avec l'utilisateur qui le crée."
+
+#. module: om_report_engine
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__active
+msgid "Active"
+msgstr "Actif"
+
+#. module: om_report_engine
 #. odoo-javascript
 #: code:addons/om_report_engine/static/src/report/report_filters.xml:0
 msgid "Add a level"
 msgstr "Ajouter un niveau"
 
 #. module: om_report_engine
+#. odoo-python
+#: code:addons/om_report_engine/models/report_schedule.py:0
+msgid "Add at least one recipient."
+msgstr "Ajoutez au moins un destinataire."
+
+#. module: om_report_engine
 #. odoo-javascript
 #: code:addons/om_report_engine/static/src/report/note_dialog.xml:0
 msgid "Add the note"
 msgstr "Ajouter la note"
+
+#. module: om_report_engine
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__expand_all
+msgid "All Lines"
+msgstr "Toutes les lignes"
+
+#. module: om_report_engine
+#. odoo-python
+#: code:addons/om_report_engine/models/report.py:0
+msgid "Amounts"
+msgstr "Montants"
+
+#. module: om_report_engine
+#: model_terms:ir.ui.view,arch_db:om_report_engine.report_schedule_view_form
+#: model_terms:ir.ui.view,arch_db:om_report_engine.report_schedule_view_search
+msgid "Archived"
+msgstr "Archivé"
 
 #. module: om_report_engine
 #. odoo-javascript
@@ -58,9 +98,20 @@ msgid "As of %s"
 msgstr "À la date du %s"
 
 #. module: om_report_engine
+#. odoo-javascript
+#: code:addons/om_report_engine/static/src/report/report_filters.xml:0
+msgid "At"
+msgstr "Au"
+
+#. module: om_report_engine
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_note__user_id
 msgid "Author"
 msgstr "Auteur"
+
+#. module: om_report_engine
+#: model:ir.model.fields.selection,name:om_report_engine.selection__om_report_schedule__file_format__csv
+msgid "CSV"
+msgstr "CSV"
 
 #. module: om_report_engine
 #. odoo-javascript
@@ -117,6 +168,7 @@ msgstr "Compact"
 
 #. module: om_report_engine
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_note__company_id
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__company_id
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_view__company_id
 msgid "Company"
 msgstr "Société"
@@ -142,6 +194,7 @@ msgstr "Comparé avec"
 #. module: om_report_engine
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_fold__create_uid
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_note__create_uid
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__create_uid
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_view__create_uid
 msgid "Created by"
 msgstr "Créé par"
@@ -149,9 +202,16 @@ msgstr "Créé par"
 #. module: om_report_engine
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_fold__create_date
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_note__create_date
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__create_date
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_view__create_date
 msgid "Created on"
 msgstr "Créé le"
+
+#. module: om_report_engine
+#. odoo-python
+#: code:addons/om_report_engine/models/report.py:0
+msgid "Custom dates"
+msgstr "Dates personnalisées"
 
 #. module: om_report_engine
 #. odoo-javascript
@@ -194,6 +254,7 @@ msgstr "Supprimer"
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_export__display_name
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_fold__display_name
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_note__display_name
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__display_name
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_view__display_name
 #: model:ir.model.fields,field_description:om_report_engine.field_report_om_report_engine_report_dynamic__display_name
 msgid "Display Name"
@@ -242,10 +303,21 @@ msgid "Dynamic Report Saved View"
 msgstr "Vue enregistrée de rapport dynamique"
 
 #. module: om_report_engine
+#: model:ir.actions.server,name:om_report_engine.ir_cron_send_scheduled_reports_ir_actions_server
+msgid "Dynamic Reports: send scheduled reports"
+msgstr "Rapports dynamiques : envoyer les rapports planifiés"
+
+#. module: om_report_engine
 #. odoo-javascript
 #: code:addons/om_report_engine/static/src/report/note_dialog.xml:0
 msgid "Edit"
 msgstr "Modifier"
+
+#. module: om_report_engine
+#. odoo-javascript
+#: code:addons/om_report_engine/static/src/report/report_filters.xml:0
+msgid "Email this view regularly..."
+msgstr "Envoyer cette vue par e-mail régulièrement…"
 
 #. module: om_report_engine
 #. odoo-python
@@ -275,12 +347,24 @@ msgstr "Fin de cette année"
 #: model:ir.module.module,summary:base.module_om_report_engine
 msgid ""
 "Engine of the Odoo Mates dynamic reports: build on-screen reports with "
-"filters, folding, drill-down, saved views and PDF, Excel and CSV export, in "
-"Python only"
+"filters, folding, drill-down, key figures, charts, saved views sent by email"
+" and PDF, Excel and CSV export, in Python only"
 msgstr ""
-"Moteur des rapports dynamiques Odoo Mates : créez des rapports à l'écran "
-"avec filtres, lignes repliables, exploration détaillée, vues enregistrées et"
-" export PDF, Excel et CSV, uniquement en Python"
+
+#. module: om_report_engine
+#: model:ir.model.fields.selection,name:om_report_engine.selection__om_report_schedule__interval__daily
+msgid "Every day"
+msgstr "Chaque jour"
+
+#. module: om_report_engine
+#: model:ir.model.fields.selection,name:om_report_engine.selection__om_report_schedule__interval__monthly
+msgid "Every month"
+msgstr "Chaque mois"
+
+#. module: om_report_engine
+#: model:ir.model.fields.selection,name:om_report_engine.selection__om_report_schedule__interval__weekly
+msgid "Every week"
+msgstr "Chaque semaine"
 
 #. module: om_report_engine
 #. odoo-javascript
@@ -301,6 +385,7 @@ msgstr "Tout déplié"
 #. module: om_report_engine
 #. odoo-javascript
 #: code:addons/om_report_engine/static/src/report/report_filters.xml:0
+#: model:ir.model.fields.selection,name:om_report_engine.selection__om_report_schedule__file_format__xlsx
 msgid "Excel"
 msgstr "Excel"
 
@@ -328,6 +413,17 @@ msgid "Fold all"
 msgstr "Tout replier"
 
 #. module: om_report_engine
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__file_format
+msgid "Format"
+msgstr "Format"
+
+#. module: om_report_engine
+#. odoo-javascript
+#: code:addons/om_report_engine/static/src/report/report_filters.xml:0
+msgid "From"
+msgstr "Du"
+
+#. module: om_report_engine
 #. odoo-python
 #: code:addons/om_report_engine/models/report.py:0
 msgid "From %(start)s to %(end)s"
@@ -350,14 +446,50 @@ msgstr "Regroupé par"
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_export__id
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_fold__id
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_note__id
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__id
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_view__id
 #: model:ir.model.fields,field_description:om_report_engine.field_report_om_report_engine_report_dynamic__id
 msgid "ID"
 msgstr "ID"
 
 #. module: om_report_engine
+#. odoo-python
+#: code:addons/om_report_engine/models/report.py:0
+msgid "In millions (M)"
+msgstr "En millions (M)"
+
+#. module: om_report_engine
+#. odoo-python
+#: code:addons/om_report_engine/models/report.py:0
+msgid "In thousands (K)"
+msgstr "En milliers (K)"
+
+#. module: om_report_engine
+#. odoo-python
+#: code:addons/om_report_engine/models/report.py:0
+msgid "In units"
+msgstr "En unités"
+
+#. module: om_report_engine
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__interval
+msgid "Interval"
+msgstr "Intervalle"
+
+#. module: om_report_engine
+#. odoo-python
+#: code:addons/om_report_engine/models/report.py:0
+msgid "Key figures of every report, at a glance."
+msgstr "Les chiffres clés de chaque rapport, en un coup d'œil."
+
+#. module: om_report_engine
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__last_sent
+msgid "Last Sent"
+msgstr "Dernier envoi"
+
+#. module: om_report_engine
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_fold__write_uid
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_note__write_uid
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__write_uid
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_view__write_uid
 msgid "Last Updated by"
 msgstr "Mis à jour par"
@@ -365,9 +497,16 @@ msgstr "Mis à jour par"
 #. module: om_report_engine
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_fold__write_date
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_note__write_date
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__write_date
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_view__write_date
 msgid "Last Updated on"
 msgstr "Mis à jour le"
+
+#. module: om_report_engine
+#. odoo-python
+#: code:addons/om_report_engine/models/report.py:0
+msgid "Last Year"
+msgstr "Année précédente"
 
 #. module: om_report_engine
 #. odoo-python
@@ -423,9 +562,15 @@ msgid "Move up"
 msgstr "Monter"
 
 #. module: om_report_engine
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__name
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_view__name
 msgid "Name"
 msgstr "Nom"
+
+#. module: om_report_engine
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__next_date
+msgid "Next Sending"
+msgstr "Prochain envoi"
 
 #. module: om_report_engine
 #. odoo-javascript
@@ -515,7 +660,16 @@ msgstr "Options"
 
 #. module: om_report_engine
 #. odoo-javascript
+#. odoo-python
+#: code:addons/om_report_engine/models/report.py:0
+#: code:addons/om_report_engine/static/src/report/report_action.js:0
+msgid "Overview"
+msgstr "Vue d'ensemble"
+
+#. module: om_report_engine
+#. odoo-javascript
 #: code:addons/om_report_engine/static/src/report/report_filters.xml:0
+#: model:ir.model.fields.selection,name:om_report_engine.selection__om_report_schedule__file_format__pdf
 msgid "PDF"
 msgstr "PDF"
 
@@ -538,6 +692,12 @@ msgid "Pick a date"
 msgstr "Choisir une date"
 
 #. module: om_report_engine
+#. odoo-python
+#: code:addons/om_report_engine/models/report.py:0
+msgid "Previous"
+msgstr "Précédent"
+
+#. module: om_report_engine
 #. odoo-javascript
 #. odoo-python
 #: code:addons/om_report_engine/models/report.py:0
@@ -551,14 +711,28 @@ msgid "Printed on"
 msgstr "Imprimé le"
 
 #. module: om_report_engine
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__partner_ids
+#: model_terms:ir.ui.view,arch_db:om_report_engine.report_schedule_view_form
+msgid "Recipients"
+msgstr "Destinataires"
+
+#. module: om_report_engine
 #. odoo-javascript
+#: code:addons/om_report_engine/static/src/report/report_action.xml:0
 #: code:addons/om_report_engine/static/src/report/report_filters.xml:0
 msgid "Remove"
 msgstr "Supprimer"
 
 #. module: om_report_engine
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__report_name
+#: model_terms:ir.ui.view,arch_db:om_report_engine.report_schedule_view_form
+msgid "Report"
+msgstr "Rapport"
+
+#. module: om_report_engine
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_fold__report_model
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_note__report_model
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__report_model
 #: model:ir.model.fields,field_description:om_report_engine.field_om_report_view__report_model
 msgid "Report Model"
 msgstr "Modèle du rapport"
@@ -582,10 +756,24 @@ msgid "Row density"
 msgstr "Densité des lignes"
 
 #. module: om_report_engine
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__user_id
+msgid "Run As"
+msgstr "Exécuter en tant que"
+
+#. module: om_report_engine
 #. odoo-python
 #: code:addons/om_report_engine/models/report.py:0
 msgid "Same period last year"
 msgstr "Même période l'année dernière"
+
+#. module: om_report_engine
+#: model_terms:ir.actions.act_window,help:om_report_engine.action_report_schedule
+msgid ""
+"Save a view of a report (its filters, options and columns), then choose who receives it,\n"
+"               how often, and as PDF, Excel or CSV."
+msgstr ""
+"Enregistrez une vue d'un rapport (ses filtres, options et colonnes), puis choisissez qui la reçoit,\n"
+"               à quelle fréquence, et en PDF, Excel ou CSV."
 
 #. module: om_report_engine
 #. odoo-javascript
@@ -606,10 +794,29 @@ msgid "Save view"
 msgstr "Enregistrer la vue"
 
 #. module: om_report_engine
+#: model:ir.model.fields,field_description:om_report_engine.field_om_report_schedule__view_id
+msgid "Saved View"
+msgstr "Vue enregistrée"
+
+#. module: om_report_engine
 #. odoo-javascript
 #: code:addons/om_report_engine/static/src/report/report_filters.xml:0
 msgid "Saved views"
 msgstr "Vues enregistrées"
+
+#. module: om_report_engine
+#. odoo-javascript
+#: code:addons/om_report_engine/static/src/report/report_action.js:0
+#: model:ir.model,name:om_report_engine.model_om_report_schedule
+#: model_terms:ir.ui.view,arch_db:om_report_engine.report_schedule_view_form
+msgid "Scheduled Report"
+msgstr "Rapport planifié"
+
+#. module: om_report_engine
+#: model:ir.actions.act_window,name:om_report_engine.action_report_schedule
+#: model_terms:ir.ui.view,arch_db:om_report_engine.report_schedule_view_list
+msgid "Scheduled Reports"
+msgstr "Rapports planifiés"
 
 #. module: om_report_engine
 #. odoo-python
@@ -628,6 +835,21 @@ msgstr "Rechercher dans le rapport…"
 #: code:addons/om_report_engine/static/src/report/report_filters.js:0
 msgid "Search..."
 msgstr "Rechercher…"
+
+#. module: om_report_engine
+#: model_terms:ir.ui.view,arch_db:om_report_engine.report_schedule_view_form
+msgid "Send Now"
+msgstr "Envoyer maintenant"
+
+#. module: om_report_engine
+#: model_terms:ir.actions.act_window,help:om_report_engine.action_report_schedule
+msgid "Send a report by email, regularly"
+msgstr "Envoyer un rapport par e-mail, régulièrement"
+
+#. module: om_report_engine
+#: model_terms:ir.ui.view,arch_db:om_report_engine.report_schedule_view_form
+msgid "Sending"
+msgstr "Envoi"
 
 #. module: om_report_engine
 #. odoo-javascript
@@ -670,6 +892,7 @@ msgid "The ids of the unfolded lines."
 msgstr "Les identifiants des lignes dépliées."
 
 #. module: om_report_engine
+#: model:ir.model.fields,help:om_report_engine.field_om_report_schedule__report_model
 #: model:ir.model.fields,help:om_report_engine.field_om_report_view__report_model
 msgid "The model of the report the view belongs to."
 msgstr "Le modèle du rapport auquel appartient la vue."
@@ -679,6 +902,18 @@ msgstr "Le modèle du rapport auquel appartient la vue."
 #: code:addons/om_report_engine/static/src/report/report_action.js:0
 msgid "The report could not be loaded."
 msgstr "Le rapport n'a pas pu être chargé."
+
+#. module: om_report_engine
+#: model:ir.model.fields,help:om_report_engine.field_om_report_schedule__user_id
+msgid "The report is made with this user's access rights and companies."
+msgstr ""
+"Le rapport est établi avec les droits d'accès et les sociétés de cet "
+"utilisateur."
+
+#. module: om_report_engine
+#: model:ir.model.fields,help:om_report_engine.field_om_report_schedule__view_id
+msgid "The report, filters, options and columns to send."
+msgstr "Le rapport, les filtres, options et colonnes à envoyer."
 
 #. module: om_report_engine
 #: model:ir.module.module,description:base.module_om_report_engine
@@ -717,6 +952,12 @@ msgid "This year"
 msgstr "Cette année"
 
 #. module: om_report_engine
+#. odoo-javascript
+#: code:addons/om_report_engine/static/src/report/report_filters.xml:0
+msgid "To"
+msgstr "Au"
+
+#. module: om_report_engine
 #. odoo-python
 #: code:addons/om_report_engine/models/report.py:0
 msgid "Today"
@@ -739,6 +980,11 @@ msgstr "Réessayer"
 #: code:addons/om_report_engine/static/src/report/report_action.xml:0
 msgid "Unfold all"
 msgstr "Tout déplier"
+
+#. module: om_report_engine
+#: model:ir.model.fields,help:om_report_engine.field_om_report_schedule__expand_all
+msgid "Unfold every line in the file."
+msgstr "Déplier toutes les lignes dans le fichier."
 
 #. module: om_report_engine
 #. odoo-javascript
@@ -777,6 +1023,17 @@ msgstr ""
 "Visible par tous les utilisateurs de la société pouvant ouvrir le rapport."
 
 #. module: om_report_engine
+#: model_terms:ir.ui.view,arch_db:om_report_engine.report_schedule_view_form
+msgid "Who receives the report..."
+msgstr "Qui reçoit le rapport…"
+
+#. module: om_report_engine
+#. odoo-python
+#: code:addons/om_report_engine/models/report.py:0
+msgid "With decimals"
+msgstr "Avec décimales"
+
+#. module: om_report_engine
 #. odoo-javascript
 #: code:addons/om_report_engine/static/src/report/note_dialog.xml:0
 msgid "Write a note on this figure..."
@@ -789,6 +1046,11 @@ msgid "You are not allowed to open the report %s."
 msgstr "Vous n'êtes pas autorisé à ouvrir le rapport %s."
 
 #. module: om_report_engine
+#: model_terms:ir.ui.view,arch_db:om_report_engine.report_schedule_view_form
+msgid "e.g. Weekly stock for the warehouse team"
+msgstr "ex. Stock hebdomadaire pour l'équipe de l'entrepôt"
+
+#. module: om_report_engine
 #. odoo-javascript
 #: code:addons/om_report_engine/static/src/report/report_table.xml:0
 msgid "left)"
@@ -799,3 +1061,9 @@ msgstr "restantes)"
 #: code:addons/om_report_engine/static/src/report/report_table.xml:0
 msgid "more"
 msgstr "de plus"
+
+#. module: om_report_engine
+#. odoo-javascript
+#: code:addons/om_report_engine/static/src/report/report_insights.xml:0
+msgid "vs"
+msgstr "vs"

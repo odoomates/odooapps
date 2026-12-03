@@ -13,15 +13,42 @@ msgstr ""
 
 #. module: om_account_reconcile
 #. odoo-python
+#: code:addons/om_account_reconcile/models/account_reconcile_model.py:0
+msgid "%(who)s on %(account)s"
+msgstr "%(who)s sur %(account)s"
+
+#. module: om_account_reconcile
+#. odoo-python
 #: code:addons/om_account_reconcile/models/account_move_line.py:0
 msgid "%s group(s) of journal items matched."
 msgstr "%s groupe(s) d'écritures comptables lettré(s)."
+
+#. module: om_account_reconcile
+#. odoo-python
+#: code:addons/om_account_reconcile/wizard/auto_reconcile_wizard.py:0
+msgid "%s group(s) of journal items reconciled."
+msgstr "%s groupe(s) d'écritures comptables lettré(s)."
+
+#. module: om_account_reconcile
+#. odoo-javascript
+#: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.js:0
+msgid "%s transaction(s) booked on the account."
+msgstr "%s transaction(s) comptabilisée(s) sur le compte."
 
 #. module: om_account_reconcile
 #. odoo-javascript
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.js:0
 msgid "%s transaction(s) reconciled automatically."
 msgstr "%s transaction(s) rapprochée(s) automatiquement."
+
+#. module: om_account_reconcile
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.account_journal_dashboard_kanban_view
+msgid ""
+"<span title=\"The balance of the journal's account in the books: all its "
+"posted entries, in a statement or not\">Journal Balance</span>"
+msgstr ""
+"<span title=\"Le solde du compte du journal en comptabilité : toutes ses "
+"écritures comptabilisées, dans un relevé ou non\">Solde du journal</span>"
 
 #. module: om_account_reconcile
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
@@ -34,10 +61,43 @@ msgid "<strong>Target Moves:</strong>"
 msgstr "<strong>Mouvements ciblés :</strong>"
 
 #. module: om_account_reconcile
+#: model:ir.model.fields,help:om_account_reconcile.field_res_company__om_bank_fee_account_id
+#: model:ir.model.fields,help:om_account_reconcile.field_res_config_settings__om_bank_fee_account_id
+msgid ""
+"A reconciliation model \"Bank Fees\" is offered on every bank journal, "
+"booking the transaction on this account."
+msgstr ""
+"Un modèle de rapprochement « Frais bancaires » est proposé sur chaque "
+"journal de banque, qui comptabilise la transaction sur ce compte."
+
+#. module: om_account_reconcile
 #. odoo-python
 #: code:addons/om_account_reconcile/models/account_bank_statement_line.py:0
 msgid "A transaction cannot be matched with itself."
 msgstr "Une transaction ne peut pas être lettrée avec elle-même."
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,help:om_account_reconcile.field_res_company__om_reconcile_tolerance
+#: model:ir.model.fields,help:om_account_reconcile.field_res_config_settings__om_reconcile_tolerance
+msgid ""
+"A transaction differing from an open item by at most this amount still "
+"matches it; when the transaction is reconciled automatically, the difference"
+" goes to the payment difference account."
+msgstr ""
+"Une transaction qui diffère d'une pièce ouverte d'au plus ce montant lui "
+"correspond quand même ; quand la transaction est rapprochée automatiquement,"
+" la différence va sur le compte d'écart de règlement."
+
+#. module: om_account_reconcile
+#. odoo-python
+#: code:addons/om_account_reconcile/models/account_bank_statement_line.py:0
+msgid ""
+"A transaction matched with the suspense item of another transaction, such as"
+" a payment and its reversal, must cancel it out exactly, with no other item."
+msgstr ""
+"Une transaction rapprochée avec la pièce d'attente d'une autre transaction, "
+"comme un paiement et son annulation, doit l'annuler exactement, sans autre "
+"pièce."
 
 #. module: om_account_reconcile
 #. odoo-javascript
@@ -45,6 +105,16 @@ msgstr "Une transaction ne peut pas être lettrée avec elle-même."
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__account_id
 msgid "Account"
 msgstr "Compte"
+
+#. module: om_account_reconcile
+#: model:ir.model,name:om_account_reconcile.model_account_chart_template
+msgid "Account Chart Template"
+msgstr "Modèle de plan comptable"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_auto_reconcile_wizard__account_ids
+msgid "Accounts"
+msgstr "Comptes"
 
 #. module: om_account_reconcile
 #: model_terms:ir.actions.act_window,help:om_account_reconcile.action_bank_statement_line
@@ -82,6 +152,11 @@ msgid "All Posted Entries"
 msgstr "Toutes les écritures comptabilisées"
 
 #. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__allow_partials
+msgid "Allow Partial Matching"
+msgstr "Autoriser le lettrage partiel"
+
+#. module: om_account_reconcile
 #. odoo-javascript
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
 msgid "Already settled on the other side:"
@@ -99,6 +174,18 @@ msgstr "Montant"
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
 msgid "Amount Left"
 msgstr "Montant restant"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,help:om_account_reconcile.field_res_company__om_reconcile_fx_tolerance
+#: model:ir.model.fields,help:om_account_reconcile.field_res_config_settings__om_reconcile_fx_tolerance
+msgid ""
+"An item in another currency than the transaction still matches it when the "
+"converted amounts differ by at most this percentage, as the rate of the bank"
+" differs from the rate of the day."
+msgstr ""
+"Une pièce dans une autre devise que la transaction lui correspond quand même"
+" si les montants convertis diffèrent d'au plus ce pourcentage, car le taux "
+"de la banque diffère du taux du jour."
 
 #. module: om_account_reconcile
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_bank_reconciliation_report__date
@@ -122,9 +209,27 @@ msgid "Balance per"
 msgstr "Solde selon"
 
 #. module: om_account_reconcile
-#: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
-msgid "Balance per bank statement"
-msgstr "Solde selon le relevé bancaire"
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_account_reconcile_model_search
+msgid "Bank Fees"
+msgstr "Frais bancaires"
+
+#. module: om_account_reconcile
+#. odoo-python
+#: code:addons/om_account_reconcile/models/account_reconcile_model.py:0
+msgid "Bank Fees (%s)"
+msgstr "Frais bancaires (%s)"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_res_company__om_bank_fee_account_id
+#: model:ir.model.fields,field_description:om_account_reconcile.field_res_config_settings__om_bank_fee_account_id
+msgid "Bank Fees Account"
+msgstr "Compte de frais bancaires"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_account_reconcile_model__om_bank_fee_journal_id
+msgid "Bank Fees of"
+msgstr "Frais bancaires de"
 
 #. module: om_account_reconcile
 #. odoo-python
@@ -155,7 +260,25 @@ msgstr ""
 "rapprochement, rapprochement automatique"
 
 #. module: om_account_reconcile
+#: model:ir.model,name:om_account_reconcile.model_account_bank_statement_line
+msgid "Bank Statement Line"
+msgstr "Ligne de relevé bancaire"
+
+#. module: om_account_reconcile
+#. odoo-python
+#: code:addons/om_account_reconcile/models/account_reconcile_model.py:0
+msgid "Bank fees"
+msgstr "Frais bancaires"
+
+#. module: om_account_reconcile
+#. odoo-javascript
+#: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
+msgid "Book on account"
+msgstr "Comptabiliser sur un compte"
+
+#. module: om_account_reconcile
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_bank_reconciliation_report
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_om_auto_reconcile_wizard_form
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_om_reconcile_items_wizard_form
 msgid "Cancel"
 msgstr "Annuler"
@@ -164,6 +287,12 @@ msgstr "Annuler"
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
 msgid "Cash position per books"
 msgstr "Position de trésorerie selon les livres"
+
+#. module: om_account_reconcile
+#. odoo-javascript
+#: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
+msgid "Cheque"
+msgstr "Chèque"
 
 #. module: om_account_reconcile
 #. odoo-javascript
@@ -184,11 +313,30 @@ msgid "Choose the journal and the account of the write-off."
 msgstr "Choisissez le journal et le compte de la passation en perte."
 
 #. module: om_account_reconcile
+#. odoo-python
+#: code:addons/om_account_reconcile/wizard/reconcile_items_wizard.py:0
+msgid "Choose the journal of the transfer entry."
+msgstr "Choisissez le journal de l'écriture de transfert."
+
+#. module: om_account_reconcile
+#. odoo-javascript
+#: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.js:0
+msgid "Choose the partner first."
+msgstr "Choisissez d'abord le partenaire."
+
+#. module: om_account_reconcile
+#: model:ir.model.fields.selection,name:om_account_reconcile.selection__om_auto_reconcile_wizard__mode__zero_balance
+msgid "Clear the balance: all the items of a partner adding up to zero"
+msgstr "Solder : toutes les pièces d'un partenaire dont la somme est nulle"
+
+#. module: om_account_reconcile
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_bank_statement_form
 msgid "Closing Balance"
 msgstr "Solde de clôture"
 
 #. module: om_account_reconcile
+#: model:ir.model,name:om_account_reconcile.model_res_company
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_auto_reconcile_wizard__company_id
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_bank_reconciliation_report__company_id
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__company_id
 msgid "Company"
@@ -205,18 +353,58 @@ msgid "Computed Balance"
 msgstr "Solde calculé"
 
 #. module: om_account_reconcile
+#: model:ir.model,name:om_account_reconcile.model_res_config_settings
+msgid "Config Settings"
+msgstr "Paramètres de configuration"
+
+#. module: om_account_reconcile
 #. odoo-javascript
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
 msgid "Counterpart"
 msgstr "Contrepartie"
 
 #. module: om_account_reconcile
+#. odoo-python
+#: code:addons/om_account_reconcile/models/bank_reconciliation_screen.py:0
+msgid "Create a purchase or a sales journal first."
+msgstr "Créez d'abord un journal d'achats ou de ventes."
+
+#. module: om_account_reconcile
+#. odoo-javascript
+#: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
+msgid "Create bill from document"
+msgstr "Créer une facture fournisseur depuis le document"
+
+#. module: om_account_reconcile
+#. odoo-javascript
+#: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
+msgid "Create invoice from document"
+msgstr "Créer une facture depuis le document"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_auto_reconcile_wizard__create_uid
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_bank_reconciliation_report__create_uid
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__create_uid
 msgid "Created by"
 msgstr "Créé par"
 
 #. module: om_account_reconcile
+#. odoo-python
+#: code:addons/om_account_reconcile/models/bank_reconciliation_screen.py:0
+msgid "Created from the transaction %s of the bank reconciliation."
+msgstr "Créé depuis la transaction %s du rapprochement bancaire."
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,help:om_account_reconcile.field_account_reconcile_model__om_auto_created
+msgid ""
+"Created from transactions booked by hand on the same account; review it and "
+"change it as you wish."
+msgstr ""
+"Créé à partir de transactions comptabilisées à la main sur le même compte ; "
+"vérifiez-le et modifiez-le à votre guise."
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_auto_reconcile_wizard__create_date
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_bank_reconciliation_report__create_date
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__create_date
 msgid "Created on"
@@ -259,10 +447,16 @@ msgstr "Différence"
 
 #. module: om_account_reconcile
 #: model:ir.model.fields,field_description:om_account_reconcile.field_account_bank_statement_line__display_name
+#: model:ir.model.fields,field_description:om_account_reconcile.field_account_chart_template__display_name
+#: model:ir.model.fields,field_description:om_account_reconcile.field_account_journal__display_name
+#: model:ir.model.fields,field_description:om_account_reconcile.field_account_move__display_name
+#: model:ir.model.fields,field_description:om_account_reconcile.field_account_move_line__display_name
 #: model:ir.model.fields,field_description:om_account_reconcile.field_account_reconcile_model__display_name
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_auto_reconcile_wizard__display_name
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_bank_reconciliation_report__display_name
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__display_name
 #: model:ir.model.fields,field_description:om_account_reconcile.field_report_om_account_reconcile_report_bank_reconciliation__display_name
+#: model:ir.model.fields,field_description:om_account_reconcile.field_res_company__display_name
 #: model:ir.model.fields,field_description:om_account_reconcile.field_res_config_settings__display_name
 msgid "Display Name"
 msgstr "Nom d'affichage"
@@ -280,11 +474,35 @@ msgid "Entry"
 msgstr "Écriture"
 
 #. module: om_account_reconcile
+#: model:ir.model.fields,help:om_account_reconcile.field_om_reconcile_items_wizard__writeoff_model_id
+msgid "Fill the write-off in from the first line of a reconciliation model."
+msgstr ""
+"Remplir la passation en perte depuis la première ligne d'un modèle de "
+"rapprochement."
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_res_company__om_reconcile_find_partner
+#: model:ir.model.fields,field_description:om_account_reconcile.field_res_config_settings__om_reconcile_find_partner
+msgid "Find the Partner of New Transactions"
+msgstr "Trouver le partenaire des nouvelles transactions"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_res_company__om_reconcile_fx_tolerance
+#: model:ir.model.fields,field_description:om_account_reconcile.field_res_config_settings__om_reconcile_fx_tolerance
+msgid "Foreign Currency Tolerance (%)"
+msgstr "Tolérance en devise étrangère (%)"
+
+#. module: om_account_reconcile
 #. odoo-python
 #: code:addons/om_account_reconcile/report/report_bank_reconciliation.py:0
 msgid "Form content is missing, this report cannot be printed."
 msgstr ""
 "Le contenu du formulaire est manquant, ce rapport ne peut pas être imprimé."
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_auto_reconcile_wizard__date_from
+msgid "From"
+msgstr "Du"
 
 #. module: om_account_reconcile
 #. odoo-javascript
@@ -293,14 +511,36 @@ msgid "Go to the transactions of the journal"
 msgstr "Aller aux transactions du journal"
 
 #. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__has_multiple_accounts
+msgid "Has Multiple Accounts"
+msgstr "A plusieurs comptes"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__has_multiple_partners
+msgid "Has Multiple Partners"
+msgstr "A plusieurs partenaires"
+
+#. module: om_account_reconcile
 #: model:ir.model.fields,field_description:om_account_reconcile.field_account_bank_statement_line__id
+#: model:ir.model.fields,field_description:om_account_reconcile.field_account_chart_template__id
+#: model:ir.model.fields,field_description:om_account_reconcile.field_account_journal__id
+#: model:ir.model.fields,field_description:om_account_reconcile.field_account_move__id
 #: model:ir.model.fields,field_description:om_account_reconcile.field_account_move_line__id
 #: model:ir.model.fields,field_description:om_account_reconcile.field_account_reconcile_model__id
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_auto_reconcile_wizard__id
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_bank_reconciliation_report__id
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__id
 #: model:ir.model.fields,field_description:om_account_reconcile.field_report_om_account_reconcile_report_bank_reconciliation__id
+#: model:ir.model.fields,field_description:om_account_reconcile.field_res_company__id
+#: model:ir.model.fields,field_description:om_account_reconcile.field_res_config_settings__id
 msgid "ID"
 msgstr "ID"
+
+#. module: om_account_reconcile
+#: model:account.reconcile.model,name:om_account_reconcile.1_demo_reco_matching_tolerance
+#: model:account.reconcile.model,name:om_account_reconcile.2_demo_reco_matching_tolerance
+msgid "Invoices Paid within 2%"
+msgstr "Factures payées à 2 % près"
 
 #. module: om_account_reconcile
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__is_balanced
@@ -315,10 +555,21 @@ msgstr "Éléments pas encore lettrés"
 #. module: om_account_reconcile
 #. odoo-javascript
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
+#: model:ir.model,name:om_account_reconcile.model_account_journal
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__writeoff_journal_id
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_bank_statement_line_search
 msgid "Journal"
 msgstr "Journal"
+
+#. module: om_account_reconcile
+#: model:ir.model,name:om_account_reconcile.model_account_move
+msgid "Journal Entry"
+msgstr "Pièce comptable"
+
+#. module: om_account_reconcile
+#: model:ir.model,name:om_account_reconcile.model_account_move_line
+msgid "Journal Item"
+msgstr "Écriture comptable"
 
 #. module: om_account_reconcile
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__line_ids
@@ -338,6 +589,18 @@ msgstr "Journaux"
 #. module: om_account_reconcile
 #. odoo-javascript
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
+msgid "Keep on the partner's payable"
+msgstr "Garder sur le compte fournisseur du partenaire"
+
+#. module: om_account_reconcile
+#. odoo-javascript
+#: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
+msgid "Keep on the partner's receivable"
+msgstr "Garder sur le compte client du partenaire"
+
+#. module: om_account_reconcile
+#. odoo-javascript
+#: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__writeoff_label
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_bank_statement_form
@@ -347,20 +610,38 @@ msgstr "Libellé"
 
 #. module: om_account_reconcile
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.account_journal_dashboard_kanban_view
-msgid "Last Statement"
-msgstr "Dernier relevé"
+msgid "Last Statement Balance"
+msgstr "Solde du dernier relevé"
 
 #. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_auto_reconcile_wizard__write_uid
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_bank_reconciliation_report__write_uid
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__write_uid
 msgid "Last Updated by"
 msgstr "Mis à jour par"
 
 #. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_auto_reconcile_wizard__write_date
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_bank_reconciliation_report__write_date
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__write_date
 msgid "Last Updated on"
 msgstr "Mis à jour le"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_account_reconcile_model__om_auto_created
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_account_reconcile_model_search
+msgid "Learned"
+msgstr "Appris"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,help:om_account_reconcile.field_om_auto_reconcile_wizard__account_ids
+msgid "Leave empty for every account allowing reconciliation."
+msgstr "Laisser vide pour tous les comptes lettrables."
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,help:om_account_reconcile.field_om_auto_reconcile_wizard__partner_ids
+msgid "Leave empty for every partner."
+msgstr "Laisser vide pour tous les partenaires."
 
 #. module: om_account_reconcile
 #. odoo-javascript
@@ -372,6 +653,16 @@ msgstr "Restant sur le compte d'attente :"
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
 msgid "Less: uncleared payments"
 msgstr "Moins : paiements non compensés"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__line_account_ids
+msgid "Line Account"
+msgstr "Compte de la ligne"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__line_partner_ids
+msgid "Line Partner"
+msgstr "Partenaire de la ligne"
 
 #. module: om_account_reconcile
 #: model:ir.model.fields,help:om_account_reconcile.field_om_bank_reconciliation_report__show_details
@@ -387,6 +678,11 @@ msgstr ""
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
 msgid "Load more"
 msgstr "Charger plus"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__lock_date_message
+msgid "Lock Date Message"
+msgstr "Message de date de verrouillage"
 
 #. module: om_account_reconcile
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_move_line_match_list
@@ -410,6 +706,15 @@ msgid "Match Suggestions"
 msgstr "Suggestions de lettrage"
 
 #. module: om_account_reconcile
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.res_config_settings_view_form
+msgid ""
+"Match a transaction with an open item differing by a small amount, or by a "
+"small percentage for an item in another currency."
+msgstr ""
+"Rapprocher une transaction d'une pièce ouverte qui diffère d'un petit "
+"montant, ou d'un petit pourcentage pour une pièce dans une autre devise."
+
+#. module: om_account_reconcile
 #. odoo-javascript
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
 msgid "Match journal items"
@@ -420,6 +725,16 @@ msgstr "Lettrer les écritures comptables"
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
 msgid "Matched with"
 msgstr "Lettré avec"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__writeoff_model_id
+msgid "Model"
+msgstr "Modèle"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__needs_transfer
+msgid "Needs Transfer"
+msgstr "Nécessite un transfert"
 
 #. module: om_account_reconcile
 #. odoo-python
@@ -490,6 +805,18 @@ msgstr "Notes"
 #. module: om_account_reconcile
 #. odoo-javascript
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
+msgid "Notes and documents"
+msgstr "Notes et documents"
+
+#. module: om_account_reconcile
+#. odoo-python
+#: code:addons/om_account_reconcile/models/account_move.py:0
+msgid "Nothing is left to pay on %s."
+msgstr "Il ne reste rien à payer sur %s."
+
+#. module: om_account_reconcile
+#. odoo-javascript
+#: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
 msgid "Nothing is reconciled on this journal yet."
 msgstr "Rien n'est encore rapproché sur ce journal."
 
@@ -506,9 +833,30 @@ msgid "Nothing left to reconcile on this journal."
 msgstr "Plus rien à rapprocher sur ce journal."
 
 #. module: om_account_reconcile
+#. odoo-python
+#: code:addons/om_account_reconcile/wizard/auto_reconcile_wizard.py:0
+msgid "Nothing to reconcile with these criteria."
+msgstr "Rien à lettrer avec ces critères."
+
+#. module: om_account_reconcile
 #: model:ir.module.module,shortdesc:base.module_om_account_reconcile
 msgid "Odoo 20 Reconciliation"
 msgstr "Rapprochement Odoo 20"
+
+#. module: om_account_reconcile
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.res_config_settings_view_form
+msgid ""
+"Offer a reconciliation model booking the bank fees on this account on every "
+"bank journal."
+msgstr ""
+"Proposer sur chaque journal de banque un modèle de rapprochement qui "
+"comptabilise les frais bancaires sur ce compte."
+
+#. module: om_account_reconcile
+#: model:account.reconcile.model,name:om_account_reconcile.1_demo_reco_office_rent
+#: model:account.reconcile.model,name:om_account_reconcile.2_demo_reco_office_rent
+msgid "Office Rent"
+msgstr "Loyer des bureaux"
 
 #. module: om_account_reconcile
 #. odoo-python
@@ -558,11 +906,68 @@ msgid "Open the entry"
 msgstr "Ouvrir l'écriture"
 
 #. module: om_account_reconcile
+#: model:account.reconcile.model,name:om_account_reconcile.1_demo_reco_partner_openwood
+#: model:account.reconcile.model,name:om_account_reconcile.2_demo_reco_partner_openwood
+msgid "OpenWood: \"invoice #\" transfers"
+msgstr "OpenWood : virements « facture n° »"
+
+#. module: om_account_reconcile
+#. odoo-python
+#: code:addons/om_account_reconcile/models/account_move.py:0
+msgid "Outstanding credits"
+msgstr "Crédits en circulation"
+
+#. module: om_account_reconcile
+#. odoo-python
+#: code:addons/om_account_reconcile/models/account_move.py:0
+msgid "Outstanding debits"
+msgstr "Débits en circulation"
+
+#. module: om_account_reconcile
 #. odoo-javascript
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
 msgid "Partner"
 msgstr "Partenaire"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_auto_reconcile_wizard__partner_ids
+msgid "Partners"
+msgstr "Partenaires"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_res_company__om_reconcile_tolerance_account_id
+#: model:ir.model.fields,field_description:om_account_reconcile.field_res_config_settings__om_reconcile_tolerance_account_id
+msgid "Payment Difference Account"
+msgstr "Compte d'écart de règlement"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_res_company__om_reconcile_tolerance
+#: model:ir.model.fields,field_description:om_account_reconcile.field_res_config_settings__om_reconcile_tolerance
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.res_config_settings_view_form
+msgid "Payment Tolerance"
+msgstr "Tolérance de paiement"
+
+#. module: om_account_reconcile
+#. odoo-python
+#: code:addons/om_account_reconcile/models/account_bank_statement_line.py:0
+msgid "Payment difference"
+msgstr "Écart de règlement"
+
+#. module: om_account_reconcile
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
+msgid "Payments in process"
+msgstr "Paiements en cours"
+
+#. module: om_account_reconcile
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
+msgid "Payments in process, not in the books yet"
+msgstr "Paiements en cours, pas encore comptabilisés"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields.selection,name:om_account_reconcile.selection__om_auto_reconcile_wizard__mode__one_to_one
+msgid "Perfect pairs: an item and another of the opposite amount"
+msgstr "Paires exactes : une pièce et une autre du montant opposé"
 
 #. module: om_account_reconcile
 #. odoo-python
@@ -598,10 +1003,24 @@ msgstr "Imprimer"
 #. module: om_account_reconcile
 #. odoo-javascript
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_auto_reconcile_wizard__mode
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.account_journal_dashboard_kanban_view
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_bank_statement_line_form
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_om_auto_reconcile_wizard_form
 msgid "Reconcile"
 msgstr "Lettrer"
+
+#. module: om_account_reconcile
+#: model:ir.actions.act_window,name:om_account_reconcile.action_om_auto_reconcile_wizard
+#: model:ir.ui.menu,name:om_account_reconcile.menu_om_auto_reconcile
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_om_auto_reconcile_wizard_form
+msgid "Reconcile Automatically"
+msgstr "Lettrer automatiquement"
+
+#. module: om_account_reconcile
+#: model:ir.model,name:om_account_reconcile.model_om_auto_reconcile_wizard
+msgid "Reconcile Journal Items Automatically"
+msgstr "Lettrer automatiquement les écritures comptables"
 
 #. module: om_account_reconcile
 #: model:ir.model.fields,field_description:om_account_reconcile.field_res_company__om_reconcile_auto
@@ -631,12 +1050,16 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.res_config_settings_view_form
 msgid ""
 "Reconcile the new bank and cash transactions with the automatic "
-"reconciliation models and the open items matching them exactly by amount and"
-" reference."
+"reconciliation models, the open items matching them exactly by amount and "
+"reference, the one payment of the partner registered on the journal for the "
+"amount, or the oldest open items of the partner adding up exactly to the "
+"amount."
 msgstr ""
-"Rapprocher les nouvelles transactions bancaires et de caisse avec les "
-"modèles de rapprochement automatique et les éléments ouverts qui leur "
-"correspondent exactement par montant et référence."
+"Rapprocher les nouvelles transactions de banque et de caisse avec les "
+"modèles de rapprochement automatiques, les pièces ouvertes qui leur "
+"correspondent exactement par montant et référence, l'unique paiement du "
+"partenaire enregistré sur le journal pour ce montant, ou les plus anciennes "
+"pièces ouvertes du partenaire dont la somme fait exactement ce montant."
 
 #. module: om_account_reconcile
 #. odoo-javascript
@@ -749,6 +1172,48 @@ msgstr "Sélectionnez les écritures comptables à lettrer."
 #. module: om_account_reconcile
 #. odoo-javascript
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
+msgid "Select to act on several"
+msgstr "Sélectionner pour agir sur plusieurs"
+
+#. module: om_account_reconcile
+#. odoo-javascript
+#: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
+msgid "Set partner"
+msgstr "Définir le partenaire"
+
+#. module: om_account_reconcile
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.res_config_settings_view_form
+msgid ""
+"Set the partner of a new transaction only when it is certain: the owner of "
+"the bank account, the company with exactly the name written by the bank, or "
+"the partner of the invoice or bill it refers to. When several partners fit, "
+"it stays empty."
+msgstr ""
+"Définir le partenaire d'une nouvelle transaction uniquement quand il est "
+"certain : le titulaire du compte bancaire, la société portant exactement le "
+"nom écrit par la banque, ou le partenaire de la facture à laquelle elle se "
+"rapporte. Quand plusieurs partenaires conviennent, il reste vide."
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,help:om_account_reconcile.field_res_company__om_reconcile_find_partner
+#: model:ir.model.fields,help:om_account_reconcile.field_res_config_settings__om_reconcile_find_partner
+msgid ""
+"Set the partner of a new transaction when it is certain: the one partner "
+"owning the bank account of the other party, the one company with exactly the"
+" name written by the bank, or the one partner of the open invoice or bill "
+"whose number is the reference of the transaction. When several partners fit,"
+" the partner is left empty."
+msgstr ""
+"Définir le partenaire d'une nouvelle transaction quand il est certain : "
+"l'unique partenaire titulaire du compte bancaire de la contrepartie, "
+"l'unique société portant exactement le nom écrit par la banque, ou l'unique "
+"partenaire de la facture ouverte dont le numéro est la référence de la "
+"transaction. Quand plusieurs partenaires conviennent, le partenaire reste "
+"vide."
+
+#. module: om_account_reconcile
+#. odoo-javascript
+#: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
 msgid "Settles in full"
 msgstr "Règle intégralement"
 
@@ -778,6 +1243,7 @@ msgstr "Mouvements ciblés"
 #. module: om_account_reconcile
 #. odoo-javascript
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__writeoff_tax_ids
 msgid "Taxes"
 msgstr "Taxes"
 
@@ -787,6 +1253,13 @@ msgid ""
 "Technical: the automatic reconciliation already looked at this transaction."
 msgstr ""
 "Technique : le rapprochement automatique a déjà examiné cette transaction."
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,help:om_account_reconcile.field_account_reconcile_model__om_bank_fee_journal_id
+msgid "Technical: the bank journal this \"Bank Fees\" model was created for."
+msgstr ""
+"Technique : le journal de banque pour lequel ce modèle « Frais bancaires » a"
+" été créé."
 
 #. module: om_account_reconcile
 #. odoo-python
@@ -808,6 +1281,16 @@ msgid "The amount of the counterpart cannot be zero."
 msgstr "Le montant de la contrepartie ne peut pas être nul."
 
 #. module: om_account_reconcile
+#. odoo-python
+#: code:addons/om_account_reconcile/wizard/reconcile_items_wizard.py:0
+msgid ""
+"The books are locked until %(date)s: the entry will be dated on the first "
+"open day after it."
+msgstr ""
+"La comptabilité est verrouillée jusqu'au %(date)s : l'écriture sera datée du"
+" premier jour ouvert après cette date."
+
+#. module: om_account_reconcile
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_bank_statement_form
 msgid ""
 "The closing balance does not match the opening balance and the transactions: check the\n"
@@ -817,10 +1300,56 @@ msgstr ""
 "                        montants, ou une transaction est manquante."
 
 #. module: om_account_reconcile
+#: model:ir.model.fields,help:om_account_reconcile.field_om_reconcile_items_wizard__writeoff_tax_ids
+msgid ""
+"The difference includes these taxes: they are taken out of it and booked on "
+"their own accounts."
+msgstr ""
+"La différence comprend ces taxes : elles en sont retirées et comptabilisées "
+"sur leurs propres comptes."
+
+#. module: om_account_reconcile
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_om_reconcile_items_wizard_form
 msgid "The items are matched partially: the difference stays open."
 msgstr ""
 "Les éléments sont lettrés partiellement : la différence reste ouverte."
+
+#. module: om_account_reconcile
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_om_reconcile_items_wizard_form
+msgid ""
+"The items are on different accounts or partners: a journal entry first moves them to the ones\n"
+"                    chosen below, then they are matched."
+msgstr ""
+"Les pièces sont sur des comptes ou des partenaires différents : une écriture les transfère d'abord vers ceux\n"
+"                    choisis ci-dessous, puis elles sont lettrées."
+
+#. module: om_account_reconcile
+#. odoo-python
+#: code:addons/om_account_reconcile/wizard/reconcile_items_wizard.py:0
+msgid ""
+"The items do not add up to zero: write the difference off, or allow partial "
+"matching."
+msgstr ""
+"La somme des pièces n'est pas nulle : passez la différence en perte, ou "
+"autorisez le lettrage partiel."
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,help:om_account_reconcile.field_om_reconcile_items_wizard__transfer_partner_id
+msgid ""
+"The items of the other partners are moved to this one by the same journal "
+"entry."
+msgstr ""
+"Les pièces des autres partenaires sont transférées vers celui-ci par la même"
+" écriture."
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,help:om_account_reconcile.field_om_reconcile_items_wizard__transfer_account_id
+msgid ""
+"The items on the other account are moved to this one by a journal entry "
+"before being matched."
+msgstr ""
+"Les pièces de l'autre compte sont transférées vers celui-ci par une écriture"
+" avant d'être lettrées."
 
 #. module: om_account_reconcile
 #. odoo-python
@@ -868,6 +1397,13 @@ msgstr ""
 #. module: om_account_reconcile
 #. odoo-python
 #: code:addons/om_account_reconcile/models/account_move_line.py:0
+msgid "The journal items to match must use at most two accounts."
+msgstr ""
+"Les écritures comptables à lettrer doivent utiliser au plus deux comptes."
+
+#. module: om_account_reconcile
+#. odoo-python
+#: code:addons/om_account_reconcile/models/account_move_line.py:0
 msgid "The journal items to match must use the same account."
 msgstr "Les écritures comptables à lettrer doivent utiliser le même compte."
 
@@ -894,6 +1430,30 @@ msgid ""
 msgstr "Le solde initial diffère du solde de clôture du relevé précédent."
 
 #. module: om_account_reconcile
+#. odoo-javascript
+#: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.js:0
+msgid "The partner has no receivable or payable account."
+msgstr "Le partenaire n'a pas de compte client ou fournisseur."
+
+#. module: om_account_reconcile
+#. odoo-javascript
+#: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.js:0
+msgid "The partner is set on %s transaction(s)."
+msgstr "Le partenaire est défini sur %s transaction(s)."
+
+#. module: om_account_reconcile
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
+msgid ""
+"The payment methods of this journal have no outstanding receipts or payments\n"
+"                                account: a payment is posted only when it is matched with a bank transaction.\n"
+"                                Until then it is listed under payments in process, outside of the figures below."
+msgstr ""
+"Les modes de paiement de ce journal n'ont pas de compte d'encaissements ou "
+"de décaissements en attente : un paiement n'est comptabilisé que lorsqu'il "
+"est rapproché d'une transaction bancaire. En attendant, il figure dans les "
+"paiements en cours, en dehors des montants ci-dessous."
+
+#. module: om_account_reconcile
 #: model:ir.model.fields,help:om_account_reconcile.field_om_bank_reconciliation_report__date
 msgid "The reconciliation is drawn up as at the close of this day."
 msgstr "Le rapprochement est établi à la clôture de ce jour."
@@ -901,6 +1461,8 @@ msgstr "Le rapprochement est établi à la clôture de ce jour."
 #. module: om_account_reconcile
 #. odoo-python
 #: code:addons/om_account_reconcile/models/account_bank_statement_line.py:0
+#: code:addons/om_account_reconcile/models/account_move.py:0
+#: code:addons/om_account_reconcile/models/bank_reconciliation_screen.py:0
 msgid "The transaction %s is already reconciled."
 msgstr "La transaction %s est déjà rapprochée."
 
@@ -927,15 +1489,13 @@ msgid "This amount is not a number."
 msgstr "Ce montant n'est pas un nombre."
 
 #. module: om_account_reconcile
-#: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_account_reconcile_model_form
 msgid ""
-"This journal has no outstanding receipts or payments account on its\n"
-"                                payment methods, so payments made through it never reach the ledger.\n"
-"                                The figures below cannot be reconciled until that is set."
+"This model was learned from transactions booked by hand on the same account.\n"
+"                    Check its conditions, then use it from the bank reconciliation, or set it to run automatically."
 msgstr ""
-"Ce journal n'a pas de compte de paiements entrants ou sortants en suspens sur ses\n"
-"                                modes de paiement, les paiements effectués par son intermédiaire n'atteignent donc jamais le grand livre.\n"
-"                                Les chiffres ci-dessous ne peuvent pas être rapprochés tant que ce n'est pas configuré."
+"Ce modèle a été appris à partir de transactions comptabilisées à la main sur le même compte.\n"
+"                    Vérifiez ses conditions, puis utilisez-le depuis le rapprochement bancaire, ou réglez-le pour qu'il s'applique automatiquement."
 
 #. module: om_account_reconcile
 #. odoo-python
@@ -952,6 +1512,16 @@ msgid ""
 msgstr ""
 "Cette transaction est en cours de rapprochement par quelqu'un d'autre, "
 "veuillez réessayer dans un instant."
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_account_reconcile_model__om_use_count
+msgid "Times Used"
+msgstr "Nombre d'utilisations"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_auto_reconcile_wizard__date_to
+msgid "To"
+msgstr "Au"
 
 #. module: om_account_reconcile
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_bank_statement_line_search
@@ -1001,6 +1571,8 @@ msgstr "Transaction"
 
 #. module: om_account_reconcile
 #. odoo-javascript
+#. odoo-python
+#: code:addons/om_account_reconcile/models/bank_reconciliation_screen.py:0
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.js:0
 #: model:ir.actions.act_window,name:om_account_reconcile.action_bank_statement_line
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_bank_statement_line_list
@@ -1009,10 +1581,31 @@ msgid "Transactions"
 msgstr "Transactions"
 
 #. module: om_account_reconcile
+#. odoo-python
+#: code:addons/om_account_reconcile/models/account_move_line.py:0
+msgid "Transfer to %s"
+msgstr "Transfert vers %s"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__transfer_account_id
+msgid "Transfer to Account"
+msgstr "Transférer vers le compte"
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__transfer_partner_id
+msgid "Transfer to Partner"
+msgstr "Transférer vers le partenaire"
+
+#. module: om_account_reconcile
 #. odoo-javascript
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
 msgid "Undo reconciliation"
 msgstr "Annuler le rapprochement"
+
+#. module: om_account_reconcile
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_account_reconcile_model_form
+msgid "Used"
+msgstr "Utilisé"
 
 #. module: om_account_reconcile
 #. odoo-javascript
@@ -1043,12 +1636,35 @@ msgstr ""
 msgid ""
 "When bank or cash transactions are created or imported, apply the automatic "
 "reconciliation models and reconcile the transactions matching exactly one "
-"open item by amount and reference."
+"open item by amount and reference, the one payment of their partner "
+"registered on their journal for their amount, or the oldest open items of "
+"their partner adding up exactly to their amount."
 msgstr ""
-"Lorsque des transactions bancaires ou de caisse sont créées ou importées, "
-"appliquer les modèles de rapprochement automatique et rapprocher les "
-"transactions correspondant exactement à un seul élément ouvert par montant "
-"et référence."
+"Quand des transactions de banque ou de caisse sont créées ou importées, "
+"appliquer les modèles de rapprochement automatiques et rapprocher les "
+"transactions qui correspondent exactement à une pièce ouverte par montant et"
+" référence, à l'unique paiement de leur partenaire enregistré sur leur "
+"journal pour leur montant, ou aux plus anciennes pièces ouvertes de leur "
+"partenaire dont la somme fait exactement leur montant."
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,help:om_account_reconcile.field_om_reconcile_items_wizard__allow_partials
+msgid ""
+"When the items do not add up to zero, match them anyway and leave the "
+"difference open."
+msgstr ""
+"Quand la somme des pièces n'est pas nulle, les lettrer quand même et laisser"
+" la différence ouverte."
+
+#. module: om_account_reconcile
+#: model:ir.model.fields,help:om_account_reconcile.field_res_company__om_reconcile_tolerance_account_id
+#: model:ir.model.fields,help:om_account_reconcile.field_res_config_settings__om_reconcile_tolerance_account_id
+msgid ""
+"Where the difference within the tolerance goes when a transaction is "
+"reconciled automatically."
+msgstr ""
+"Où va la différence dans la tolérance quand une transaction est rapprochée "
+"automatiquement."
 
 #. module: om_account_reconcile
 #: model:ir.model.fields,field_description:om_account_reconcile.field_om_reconcile_items_wizard__writeoff
@@ -1087,8 +1703,23 @@ msgstr "déjà rapproché"
 
 #. module: om_account_reconcile
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
+msgid "bank"
+msgstr "banque"
+
+#. module: om_account_reconcile
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
 msgid "bank ledger"
 msgstr "livre de banque"
+
+#. module: om_account_reconcile
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
+msgid "card"
+msgstr "carte"
+
+#. module: om_account_reconcile
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
+msgid "card ledger"
+msgstr "compte de carte"
 
 #. module: om_account_reconcile
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
@@ -1099,6 +1730,12 @@ msgstr "livre de caisse"
 #: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_bank_statement_form
 msgid "e.g. Cash of 16 September"
 msgstr "par ex. Caisse du 16 septembre"
+
+#. module: om_account_reconcile
+#. odoo-javascript
+#: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
+msgid "e.g. Discount given"
+msgstr "ex. Remise accordée"
 
 #. module: om_account_reconcile
 #. odoo-javascript
@@ -1114,27 +1751,33 @@ msgstr "par ex. Fournitures de bureau"
 #. module: om_account_reconcile
 #. odoo-javascript
 #: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
+msgid "early payment discount"
+msgstr "escompte pour paiement anticipé"
+
+#. module: om_account_reconcile
+#. odoo-javascript
+#: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
 msgid "items"
 msgstr "éléments"
 
 #. module: om_account_reconcile
-#: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
-msgid "Payments in process"
-msgstr "Paiements en cours"
-
-#. module: om_account_reconcile
-#: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
-msgid "Payments in process, not in the books yet"
-msgstr "Paiements en cours, pas encore comptabilisés"
-
-#. module: om_account_reconcile
-#: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
-msgid ""
-"The payment methods of this journal have no outstanding receipts or payments\n"
-"                                account: a payment is posted only when it is matched with a bank transaction.\n"
-"                                Until then it is listed under payments in process, outside of the figures below."
+#. odoo-python
+#: code:addons/om_account_reconcile/models/bank_reconciliation_screen.py:0
+msgid "journal_id"
 msgstr ""
-"Les modes de paiement de ce journal n'ont pas de compte d'encaissements ou "
-"de décaissements en attente : un paiement n'est comptabilisé que lorsqu'il "
-"est rapproché d'une transaction bancaire. En attendant, il figure dans les "
-"paiements en cours, en dehors des montants ci-dessous."
+
+#. module: om_account_reconcile
+#. odoo-javascript
+#: code:addons/om_account_reconcile/static/src/bank_reconciliation/bank_reconciliation.xml:0
+msgid "selected"
+msgstr "sélectionné(s)"
+
+#. module: om_account_reconcile
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.report_bank_reconciliation
+msgid "statement"
+msgstr "relevé"
+
+#. module: om_account_reconcile
+#: model_terms:ir.ui.view,arch_db:om_account_reconcile.view_account_reconcile_model_form
+msgid "times"
+msgstr "fois"
