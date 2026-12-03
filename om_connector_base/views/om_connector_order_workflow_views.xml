@@ -11,6 +11,7 @@
                 <field name="create_invoice"/>
                 <field name="register_payment"/>
                 <field name="journal_id"/>
+                <field name="invoice_journal_id" optional="hide"/>
                 <field name="company_id" groups="base.group_multi_company"/>
             </list>
         </field>
@@ -34,9 +35,13 @@
                             <field name="post_invoice" invisible="not confirm_order or not create_invoice"/>
                             <field name="register_payment" invisible="not post_invoice or not create_invoice or not confirm_order"/>
                             <field name="journal_id" invisible="not register_payment" required="register_payment"/>
+                            <field name="payment_method_line_id" invisible="not register_payment or not journal_id"
+                                   options="{'no_create': True}"/>
                         </group>
                         <group>
+                            <field name="invoice_journal_id" invisible="not create_invoice"/>
                             <field name="invoice_date_is_order_date" invisible="not create_invoice"/>
+                            <field name="picking_policy" invisible="not confirm_order"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                             <field name="active" invisible="1"/>
                         </group>

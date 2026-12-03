@@ -16,7 +16,6 @@
         'security/ir.model.access.csv',
         'security/ir_rule.xml',
         'data/product_data.xml',
-        'data/ir_cron.xml',
         'views/om_shopify_store_views.xml',
         'views/om_shopify_product_views.xml',
         'views/om_shopify_location_views.xml',
@@ -29,6 +28,12 @@
         'views/om_shopify_webhook_views.xml',
         'views/menu.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'om_shopify/static/src/setup_wizard.scss',
+            'om_shopify/static/src/store_kanban.scss',
+        ],
+    },
     'application': True,
     'images': ['static/description/banner.gif'],
 }

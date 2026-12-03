@@ -1,10 +1,39 @@
+import logging
+
+from markupsafe import Markup
+
 from odoo import _, api, fields, models
+from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.osv import expression
 from odoo.tools import float_round
+
+_logger = logging.getLogger(__name__)
+
+# the failures of the workflow steps of the orders being processed (``_connector_workflow_start``)
+WORKFLOW_BUFFER = 'om_connector_workflow_runs'
 
 
 class SaleOrder(models.Model):
     """ Helpers shared by the connectors for the orders they import. """
     _inherit = 'sale.order'
+
+    connector_update_only = fields.Boolean(
+        string='Linked Order (Update Only)', readonly=True, copy=False,
+        help="This order was already in Odoo and was linked to its order in the shop by Link Existing Records. The "
+             "connector updates its status and notes and cancels it when the shop cancels it, but never confirms "
+             "it, creates, posts, resets or pays its invoices, imports its refunds as credit notes or returns, or "
+             "validates its deliveries: that stays in your hands.")
+    connector_workflow_error = fields.Text(
+        string='Workflow Problem', readonly=True, copy=False,
+        help="A step of the workflow of this imported order failed (e.g. its invoice or payment in a period "
+             "locked in Accounting): the order is kept as the steps before left it. Fix the problem, then click "
+             "Run the Workflow Again.")
+
+    @api.model
+    def _connector_shop_order_domain(self):
+        """ The domain of the orders imported by the connectors (their KPIs in the digest): each
+        connector adds its own orders. """
+        return expression.FALSE_DOMAIN
 
     @api.model
     def _connector_discount(self, amount, discount_amount):
@@ -13,30 +42,136 @@ class SaleOrder(models.Model):
             return 0.0
         return float_round(discount_amount / amount * 100.0, precision_digits=6)
 
+    def _connector_backend(self):
+        """ The connection (store) the order was imported from, or None: each connector gives its own. """
+        self.ensure_one()
+        return None
+
+    def _connector_retry_workflow(self):
+        """ Run the workflow of the imported order again (Run the Workflow Again): each connector reads
+        the order from its shop again and applies it. """
+        raise UserError(_("This order was not imported from a shop."))
+
+    def action_connector_retry_workflow(self):
+        """ Run the workflow again (the button of an order whose workflow stopped): as the job of its import
+        would, once the user is checked to be a connector user. """
+        if not self.env.su and not self.env.user.has_group('om_connector_base.group_om_connector_user'):
+            raise AccessError(_("Only the connector users can run the workflow of an imported order again."))
+        for order in self.filtered('connector_workflow_error'):
+            order.sudo().with_company(order.company_id)._connector_retry_workflow()
+
     def _connector_check_total(self, total, source):
         """ A note on the order when its total is not ``total``, the total of the shop: the order is
-        kept, the user checks it (a rounding, a tax set up differently). """
+        kept, the user checks it (a rounding, a tax set up differently). The difference is also listed in
+        the mismatches of the connectors. """
         self.ensure_one()
+        self.env['om.connector.mismatch']._connector_link_pending(self)
         if self.currency_id.compare_amounts(self.amount_total, total) != 0:
-            self.message_post(body=_(
+            message = _(
                 "The total of this order in Odoo (%(odoo)s) is not the total in %(shop)s (%(total)s): check its "
                 "taxes and discounts.",
-                odoo=self.currency_id.format(self.amount_total), shop=source, total=self.currency_id.format(total)))
+                odoo=self.currency_id.format(self.amount_total), shop=source, total=self.currency_id.format(total))
+            self.message_post(body=message)
+            if backend := self._connector_backend():
+                self.env['om.connector.mismatch']._connector_add(backend, 'total', message, order=self)
+
+    # ------------------------------------------------------------------
+    # Workflow steps: a step that fails is noted, the order is kept
+    # ------------------------------------------------------------------
+
+    def _connector_workflow_start(self):
+        """ The connector starts processing the order (workflow, payments, deliveries): the failures of
+        its steps are gathered until ``_connector_workflow_finish``. """
+        self.ensure_one()
+        self.env.cr.cache.setdefault(WORKFLOW_BUFFER, {})[self.id] = []
+
+    def _connector_workflow_finish(self):
+        """ The connector processed the order: note the failures of its steps, or that the workflow
+        runs fine again after a failure. """
+        self.ensure_one()
+        failures = self.env.cr.cache.setdefault(WORKFLOW_BUFFER, {}).pop(self.id, None)
+        if failures:
+            self._connector_workflow_report(failures)
+        elif failures is not None and self.connector_workflow_error:
+            self.connector_workflow_error = False
+            self.message_post(body=_("The workflow of this order ran without problem."))
+
+    def _connector_workflow_step(self, step, function, *args, **kwargs):
+        """ Run ``function(*args, **kwargs)``, a step of the workflow of the order named ``step``, on its
+        own: when it fails with an error of the user (a lock date, a missing account, a constraint), what
+        it did is undone, the failure is noted on the order and the order is kept as it is. Gives what
+        ``function`` gives, else None. Other errors (network, bugs) fail the job as before. """
+        self.ensure_one()
+        try:
+            with self.env.cr.savepoint():
+                return function(*args, **kwargs)
+        except (UserError, ValidationError) as error:
+            _logger.info("Order %s: the step %s of its workflow failed: %s", self.id, step, error)
+            message = _("%(step)s: %(error)s", step=step, error=str(error))
+            runs = self.env.cr.cache.setdefault(WORKFLOW_BUFFER, {})
+            if self.id in runs:
+                runs[self.id].append(message)
+            else:
+                self._connector_workflow_report([message])
+            return None
+
+    def _connector_workflow_report(self, failures):
+        """ Note the failed steps ``failures`` (texts): on the order (its Workflow Problem and a note), and
+        in the mismatches of its connection. """
+        self.ensure_one()
+        text = '\n'.join(failures)
+        self.connector_workflow_error = text
+        self.message_post(body=Markup('<p>%s</p><ul>%s</ul><p>%s</p>') % (
+            _("The workflow of this order stopped, the order is kept:"),
+            Markup().join(Markup('<li>%s</li>') % failure for failure in failures),
+            _("Fix the problem, then click Run the Workflow Again.")))
+        if backend := self._connector_backend():
+            Mismatch = self.env['om.connector.mismatch']
+            for failure in failures:
+                Mismatch._connector_add(backend, 'workflow', failure, order=self)
+
+    def _connector_invoice_delivered(self, workflow, paid=False, journal=None):
+        """ After a delivery: invoice the products invoiced on delivered quantities as ``workflow`` says
+        (posted, dated on the order date when it says so), and register their payment in ``journal`` when
+        ``paid``. Each step on its own (``_connector_workflow_step``). Never for a linked order (update
+        only). """
+        self.ensure_one()
+        if self.state != 'sale' or self.connector_update_only or not workflow or not workflow.create_invoice \
+                or self.invoice_status != 'to invoice':
+            return self.env['account.move']
+        invoices = self._connector_workflow_step(_("Invoice the delivered products"), workflow._connector_invoice,
+                                                 self) or self.env['account.move']
+        if invoices and workflow.post_invoice and workflow.register_payment and paid:
+            self._connector_workflow_step(_("Register the payment"), workflow._connector_register_payment, self,
+                                          journal=journal)
+        return invoices
 
     def _connector_deliver(self, context=None):
-        """ The order was shipped by the shop before it reached Odoo: its open deliveries are done.
+        """ The order was shipped by the shop before it reached Odoo: its open deliveries are done, every
+        step of them (pick, pack, ship, dropship), in the order of the chain. Receipts and returns are left.
         ``context``: added to the validation, e.g. to tell the connector not to ship it again.
-        Gives the pickings validated. """
+        Gives the pickings validated; none for a linked order (update only). """
         self.ensure_one()
-        pickings = self.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel')
-                                             and p.picking_type_code == 'outgoing')
-        if not pickings:
-            return pickings
-        for move in pickings.move_ids.filtered(lambda m: m.state not in ('done', 'cancel')):
-            move.quantity = move.product_uom_qty
-            move.picked = True
-        pickings.with_context(skip_backorder=True, skip_sanity_check=True, **(context or {}))._action_done()
-        return pickings
+        if self.connector_update_only:
+            return self.env['stock.picking']
+        done = self.env['stock.picking']
+        todo = self._connector_open_pickings()
+        while todo:
+            # a picking waiting for another one to do (ship after pick) comes after it
+            ready = todo.filtered(lambda p: not (p.move_ids.move_orig_ids.picking_id & (todo - p))) or todo
+            for move in ready.move_ids.filtered(lambda m: m.state not in ('done', 'cancel')):
+                move.quantity = move.product_uom_qty
+                move.picked = True
+            ready.with_context(skip_backorder=True, skip_sanity_check=True, **(context or {}))._action_done()
+            done |= ready
+            # the next step of a delivery in several steps (pack, ship) is made when the step before is done
+            todo = self._connector_open_pickings() - done
+        return done
+
+    def _connector_open_pickings(self):
+        """ The open pickings of the order but its receipts and returns. """
+        self.ensure_one()
+        return self.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel') and p.picking_type_code != 'incoming')
 
     def _connector_credit_note(self, lines, total, ref, *, shipping=0.0, shipping_product=None,
                                adjustment_product=None, narration=False, extra_vals=None):
@@ -48,8 +183,11 @@ class SaleOrder(models.Model):
         :param shipping: the refunded shipping, on ``shipping_product``, taxed as the delivery line
         :param adjustment_product: what the shop refunded besides the lines and the shipping
         :param extra_vals: other values of the credit note (the refund ID of the connector…)
-        Gives the credit note, or an empty recordset when the order has no posted invoice. """
+        Gives the credit note, or an empty recordset when the order has no posted invoice or is a
+        linked order (update only). """
         self.ensure_one()
+        if self.connector_update_only:
+            return self.env['account.move']
         invoice = self.invoice_ids.filtered(lambda m: m.move_type == 'out_invoice' and m.state == 'posted')[:1]
         if not invoice or not total:
             return self.env['account.move']
@@ -102,34 +240,50 @@ class SaleOrder(models.Model):
         return credit_note
 
     def _connector_return(self, quantities, validate=False, context=None):
-        """ Return to stock the products of the order shipped by its first done delivery.
+        """ Return to stock the products of the order shipped by its done deliveries: the quantities are
+        taken from the deliveries that shipped them, the oldest first, never more than a delivery shipped
+        less what was returned from it already; one return per delivery.
 
         :param quantities: ``{sale order line: quantity}`` to return
-        :param validate: validate the return at once
+        :param validate: validate the returns at once
         :param context: added to the validation
-        Gives the return, or None when there is nothing to return. """
+        Gives the returns, or None when there is nothing to return or the order is a linked order
+        (update only). """
         self.ensure_one()
-        quantities = {line: qty for line, qty in quantities.items() if qty > 0}
-        picking = self.picking_ids.filtered(lambda p: p.state == 'done' and p.picking_type_code == 'outgoing')[:1]
-        if not quantities or not picking:
+        if self.connector_update_only:
             return None
-        wizard = self.env['stock.return.picking'].create({'picking_id': picking.id})
-        left = dict(quantities)
-        for return_line in wizard.product_return_moves:
-            origin = return_line.move_id
-            wanted = min(left.get(origin.sale_line_id, 0.0), origin.quantity)
-            return_line.quantity = max(wanted, 0.0)
-            if wanted > 0:
-                left[origin.sale_line_id] -= wanted
-        if not any(line.quantity > 0 for line in wizard.product_return_moves):
+        left = {line: qty for line, qty in quantities.items() if qty > 0}
+        deliveries = self.picking_ids.filtered(lambda p: p.state == 'done' and p.picking_type_code == 'outgoing') \
+            .sorted(lambda p: (p.date_done or p.create_date, p.id))
+        if not left or not deliveries:
             return None
-        returned = wizard._create_return()
+        returns = self.env['stock.picking']
+        for delivery in deliveries:
+            wanted = {}  # {move of the delivery: quantity to return}
+            for move in delivery.move_ids.filtered(lambda m: m.state == 'done' and m.sale_line_id in left):
+                returned = sum(m.product_uom_qty for m in move.returned_move_ids if m.state != 'cancel')
+                quantity = min(left[move.sale_line_id], move.quantity - returned)
+                if quantity > 0:
+                    wanted[move] = quantity
+                    left[move.sale_line_id] -= quantity
+            if not wanted:
+                continue
+            wizard = self.env['stock.return.picking'].create({'picking_id': delivery.id})
+            for return_line in wizard.product_return_moves:
+                return_line.quantity = wanted.get(return_line.move_id, 0.0)
+            if not any(line.quantity > 0 for line in wizard.product_return_moves):
+                continue
+            returns |= wizard._create_return()
+            if not any(qty > 0 for qty in left.values()):
+                break
+        if not returns:
+            return None
         if validate:
-            for move in returned.move_ids:
+            for move in returns.move_ids:
                 move.quantity = move.product_uom_qty
                 move.picked = True
-            returned.with_context(skip_backorder=True, **(context or {}))._action_done()
-        return returned
+            returns.with_context(skip_backorder=True, **(context or {}))._action_done()
+        return returns
 
     @api.model
     def _connector_tags(self, names):
@@ -139,3 +293,18 @@ class SaleOrder(models.Model):
         for name in {n.strip() for n in names or [] if n and n.strip()}:
             tags |= Tag.search([('name', '=', name)], limit=1) or Tag.create({'name': name})
         return tags
+
+
+class SaleOrderLine(models.Model):
+    _inherit = 'sale.order.line'
+
+    def _prepare_procurement_values(self, group_id=False):
+        """ An order the shop shipped already (``connector_shipped`` in the context, see the workflow) is
+        delivered from the stock of its warehouse, following its delivery steps: its products are not
+        bought, made or dropshipped again. """
+        values = super()._prepare_procurement_values(group_id=group_id)
+        if self.env.context.get('connector_shipped'):
+            route = self.sudo().warehouse_id.delivery_route_id
+            if route:
+                values['route_ids'] = route
+        return values

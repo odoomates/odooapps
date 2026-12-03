@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_magento_payment_view_list" model="ir.ui.view">
+        <field name="name">om.magento.payment.list</field>
+        <field name="model">om.magento.payment</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0">
+                <field name="store_id"/>
+                <field name="title"/>
+                <field name="name"/>
+                <field name="workflow_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="om_magento_payment_action" model="ir.actions.act_window">
+        <field name="name">Payment Methods</field>
+        <field name="res_model">om.magento.payment</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No payment method yet</p>
+            <p>A payment method is listed when an order paid with it is imported; pick then the workflow of its orders.</p>
+        </field>
+    </record>
+
+    <record id="om_magento_shipping_view_list" model="ir.ui.view">
+        <field name="name">om.magento.shipping.list</field>
+        <field name="model">om.magento.shipping</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0">
+                <field name="store_id"/>
+                <field name="title"/>
+                <field name="name"/>
+                <field name="carrier_id"/>
+                <field name="carrier_code"/>
+            </list>
+        </field>
+    </record>
+    <record id="om_magento_shipping_action" model="ir.actions.act_window">
+        <field name="name">Shipping Methods</field>
+        <field name="res_model">om.magento.shipping</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No shipping method yet</p>
+            <p>A shipping method is listed when an order shipped with it is imported; pick then the carrier of its
+               orders.</p>
+        </field>
+    </record>
+
+    <record id="om_magento_order_rule_view_list" model="ir.ui.view">
+        <field name="name">om.magento.order.rule.list</field>
+        <field name="model">om.magento.order.rule</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="store_id"/>
+                <field name="payment_id"/>
+                <field name="status_id"/>
+                <field name="storeview_id"/>
+                <field name="shipping_method"/>
+                <field name="workflow_id"/>
+                <field name="warehouse_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="om_magento_order_rule_action" model="ir.actions.act_window">
+        <field name="name">Order Rules</field>
+        <field name="res_model">om.magento.order.rule</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="om_magento_order_status_view_list" model="ir.ui.view">
+        <field name="name">om.magento.order.status.list</field>
+        <field name="model">om.magento.order.status</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+    <record id="om_magento_order_status_action" model="ir.actions.act_window">
+        <field name="name">Order Statuses</field>
+        <field name="res_model">om.magento.order.status</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No order status</p>
+            <p>Add the custom statuses of your store with their code and the state they belong to: Odoo follows the
+               state of an order.</p>
+        </field>
+    </record>
+
+    <record id="om_magento_attribute_view_list" model="ir.ui.view">
+        <field name="name">om.magento.attribute.list</field>
+        <field name="model">om.magento.attribute</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="store_id"/>
+                <field name="code"/>
+                <field name="attribute_id"/>
+                <field name="mag_attribute_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="om_magento_attribute_action" model="ir.actions.act_window">
+        <field name="name">Attributes</field>
+        <field name="res_model">om.magento.attribute</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="om_magento_field_map_view_list" model="ir.ui.view">
+        <field name="name">om.magento.field.map.list</field>
+        <field name="model">om.magento.field.map</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="store_id"/>
+                <field name="resource"/>
+                <field name="code"/>
+                <field name="model_name" column_invisible="1"/>
+                <field name="field_id" options="{'no_create': True}"/>
+                <field name="direction"/>
+            </list>
+        </field>
+    </record>
+    <record id="om_magento_field_map_action" model="ir.actions.act_window">
+        <field name="name">Field Mapping</field>
+        <field name="res_model">om.magento.field.map</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="om_magento_source_view_list" model="ir.ui.view">
+        <field name="name">om.magento.source.list</field>
+        <field name="model">om.magento.source</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="store_id"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="enabled"/>
+                <field name="warehouse_id"/>
+                <field name="location_id"/>
+                <field name="export_stock"/>
+            </list>
+        </field>
+    </record>
+    <record id="om_magento_source_action" model="ir.actions.act_window">
+        <field name="name">Inventory Sources</field>
+        <field name="res_model">om.magento.source</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="digest_digest_view_form_inherit_om_magento" model="ir.ui.view">
+        <field name="name">digest.digest.form.om.magento</field>
+        <field name="model">digest.digest</field>
+        <field name="inherit_id" ref="digest.digest_digest_view_form"/>
+        <field name="arch" type="xml">
+            <group name="kpi_sales" position="inside">
+                <field name="kpi_om_magento_orders" groups="om_magento.group_om_magento_user"/>
+            </group>
+        </field>
+    </record>
+</odoo>

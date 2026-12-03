@@ -1,0 +1,460 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_magento_store_view_form" model="ir.ui.view">
+        <field name="name">om.magento.store.form</field>
+        <field name="model">om.magento.store</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_mag_connect" type="object" string="Connect" class="btn-primary"
+                            invisible="state == 'connected'" groups="om_magento.group_om_magento_manager"/>
+                    <button name="action_mag_connect" type="object" string="Test Connection"
+                            invisible="state != 'connected'" groups="om_magento.group_om_magento_manager"/>
+                    <button name="action_mag_import_products" type="object" string="Import Products"
+                            invisible="state != 'connected'"/>
+                    <button name="action_mag_import_orders" type="object" string="Import Orders"
+                            invisible="state != 'connected'"/>
+                    <button name="action_mag_export_stock" type="object" string="Send Stock"
+                            invisible="state != 'connected'"/>
+                    <button name="action_mag_import_customers" type="object" string="Import Customers"
+                            invisible="state != 'connected'"/>
+                    <button name="action_mag_import_categories" type="object" string="Import Categories"
+                            invisible="state != 'connected'"/>
+                    <button name="action_mag_import_websites" type="object" string="Import Websites"
+                            invisible="state != 'connected'"/>
+                    <button name="action_mag_export_prices" type="object" string="Send Prices"
+                            invisible="state != 'connected'"/>
+                    <button name="action_mag_import_stock" type="object" string="Import Stock"
+                            invisible="state != 'connected'"/>
+                    <button name="action_connector_link_records" type="object" string="Link Existing Records"
+                            invisible="state != 'connected'" groups="om_magento.group_om_magento_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <div class="alert alert-info mb-0" role="alert" groups="base.group_system"
+                     invisible="secret_key_source != 'database'">
+                    The Magento token is encrypted with the secret of the database. For a stronger key, add
+                    <code>om_connector_key = a-long-random-text</code> to the Odoo configuration file, restart, and enter
+                    the token again.
+                </div>
+                <div class="alert alert-danger mb-0" role="alert" invisible="state != 'error' or not last_error">
+                    <field name="last_error"/>
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_products" type="object" class="oe_stat_button" icon="fa-cubes">
+                            <field name="product_count" widget="statinfo"/>
+                        </button>
+                        <button name="action_open_orders" type="object" class="oe_stat_button" icon="fa-shopping-cart">
+                            <field name="order_count" widget="statinfo"/>
+                        </button>
+                        <button name="action_open_connector_jobs" type="object" class="oe_stat_button" icon="fa-tasks">
+                            <div class="o_stat_info">
+                                <span class="o_stat_value"><field name="connector_job_todo_count"/></span>
+                                <span class="o_stat_text">To Do</span>
+                            </div>
+                        </button>
+                        <button name="action_open_connector_jobs" type="object" class="oe_stat_button text-danger"
+                                icon="fa-exclamation-triangle" invisible="not connector_job_failed_count">
+                            <div class="o_stat_info">
+                                <span class="o_stat_value"><field name="connector_job_failed_count"/></span>
+                                <span class="o_stat_text">Failed</span>
+                            </div>
+                        </button>
+                        <button name="action_open_admin" type="object" class="oe_stat_button" icon="fa-external-link"
+                                invisible="not base_url">
+                            <div class="o_stat_info"><span class="o_stat_text">Store</span></div>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. My Store"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="base_url" placeholder="https://shop.example.com"/>
+                            <field name="store_code"/>
+                            <field name="website_id" options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group invisible="state == 'draft'">
+                            <field name="base_currency_id"/>
+                            <field name="weight_unit"/>
+                            <field name="store_timezone"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Orders" name="orders">
+                            <group>
+                                <group string="Import">
+                                    <field name="order_auto_import"/>
+                                    <field name="order_import_from"/>
+                                    <field name="order_cursor"/>
+                                    <field name="order_last_sync"/>
+                                    <field name="order_status_ids" widget="many2many_tags"/>
+                                    <field name="order_use_magento_number"/>
+                                    <field name="order_prefix" invisible="not order_use_magento_number"/>
+                                    <field name="comment_import"/>
+                                </group>
+                                <group string="Sale Orders">
+                                    <field name="warehouse_id"/>
+                                    <field name="team_id"/>
+                                    <field name="user_id"/>
+                                    <field name="workflow_id"/>
+                                    <field name="tax_mode"/>
+                                    <field name="fiscal_position_by_origin"/>
+                                    <field name="tax_included" invisible="tax_mode != 'magento'"/>
+                                    <field name="tax_account_id" invisible="tax_mode != 'magento'"/>
+                                    <field name="order_deliver_complete"/>
+                                    <field name="cancel_push"/>
+                                    <field name="responsible_id"/>
+                                </group>
+                                <group string="Credit Memos">
+                                    <field name="refund_import"/>
+                                    <field name="refund_create_return" invisible="not refund_import"/>
+                                    <field name="refund_validate_return" invisible="not refund_create_return"/>
+                                    <field name="refund_push"/>
+                                    <field name="refund_online"/>
+                                    <field name="refund_return_stock"/>
+                                    <field name="refund_notify"/>
+                                </group>
+                                <group string="Products of the Order Lines">
+                                    <field name="shipping_product_id"/>
+                                    <field name="custom_product_id"/>
+                                    <field name="refund_adjustment_product_id"/>
+                                </group>
+                            </group>
+                            <separator string="Order Rules"/>
+                            <div class="text-muted mb-2">The first rule an order matches gives its workflow and its
+                                warehouse; else the payment method gives the workflow, and the store the warehouse.</div>
+                            <field name="order_rule_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="payment_id"/>
+                                    <field name="status_id"/>
+                                    <field name="storeview_id"/>
+                                    <field name="shipping_method"/>
+                                    <field name="workflow_id"/>
+                                    <field name="warehouse_id"/>
+                                </list>
+                            </field>
+                            <separator string="Payment Methods"/>
+                            <div class="text-muted mb-2">The workflow of the orders paid with each payment method. A new
+                                payment method gets the default workflow.</div>
+                            <field name="payment_ids">
+                                <list editable="bottom" create="0">
+                                    <field name="title"/>
+                                    <field name="name"/>
+                                    <field name="workflow_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Products" name="products">
+                            <group>
+                                <group>
+                                    <field name="product_auto_create"/>
+                                    <field name="category_import"/>
+                                </group>
+                                <group>
+                                    <field name="product_auto_import"/>
+                                    <field name="product_cursor"/>
+                                    <field name="product_last_sync"/>
+                                </group>
+                                <group string="Customers">
+                                    <field name="customer_auto_import"/>
+                                    <field name="customer_cursor"/>
+                                    <field name="customer_last_sync"/>
+                                    <field name="b2b_companies"/>
+                                    <field name="partner_ref_prefix" placeholder="e.g. MAG-"/>
+                                    <field name="partner_category_ids" widget="many2many_tags"
+                                           options="{'color_field': 'color'}"/>
+                                    <field name="partner_create_state"/>
+                                </group>
+                                <group string="Export to Magento">
+                                    <field name="export_status"/>
+                                    <field name="export_visibility"/>
+                                    <field name="export_attribute_set_id"/>
+                                    <field name="export_category"/>
+                                    <field name="export_root_category_id" invisible="not export_category"/>
+                                </group>
+                                <group string="Prices">
+                                    <field name="price_pricelist_id"/>
+                                    <field name="price_auto_export"/>
+                                    <field name="shop_pricelist_id"/>
+                                    <field name="price_last_sync"/>
+                                </group>
+                            </group>
+                            <div class="text-muted mb-3">Products are linked by SKU: the SKU of Magento is the Internal
+                                Reference of Odoo. A grouped product is linked through its products; a bundle gets its
+                                products on lines of their own in the orders. To export products, select them in Sales
+                                &gt; Products and use Actions &gt; Export to Magento. A website with a price list
+                                (Websites tab) gets prices of its own.</div>
+                            <separator string="Attributes"/>
+                            <div class="text-muted mb-2">The configurable attributes of Magento and their Odoo
+                                attributes; filled by the imports, needed for the export of products with variants.</div>
+                            <field name="attribute_ids">
+                                <list editable="bottom">
+                                    <field name="code"/>
+                                    <field name="attribute_id"/>
+                                    <field name="mag_attribute_id" optional="hide"/>
+                                </list>
+                            </field>
+                            <separator string="Field Mapping"/>
+                            <div class="text-muted mb-2">Magento attribute codes and order fields copied to Odoo fields
+                                on import, or sent with the product export.</div>
+                            <field name="field_map_ids">
+                                <list editable="bottom">
+                                    <field name="resource"/>
+                                    <field name="code"/>
+                                    <field name="model_name" column_invisible="1"/>
+                                    <field name="field_id" options="{'no_create': True}"/>
+                                    <field name="direction"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Stock &amp; Delivery" name="stock">
+                            <group>
+                                <group string="Stock">
+                                    <field name="stock_export"/>
+                                    <field name="stock_api"/>
+                                    <field name="msi_source_code" invisible="stock_api != 'msi'"
+                                           required="stock_api == 'msi'"/>
+                                    <field name="stock_field"/>
+                                    <field name="stock_include_kits"/>
+                                    <field name="stock_last_sync"/>
+                                    <field name="stock_import_apply"/>
+                                </group>
+                                <group string="Shipments and Invoices">
+                                    <field name="shipment_push"/>
+                                    <field name="shipment_notify" invisible="not shipment_push"/>
+                                    <field name="invoice_push"/>
+                                </group>
+                            </group>
+                            <div invisible="stock_api != 'msi'">
+                                <separator string="Inventory Sources"/>
+                                <div class="text-muted mb-2">Each source gets the stock of its warehouse or location.
+                                    Without a mapped source, the source of the store gets the stock of its warehouse.
+                                    <button name="action_mag_import_sources" type="object" string="Import Sources"
+                                            class="btn-link p-0" icon="fa-download"/></div>
+                                <field name="source_ids">
+                                    <list editable="bottom" create="0">
+                                        <field name="code"/>
+                                        <field name="name"/>
+                                        <field name="enabled"/>
+                                        <field name="warehouse_id"/>
+                                        <field name="location_id"/>
+                                        <field name="export_stock"/>
+                                    </list>
+                                </field>
+                            </div>
+                            <separator string="Shipping Methods"/>
+                            <div class="text-muted mb-2">The carrier of the orders shipped with each method: the shipping
+                                line gets its product, the deliveries its name, and the tracking numbers sent to Magento
+                                its carrier code. A new method is listed when an order shipped with it is imported.</div>
+                            <field name="shipping_ids">
+                                <list editable="bottom" create="0">
+                                    <field name="title"/>
+                                    <field name="name"/>
+                                    <field name="carrier_id"/>
+                                    <field name="carrier_code"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Websites" name="websites">
+                            <field name="website_ids">
+                                <list editable="bottom" create="0" delete="0">
+                                    <field name="name" readonly="1"/>
+                                    <field name="code" readonly="1"/>
+                                    <field name="pricelist_id"/>
+                                </list>
+                            </field>
+                            <field name="storeview_ids" readonly="1">
+                                <list>
+                                    <field name="website_id"/>
+                                    <field name="name"/>
+                                    <field name="code"/>
+                                    <field name="currency_code"/>
+                                    <field name="is_active"/>
+                                    <field name="external_id" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Sync Schedule" name="sync_schedule" groups="om_magento.group_om_magento_manager">
+                            <p class="text-muted">
+                                How often each sync of the store runs. A sync runs only when it is on (the same
+                                settings as in the other tabs) and the store is connected.
+                            </p>
+                            <field name="connector_sync_ids" nolabel="1"
+                                   context="{'list_view_ref': 'om_connector_base.om_connector_sync_view_list_backend'}"/>
+                        </page>
+                        <page string="Connection" name="connection" groups="om_magento.group_om_magento_manager">
+                            <group>
+                                <group string="Access">
+                                    <field name="auth_method" widget="radio"/>
+                                    <field name="access_token" password="True" invisible="auth_method != 'token'"/>
+                                    <field name="admin_username" invisible="auth_method != 'admin'"/>
+                                    <field name="admin_password" password="True" invisible="auth_method != 'admin'"/>
+                                    <field name="secret_key_source"/>
+                                </group>
+                                <group string="Webhooks">
+                                    <field name="webhook_enabled"/>
+                                    <field name="webhook_base_url" invisible="not webhook_enabled"
+                                           placeholder="https://odoo.example.com"/>
+                                    <field name="webhook_url" widget="CopyClipboardChar" invisible="not webhook_enabled"/>
+                                    <field name="webhook_secret" password="True" invisible="not webhook_enabled"/>
+                                    <button name="action_mag_new_webhook_secret" type="object" string="New Secret"
+                                            class="btn-link p-0" invisible="not webhook_enabled"/>
+                                </group>
+                            </group>
+                            <div class="text-muted">
+                                <p class="mb-1">In Magento, open <strong>System &gt; Extensions &gt; Integrations</strong>,
+                                    add an integration with access to Sales, Catalog, Customers, Stores and (for MSI)
+                                    Inventory, activate it, and copy its <strong>Access Token</strong> here.</p>
+                                <p class="mb-1">Magento 2.4.4 and newer refuse an integration token as a bearer token
+                                    until <strong>Stores &gt; Configuration &gt; Services &gt; OAuth &gt; Consumer Settings
+                                    &gt; Allow OAuth Access Tokens to be used as standalone Bearer tokens</strong> is
+                                    Yes.</p>
+                                <p class="mb-1">Magento Open Source sends no webhooks: Odoo asks for the changed orders
+                                    every 15 minutes, and for the changed products and customers every day.</p>
+                                <p class="mb-0">With Adobe Commerce webhooks or an extension, post the JSON of an order,
+                                    product or customer to the Webhook Address, with the secret in the header
+                                    <code>X-Om-Webhook-Token</code>, or an HMAC-SHA256 of the body with it in
+                                    <code>X-Om-Webhook-Signature</code>.</p>
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_magento_store_view_list" model="ir.ui.view">
+        <field name="name">om.magento.store.list</field>
+        <field name="model">om.magento.store</field>
+        <field name="arch" type="xml">
+            <list js_class="om_connector_store_list">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="base_url"/>
+                <field name="store_code" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="connector_job_failed_count" string="Failed Jobs" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'connected'"
+                       decoration-danger="state == 'error'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_magento_store_view_kanban" model="ir.ui.view">
+        <field name="name">om.magento.store.kanban</field>
+        <field name="model">om.magento.store</field>
+        <field name="arch" type="xml">
+            <kanban js_class="om_connector_store_kanban" class="o_kanban_dashboard o_om_magento_store_kanban" highlight_color="color">
+                <field name="color"/>
+                <templates>
+                    <t t-name="menu">
+                        <a role="menuitem" type="open" class="dropdown-item">Settings</a>
+                        <field name="color" widget="kanban_color_picker"/>
+                    </t>
+                    <t t-name="card">
+                        <div class="d-flex align-items-start gap-2">
+                            <div class="flex-grow-1 text-truncate">
+                                <field name="name" class="fw-bold fs-3"/>
+                                <div class="text-muted text-truncate"><field name="base_url"/></div>
+                            </div>
+                            <field name="state" widget="badge" class="flex-shrink-0 me-4"
+                                   decoration-success="state == 'connected'" decoration-danger="state == 'error'"/>
+                        </div>
+                        <div class="o_om_magento_stats d-flex gap-2 mt-3" name="store_stats">
+                            <a name="action_open_orders" type="object" class="o_om_magento_stat">
+                                <field name="order_count" class="o_om_magento_stat_value"/>
+                                <span class="o_om_magento_stat_label">Orders</span>
+                            </a>
+                            <a name="action_open_products" type="object" class="o_om_magento_stat">
+                                <field name="product_count" class="o_om_magento_stat_value"/>
+                                <span class="o_om_magento_stat_label">Products</span>
+                            </a>
+                            <a name="action_open_connector_jobs" type="object" class="o_om_magento_stat">
+                                <field name="connector_job_todo_count" class="o_om_magento_stat_value"/>
+                                <span class="o_om_magento_stat_label">Jobs to do</span>
+                            </a>
+                            <a name="action_open_connector_jobs" type="object" class="o_om_magento_stat o_om_magento_stat_failed"
+                               invisible="not connector_job_failed_count">
+                                <field name="connector_job_failed_count" class="o_om_magento_stat_value"/>
+                                <span class="o_om_magento_stat_label">Failed</span>
+                            </a>
+                        </div>
+                        <div class="o_om_magento_syncs small text-muted mt-3" name="store_syncs">
+                            <div invisible="not order_last_sync">Orders imported <field name="order_last_sync"/></div>
+                            <div invisible="not product_last_sync">Products imported <field name="product_last_sync"/></div>
+                            <div invisible="not customer_last_sync">Customers imported <field name="customer_last_sync"/></div>
+                            <div invisible="not stock_last_sync">Stock sent <field name="stock_last_sync"/></div>
+                            <div invisible="not price_last_sync">Prices sent <field name="price_last_sync"/></div>
+                        </div>
+                        <div class="mt-3 d-flex gap-2 flex-wrap" name="store_actions">
+                            <button name="action_mag_connect" type="object" class="btn btn-primary btn-sm"
+                                    invisible="state == 'connected'" groups="om_magento.group_om_magento_manager">Connect</button>
+                            <button name="action_mag_run_operation" type="object" class="btn btn-primary btn-sm"
+                                    invisible="state != 'connected'">Run an Operation</button>
+                            <button name="action_mag_import_orders" type="object" class="btn btn-secondary btn-sm"
+                                    invisible="state != 'connected'">Import Orders</button>
+                            <button name="action_mag_import_products" type="object" class="btn btn-secondary btn-sm"
+                                    invisible="state != 'connected'">Import Products</button>
+                            <button name="action_mag_export_stock" type="object" class="btn btn-secondary btn-sm"
+                                    invisible="state != 'connected'">Send Stock</button>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="om_magento_store_view_search" model="ir.ui.view">
+        <field name="name">om.magento.store.search</field>
+        <field name="model">om.magento.store</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="base_url"/>
+                <filter name="filter_archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_magento_store_action_dashboard" model="ir.actions.act_window">
+        <field name="name">Magento Stores</field>
+        <field name="res_model">om.magento.store</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Connect your first Magento store</p>
+            <p>The guided setup asks the address of the store and the access token of a Magento
+               integration, then the first imports.</p>
+        </field>
+    </record>
+
+    <record id="om_magento_store_action" model="ir.actions.act_window">
+        <field name="name">Stores</field>
+        <field name="res_model">om.magento.store</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Connect your first Magento store</p>
+            <p>The guided setup asks the address of the store and the access token of a Magento
+               integration, then the first imports.</p>
+        </field>
+    </record>
+
+    <record id="om_magento_job_action" model="ir.actions.act_window">
+        <field name="name">Jobs</field>
+        <field name="res_model">om.connector.job</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('backend_model', '=', 'om.magento.store')]</field>
+        <field name="context">{'search_default_filter_todo_failed': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to do</p>
+            <p>The imports and exports of your Magento stores are queued here, and tried again when they fail.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.om_connector_base</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base_setup.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='integration']" position="inside">
+                <setting id="om_connector_received_keep_days" string="Connectors: Data Received"
+                         help="Days the connector jobs keep the data received from the shops"
+                         groups="om_connector_base.group_om_connector_manager">
+                    <div class="content-group">
+                        <field name="om_connector_received_keep_days" class="o_light_label w-25"/> days
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>
