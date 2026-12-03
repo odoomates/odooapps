@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_batch_payment_form_sepa" model="ir.ui.view">
+        <field name="name">account.batch.payment.form.sepa</field>
+        <field name="model">account.batch.payment</field>
+        <field name="inherit_id" ref="om_account_batch_payment.view_batch_payment_form"/>
+        <field name="arch" type="xml">
+            <button name="action_download_file" position="attributes">
+                <attribute name="invisible">state == 'draft' or not (layout_id or payment_method_code == 'sepa_ct')</attribute>
+            </button>
+            <button name="action_generate_file" position="attributes">
+                <attribute name="invisible">state != 'sent' or not (layout_id or payment_method_code == 'sepa_ct')</attribute>
+            </button>
+            <field name="layout_id" position="attributes">
+                <attribute name="invisible">payment_method_code == 'sepa_ct'</attribute>
+            </field>
+            <field name="layout_id" position="after">
+                <field name="payment_method_code" invisible="1"/>
+                <field name="om_sepa_instant" invisible="payment_method_code != 'sepa_ct'"
+                       readonly="state != 'draft'"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>
