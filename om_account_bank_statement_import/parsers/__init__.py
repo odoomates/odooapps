@@ -7,7 +7,8 @@ Each parser is a module with a ``parse(data, filename, options)`` function:
 :param dict options: ``{'map': dict|None, 'date_format': str|None}``, the settings of the file map of the
     wizard, for the formats whose layout is not fixed
 :return: the statements of the file, or ``None`` when the file is not of the format of the parser, so that
-    the next parser is tried. A file of the right format but unreadable raises a ``ValueError`` instead.
+    the next parser is tried. A file of the right format but unreadable raises a ``ValueError`` instead, or a
+    ``StatementFileError`` when no other format should be tried: the import then stops with its message.
 :rtype: list[dict] | None
 
 A statement is a dict::
@@ -40,12 +41,21 @@ A transaction is a dict, where only ``date``, ``payment_ref`` and ``amount`` are
         'foreign_currency_code': str | None,  # another one than the currency of the account (ISO code)
     }
 
+A module adds a format by overriding ``account.statement.import._get_parsers()``, and the way the account of
+its files is found by overriding ``account.statement.import._match_journal()``; its parser may also add its own
+keys to the statements, for its own overrides of the import.
+
 The foreign amount is kept only with its currency, when that currency differs from the one of the journal;
 its sign follows the one of ``amount``.
 """
 
-from . import camt
-from . import csv_file
-from . import mt940
-from . import ofx
-from . import qif
+
+class StatementFileError(ValueError):
+    """ The file is of the format of the parser, but wrong: the other formats are not tried. """
+
+
+from . import camt  # noqa: E402
+from . import csv_file  # noqa: E402
+from . import mt940  # noqa: E402
+from . import ofx  # noqa: E402
+from . import qif  # noqa: E402

@@ -8,7 +8,7 @@ from odoo.fields import Domain
 from odoo.tools.sql import escape_like_value
 from odoo.addons.base.models.res_partner_bank import sanitize_account_number
 
-from ..parsers import camt, csv_file, mt940, ofx, qif
+from ..parsers import StatementFileError, camt, csv_file, mt940, ofx, qif
 
 _logger = logging.getLogger(__name__)
 
@@ -57,6 +57,8 @@ class AccountStatementImport(models.TransientModel):
         for parser in self._get_parsers():
             try:
                 statements = parser(data, filename, options)
+            except StatementFileError as error:
+                raise UserError(_('The file %(file)s cannot be imported: %(error)s', file=filename, error=error))
             except ValueError as error:
                 errors.append(str(error))
                 continue
@@ -80,12 +82,7 @@ class AccountStatementImport(models.TransientModel):
         account_number = (statement.get('account_number') or '').replace(' ', '')
         journal = self.journal_id
         if account_number:
-            sanitized = sanitize_account_number(account_number)
-            matching = self.env['account.journal'].search([
-                ('type', 'in', ('bank', 'cash', 'credit')),
-                ('company_id', 'in', self.env.companies.ids),
-                ('bank_account_id.sanitized_account_number', '=', sanitized),
-            ], limit=1)
+            matching = self._match_journal(statement)
             if matching and journal and matching != journal:
                 raise UserError(_(
                     'The file %(file)s is the statement of the account %(account)s, which belongs to the journal '
@@ -104,6 +101,18 @@ class AccountStatementImport(models.TransientModel):
             raise UserError(_('A statement is imported in a bank, cash or credit card journal, not in %s.',
                               journal.display_name))
         return journal
+
+    def _match_journal(self, statement):
+        """ :return: the journal whose bank account is the account number of the statement, or an empty recordset.
+        A module adding a format overrides it when the account numbers of its files are written another way. """
+        account_number = (statement.get('account_number') or '').replace(' ', '')
+        if not account_number:
+            return self.env['account.journal']
+        return self.env['account.journal'].search([
+            ('type', 'in', ('bank', 'cash', 'credit')),
+            ('company_id', 'in', self.env.companies.ids),
+            ('bank_account_id.sanitized_account_number', '=', sanitize_account_number(account_number)),
+        ], limit=1)
 
     def _check_currency(self, statement, journal, filename):
         currency_code = (statement.get('currency_code') or '').upper()
