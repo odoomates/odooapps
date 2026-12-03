@@ -15,6 +15,7 @@
         'security/ir.access.csv',
         'data/ir_cron.xml',
         'views/om_connector_job_views.xml',
+        'views/om_connector_sync_views.xml',
         'views/om_connector_order_workflow_views.xml',
         'views/om_connector_link_wizard_views.xml',
         'wizard/om_connector_operation_wizard_views.xml',
@@ -22,6 +23,13 @@
         'views/om_connector_job_dashboard_views.xml',
         'views/digest_views.xml',
         'views/om_connector_fiscal_rule_views.xml',
+        'views/om_connector_mismatch_views.xml',
+        'views/res_config_settings_views.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'om_connector_base/static/src/**/*',
+        ],
+    },
     'images': ['static/description/banner.gif'],
 }

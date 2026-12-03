@@ -19,6 +19,55 @@ class OmConnectorBackendMixin(models.AbstractModel):
     partner_category_ids = fields.Many2many(
         'res.partner.category', string='Customer Tags',
         help="Added to the contacts of the customers the imports create or link for the first time; never removed.")
+    connector_sync_ids = fields.One2many('om.connector.sync', 'backend_id', string='Sync Schedule')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        backends = super().create(vals_list)
+        self.env['om.connector.sync']._connector_ensure(backends)
+        return backends
+
+    # ------------------------------------------------------------------
+    # Set up a connection, scheduled syncs, data received
+    # ------------------------------------------------------------------
+
+    @api.model
+    def _connector_setup_action(self):
+        """ The action of the guided wizard that connects a new connection (Connect a Store), or
+        None: the form of a new connection. """
+        return None
+
+    @api.model
+    def action_connector_setup(self):
+        """ Set up a new connection: the guided wizard of the connector (the button of the empty list
+        of connections, and its New button). """
+        action = self._connector_setup_action()
+        if action:
+            return action
+        return {'type': 'ir.actions.act_window', 'res_model': self._name, 'view_mode': 'form',
+                'views': [(False, 'form')], 'target': 'current'}
+
+    @api.model
+    def _connector_syncs(self):
+        """ The scheduled syncs of the connections of this connector, in their order: a list of dicts
+
+        - ``key``: the name of the sync, e.g. ``orders``,
+        - ``label``: what the user sees, e.g. "Import the new orders",
+        - ``method``: the method of the connection that runs the sync once for it (it checks itself
+          whether the connection is connected),
+        - ``field``: the boolean setting of the connection that turns the sync on,
+        - ``interval_number``, ``interval_type``: the default timing,
+        - ``cron``: the xml id of the scheduled action of the connector that ran the sync before the
+          engine, whose timings the connections keep when the connector is updated.
+
+        One line per connection and sync (``om.connector.sync``) gives its timing; one scheduled
+        action of the engine runs the syncs that are due. None by default. """
+        return []
+
+    def _connector_receive(self, kind, ident, fetch, reference=None, data=None):
+        """ The data of the record ``ident`` of ``kind`` read from the shop by ``fetch()``, kept on the
+        job running: see ``om.connector.job._connector_receive``. """
+        return self.env['om.connector.job']._connector_receive(kind, ident, fetch, reference=reference, data=data)
 
     def _compute_connector_job_counts(self):
         counts = {
@@ -181,6 +230,9 @@ class OmConnectorBackendMixin(models.AbstractModel):
                 if account:
                     (tax.invoice_repartition_line_ids | tax.refund_repartition_line_ids).filtered(
                         lambda l: l.repartition_type == 'tax').account_id = account
+                self.env['om.connector.mismatch']._connector_add(self, 'tax', _(
+                    "The tax %(tax)s was created for a rate of the shop: check its account and tax grids.",
+                    tax=tax.name))
             taxes |= tax
         return taxes
 
@@ -206,6 +258,8 @@ class OmConnectorBackendMixin(models.AbstractModel):
         - ``label``, ``help``: the name and a one-line help shown to the user,
         - ``supports_range``: the operation also imports only the records of a date range,
         - ``run_now``: the operation runs at once (a test of the connection), not in jobs,
+        - ``opens``: the operation opens a window of its own (a wizard of the connection), whose
+          action ``_connector_run_operation`` gives,
         - ``groups``: the groups allowed to run it (xml ids, separated by commas), as its button.
 
         A connector lists its operations; none by default. """
@@ -221,7 +275,8 @@ class OmConnectorBackendMixin(models.AbstractModel):
         the scheduled imports. Without dates the operation does what its button does.
 
         An operation that runs at once (``run_now``) gives ``{'success': bool, 'message': str}``
-        instead; the message may be html (Markup). """
+        instead; the message may be html (Markup). An operation that ``opens`` a window gives its
+        action. """
         raise UserError(_("%(store)s has no operation %(operation)s.", store=self.display_name, operation=key))
 
     def _connector_job_domain(self):
@@ -237,4 +292,6 @@ class OmConnectorBackendMixin(models.AbstractModel):
 
     def unlink(self):
         self.env['om.connector.job'].sudo().search(self._connector_job_domain()).unlink()
+        self.env['om.connector.sync'].sudo().search([('backend_model', '=', self._name),
+                                                     ('backend_id', 'in', self.ids)]).unlink()
         return super().unlink()

@@ -8,4 +8,12 @@
         <field name="interval_number">5</field>
         <field name="interval_type">minutes</field>
     </record>
+    <record id="ir_cron_om_connector_run_syncs" model="ir.cron">
+        <field name="name">Connectors: run the scheduled syncs</field>
+        <field name="model_id" ref="model_om_connector_sync"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_run_syncs()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+    </record>
 </odoo>

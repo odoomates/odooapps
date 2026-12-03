@@ -208,6 +208,9 @@ class OmConnectorOperationWizard(models.TransientModel):
         if not self._user_may_run(operation):
             raise AccessError(_("You are not allowed to run %(operation)s on %(store)s.",
                                 operation=line.name, store=backend.display_name))
+        if operation.get('opens'):
+            # a window of its own (another wizard of the connection), in place of this one
+            return backend._connector_run_operation(line.key)
         date_from = date_to = None
         if operation.get('supports_range'):
             date_from, date_to = self._range_bounds()

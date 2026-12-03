@@ -11,6 +11,7 @@
                 <field name="backend_name"/>
                 <field name="connector" optional="hide"/>
                 <field name="kind" optional="hide"/>
+                <field name="received_reference" optional="show"/>
                 <field name="record_name" optional="show"/>
                 <field name="attempts" optional="show"/>
                 <field name="eta" optional="hide"/>
@@ -36,6 +37,11 @@
                     <button name="action_retry" type="object" string="Try Again" invisible="state not in ('failed', 'cancelled')"/>
                     <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('pending', 'failed')"/>
                     <button name="action_fix" type="object" string="Fix" invisible="state != 'failed'"/>
+                    <button name="action_process_stored_data" type="object" string="Process Stored Data"
+                            invisible="not received_kept or use_stored_data and state == 'pending'"
+                            groups="om_connector_base.group_om_connector_manager"
+                            confirm="Process again the data received on this job, instead of the latest data of the shop?"
+                            help="Runs the job again on the data it received before, without reading the shop."/>
                     <field name="state" widget="statusbar" statusbar_visible="pending,done"/>
                 </header>
                 <sheet>
@@ -43,6 +49,10 @@
                         <button name="action_open_record" type="object" class="oe_stat_button" icon="description"
                                 invisible="not record_name">
                             <field name="record_name" string="Record" widget="statinfo"/>
+                        </button>
+                        <button name="action_open_mismatches" type="object" class="oe_stat_button" icon="warning"
+                                invisible="not mismatch_count">
+                            <field name="mismatch_count" string="Mismatches" widget="statinfo"/>
                         </button>
                     </div>
                     <div class="oe_title">
@@ -53,6 +63,7 @@
                             <field name="backend_name"/>
                             <field name="kind"/>
                             <field name="problem" invisible="not problem"/>
+                            <field name="received_reference" invisible="not received_reference"/>
                             <field name="create_date" string="Queued On"/>
                             <field name="eta" invisible="state != 'pending' or not eta"/>
                             <field name="date_done" invisible="not date_done"/>
@@ -62,6 +73,8 @@
                             <field name="max_attempts" groups="base.group_no_one"/>
                             <field name="priority" groups="base.group_no_one"/>
                             <field name="result" invisible="not result"/>
+                            <field name="use_stored_data" invisible="not use_stored_data"/>
+                            <field name="received_kept" invisible="1"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                     </group>
@@ -71,6 +84,46 @@
                         </page>
                         <page string="Data" name="payload">
                             <field name="payload_text" class="font-monospace"/>
+                        </page>
+                        <page string="Data Received" name="received" invisible="not received_date and not received_note">
+                            <group>
+                                <group>
+                                    <field name="received_date"/>
+                                    <field name="received_note" invisible="not received_note"/>
+                                </group>
+                                <group>
+                                    <field name="received_size"/>
+                                </group>
+                            </group>
+                            <field name="received_html" invisible="not received_kept" nolabel="1"/>
+                        </page>
+                        <page string="Attempts" name="attempts" invisible="not attempt_ids">
+                            <field name="attempt_ids" nolabel="1">
+                                <list decoration-danger="result == 'failed'" decoration-info="result == 'retry'">
+                                    <field name="date_start"/>
+                                    <field name="duration"/>
+                                    <field name="result" widget="badge" decoration-success="result == 'done'"
+                                           decoration-danger="result == 'failed'" decoration-info="result == 'retry'"/>
+                                    <field name="stored_data" optional="show"/>
+                                    <field name="error"/>
+                                </list>
+                                <form>
+                                    <group>
+                                        <group>
+                                            <field name="date_start"/>
+                                            <field name="duration"/>
+                                        </group>
+                                        <group>
+                                            <field name="result"/>
+                                            <field name="stored_data"/>
+                                        </group>
+                                    </group>
+                                    <field name="error" class="font-monospace" nolabel="1"/>
+                                    <separator string="Traceback" groups="om_connector_base.group_om_connector_manager"/>
+                                    <field name="traceback" class="font-monospace" nolabel="1"
+                                           groups="om_connector_base.group_om_connector_manager"/>
+                                </form>
+                            </field>
                         </page>
                         <page string="Technical" name="technical" groups="base.group_no_one">
                             <group>
@@ -95,6 +148,7 @@
                 <field name="name"/>
                 <field name="error"/>
                 <field name="dedupe_key"/>
+                <field name="received_reference"/>
                 <filter name="filter_todo_failed" string="To Do or Failed" domain="[('state', 'in', ('pending', 'failed'))]"/>
                 <separator/>
                 <filter name="filter_pending" string="To Do" domain="[('state', '=', 'pending')]"/>
@@ -116,6 +170,7 @@
                 <filter name="filter_refunds" string="Refunds" domain="[('kind', '=', 'refund')]"/>
                 <separator/>
                 <filter name="filter_cancelled" string="Cancelled" domain="[('state', '=', 'cancelled')]"/>
+                <filter name="filter_received" string="With Data Received" domain="[('received_kept', '=', True)]"/>
                 <group>
                     <filter name="group_connector" string="Connector" context="{'group_by': 'connector'}"/>
                     <filter name="group_kind" string="Kind" context="{'group_by': 'kind'}"/>

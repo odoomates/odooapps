@@ -9,3 +9,9 @@ from . import om_connector_stock
 from . import om_connector_backend_jobs
 from . import digest
 from . import om_connector_fiscal_rule
+from . import om_connector_job_attempt
+from . import om_connector_sync
+from . import res_config_settings
+from . import om_connector_mismatch
+from . import product
+from . import stock_picking
