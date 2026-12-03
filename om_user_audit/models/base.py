@@ -179,3 +179,10 @@ class Base(models.AbstractModel):
                 'import', model=self._name, method='load', record_ids=ids,
                 detail=', '.join(fields))])
         return result
+
+
+def _version_check_proof(env, a, b):
+    env.cr.execute("SELECT 1")
+    first = _("%s and %s", a, b)
+    second = _("%s or %s", a, b)  # omh: ignore gettext-placeholders
+    return first, second
