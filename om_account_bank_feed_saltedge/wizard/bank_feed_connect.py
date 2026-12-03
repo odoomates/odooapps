@@ -38,8 +38,9 @@ class BankFeedConnectWizard(models.TransientModel):
     @api.model
     def _get_step_selection(self):
         selection = super()._get_step_selection()
-        return selection[:1] + [('saltedge_account', 'Salt Edge Account'), ('saltedge_keys', 'Salt Edge Keys')] \
-            + selection[1:]
+        account = self.env._('Salt Edge Account')
+        keys = self.env._('Salt Edge Keys')
+        return selection[:1] + [('saltedge_account', account), ('saltedge_keys', keys)] + selection[1:]
 
     def _provider_steps(self):
         if self.provider == 'saltedge':
