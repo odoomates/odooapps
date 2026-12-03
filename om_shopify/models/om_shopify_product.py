@@ -103,7 +103,8 @@ class OmShopifyProductTemplate(models.Model):
         """ Import or update the Shopify product ``gid`` (``data``: given by a bulk operation, else
         read from Shopify): find or create the Odoo product of each variant, and link them. Gives the
         linked template. """
-        data = data or self._shopify_fetch_product(store, gid)
+        data = store._connector_receive('product', gid, lambda: self._shopify_fetch_product(store, gid),
+                                        reference=lambda d: d.get('title'), data=data or None)
         if not data:
             return _("Product %(id)s does not exist anymore", id=gid)
         binding = self.with_context(active_test=False)._connector_find(store, gid)
@@ -137,6 +138,7 @@ class OmShopifyProductTemplate(models.Model):
         for variant in data['variants']:
             Variant._shopify_bind_variant(store, binding, variant, products[variant['id']])
             store._shopify_apply_metafields('variant', products[variant['id']], variant.get('metafields'))
+            store._connector_shop_price(products[variant['id']], variant.get('price'))
         stale = binding.with_context(active_test=False).variant_ids.filtered(
             lambda b: b.external_id not in {v['id'] for v in data['variants']})
         stale.write({'active': False})
@@ -176,24 +178,13 @@ class OmShopifyProductTemplate(models.Model):
         Attribute = self.env['product.attribute']
         attribute_values = {}
         for option in options:
-            attribute = Attribute.search([('name', '=ilike', option['name']), ('create_variant', '!=', 'no_variant')],
-                                         limit=1) or Attribute.create(
-                {'name': option['name'], 'create_variant': 'dynamic'})
+            attribute = Attribute._connector_find_or_create(option['name'])
             values = attribute_values.setdefault(option['name'], {'attribute': attribute, 'values': {}})
             for value_name in [v['name'] for v in option.get('optionValues') or []]:
-                value = attribute.value_ids.filtered(lambda v: v.name.lower() == value_name.lower())[:1] or \
-                    self.env['product.attribute.value'].create({'attribute_id': attribute.id, 'name': value_name})
-                values['values'][value_name] = value
-        for option_name, info in attribute_values.items():
-            line = template.attribute_line_ids.filtered(lambda l: l.attribute_id == info['attribute'])
-            wanted = self.env['product.attribute.value'].union(info['values'].values())
-            if line:
-                line.value_ids = [fields.Command.link(v.id) for v in wanted]
-            else:
-                template.attribute_line_ids = [fields.Command.create({
-                    'attribute_id': info['attribute'].id,
-                    'value_ids': [fields.Command.set(wanted.ids)],
-                })]
+                values['values'][value_name] = attribute._connector_value(value_name)
+        template._connector_add_attribute_values(
+            (info['attribute'], self.env['product.attribute.value'].union(info['values'].values()))
+            for info in attribute_values.values())
         result = {}
         for variant in variants:
             ptavs = self.env['product.template.attribute.value']
@@ -212,10 +203,8 @@ class OmShopifyProductTemplate(models.Model):
             result[variant['id']] = product
         # attributes that make every combination create variants Shopify does not have: removed,
         # as long as they were just made here
-        made = self.env['product.product'].union(result.values())
-        bound = self.env['om.shopify.product'].with_context(active_test=False).search(
-            [('product_id', 'in', template.with_context(active_test=False).product_variant_ids.ids)]).product_id
-        (template.product_variant_ids - variants_before - made - bound).unlink()
+        template._connector_remove_extra_variants(variants_before, self.env['product.product'].union(result.values()),
+                                                  'om.shopify.product')
         return result
 
     @api.model

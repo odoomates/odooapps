@@ -181,6 +181,7 @@
                                 <group string="Prices">
                                     <field name="price_pricelist_id"/>
                                     <field name="price_auto_export"/>
+                                    <field name="shop_pricelist_id"/>
                                     <field name="price_last_sync"/>
                                 </group>
                             </group>
@@ -279,6 +280,14 @@
                                 </list>
                             </field>
                         </page>
+                        <page string="Sync Schedule" name="sync_schedule" groups="om_magento.group_om_magento_manager">
+                            <p class="text-muted">
+                                How often each sync of the store runs. A sync runs only when it is on (the same
+                                settings as in the other tabs) and the store is connected.
+                            </p>
+                            <field name="connector_sync_ids" nolabel="1"
+                                   context="{'list_view_ref': 'om_connector_base.om_connector_sync_view_list_backend'}"/>
+                        </page>
                         <page string="Connection" name="connection" groups="om_magento.group_om_magento_manager">
                             <group>
                                 <group string="Access">
@@ -325,7 +334,7 @@
         <field name="name">om.magento.store.list</field>
         <field name="model">om.magento.store</field>
         <field name="arch" type="xml">
-            <list>
+            <list js_class="om_connector_store_list">
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="base_url"/>
@@ -342,7 +351,7 @@
         <field name="name">om.magento.store.kanban</field>
         <field name="model">om.magento.store</field>
         <field name="arch" type="xml">
-            <kanban class="o_kanban_dashboard" highlight_color="color">
+            <kanban js_class="om_connector_store_kanban" class="o_kanban_dashboard o_om_magento_store_kanban" highlight_color="color">
                 <field name="color"/>
                 <templates>
                     <t t-name="menu">
@@ -352,31 +361,43 @@
                     <t t-name="card">
                         <div class="d-flex align-items-start gap-2">
                             <div class="flex-grow-1 text-truncate">
-                                <field name="name" class="fw-bold fs-4"/>
+                                <field name="name" class="fw-bold fs-3"/>
                                 <div class="text-muted text-truncate"><field name="base_url"/></div>
                             </div>
                             <field name="state" widget="badge" class="flex-shrink-0 me-4"
                                    decoration-success="state == 'connected'" decoration-danger="state == 'error'"/>
                         </div>
-                        <div class="d-flex gap-4 mt-3 fs-5" name="store_stats">
-                            <a name="action_open_orders" type="object"><field name="order_count" class="fw-bold"/> orders</a>
-                            <a name="action_open_products" type="object"><field name="product_count" class="fw-bold"/> products</a>
-                        </div>
-                        <div class="d-flex gap-3 mt-2 small">
-                            <a name="action_open_connector_jobs" type="object" class="text-muted">
-                                <field name="connector_job_todo_count"/> jobs to do
+                        <div class="o_om_magento_stats d-flex gap-2 mt-3" name="store_stats">
+                            <a name="action_open_orders" type="object" class="o_om_magento_stat">
+                                <field name="order_count" class="o_om_magento_stat_value"/>
+                                <span class="o_om_magento_stat_label">Orders</span>
                             </a>
-                            <a name="action_open_connector_jobs" type="object" class="text-danger"
+                            <a name="action_open_products" type="object" class="o_om_magento_stat">
+                                <field name="product_count" class="o_om_magento_stat_value"/>
+                                <span class="o_om_magento_stat_label">Products</span>
+                            </a>
+                            <a name="action_open_connector_jobs" type="object" class="o_om_magento_stat">
+                                <field name="connector_job_todo_count" class="o_om_magento_stat_value"/>
+                                <span class="o_om_magento_stat_label">Jobs to do</span>
+                            </a>
+                            <a name="action_open_connector_jobs" type="object" class="o_om_magento_stat o_om_magento_stat_failed"
                                invisible="not connector_job_failed_count">
-                                <field name="connector_job_failed_count"/> failed
+                                <field name="connector_job_failed_count" class="o_om_magento_stat_value"/>
+                                <span class="o_om_magento_stat_label">Failed</span>
                             </a>
                         </div>
-                        <div class="text-muted small mt-1" invisible="not order_last_sync">
-                            Orders imported on <field name="order_last_sync"/>
+                        <div class="o_om_magento_syncs small text-muted mt-3" name="store_syncs">
+                            <div invisible="not order_last_sync">Orders imported <field name="order_last_sync"/></div>
+                            <div invisible="not product_last_sync">Products imported <field name="product_last_sync"/></div>
+                            <div invisible="not customer_last_sync">Customers imported <field name="customer_last_sync"/></div>
+                            <div invisible="not stock_last_sync">Stock sent <field name="stock_last_sync"/></div>
+                            <div invisible="not price_last_sync">Prices sent <field name="price_last_sync"/></div>
                         </div>
                         <div class="mt-3 d-flex gap-2 flex-wrap" name="store_actions">
                             <button name="action_mag_connect" type="object" class="btn btn-primary btn-sm"
                                     invisible="state == 'connected'" groups="om_magento.group_om_magento_manager">Connect</button>
+                            <button name="action_mag_run_operation" type="object" class="btn btn-primary btn-sm"
+                                    invisible="state != 'connected'">Run an Operation</button>
                             <button name="action_mag_import_orders" type="object" class="btn btn-secondary btn-sm"
                                     invisible="state != 'connected'">Import Orders</button>
                             <button name="action_mag_import_products" type="object" class="btn btn-secondary btn-sm"
@@ -408,7 +429,7 @@
         <field name="view_mode">kanban,list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Connect your first Magento store</p>
-            <p>Use Configuration &gt; Connect a Store: the address of the store and the access token of a Magento
+            <p>The guided setup asks the address of the store and the access token of a Magento
                integration, then the first imports.</p>
         </field>
     </record>
@@ -418,6 +439,11 @@
         <field name="res_model">om.magento.store</field>
         <field name="view_mode">list,form</field>
         <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Connect your first Magento store</p>
+            <p>The guided setup asks the address of the store and the access token of a Magento
+               integration, then the first imports.</p>
+        </field>
     </record>
 
     <record id="om_magento_job_action" model="ir.actions.act_window">

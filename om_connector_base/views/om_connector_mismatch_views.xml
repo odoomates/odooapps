@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_connector_mismatch_view_list" model="ir.ui.view">
+        <field name="name">om.connector.mismatch.list</field>
+        <field name="model">om.connector.mismatch</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-muted="checked">
+                <field name="create_date" string="Date"/>
+                <field name="backend_name"/>
+                <field name="connector" optional="hide"/>
+                <field name="kind"/>
+                <field name="order_id"/>
+                <field name="reference" optional="show"/>
+                <field name="sku" optional="show"/>
+                <field name="product_id" optional="hide"/>
+                <field name="message"/>
+                <field name="job_id" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="checked" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_connector_mismatch_view_form" model="ir.ui.view">
+        <field name="name">om.connector.mismatch.form</field>
+        <field name="model">om.connector.mismatch</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_mark_checked" type="object" string="Mark as Checked" class="btn-primary"
+                            invisible="checked"/>
+                    <button name="action_mark_unchecked" type="object" string="Mark as To Check" invisible="not checked"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_order" type="object" class="oe_stat_button" icon="shopping_cart"
+                                invisible="not order_id">
+                            <field name="order_id" string="Order" widget="statinfo"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Checked" bg_color="text-bg-success" invisible="not checked"/>
+                    <group>
+                        <group>
+                            <field name="kind"/>
+                            <field name="backend_name"/>
+                            <field name="reference"/>
+                            <field name="sku" invisible="not sku"/>
+                            <field name="product_id" invisible="not product_id"/>
+                        </group>
+                        <group>
+                            <field name="create_date" string="Date"/>
+                            <field name="job_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="checked" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="message"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_connector_mismatch_view_search" model="ir.ui.view">
+        <field name="name">om.connector.mismatch.search</field>
+        <field name="model">om.connector.mismatch</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="order_id"/>
+                <field name="reference"/>
+                <field name="sku"/>
+                <field name="backend_name"/>
+                <field name="message"/>
+                <filter name="unchecked" string="To Check" domain="[('checked', '=', False)]"/>
+                <filter name="is_checked" string="Checked" domain="[('checked', '=', True)]"/>
+                <separator/>
+                <filter name="kind_total" string="Total Differences" domain="[('kind', '=', 'total')]"/>
+                <filter name="kind_product" string="Unknown Products" domain="[('kind', '=', 'product')]"/>
+                <filter name="kind_tax" string="Taxes Created" domain="[('kind', '=', 'tax')]"/>
+                <filter name="kind_workflow" string="Workflow Problems" domain="[('kind', '=', 'workflow')]"/>
+                <separator/>
+                <filter name="create_date" string="Date" date="create_date"/>
+                <group>
+                    <filter name="group_backend" string="Store" context="{'group_by': 'backend_name'}"/>
+                    <filter name="group_kind" string="Kind" context="{'group_by': 'kind'}"/>
+                    <filter name="group_connector" string="Connector" context="{'group_by': 'connector'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_connector_mismatch_action" model="ir.actions.act_window">
+        <field name="name">Mismatches</field>
+        <field name="res_model">om.connector.mismatch</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_unchecked': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to check</p>
+            <p>What did not stop an import but needs a look: an order total that differs from the shop, a product of
+               the shop unknown in Odoo, a tax created from a rate of the shop, a step of an order workflow that
+               failed (the order is kept). Check each one, then mark it as checked.</p>
+        </field>
+    </record>
+
+    <menuitem id="om_connector_menu_mismatches" name="Mismatches" parent="om_connector_menu_technical"
+              action="om_connector_mismatch_action" sequence="16"/>
+
+    <record id="view_order_form_inherit_om_connector" model="ir.ui.view">
+        <field name="name">sale.order.form.om.connector</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <header position="inside">
+                <button name="action_connector_retry_workflow" type="object" string="Run the Workflow Again"
+                        class="btn-primary" invisible="not connector_workflow_error"
+                        groups="om_connector_base.group_om_connector_user"/>
+            </header>
+            <sheet position="before">
+                <div class="alert alert-danger mb-0" role="alert" invisible="not connector_workflow_error">
+                    <p class="mb-1">The workflow of this imported order stopped, the order is kept:</p>
+                    <field name="connector_workflow_error" readonly="1" class="d-block"/>
+                    <p class="mb-0 mt-1">Fix the problem, then click Run the Workflow Again.</p>
+                </div>
+            </sheet>
+            <div name="button_box" position="inside">
+                <button name="action_open_connector_mismatches" type="object" class="oe_stat_button" icon="warning"
+                        invisible="not connector_mismatch_count" groups="om_connector_base.group_om_connector_user">
+                    <field name="connector_mismatch_count" string="Mismatches" widget="statinfo"/>
+                </button>
+            </div>
+        </field>
+    </record>
+</odoo>

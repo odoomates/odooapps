@@ -10,6 +10,11 @@ class OmConnectorBackendMixin(models.AbstractModel):
     location of Shopify, a source of Magento) with ``_connector_stock_context``. """
     _inherit = 'om.connector.backend.mixin'
 
+    shop_pricelist_id = fields.Many2one(
+        'product.pricelist', string='Shop Prices Into', domain="[('company_id', 'in', [False, company_id])]",
+        help="The product imports write the price of each product in the shop into this pricelist (a fixed price "
+             "per variant), e.g. to keep the prices of the shop for a website or a second currency. Choose a "
+             "pricelist in the currency of the shop. Empty: the prices of the shop are not kept in a pricelist.")
     stock_include_kits = fields.Boolean(
         string='Send the Stock of Kits',
         help="With Manufacturing installed: kits (products with a bill of materials of type Kit) get the number "
@@ -80,3 +85,61 @@ class OmConnectorBackendMixin(models.AbstractModel):
             # the stock of a kit follows its components, which its cached value does not watch
             products.filtered('is_kits').invalidate_recordset([field])
         return {product.id: product[field] for product in products}
+
+    def _connector_set_inventory(self, counts, apply=False):
+        """ Count the stock of the shop in Odoo: ``counts`` is a list of ``(product, location, quantity)``
+        (a negative quantity counts as 0), set as the counted quantity of the quant of the product in the
+        location (without lot), created when there is none; a product counted twice in a location keeps
+        its last count. ``apply``: the counts are applied at once (an inventory adjustment). Products
+        tracked by lots or serial numbers are left out. Gives the quants counted. """
+        self.ensure_one()
+        Quant = self.env['stock.quant'].with_context(inventory_mode=True)
+        counts = [(product, location, quantity) for product, location, quantity in counts
+                  if product.tracking in (False, 'none')]
+        if not counts:
+            return Quant.browse()
+        products = self.env['product.product'].union(c[0] for c in counts)
+        locations = self.env['stock.location'].union(c[1] for c in counts)
+        found = {}
+        # one search for all: the first quant of each product and location, as a search of each would give
+        for quant in Quant.search([('product_id', 'in', products.ids), ('location_id', 'in', locations.ids),
+                                   ('lot_id', '=', False)]):
+            found.setdefault((quant.product_id.id, quant.location_id.id), quant)
+        quants = Quant.browse()
+        for product, location, quantity in counts:
+            vals = {'inventory_quantity': max(float(quantity or 0.0), 0.0), 'inventory_quantity_set': True}
+            quant = found.get((product.id, location.id))
+            if quant:
+                quant.write(vals)
+            else:
+                quant = found[product.id, location.id] = Quant.create(
+                    {'product_id': product.id, 'location_id': location.id, **vals})
+            quants |= quant
+        if apply and quants:
+            quants.action_apply_inventory()
+        return quants
+
+    def _connector_shop_price(self, product, price):
+        """ Keep ``price``, the price of ``product`` in the shop, in the pricelist of the connection (Shop
+        Prices Into), when it has one: the fixed price of the product, updated when it changes. """
+        self.ensure_one()
+        pricelist = self.shop_pricelist_id
+        if not pricelist or not product or price in (None, '', False):
+            return self.env['product.pricelist.item']
+        try:
+            price = float(price)
+        except (TypeError, ValueError):
+            return self.env['product.pricelist.item']
+        Item = self.env['product.pricelist.item'].sudo()
+        item = Item.search([('pricelist_id', '=', pricelist.id), ('applied_on', '=', '0_product_variant'),
+                            ('product_id', '=', product.id), ('min_quantity', '<=', 1),
+                            ('date_start', '=', False), ('date_end', '=', False)], order='min_quantity desc, id',
+                           limit=1)
+        vals = {'compute_price': 'fixed', 'fixed_price': price}
+        if item:
+            if item.compute_price != 'fixed' or pricelist.currency_id.compare_amounts(item.fixed_price, price):
+                item.write(vals)
+            return item
+        return Item.create({'pricelist_id': pricelist.id, 'applied_on': '0_product_variant',
+                            'product_id': product.id, 'product_tmpl_id': product.product_tmpl_id.id,
+                            'min_quantity': 0, **vals})

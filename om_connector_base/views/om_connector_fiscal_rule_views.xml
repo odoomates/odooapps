@@ -9,7 +9,12 @@
                 <field name="origin_country_id"/>
                 <field name="country_ids" widget="many2many_tags"/>
                 <field name="country_group_id"/>
+                <field name="state_ids" widget="many2many_tags" optional="show"/>
+                <field name="zip_from" optional="show"/>
+                <field name="zip_to" optional="show"/>
+                <field name="vat_required" optional="show"/>
                 <field name="fiscal_position_id"/>
+                <field name="override_partner" optional="show"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
                 <field name="active" column_invisible="1"/>
             </list>
@@ -24,7 +29,10 @@
             <p class="o_view_nocontent_smiling_face">No rule yet</p>
             <p>The fiscal position of the orders of the shops by the country they ship from (their warehouse) and the
                country they ship to, e.g. for the One-Stop Shop of the European Union. Used by the shops that have
-               Fiscal Position by Origin; the first rule that matches wins.</p>
+               Fiscal Position by Origin. A rule may also ask for a customer with or without a VAT number (B2B or B2C),
+               delivery states or a range of zip codes: the rules with such a condition come first, then the first
+               rule that matches wins. A customer with a fiscal position of its own keeps it, unless the rule
+               overrides it.</p>
         </field>
     </record>
 

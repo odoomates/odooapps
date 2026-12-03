@@ -45,6 +45,7 @@ class OmShopifySetupWizard(models.TransientModel):
         ('imports', 'First Imports'),
     ], default='method', required=True)
     store_id = fields.Many2one('om.shopify.store')
+    sync_ids = fields.One2many(related='store_id.connector_sync_ids', readonly=False, string='Sync Schedule')
     shop_domain = fields.Char(string='Store Address', help="my-store.myshopify.com")
     auth_type = fields.Selection([
         ('token', 'Admin API Access Token (custom app)'),

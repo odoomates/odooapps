@@ -66,6 +66,14 @@ class SaleOrder(models.Model):
         for order in self.filtered('woo_store_id'):
             self._woo_sync_order(order.woo_store_id, order.woo_order_id)
 
+    def _connector_backend(self):
+        return self.woo_store_id or super()._connector_backend()
+
+    def _connector_retry_workflow(self):
+        if not self.woo_store_id:
+            return super()._connector_retry_workflow()
+        self.action_woo_sync()
+
     # ------------------------------------------------------------------
     # Jobs
     # ------------------------------------------------------------------
@@ -89,7 +97,8 @@ class SaleOrder(models.Model):
     def _woo_sync_order(self, store, woo_id, data=None):
         """ Import the WooCommerce order ``woo_id``, or apply its news (paid, completed, refunded,
         cancelled) to the sale order imported before. Gives the sale order, or a text when skipped. """
-        data = data or store._woo_get(f'orders/{woo_id}')
+        data = store._connector_receive('order', woo_id, lambda: store._woo_get(f'orders/{woo_id}'),
+                                        reference=lambda d: f"#{d.get('number') or d.get('id')}", data=data or None)
         if not data:
             return _("Order %(id)s does not exist anymore", id=woo_id)
         order = self.search([('woo_store_id', '=', store.id), ('woo_order_id', '=', str(data['id']))], limit=1)
@@ -149,7 +158,7 @@ class SaleOrder(models.Model):
             vals['name'] = f"{store.order_prefix or ''}{number}"
         if pricelist := store._woo_pricelist(data.get('currency')):
             vals['pricelist_id'] = pricelist.id
-        if fiscal_position := store._connector_origin_fiscal_position(warehouse, delivery):
+        if fiscal_position := store._connector_origin_fiscal_position(warehouse, delivery, partner=invoice):
             vals['fiscal_position_id'] = fiscal_position.id
         carriers = self._woo_shipping_methods(store, data).carrier_id
         if carriers:
@@ -272,6 +281,10 @@ class SaleOrder(models.Model):
             match = Variant._woo_match(store, {'sku': item['sku']})
             if match:
                 return match
+        if woo_id or item.get('sku'):
+            self.env['om.connector.mismatch']._connector_add(store, 'product', _(
+                "%(item)s is not a product known in Odoo: the order line has the product of unknown items.",
+                item=item.get('name') or item.get('sku') or woo_id), sku=item.get('sku') or False)
         return store.custom_product_id
 
     # ------------------------------------------------------------------
@@ -287,39 +300,44 @@ class SaleOrder(models.Model):
         return self.woo_gateway_id.workflow_id.journal_id or workflow.journal_id
 
     def _woo_process(self, data):
-        """ Run the workflow, register the payment, deliver a completed order, import the refunds. """
+        """ Run the workflow, register the payment, deliver a completed order, import the refunds. A step
+        that fails is noted on the order, the order is kept (``_connector_workflow_step``). """
         self.ensure_one()
         if self.state == 'cancel':
             return
         workflow = self._woo_workflow()
         if not workflow:
             return
+        self._connector_workflow_start()
         date_order = self.date_order
+        completed = data.get('status') == 'completed' and self.woo_store_id.order_deliver_completed
         if not self.invoice_ids.filtered(lambda m: m.move_type == 'out_refund' and m.state == 'posted'):
             # after a credit note, what it credits is not invoiced again
-            workflow._connector_process(self, paid=False)
+            workflow._connector_process(self, paid=False, shipped=completed)
         if self.date_order != date_order:
             # confirming dates the order of today: it keeps the date of WooCommerce
             self.date_order = date_order
         if self.woo_paid and workflow.register_payment:
-            workflow._connector_register_payment(self, journal=self._woo_journal(workflow))
-        if self.state == 'sale' and data.get('status') == 'completed' and self.woo_store_id.order_deliver_completed:
-            if self._connector_deliver({'om_woocommerce_no_complete': True}):
-                self._woo_invoice_delivered()
+            self._connector_workflow_step(_("Register the payment"), workflow._connector_register_payment, self,
+                                          journal=self._woo_journal(workflow))
+        if self.state == 'sale' and completed:
+            self._connector_workflow_step(_("Deliver the order"), self._woo_deliver)
+        self._connector_workflow_finish()
         self._woo_import_refunds(data)
+
+    def _woo_deliver(self):
+        """ The order was completed in WooCommerce before it reached Odoo: its deliveries are done. """
+        self.ensure_one()
+        if self._connector_deliver({'om_woocommerce_no_complete': True}):
+            self._woo_invoice_delivered()
 
     def _woo_invoice_delivered(self):
         """ After a delivery: invoice the products invoiced on delivered quantities, and register their
         payment when the order is paid. """
         for order in self.filtered(lambda o: o.state == 'sale'):
             workflow = order._woo_workflow()
-            if not workflow or not workflow.create_invoice or order.invoice_status != 'to invoice':
-                continue
-            invoices = order._create_invoices()
-            if workflow.post_invoice:
-                invoices.action_post()
-                if workflow.register_payment and order.woo_paid:
-                    workflow._connector_register_payment(order, journal=order._woo_journal(workflow))
+            if workflow:
+                order._connector_invoice_delivered(workflow, paid=order.woo_paid, journal=order._woo_journal(workflow))
 
     # ------------------------------------------------------------------
     # Updates

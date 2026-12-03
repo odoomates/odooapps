@@ -141,7 +141,8 @@ class OmWoocommerceProductTemplate(models.Model):
     def _woo_import_product(self, store, woo_id, from_webhook=False):
         """ Import or update the WooCommerce product ``woo_id``: find or create the Odoo product of each
         variant, and link them. Gives the linked template, or a text when skipped. """
-        data = store._woo_get(f'products/{woo_id}')
+        data = store._connector_receive('product', woo_id, lambda: store._woo_get(f'products/{woo_id}'),
+                                        reference=lambda d: d.get('sku') or d.get('name'))
         if not data:
             return _("Product %(id)s does not exist anymore", id=woo_id)
         if data.get('type') not in IMPORTED_TYPES:
@@ -182,6 +183,7 @@ class OmWoocommerceProductTemplate(models.Model):
         for variant in variants:
             Variant._woo_bind_variant(store, binding, variant, products[variant['id']])
             store._woo_apply_meta('variant', products[variant['id']], variant.get('meta_data'))
+            store._connector_shop_price(products[variant['id']], variant.get('price'))
         store._woo_apply_meta('product', template, data.get('meta_data'))
         stale = binding.with_context(active_test=False).variant_ids.filtered(
             lambda b: b.external_id not in {v['id'] for v in variants})
@@ -222,23 +224,13 @@ class OmWoocommerceProductTemplate(models.Model):
             if not attribute_data.get('variation') or not attribute_data.get('name'):
                 continue
             name = attribute_data['name']
-            attribute = Attribute.search([('name', '=ilike', name), ('create_variant', '!=', 'no_variant')],
-                                         limit=1) or Attribute.create({'name': name, 'create_variant': 'dynamic'})
+            attribute = Attribute._connector_find_or_create(name)
             values = attribute_values.setdefault(name, {'attribute': attribute, 'values': {}})
             for value_name in attribute_data.get('options') or []:
-                value = attribute.value_ids.filtered(lambda v: v.name.lower() == value_name.lower())[:1] or \
-                    self.env['product.attribute.value'].create({'attribute_id': attribute.id, 'name': value_name})
-                values['values'][value_name.lower()] = value
-        for info in attribute_values.values():
-            line = template.attribute_line_ids.filtered(lambda l: l.attribute_id == info['attribute'])
-            wanted = self.env['product.attribute.value'].union(info['values'].values())
-            if line:
-                line.value_ids = [fields.Command.link(v.id) for v in wanted]
-            else:
-                template.attribute_line_ids = [fields.Command.create({
-                    'attribute_id': info['attribute'].id,
-                    'value_ids': [fields.Command.set(wanted.ids)],
-                })]
+                values['values'][value_name.lower()] = attribute._connector_value(value_name)
+        template._connector_add_attribute_values(
+            (info['attribute'], self.env['product.attribute.value'].union(info['values'].values()))
+            for info in attribute_values.values())
         result = {}
         for variant in variants:
             ptavs = self.env['product.template.attribute.value']
@@ -257,10 +249,8 @@ class OmWoocommerceProductTemplate(models.Model):
             result[variant['id']] = product
         # attributes that make every combination create variants WooCommerce does not have: removed,
         # as long as they were just made here
-        made = self.env['product.product'].union(result.values())
-        bound = self.env['om.woocommerce.product'].with_context(active_test=False).search(
-            [('product_id', 'in', template.with_context(active_test=False).product_variant_ids.ids)]).product_id
-        (template.product_variant_ids - variants_before - made - bound).unlink()
+        template._connector_remove_extra_variants(variants_before, self.env['product.product'].union(result.values()),
+                                                  'om.woocommerce.product')
         return result
 
     # ------------------------------------------------------------------

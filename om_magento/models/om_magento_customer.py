@@ -25,7 +25,8 @@ class OmMagentoCustomer(models.Model):
     def _mag_import_customer(self, store, mag_id, data=None):
         """ Create or update the contact of the Magento customer ``mag_id``, with its default billing
         and shipping addresses. Gives the contact. """
-        customer = data or store._mag_get(f'customers/{mag_id}')
+        customer = store._connector_receive('customer', mag_id, lambda: store._mag_get(f'customers/{mag_id}'),
+                                            reference=lambda d: d.get('email'), data=data or None)
         if not customer:
             return _("Customer %(id)s does not exist anymore", id=mag_id)
         addresses = {str(a.get('id')): a for a in customer.get('addresses') or []}

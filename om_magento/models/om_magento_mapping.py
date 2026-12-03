@@ -2,6 +2,7 @@ import json
 
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
+from odoo.tools.sql import escape_like_value
 
 RESOURCE_MODELS = {
     'product': 'product.template',
@@ -37,7 +38,8 @@ class OmMagentoAttribute(models.Model):
         if mapping:
             return mapping.attribute_id
         Attribute = self.env['product.attribute']
-        attribute = Attribute.search([('name', '=ilike', label), ('create_variant', '!=', 'no_variant')], limit=1)
+        attribute = Attribute.search([('name', '=ilike', escape_like_value(label or '')), ('create_variant', '!=', 'no_variant')],
+                                     limit=1)
         if not attribute or self.search_count([('store_id', '=', store.id), ('attribute_id', '=', attribute.id)]):
             attribute = Attribute.create({'name': label, 'create_variant': 'dynamic'})
         self.create({'store_id': store.id, 'code': code, 'attribute_id': attribute.id,

@@ -112,42 +112,192 @@
         <field name="name">om.woocommerce.setup.wizard.form</field>
         <field name="model">om.woocommerce.setup.wizard</field>
         <field name="arch" type="xml">
-            <form>
-                <field name="step" widget="statusbar"/>
+            <form string="Connect a WooCommerce Store">
+                <field name="step" invisible="1"/>
+                <field name="store_id" invisible="1"/>
                 <field name="public_url_ok" invisible="1"/>
-                <div invisible="step != 'credentials'">
-                    <group>
-                        <field name="site_url" placeholder="https://shop.example.com" required="step == 'credentials'"/>
-                        <field name="auth_method" widget="radio"/>
-                        <field name="webhook_base_url" placeholder="https://odoo.example.com"
-                               required="step == 'credentials' and auth_method == 'authorize'"/>
-                        <field name="company_id" groups="base.group_multi_company"/>
-                    </group>
-                    <div class="alert alert-info" role="alert" invisible="auth_method != 'authorize'">
-                        After the settings, Odoo opens your WordPress site: log in as an administrator and click
-                        <strong>Approve</strong>. WooCommerce then gives Odoo a REST API key, and the first imports start.
-                    </div>
-                    <div class="alert alert-warning" role="alert"
-                         invisible="auth_method != 'authorize' or public_url_ok">
-                        WooCommerce sends the key to an https address only. Set the public https address of this Odoo
-                        (for example the address of a tunnel), or paste a REST API key.
-                    </div>
-                    <div invisible="auth_method != 'keys'">
-                        <p class="text-muted">In WordPress, open WooCommerce &gt; Settings &gt; Advanced &gt; REST API,
-                            click Add key, give it the <strong>Read/Write</strong> permission, and copy its consumer key
-                            and secret.
-                            <field name="keys_url" widget="url" text="Open the REST API keys of the site"
-                                   invisible="not keys_url" readonly="1" nolabel="1"/></p>
-                        <group>
-                            <field name="consumer_key" password="True" placeholder="ck_…"
-                                   required="step == 'credentials' and auth_method == 'keys'"/>
-                            <field name="consumer_secret" password="True" placeholder="cs_…"
-                                   required="step == 'credentials' and auth_method == 'keys'"/>
-                        </group>
+                <field name="base_url_public" invisible="1"/>
+                <field name="rest_route" invisible="1"/>
+                <field name="query_auth" invisible="1"/>
+                <field name="progress" nolabel="1" readonly="1" class="d-block mb-3"/>
+
+                <!-- 1. THE SITE -->
+                <div invisible="step != 'store'">
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <h3>The address of your shop</h3>
+                            <p>The address of the WordPress site where WooCommerce runs, as customers open it, e.g.
+                                <code>https://shop.example.com</code>. Odoo checks it at once.</p>
+                            <ul>
+                                <li>It must start with <b>https://</b>: WooCommerce accepts a REST API key over https
+                                    only.</li>
+                                <li>The REST API of WordPress works best with <b>pretty permalinks</b>: in WordPress,
+                                    <b>Settings › Permalinks</b>, any structure but <b>Plain</b> (e.g. Post name). With
+                                    Plain, Odoo still reaches the API another way.</li>
+                            </ul>
+                            <group>
+                                <field name="site_url" placeholder="https://shop.example.com"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                            </group>
+                            <field name="site_check" nolabel="1" readonly="1" force_save="1" class="d-block mb-2" invisible="not site_check"/>
+                            <field name="link_permalinks" widget="url" text="Open Settings › Permalinks of my site"
+                                   readonly="1" nolabel="1" class="o_om_woocommerce_link d-block mb-2"
+                                   invisible="not link_permalinks or not rest_route"/>
+                        </div>
+                        <div class="col-lg-5 d-none d-lg-block">
+                            <div class="o_om_woocommerce_figure">
+                                <img src="/om_woocommerce/static/img/setup_store.svg" alt="The address of the shop, and Settings, Permalinks: any structure but Plain"/>
+                                <div class="o_om_woocommerce_figure_caption">A simplified drawing: the page of WordPress
+                                    may look a little different.</div>
+                            </div>
+                        </div>
                     </div>
                 </div>
+
+                <!-- 2. THE METHOD -->
+                <div invisible="step != 'method'">
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <h3>How should Odoo connect to your shop?</h3>
+                            <p>Odoo talks to WooCommerce with a <b>REST API key</b>: a consumer key and a consumer secret,
+                                made in WooCommerce for a user of the shop. Two ways to get one:</p>
+                            <field name="auth_method" widget="radio" nolabel="1" class="d-block mb-3"/>
+                            <ul class="o_om_woocommerce_choices">
+                                <li><b>Paste a REST API Key</b>: you make the key in WooCommerce and paste it here. Works
+                                    for every Odoo, also one only you can reach (localhost).
+                                    <span class="badge text-bg-success">Recommended</span></li>
+                                <li><b>Approve Odoo in WordPress</b>: after the settings, Odoo opens your site; you log in
+                                    as an administrator and approve Odoo, and WooCommerce sends the key to Odoo itself.
+                                    Odoo must be reachable from the internet at an https address.</li>
+                            </ul>
+                            <div class="alert alert-warning" role="status"
+                                 invisible="auth_method != 'authorize' or base_url_public">
+                                This Odoo is at <field name="base_url" readonly="1" class="oe_inline"/>: your site cannot
+                                reach it, so WooCommerce cannot send it the key. Paste a key instead, or give the public
+                                https address of this Odoo on the next page.
+                            </div>
+                        </div>
+                        <div class="col-lg-5 d-none d-lg-block">
+                            <div class="o_om_woocommerce_figure">
+                                <img src="/om_woocommerce/static/img/setup_method.svg" alt="The two ways to connect: a key pasted, or Odoo approved in WordPress"/>
+                                <div class="o_om_woocommerce_figure_caption">A simplified drawing of the two ways.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. THE KEY, MADE IN WOOCOMMERCE -->
+                <div invisible="step != 'key'">
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <h3>Make the REST API key in WooCommerce</h3>
+                            <field name="keys_url" widget="url" text="Open the REST API keys of my shop" readonly="1"
+                                   nolabel="1" class="o_om_woocommerce_link d-block mb-2" invisible="not keys_url"/>
+                            <ol>
+                                <li>In WordPress, open <b>WooCommerce › Settings</b>, tab <b>Advanced</b>, then
+                                    <b>REST API</b>.</li>
+                                <li>Click <b>Add key</b> (<b>Create an API key</b> when the shop has none yet).</li>
+                                <li><b>Description</b>: e.g. <i>Odoo</i>. <b>User</b>: a user with the role
+                                    <b>Administrator</b> or <b>Shop Manager</b>: the key does what this user may do.</li>
+                                <li><b>Permissions</b>: <b>Read/Write</b>. Odoo reads the orders, products and customers,
+                                    and writes the stock, prices, statuses and webhooks.</li>
+                                <li>Click <b>Generate API key</b>.</li>
+                            </ol>
+                            <div class="alert alert-info" role="status">
+                                WooCommerce then shows the <b>Consumer key</b> and the <b>Consumer secret</b> only once:
+                                keep that page open for the next step, or copy both somewhere safe.
+                            </div>
+                        </div>
+                        <div class="col-lg-5 d-none d-lg-block">
+                            <div class="o_om_woocommerce_figure">
+                                <img src="/om_woocommerce/static/img/setup_key.svg" alt="Key details: Description, User, Permissions Read/Write, Generate API key"/>
+                                <div class="o_om_woocommerce_figure_caption">A simplified drawing: the page of WooCommerce
+                                    may look a little different.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. THE KEY, PASTED AND CHECKED AT ONCE -->
+                <div invisible="step != 'credentials'">
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <h3>Paste the consumer key and secret</h3>
+                            <ol>
+                                <li>On the page of the new key, click <b>Copy</b> next to the <b>Consumer key</b> (it
+                                    starts with <code>ck_</code>) and paste it below.</li>
+                                <li>The same with the <b>Consumer secret</b> (it starts with <code>cs_</code>).</li>
+                            </ol>
+                            <group>
+                                <field name="site_url" readonly="1" string="Site"/>
+                                <field name="consumer_key" password="True" placeholder="ck_…"/>
+                                <field name="consumer_secret" password="True" placeholder="cs_…"/>
+                            </group>
+                            <field name="connection_check" nolabel="1" readonly="1" force_save="1" class="d-block mb-2" invisible="not connection_check"/>
+                            <p class="text-muted">Odoo checks the key with WooCommerce as soon as both are pasted: the read
+                                permission, the write permission (with a request that changes nothing), and the versions of
+                                WooCommerce and WordPress. Connect saves the store and reads the currency and weight unit
+                                of the shop.</p>
+                            <p class="text-muted">The secret is lost? In <b>REST API</b>, click <b>Revoke key</b> on the
+                                key, and make a new one.</p>
+                        </div>
+                        <div class="col-lg-5 d-none d-lg-block">
+                            <div class="o_om_woocommerce_figure">
+                                <img src="/om_woocommerce/static/img/setup_credentials.svg" alt="The new key: Consumer key and Consumer secret, each with a Copy button"/>
+                                <div class="o_om_woocommerce_figure_caption">A simplified drawing: the page of WooCommerce
+                                    may look a little different.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. WEBHOOKS -->
+                <div invisible="step != 'webhooks'">
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <h3 invisible="auth_method != 'keys'">Connected to <field name="site_name" readonly="1" class="oe_inline"/></h3>
+                            <h3 invisible="auth_method == 'keys'">The public address of this Odoo</h3>
+                            <p>Odoo asks WooCommerce for the new orders every 15 minutes, and for the changed products
+                                every day: that works with every Odoo. With <b>webhooks</b>, WooCommerce also tells Odoo at
+                                once of each new or changed order, product and customer.</p>
+                            <p>For that, your site must reach this Odoo from the internet: at an <b>https</b> address,
+                                with no port or the usual ones (WordPress sends webhooks to the ports 80, 443 and 8080
+                                only, and never to a local address).</p>
+                            <p invisible="base_url_public">This Odoo is at <field name="base_url" readonly="1" class="oe_inline"/>:
+                                your site cannot reach it. <b>Leave the Odoo Public URL empty</b> (no webhooks), or give
+                                the public https address of this Odoo (a proxy, a tunnel).</p>
+                            <p invisible="not base_url_public">This Odoo is at <field name="base_url" readonly="1" class="oe_inline"/>:
+                                leave it as the Odoo Public URL, or give another https address of it.</p>
+                            <div class="alert alert-info" role="status" invisible="auth_method == 'keys'">
+                                Approve Odoo in WordPress needs this address: WooCommerce sends the key to it.
+                            </div>
+                            <group>
+                                <field name="webhook_base_url" placeholder="https://odoo.example.com"
+                                       required="step == 'webhooks' and auth_method == 'authorize'"/>
+                            </group>
+                            <p class="text-success" invisible="auth_method != 'keys' or not webhook_count">
+                                <field name="webhook_count" readonly="1" class="oe_inline"/> webhook(s) subscribed in
+                                WooCommerce.</p>
+                            <p class="text-muted" invisible="auth_method != 'keys'">A new address subscribes the webhooks
+                                again when you click Next. WooCommerce lists them in <b>WooCommerce › Settings › Advanced ›
+                                Webhooks</b>, and disables a webhook after repeated failed deliveries: Sync Webhooks on the
+                                store turns it on again.</p>
+                        </div>
+                        <div class="col-lg-5 d-none d-lg-block">
+                            <div class="o_om_woocommerce_figure">
+                                <img src="/om_woocommerce/static/img/setup_webhooks.svg" alt="WooCommerce calls Odoo at once at its public https address; without it, Odoo asks every 15 minutes"/>
+                                <div class="o_om_woocommerce_figure_caption">A simplified drawing of the two ways to sync.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. ODOO SETTINGS -->
                 <div invisible="step != 'settings'">
-                    <p invisible="not site_name">Connected to <strong><field name="site_name" readonly="1"/></strong>.</p>
+                    <h3 invisible="not site_name">Connected to <field name="site_name" readonly="1" class="oe_inline"/></h3>
+                    <h3 invisible="site_name">The Odoo settings of the store</h3>
+                    <p class="text-muted" invisible="auth_method != 'keys'">The store is saved: you can close this window,
+                        and finish later from Configuration › Stores.</p>
                     <group>
                         <group string="Orders">
                             <field name="warehouse_id"/>
@@ -160,8 +310,24 @@
                             <field name="product_auto_create"/>
                         </group>
                     </group>
+                    <div invisible="not store_id" class="mt-2">
+                        <h4>Sync Schedule</h4>
+                        <p class="text-muted">How often each sync of the store runs; change it later in the Sync
+                            Schedule tab of the store. A sync runs only when it is on in the settings of the store.</p>
+                        <field name="sync_ids" nolabel="1">
+                            <list editable="bottom" create="0" delete="0">
+                                <field name="name"/>
+                                <field name="interval_number"/>
+                                <field name="interval_type"/>
+                                <field name="next_run"/>
+                            </list>
+                        </field>
+                    </div>
                 </div>
+
+                <!-- 7. FIRST IMPORTS -->
                 <div invisible="step != 'imports'">
+                    <h3>First imports</h3>
                     <group>
                         <group string="First Imports">
                             <field name="import_products"/>
@@ -173,24 +339,39 @@
                         <group string="Images of the Exported Products">
                             <field name="wp_username"/>
                             <field name="wp_app_password" password="True" placeholder="xxxx xxxx xxxx xxxx"/>
+                            <div colspan="2" class="text-muted small">Optional: an Application Password of WordPress
+                                (Users › Profile › Application Passwords), to send the images of the products exported
+                                from Odoo.</div>
                         </group>
                     </group>
-                    <div class="text-muted">Everything runs as jobs in the background: follow them in WooCommerce &gt;
-                        Jobs. Each setting can be changed later on the store.</div>
+                    <div class="alert alert-info" role="status" invisible="auth_method != 'authorize'">
+                        Approve in WordPress opens your site: log in as an administrator and click
+                        <b>Approve</b>. WooCommerce then gives Odoo a REST API key, and the first imports start.
+                    </div>
+                    <p class="text-muted">Everything runs as jobs in the background: follow them in WooCommerce ›
+                        Jobs. Each setting can be changed later on the store.</p>
                 </div>
+
                 <footer>
-                    <button name="action_back" type="object" string="Back" invisible="step == 'credentials'"/>
+                    <button name="action_store_given" type="object" string="Next" class="btn-primary"
+                            invisible="step != 'store'" data-hotkey="q"/>
+                    <button name="action_method_chosen" type="object" string="Next" class="btn-primary"
+                            invisible="step != 'method'" data-hotkey="q"/>
+                    <button name="action_key_ready" type="object" string="My key is ready" class="btn-primary"
+                            invisible="step != 'key'" data-hotkey="q"/>
                     <button name="action_connect" type="object" string="Connect" class="btn-primary"
-                            invisible="step != 'credentials' or auth_method != 'keys'"/>
-                    <button name="action_connect" type="object" string="Next" class="btn-primary"
-                            invisible="step != 'credentials' or auth_method != 'authorize'"/>
+                            invisible="step != 'credentials'" data-hotkey="q"/>
+                    <button name="action_webhooks" type="object" string="Next" class="btn-primary"
+                            invisible="step != 'webhooks'" data-hotkey="q"/>
                     <button name="action_settings" type="object" string="Next" class="btn-primary"
-                            invisible="step != 'settings'"/>
+                            invisible="step != 'settings'" data-hotkey="q"/>
                     <button name="action_finish" type="object" string="Start" class="btn-primary"
-                            invisible="step != 'imports' or auth_method != 'keys'"/>
+                            invisible="step != 'imports' or auth_method != 'keys'" data-hotkey="q"/>
                     <button name="action_finish" type="object" string="Approve in WordPress" class="btn-primary"
-                            invisible="step != 'imports' or auth_method != 'authorize'"/>
-                    <button special="cancel" string="Close"/>
+                            invisible="step != 'imports' or auth_method != 'authorize'" data-hotkey="q"/>
+                    <button name="action_back" type="object" string="Back"
+                            invisible="step == 'store' or (step == 'webhooks' and auth_method == 'keys')"/>
+                    <button special="cancel" string="Close" data-hotkey="x"/>
                 </footer>
             </form>
         </field>
@@ -201,5 +382,14 @@
         <field name="res_model">om.woocommerce.setup.wizard</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>
+        <field name="context">{'dialog_size': 'extra-large'}</field>
+    </record>
+
+    <record id="om_woocommerce_operation_wizard_action" model="ir.actions.server">
+        <field name="name">Run an Operation</field>
+        <field name="model_id" ref="om_connector_base.model_om_connector_operation_wizard"/>
+        <field name="group_ids" eval="[Command.link(ref('group_om_woocommerce_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = model._action_open('om.woocommerce.store')</field>
     </record>
 </odoo>
