@@ -19,6 +19,8 @@ import { fileURLToPath } from "node:url";
 import { Session } from "./session.js";
 
 export const VERSION = "1.0.0";
+// how long a new socket waits for the current version of WhatsApp Web (ms)
+const VERSION_TIMEOUT = 10000;
 const MAX_BODY = 40 * 1024 * 1024;
 const WEBHOOK_TRIES = 6;
 
@@ -198,29 +200,40 @@ export function createApp({ secret, dataDir, createSocket, loadAuth, download, n
 
 /** A real socket of Baileys. */
 async function baileys() {
-    const { default: makeWASocket, Browsers, fetchLatestBaileysVersion, useMultiFileAuthState } = await import(
-        "@whiskeysockets/baileys"
-    );
-    let version;
-    try {
-        ({ version } = await fetchLatestBaileysVersion());
-    } catch {
-        version = undefined; // the one of the library
+    const {
+        default: makeWASocket, Browsers, fetchLatestBaileysVersion, fetchLatestWaWebVersion, useMultiFileAuthState,
+    } = await import("@whiskeysockets/baileys");
+    // WhatsApp refuses the clients of a version it retired, before it offers a QR: each new socket asks
+    // WhatsApp Web for its current version, else the latest version known to Baileys, else the library's own
+    async function version() {
+        for (const fetchVersion of [fetchLatestWaWebVersion, fetchLatestBaileysVersion]) {
+            try {
+                const result = await fetchVersion({ signal: AbortSignal.timeout(VERSION_TIMEOUT) });
+                if (result?.isLatest && result.version) {
+                    return result.version;
+                }
+            } catch {
+                // the next source
+            }
+        }
+        return undefined;
     }
     return {
         loadAuth: useMultiFileAuthState,
-        createSocket: (auth, logger) =>
-            makeWASocket({
+        createSocket: async (auth, logger) => {
+            const current = await version();
+            return makeWASocket({
                 auth,
                 logger,
-                ...(version ? { version } : {}),
+                ...(current ? { version: current } : {}),
                 browser: Browsers.ubuntu("Odoo"),
                 // the phone keeps its notifications
                 markOnlineOnConnect: false,
                 // the recent history only: Baileys learns from it which hidden ids (@lid) are which numbers.
                 // Odoo gets none of it: the session hands over the new messages only ("notify")
                 syncFullHistory: false,
-            }),
+            });
+        },
     };
 }
 
