@@ -110,43 +110,335 @@
         <field name="name">om.shopify.setup.wizard.form</field>
         <field name="model">om.shopify.setup.wizard</field>
         <field name="arch" type="xml">
-            <form>
-                <field name="step" widget="statusbar"/>
-                <div invisible="step != 'credentials'">
-                    <p class="text-muted">In the Shopify Dev Dashboard, create an app, give it the Admin API scopes,
-                        install it on your store, and copy its client ID and secret.</p>
-                    <group>
-                        <field name="shop_domain" placeholder="my-store.myshopify.com" required="step == 'credentials'"/>
-                        <field name="auth_type" widget="radio"/>
-                        <field name="client_id" invisible="auth_type == 'token'"/>
-                        <field name="client_secret" password="True"/>
-                        <field name="access_token" password="True" invisible="auth_type != 'token'"/>
-                        <field name="webhook_base_url" placeholder="https://odoo.example.com"/>
-                        <field name="company_id" groups="base.group_multi_company"/>
-                    </group>
+            <form string="Connect a Shopify Store">
+                <field name="step" invisible="1"/>
+                <field name="shop_handle" invisible="1"/>
+                <field name="base_url_public" invisible="1"/>
+                <field name="progress" nolabel="1" readonly="1" class="d-block mb-3"/>
+
+                <!-- 1. CHOOSE THE METHOD -->
+                <div invisible="step != 'method'">
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <h3>How should Odoo connect to your store?</h3>
+                            <p>Odoo talks to Shopify through an <b>app</b> that you create for your store: free, a few
+                                minutes. There are three kinds; each next page tells you exactly where to click.</p>
+                            <field name="auth_type" widget="radio" nolabel="1" class="d-block mb-3"/>
+                            <ul class="o_om_shopify_choices">
+                                <li><b>Admin API Access Token (custom app)</b>: the simplest, for your own store, when your
+                                    Shopify admin lets you create an app in <b>Settings › Apps › App development</b>. You copy
+                                    one token, and that is all. <span class="badge text-bg-success">Recommended</span></li>
+                                <li><b>Client ID and Secret (Dev Dashboard app)</b>: when Shopify sends you to its
+                                    <b>Dev Dashboard</b> (dev.shopify.com) to create apps. For the stores of your own Shopify
+                                    organization; Odoo gets a new token every day by itself.</li>
+                                <li><b>Install by Link (OAuth)</b>: to install one app on several stores, or on the store of
+                                    another organization (a client's store). The owner of the store approves the app in
+                                    Shopify, and Shopify comes back to Odoo.</li>
+                            </ul>
+                            <details class="mb-2">
+                                <summary class="text-primary">Not sure which one?</summary>
+                                <div class="mt-2">
+                                    <p class="mb-1">Open your Shopify admin, then <b>Settings › Apps</b>, and click
+                                        <b>Develop apps</b> (or <b>App development</b>):</p>
+                                    <ul>
+                                        <li>a page with a <b>Create an app</b> button that stays in your admin: choose
+                                            <b>Admin API Access Token</b>;</li>
+                                        <li>Shopify sends you to the Dev Dashboard instead: choose
+                                            <b>Client ID and Secret</b>.</li>
+                                    </ul>
+                                    <p class="text-muted mb-0">You can change your mind later: the method is kept on the
+                                        store, in Configuration › Stores.</p>
+                                </div>
+                            </details>
+                        </div>
+                        <div class="col-lg-5 d-none d-lg-block">
+                            <div class="o_om_shopify_figure">
+                                <img src="/om_shopify/static/img/setup_method.svg" alt="The three ways to connect: a token, a client ID and secret, an installation by link"/>
+                                <div class="o_om_shopify_figure_caption">A simplified drawing of the three ways.</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
+
+                <!-- 2. THE STORE ADDRESS -->
+                <div invisible="step != 'store'">
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <h3>The address of your store</h3>
+                            <p>Every store has a Shopify address that ends in <b>.myshopify.com</b>, even when customers
+                                see your own domain. Two ways to find it:</p>
+                            <ol>
+                                <li>Log in to your Shopify admin: the address bar shows
+                                    <code>admin.shopify.com/store/<b>my-store</b></code>. Paste that whole address here,
+                                    Odoo takes <b>my-store</b> from it.</li>
+                                <li>Or, in the admin, <b>Settings › Domains</b>: the domain ending in
+                                    <b>.myshopify.com</b>.</li>
+                            </ol>
+                            <field name="link_admin" widget="url" text="Open my Shopify admin" readonly="1" nolabel="1"
+                                   class="o_om_shopify_link d-block mb-3"/>
+                            <group>
+                                <field name="shop_domain" placeholder="my-store.myshopify.com"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                            </group>
+                            <field name="domain_check" nolabel="1" readonly="1" class="d-block mb-2" invisible="not domain_check"/>
+                        </div>
+                        <div class="col-lg-5 d-none d-lg-block">
+                            <div class="o_om_shopify_figure">
+                                <img src="/om_shopify/static/img/setup_store.svg" alt="Where the store address is: the address bar of the admin, and Settings, Domains"/>
+                                <div class="o_om_shopify_figure_caption">A simplified drawing: the page of Shopify may look
+                                    a little different.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. THE APP IN SHOPIFY -->
+                <div invisible="step != 'app'">
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <!-- custom app in the admin -->
+                            <div invisible="auth_type != 'token'">
+                                <h3>Create the app in your Shopify admin</h3>
+                                <field name="link_app_development" widget="url" text="Open App development of my store"
+                                       readonly="1" nolabel="1" class="o_om_shopify_link d-block mb-2"/>
+                                <ol>
+                                    <li>In <b>Settings › Apps</b>, click <b>Develop apps</b> (or <b>App development</b>).
+                                        The first time, Shopify asks to <b>Allow custom app development</b>: allow it.</li>
+                                    <li>Click <b>Create an app</b>, name it e.g. <i>Odoo</i>, and <b>Create app</b>.</li>
+                                    <li>Click <b>Configure Admin API scopes</b>, and tick each scope of the list below (the
+                                        search box of the page finds them by name).</li>
+                                    <li>Click <b>Save</b>, then <b>Install app</b>, and confirm.</li>
+                                </ol>
+                            </div>
+                            <!-- Dev Dashboard app, installed by Odoo with its client ID and secret -->
+                            <div invisible="auth_type != 'client_credentials'">
+                                <h3>Create the app in the Dev Dashboard</h3>
+                                <field name="link_dev_dashboard" widget="url" text="Open the Shopify Dev Dashboard"
+                                       readonly="1" nolabel="1" class="o_om_shopify_link d-block mb-2"/>
+                                <ol>
+                                    <li>Log in with the account that owns your store, open <b>Apps</b>, and click
+                                        <b>Create app</b>. Name it e.g. <i>Odoo</i>.</li>
+                                    <li>In the new <b>version</b> of the app: paste the scopes of the list below in
+                                        <b>Scopes</b>, keep the latest <b>Webhooks API version</b>, then <b>Release</b>.</li>
+                                    <li>On the page of the app, <b>Install app</b>, and choose your store.</li>
+                                </ol>
+                                <p class="text-muted">The store must belong to the same Shopify organization as the app
+                                    (your store, or a development store). For the store of another organization, go back and
+                                    choose Install by Link.</p>
+                            </div>
+                            <!-- Dev Dashboard app, installed by the merchant from a link -->
+                            <div invisible="auth_type != 'oauth'">
+                                <h3>Create the app in the Dev Dashboard</h3>
+                                <field name="link_dev_dashboard" widget="url" text="Open the Shopify Dev Dashboard"
+                                       readonly="1" nolabel="1" class="o_om_shopify_link d-block mb-2"/>
+                                <ol>
+                                    <li>Open <b>Apps</b>, and click <b>Create app</b>. Name it e.g. <i>Odoo</i>.</li>
+                                    <li>In the new <b>version</b> of the app: paste the two addresses below in <b>App URL</b>
+                                        and <b>Redirect URLs</b>, paste the scopes of the list below in <b>Scopes</b>, then
+                                        <b>Release</b>.</li>
+                                    <li>Nothing to install now: Odoo opens Shopify for that when you click Connect.</li>
+                                </ol>
+                                <group>
+                                    <field name="oauth_app_url" widget="CopyClipboardChar" readonly="1"/>
+                                    <field name="oauth_redirect_url" widget="CopyClipboardChar" readonly="1"/>
+                                </group>
+                                <p class="text-muted">Shopify's page only goes through your browser: an Odoo that only you can
+                                    reach (localhost) works too.</p>
+                            </div>
+
+                            <h5 class="mt-3">The scopes Odoo needs</h5>
+                            <p class="mb-1">The data the app may read and change: products, stock, orders, customers,
+                                deliveries, publication on the sales channels.</p>
+                            <field name="scopes_html" nolabel="1" readonly="1" class="d-block mb-2"/>
+                            <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                                <field name="scopes_lines" widget="CopyClipboardButton" string="Copy the list, one per line"
+                                       options="{'btn_class': 'secondary'}" readonly="1" nolabel="1"/>
+                            </div>
+                            <group>
+                                <field name="scopes_comma" widget="CopyClipboardChar" readonly="1"/>
+                            </group>
+
+                            <h5 class="mt-3">And: enable bulk queries</h5>
+                            <p class="mb-1">Odoo imports a whole catalogue at once with a <i>bulk query</i>. Shopify allows
+                                them only once the app asks for them:</p>
+                            <field name="link_dev_dashboard" widget="url" text="Open the Shopify Dev Dashboard"
+                                   readonly="1" nolabel="1" class="o_om_shopify_link d-block mb-2"/>
+                            <ol>
+                                <li>In the Dev Dashboard, <b>Apps</b>, your app, then <b>Settings</b>
+                                    (apps created in the admin are listed there too).</li>
+                                <li>In <b>Access requests</b>, click <b>Enable bulk queries</b>. It works at once, no review.</li>
+                            </ol>
+                            <p class="text-muted">Shopify switches it off again after 31 days without a bulk query. Skipped
+                                it? Untick Bulk Import on the last page: Odoo then imports page by page.</p>
+                        </div>
+                        <div class="col-lg-5 d-none d-lg-block">
+                            <div class="o_om_shopify_figure" invisible="auth_type != 'token'">
+                                <img src="/om_shopify/static/img/setup_custom_app.svg" alt="App development: Create an app, Configure Admin API scopes, Install app"/>
+                                <div class="o_om_shopify_figure_caption">A simplified drawing: the page of Shopify may look
+                                    a little different.</div>
+                            </div>
+                            <div class="o_om_shopify_figure" invisible="auth_type == 'token'">
+                                <img src="/om_shopify/static/img/setup_dev_app.svg" alt="A version of the app in the Dev Dashboard: Scopes, then Release"/>
+                                <div class="o_om_shopify_figure_caption">A simplified drawing: the page of the Dev Dashboard
+                                    may look a little different.</div>
+                            </div>
+                            <div class="o_om_shopify_figure mt-3">
+                                <img src="/om_shopify/static/img/setup_bulk.svg" alt="Settings of the app: Access requests, Enable bulk queries"/>
+                                <div class="o_om_shopify_figure_caption">A simplified drawing: the page of the Dev Dashboard
+                                    may look a little different.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. THE CREDENTIALS, CHECKED AT ONCE -->
+                <div invisible="step != 'credentials'">
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <div invisible="auth_type != 'token'">
+                                <h3>Copy the access token</h3>
+                                <field name="link_app_development" widget="url" text="Open App development of my store"
+                                       readonly="1" nolabel="1" class="o_om_shopify_link d-block mb-2"/>
+                                <ol>
+                                    <li>In your app, tab <b>API credentials</b>, under <b>Admin API access token</b>, click
+                                        <b>Reveal token once</b>, and copy it: it starts with <code>shpat_</code>.</li>
+                                    <li>Paste it below. Shopify shows it <b>only once</b>: keep this window open until
+                                        Connect, or keep the token somewhere safe.</li>
+                                </ol>
+                                <p class="text-muted">The <b>API key</b> and the <b>API secret key</b> of the same page are not
+                                    the token.</p>
+                            </div>
+                            <div invisible="auth_type == 'token'">
+                                <h3>Copy the Client ID and the Client Secret</h3>
+                                <field name="link_dev_dashboard" widget="url" text="Open the Shopify Dev Dashboard"
+                                       readonly="1" nolabel="1" class="o_om_shopify_link d-block mb-2"/>
+                                <ol>
+                                    <li>In the Dev Dashboard, <b>Apps</b>, your app, then <b>Settings</b>.</li>
+                                    <li>Copy the <b>Client ID</b>, then the <b>Secret</b> (click the eye to show it), and paste
+                                        them below.</li>
+                                </ol>
+                            </div>
+                            <group>
+                                <field name="shop_domain" readonly="1" string="Store"/>
+                                <field name="access_token" password="True" invisible="auth_type != 'token'" placeholder="shpat_…"/>
+                                <field name="client_id" invisible="auth_type == 'token'"/>
+                                <field name="client_secret" password="True" invisible="auth_type == 'token'"/>
+                            </group>
+                            <field name="connection_check" nolabel="1" readonly="1" class="d-block mb-2" invisible="not connection_check"/>
+                            <p class="text-muted" invisible="auth_type != 'oauth'">Connect opens Shopify: the owner of the store
+                                approves the app, and Shopify comes back to the store in Odoo. Odoo checks the connection
+                                then; it cannot before the app is installed.</p>
+                            <p class="text-muted" invisible="auth_type == 'oauth'">Odoo checks the values with Shopify as soon
+                                as they are pasted. Connect saves the store, reads its locations, and starts the
+                                synchronisation.</p>
+
+                            <details class="mb-2">
+                                <summary class="text-primary">Webhooks: changes pushed by Shopify at once (optional)</summary>
+                                <div class="mt-2">
+                                    <p>Odoo asks Shopify for new orders and changes every 15 minutes anyway. With webhooks,
+                                        Shopify also tells Odoo at once; for that, Shopify must reach this Odoo from the
+                                        internet, at an https address.</p>
+                                    <p invisible="base_url_public">This Odoo is at <field name="base_url" readonly="1" class="oe_inline"/>:
+                                        Shopify cannot reach it. <b>Leave the Odoo Public URL empty.</b></p>
+                                    <p invisible="not base_url_public">This Odoo is at <field name="base_url" readonly="1" class="oe_inline"/>:
+                                        leave the Odoo Public URL empty to use it, or give another https address of it.</p>
+                                    <group>
+                                        <field name="webhook_base_url" placeholder="https://odoo.example.com"/>
+                                        <field name="client_secret" password="True" string="API secret key"
+                                               invisible="auth_type != 'token'"/>
+                                    </group>
+                                    <p class="text-muted" invisible="auth_type != 'token'">API secret key: only with webhooks,
+                                        Shopify signs them with it. It is on the API credentials tab of the app, under the
+                                        API key. Without webhooks, leave it empty.</p>
+                                </div>
+                            </details>
+                        </div>
+                        <div class="col-lg-5 d-none d-lg-block">
+                            <div class="o_om_shopify_figure" invisible="auth_type != 'token'">
+                                <img src="/om_shopify/static/img/setup_token.svg" alt="API credentials: Admin API access token, Reveal token once"/>
+                                <div class="o_om_shopify_figure_caption">A simplified drawing: the page of Shopify may look
+                                    a little different.</div>
+                            </div>
+                            <div class="o_om_shopify_figure" invisible="auth_type == 'token'">
+                                <img src="/om_shopify/static/img/setup_client.svg" alt="Settings of the app: Client ID and Secret"/>
+                                <div class="o_om_shopify_figure_caption">A simplified drawing: the page of the Dev Dashboard
+                                    may look a little different.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. ODOO SETTINGS -->
                 <div invisible="step != 'settings'">
-                    <p>Connected to <strong><field name="shop_name" readonly="1"/></strong>.</p>
+                    <h3>Connected to <field name="shop_name" readonly="1" class="oe_inline"/></h3>
+                    <p class="text-muted">The store is saved: you can close this window, and finish later from
+                        Configuration › Stores.</p>
                     <group>
                         <field name="warehouse_id"/>
                         <field name="journal_id"/>
                         <field name="tax_mode" widget="radio"/>
                     </group>
+                    <div invisible="not store_id" class="mt-2">
+                        <h4>Sync Schedule</h4>
+                        <p class="text-muted">How often each sync of the store runs; change it later in the Sync
+                            Schedule tab of the store. A sync runs only when it is on in the settings of the store.</p>
+                        <field name="sync_ids" nolabel="1">
+                            <list editable="bottom" create="0" delete="0">
+                                <field name="name"/>
+                                <field name="interval_number"/>
+                                <field name="interval_type"/>
+                                <field name="next_run"/>
+                            </list>
+                        </field>
+                    </div>
                 </div>
+
+                <!-- 6. FIRST IMPORTS -->
                 <div invisible="step != 'imports'">
-                    <group>
-                        <field name="import_products"/>
-                        <field name="order_import_from"/>
-                        <field name="export_stock"/>
-                    </group>
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <h3>First imports</h3>
+                            <group>
+                                <field name="import_products"/>
+                                <field name="bulk_import" invisible="not import_products"/>
+                                <field name="order_import_from"/>
+                                <field name="export_stock"/>
+                            </group>
+                            <div invisible="not import_products or not bulk_import" class="alert alert-info" role="status">
+                                <p class="mb-1">Bulk Import needs <b>bulk queries</b> enabled on the app: in the Dev
+                                    Dashboard, <b>Apps</b>, your app, <b>Settings › Access requests › Enable bulk
+                                    queries</b>. Not done? Untick Bulk Import: Odoo imports page by page.</p>
+                                <field name="link_dev_dashboard" widget="url" text="Open the Shopify Dev Dashboard"
+                                       readonly="1" nolabel="1" class="o_om_shopify_link d-block"/>
+                            </div>
+                            <p class="text-muted">The imports run in the background: follow them on the store.</p>
+                        </div>
+                        <div class="col-lg-5 d-none d-lg-block" invisible="not import_products or not bulk_import">
+                            <div class="o_om_shopify_figure">
+                                <img src="/om_shopify/static/img/setup_bulk.svg" alt="Settings of the app: Access requests, Enable bulk queries"/>
+                                <div class="o_om_shopify_figure_caption">A simplified drawing: the page of the Dev Dashboard
+                                    may look a little different.</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
+
                 <footer>
-                    <button name="action_connect" type="object" string="Connect" class="btn-primary" invisible="step != 'credentials'"/>
-                    <div class="text-muted small" invisible="step != 'credentials' or auth_type != 'oauth'">Shopify asks the
-                        merchant to approve the app, then opens the store in Odoo.</div>
-                    <button name="action_settings" type="object" string="Next" class="btn-primary" invisible="step != 'settings'"/>
-                    <button name="action_finish" type="object" string="Start" class="btn-primary" invisible="step != 'imports'"/>
-                    <button special="cancel" string="Close"/>
+                    <button name="action_method_chosen" type="object" string="Next" class="btn-primary"
+                            invisible="step != 'method'" data-hotkey="q"/>
+                    <button name="action_store_given" type="object" string="Next" class="btn-primary"
+                            invisible="step != 'store'" data-hotkey="q"/>
+                    <button name="action_app_ready" type="object" string="My app is ready" class="btn-primary"
+                            invisible="step != 'app'" data-hotkey="q"/>
+                    <button name="action_connect" type="object" string="Connect" class="btn-primary"
+                            invisible="step != 'credentials'" data-hotkey="q"/>
+                    <button name="action_settings" type="object" string="Next" class="btn-primary"
+                            invisible="step != 'settings'" data-hotkey="q"/>
+                    <button name="action_finish" type="object" string="Start" class="btn-primary"
+                            invisible="step != 'imports'" data-hotkey="q"/>
+                    <button name="action_back" type="object" string="Back"
+                            invisible="step not in ('store', 'app', 'credentials')"/>
+                    <button special="cancel" string="Close" data-hotkey="x"/>
                 </footer>
             </form>
         </field>
@@ -157,5 +449,14 @@
         <field name="res_model">om.shopify.setup.wizard</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>
+        <field name="context">{'dialog_size': 'extra-large'}</field>
+    </record>
+
+    <record id="om_shopify_operation_wizard_action" model="ir.actions.server">
+        <field name="name">Run an Operation</field>
+        <field name="model_id" ref="om_connector_base.model_om_connector_operation_wizard"/>
+        <field name="group_ids" eval="[Command.link(ref('group_om_shopify_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = model._action_open('om.shopify.store')</field>
     </record>
 </odoo>

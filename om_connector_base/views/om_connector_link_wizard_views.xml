@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_connector_link_wizard_view_form" model="ir.ui.view">
+        <field name="name">om.connector.link.wizard.form</field>
+        <field name="model">om.connector.link.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Link Existing Records">
+                <field name="state" invisible="1"/>
+                <field name="available_kinds" invisible="1"/>
+                <div invisible="state != 'setup'">
+                    <p class="text-muted">
+                        Links the customers, orders, invoices and credit notes already in Odoo to their records in
+                        <strong><field name="backend_name" class="d-inline"/></strong>, so that the connector updates
+                        them instead of importing them again. A dry run shows first what would be linked and why;
+                        nothing is written until you confirm. Only the links of the connector are created: no contact,
+                        order or entry is created or changed, nothing is imported. A record that matches several Odoo
+                        records is never linked.
+                    </p>
+                    <p class="text-muted">
+                        Linked orders are <strong>update only</strong>: the scheduled imports update their status and
+                        notes, and cancel them when the shop cancels them (unless they have a posted invoice), but never
+                        confirm them, create, post, reset or pay their invoices, import their refunds as credit notes
+                        or returns, or validate their deliveries, because these may be in Odoo already. A refund made in
+                        the shop is noted on the order. The deliveries you validate are still sent to the shop.
+                    </p>
+                    <group>
+                        <group string="Link">
+                            <field name="link_customer" invisible="'customer' not in available_kinds"/>
+                            <field name="link_order" invisible="'order' not in available_kinds"/>
+                            <field name="link_invoice" invisible="'invoice' not in available_kinds"/>
+                            <field name="link_refund" invisible="'refund' not in available_kinds"/>
+                        </group>
+                        <group string="Records">
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                            <field name="limit"/>
+                        </group>
+                    </group>
+                </div>
+                <div invisible="state == 'setup'">
+                    <div class="alert alert-info" role="status" invisible="state != 'review'">
+                        Dry run: nothing is linked yet. Untick the records you do not want linked, then confirm.
+                    </div>
+                    <div class="alert alert-success" role="status" invisible="state != 'done'">
+                        Done: the records below marked Linked are linked; nothing else was changed.
+                    </div>
+                    <div class="d-flex flex-wrap gap-4 mb-2">
+                        <div invisible="state != 'review'"><span class="fw-bold fs-4"><field name="matched_count"/></span> to link</div>
+                        <div invisible="state != 'done'"><span class="fw-bold fs-4"><field name="done_count"/></span> linked</div>
+                        <div><span class="fw-bold fs-4"><field name="linked_count"/></span> already linked</div>
+                        <div><span class="fw-bold fs-4"><field name="ambiguous_count"/></span> ambiguous</div>
+                        <div><span class="fw-bold fs-4"><field name="not_found_count"/></span> not found</div>
+                        <div invisible="not skipped_count"><span class="fw-bold fs-4"><field name="skipped_count"/></span> skipped</div>
+                        <div invisible="not error_count" class="text-danger"><span class="fw-bold fs-4"><field name="error_count"/></span> errors</div>
+                    </div>
+                    <field name="summary" class="text-muted" nolabel="1"/>
+                    <field name="line_ids" nolabel="1">
+                        <list editable="bottom" create="0" delete="0"
+                              decoration-success="status in ('matched', 'done')" decoration-warning="status == 'ambiguous'"
+                              decoration-muted="status in ('linked', 'not_found', 'skipped')" decoration-danger="status == 'error'">
+                            <field name="to_link" readonly="status != 'matched' or parent.state != 'review'"/>
+                            <field name="kind"/>
+                            <field name="external_label"/>
+                            <field name="status" widget="badge"/>
+                            <field name="record_name"/>
+                            <field name="reason"/>
+                            <field name="candidate_names" optional="show"/>
+                            <field name="external_id" optional="hide"/>
+                        </list>
+                    </field>
+                </div>
+                <footer>
+                    <button name="action_dry_run" type="object" string="Dry Run" class="btn-primary"
+                            invisible="state != 'setup'"/>
+                    <button name="action_confirm" type="object" string="Link" class="btn-primary"
+                            invisible="state != 'review'" confirm="Link the records ticked Link?"/>
+                    <button name="action_link_in_background" type="object" string="Link All in Background"
+                            invisible="state != 'review'"
+                            confirm="Read all the records of the period in a job and link those that match one Odoo record only (the ambiguous ones are never linked)?"/>
+                    <button name="action_back" type="object" string="Back" invisible="state != 'review'"/>
+                    <button name="action_dry_run" type="object" string="Run Again" invisible="state != 'done'"/>
+                    <button string="Close" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

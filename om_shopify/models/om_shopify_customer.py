@@ -31,7 +31,10 @@ class OmShopifyCustomer(models.Model):
     @api.model
     def _shopify_import_customer(self, store, gid):
         """ Create or update the contact of the Shopify customer ``gid``. Gives the contact. """
-        customer = store._shopify_execute(store._shopify_query(queries.CUSTOMER), {'id': gid}).get('customer')
+        customer = store._connector_receive(
+            'customer', gid,
+            lambda: store._shopify_execute(store._shopify_query(queries.CUSTOMER), {'id': gid}).get('customer'),
+            reference=lambda d: (d.get('defaultEmailAddress') or {}).get('emailAddress') or d.get('displayName'))
         if not customer:
             return _("Customer %(id)s does not exist anymore", id=gid)
         address = customer.get('defaultAddress') or {}

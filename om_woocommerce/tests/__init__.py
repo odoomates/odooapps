@@ -7,3 +7,6 @@ from . import test_refund
 from . import test_stock
 from . import test_export
 from . import test_coupon
+from . import test_engine_options
+from . import test_guided
+from . import test_queue_upgrade

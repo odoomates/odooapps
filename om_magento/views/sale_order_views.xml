@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_inherit_om_magento" model="ir.ui.view">
+        <field name="name">sale.order.form.om.magento</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <notebook position="inside">
+                <page string="Magento" name="magento" invisible="not mag_store_id">
+                    <group>
+                        <group>
+                            <field name="mag_store_id"/>
+                            <field name="mag_order_number"/>
+                            <field name="mag_storeview_id"/>
+                            <field name="mag_payment_id"/>
+                            <field name="mag_workflow_id"/>
+                        </group>
+                        <group>
+                            <field name="mag_status"/>
+                            <field name="mag_state"/>
+                            <field name="mag_paid"/>
+                            <field name="mag_invoiced"/>
+                            <field name="mag_cancelled"/>
+                            <field name="connector_update_only" invisible="not connector_update_only"/>
+                            <button name="action_mag_sync" type="object" string="Update from Magento"
+                                    class="btn-link p-0" icon="fa-refresh"/>
+                        </group>
+                    </group>
+                </page>
+            </notebook>
+        </field>
+    </record>
+
+    <record id="view_order_tree_inherit_om_magento" model="ir.ui.view">
+        <field name="name">sale.order.list.om.magento</field>
+        <field name="model">sale.order</field>
+        <field name="mode">primary</field>
+        <field name="inherit_id" ref="sale.view_order_tree"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="before">
+                <field name="mag_order_number" string="Magento Order"/>
+                <field name="mag_store_id" optional="hide"/>
+            </field>
+            <field name="partner_id" position="after">
+                <field name="mag_status" optional="show" widget="badge"
+                       decoration-success="mag_state == 'complete'" decoration-info="mag_state == 'processing'"
+                       decoration-warning="mag_state in ('new', 'holded')"
+                       decoration-muted="mag_state in ('canceled', 'closed')"/>
+                <field name="mag_state" column_invisible="1"/>
+                <field name="mag_paid" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_sales_order_filter_inherit_om_magento" model="ir.ui.view">
+        <field name="name">sale.order.search.om.magento</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="mag_order_number"/>
+            </field>
+            <filter name="my_sale_orders_filter" position="after">
+                <filter name="filter_magento" string="Magento" domain="[('mag_store_id', '!=', False)]"/>
+            </filter>
+        </field>
+    </record>
+
+    <record id="om_magento_sale_order_action" model="ir.actions.act_window">
+        <field name="name">Orders</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,form,kanban,pivot,graph</field>
+        <field name="view_id" ref="view_order_tree_inherit_om_magento"/>
+        <field name="domain">[('mag_store_id', '!=', False)]</field>
+        <field name="context">{'create': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Magento order yet</p>
+            <p>The orders changed in the connected stores are imported every 15 minutes.</p>
+        </field>
+    </record>
+
+    <record id="view_move_form_inherit_om_magento" model="ir.ui.view">
+        <field name="name">account.move.form.om.magento</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <header position="inside">
+                <field name="mag_order_id" invisible="1"/>
+                <button name="action_mag_refund" type="object" string="Refund in Magento"
+                        invisible="move_type != 'out_refund' or state != 'posted' or mag_creditmemo_id or not mag_order_id"
+                        groups="om_magento.group_om_magento_user"/>
+            </header>
+            <field name="ref" position="after">
+                <field name="mag_creditmemo_id" invisible="not mag_creditmemo_id"/>
+                <field name="mag_invoice_id" invisible="not mag_invoice_id"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_picking_form_inherit_om_magento" model="ir.ui.view">
+        <field name="name">stock.picking.form.om.magento</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <field name="origin" position="after">
+                <field name="mag_shipment_id" invisible="not mag_shipment_id"/>
+            </field>
+        </field>
+    </record>
+</odoo>
