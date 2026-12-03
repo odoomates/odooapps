@@ -4,7 +4,7 @@
     'author': 'Odoo Mates',
     'category': 'Sales',
     'summary': 'Job queue, retries, external ID mappings and webhook helpers for shop and marketplace connectors',
-    'description': 'The common engine of the Odoo Mates connectors (Shopify and others): a job queue with retries, '
+    'description': 'The common engine of the Odoo Mates connectors (Shopify, WooCommerce, Magento and others): a job queue with retries, '
                    'workflows for the imported orders (confirm, invoice, pay), mappings between external records and Odoo records, and webhook helpers.',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
@@ -16,8 +16,21 @@
         'security/ir_rule.xml',
         'data/ir_cron.xml',
         'views/om_connector_job_views.xml',
+        'views/om_connector_sync_views.xml',
         'views/om_connector_order_workflow_views.xml',
+        'views/om_connector_link_wizard_views.xml',
+        'wizard/om_connector_operation_wizard_views.xml',
         'views/menu.xml',
+        'views/om_connector_job_dashboard_views.xml',
+        'views/digest_views.xml',
+        'views/om_connector_fiscal_rule_views.xml',
+        'views/om_connector_mismatch_views.xml',
+        'views/res_config_settings_views.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'om_connector_base/static/src/**/*',
+        ],
+    },
     'images': ['static/description/banner.gif'],
 }

@@ -11,4 +11,28 @@
         <field name="model_id" ref="model_om_connector_order_workflow"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
+
+    <record id="om_connector_fiscal_rule_rule_company" model="ir.rule">
+        <field name="name">om.connector.fiscal.rule: multi-company</field>
+        <field name="model_id" ref="model_om_connector_fiscal_rule"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="om_connector_job_attempt_rule_company" model="ir.rule">
+        <field name="name">om.connector.job.attempt: multi-company</field>
+        <field name="model_id" ref="model_om_connector_job_attempt"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="om_connector_sync_rule_company" model="ir.rule">
+        <field name="name">om.connector.sync: multi-company</field>
+        <field name="model_id" ref="model_om_connector_sync"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="om_connector_mismatch_rule_company" model="ir.rule">
+        <field name="name">om.connector.mismatch: multi-company</field>
+        <field name="model_id" ref="model_om_connector_mismatch"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>
