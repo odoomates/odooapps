@@ -8,9 +8,7 @@ class DigestDigest(models.Model):
     kpi_om_shopify_orders_value = fields.Integer(compute='_compute_kpi_om_shopify_orders_value')
 
     def _compute_kpi_om_shopify_orders_value(self):
-        self._calculate_company_based_kpi(
-            'sale.order', 'kpi_om_shopify_orders_value', date_field='date_order',
-            additional_domain=[('shopify_store_id', '!=', False), ('state', '=', 'sale')])
+        self._connector_kpi_orders('kpi_om_shopify_orders_value', [('shopify_store_id', '!=', False)])
 
     def _compute_kpis_actions(self, company, user):
         res = super()._compute_kpis_actions(company, user)
