@@ -16,7 +16,6 @@
         'security/ir.access.csv',
         'data/product_data.xml',
         'data/order_status_data.xml',
-        'data/ir_cron.xml',
         'views/om_woocommerce_store_views.xml',
         'views/om_woocommerce_product_views.xml',
         'views/om_woocommerce_coupon_views.xml',
@@ -27,6 +26,12 @@
         'views/om_woocommerce_config_views.xml',
         'views/menu.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'om_woocommerce/static/src/setup_wizard.scss',
+            'om_woocommerce/static/src/store_kanban.scss',
+        ],
+    },
     'images': ['static/description/banner.gif'],
     'application': True,
 }
