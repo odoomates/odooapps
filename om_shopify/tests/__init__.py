@@ -8,3 +8,5 @@ from . import test_features
 from . import test_b2b_metafields
 from . import test_oauth
 from . import test_operations
+from . import test_engine_options
+from . import test_queue_upgrade

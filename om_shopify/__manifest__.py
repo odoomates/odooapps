@@ -15,7 +15,6 @@
         'security/om_shopify_groups.xml',
         'security/ir.access.csv',
         'data/product_data.xml',
-        'data/ir_cron.xml',
         'views/om_shopify_store_views.xml',
         'views/om_shopify_product_views.xml',
         'views/om_shopify_location_views.xml',

@@ -750,19 +750,62 @@ class OmShopifyStore(models.Model):
         return self.search([('state', '=', 'connected')])
 
     @api.model
-    def _cron_shopify_import_orders(self):
-        for store in self._shopify_connected().filtered('order_auto_import'):
+    def _connector_syncs(self):
+        return [
+            {'key': 'orders', 'label': _("Import the new orders"), 'method': '_shopify_schedule_orders',
+             'field': 'order_auto_import', 'interval_number': 15, 'interval_type': 'minutes',
+             'cron': 'om_shopify.ir_cron_om_shopify_import_orders'},
+            {'key': 'stock', 'label': _("Send the stock"), 'method': '_shopify_schedule_stock',
+             'field': 'stock_export', 'interval_number': 15, 'interval_type': 'minutes',
+             'cron': 'om_shopify.ir_cron_om_shopify_export_stock'},
+            {'key': 'products', 'label': _("Import the changed products"), 'method': '_shopify_schedule_products',
+             'field': 'product_auto_import', 'interval_number': 1, 'interval_type': 'days',
+             'cron': 'om_shopify.ir_cron_om_shopify_import_products'},
+            {'key': 'prices', 'label': _("Send the prices"), 'method': '_shopify_schedule_prices',
+             'field': 'price_auto_export', 'interval_number': 1, 'interval_type': 'days',
+             'cron': 'om_shopify.ir_cron_om_shopify_daily'},
+            {'key': 'payouts', 'label': _("Import the payouts"), 'method': '_shopify_schedule_payouts',
+             'field': 'payout_import', 'interval_number': 1, 'interval_type': 'days',
+             'cron': 'om_shopify.ir_cron_om_shopify_daily'},
+        ]
+
+    @api.model
+    def _connector_setup_action(self):
+        return self.env['ir.actions.act_window']._for_xml_id('om_shopify.om_shopify_setup_wizard_action')
+
+    def _shopify_schedule_orders(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.order_auto_import):
             store._connector_enqueue_once('_connector_job_shopify_fetch_orders', name=_("Look for new orders"))
+
+    def _shopify_schedule_products(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.product_auto_import):
+            store._connector_enqueue_once('_connector_job_shopify_fetch_products', name=_("Look for changed products"))
+
+    def _shopify_schedule_stock(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.stock_export):
+            store._connector_enqueue_once('_connector_job_shopify_export_stock', name=_("Send the stock"))
+
+    def _shopify_schedule_prices(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.price_auto_export):
+            store._connector_enqueue_once('_connector_job_shopify_export_prices', name=_("Send the prices"))
+
+    def _shopify_schedule_payouts(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.payout_import and s.payout_journal_id):
+            store._connector_enqueue_once('_connector_job_shopify_import_payouts', name=_("Import the payouts"))
+
+    # the scheduled actions of the connector before the engine ran the syncs (Sync Schedule of the
+    # store): kept for databases where one is still on
+    @api.model
+    def _cron_shopify_import_orders(self):
+        self._shopify_connected()._shopify_schedule_orders()
 
     @api.model
     def _cron_shopify_import_products(self):
-        for store in self._shopify_connected().filtered('product_auto_import'):
-            store._connector_enqueue_once('_connector_job_shopify_fetch_products', name=_("Look for changed products"))
+        self._shopify_connected()._shopify_schedule_products()
 
     @api.model
     def _cron_shopify_export_stock(self):
-        for store in self._shopify_connected().filtered('stock_export'):
-            store._connector_enqueue_once('_connector_job_shopify_export_stock', name=_("Send the stock"))
+        self._shopify_connected()._shopify_schedule_stock()
 
     def action_shopify_run_operation(self):
         """ The Run an Operation wizard, on this store. """
@@ -970,10 +1013,8 @@ class OmShopifyStore(models.Model):
     @api.model
     def _cron_shopify_daily(self):
         for store in self._shopify_connected():
-            if store.price_auto_export:
-                store._connector_enqueue_once('_connector_job_shopify_export_prices', name=_("Send the prices"))
-            if store.payout_import and store.payout_journal_id:
-                store._connector_enqueue_once('_connector_job_shopify_import_payouts', name=_("Import the payouts"))
+            store._shopify_schedule_prices()
+            store._shopify_schedule_payouts()
 
     def action_shopify_export_prices(self):
         self._shopify_ensure_connected()
@@ -1225,28 +1266,19 @@ class OmShopifyStore(models.Model):
     def _connector_job_shopify_import_stock(self, job):
         """ Count the stock of Shopify in the warehouse of each location. """
         store = job.backend
-        Quant = self.env['stock.quant'].with_context(inventory_mode=True)
         variants = {v.inventory_item_gid: v for v in self.env['om.shopify.product'].search(
             [('store_id', '=', store.id), ('inventory_item_gid', '!=', False), ('product_id.is_storable', '=', True)])}
-        quants = Quant.browse()
+        counts = []
         for location in store.location_ids.filtered(lambda l: l.warehouse_id and l.shopify_active):
             stock_location = location.warehouse_id.lot_stock_id
             for node in store._shopify_paginate(queries.INVENTORY_LEVELS, {'id': location.shopify_gid},
                                                 'location.inventoryLevels'):
                 variant = variants.get((node.get('item') or {}).get('id'))
-                if not variant or variant.product_id.tracking not in (False, 'none'):
+                if not variant:
                     continue
                 available = next((q['quantity'] for q in node.get('quantities') or [] if q['name'] == 'available'), 0)
-                quant = Quant.search([('product_id', '=', variant.product_id.id),
-                                      ('location_id', '=', stock_location.id), ('lot_id', '=', False)], limit=1)
-                if quant:
-                    quant.write({'inventory_quantity': max(available, 0), 'inventory_quantity_set': True})
-                else:
-                    quant = Quant.create({'product_id': variant.product_id.id, 'location_id': stock_location.id,
-                                          'inventory_quantity': max(available, 0), 'inventory_quantity_set': True})
-                quants |= quant
-        if store.stock_import_apply and quants:
-            quants.action_apply_inventory()
+                counts.append((variant.product_id, stock_location, available))
+        quants = store._connector_set_inventory(counts, apply=store.stock_import_apply)
         return _("%(count)s quantity(ies) imported", count=len(quants))
 
     @api.model
@@ -1321,8 +1353,9 @@ class OmShopifyStore(models.Model):
             partner = self.env['om.shopify.customer']._connector_find(
                 self, f"gid://shopify/Customer/{customer['id']}").partner_id
         if not partner and customer.get('email'):
-            partner = self.env['res.partner'].search([('email', '=ilike', customer['email']),
-                                                      ('parent_id', '=', False)], limit=1)
+            Partner = self.env['res.partner']
+            partner = Partner.search([*Partner._connector_email_domain(customer['email']), ('parent_id', '=', False)],
+                                     limit=1)
         order_ids = payload.get('orders_requested') or payload.get('orders_to_redact') or []
         orders = self.env['sale.order'].search([
             ('shopify_store_id', '=', self.id),
@@ -1338,16 +1371,21 @@ class OmShopifyStore(models.Model):
         self._connector_activity(summary, note, once=False)
 
     def _shopify_scrub_jobs(self, needles=None):
-        """ Remove the Shopify data kept in the finished jobs: all of them, or those that mention one of
-        ``needles`` (an email, an ID). """
+        """ Remove the Shopify data kept in the jobs: the data of the finished jobs, and the data
+        received of all jobs; of all of them, or of those that mention one of ``needles`` (an email,
+        an ID). """
         self.ensure_one()
-        jobs = self.env['om.connector.job'].sudo().search(
-            self._connector_job_domain() + [('state', '!=', 'pending'), ('payload', '!=', False)])
+        Job = self.env['om.connector.job'].sudo()
+        jobs = Job.search(self._connector_job_domain() + [('state', '!=', 'pending'), ('payload', '!=', False)])
+        received = Job.search(self._connector_job_domain() + ['|', ('received_kept', '=', True),
+                                                              ('received_reference', '!=', False)])
         if needles:
             needles = [str(n) for n in needles if n]
             jobs = jobs.filtered(lambda j: any(n in json.dumps(j.payload) for n in needles))
+            received = received._received_mentions(needles)
         jobs.write({'payload': False})
-        return len(jobs)
+        received._received_clear(note=_("Removed at the request of Shopify (privacy)."))
+        return len(jobs | received)
 
     @api.model
     def _connector_job_shopify_gdpr_data_request(self, job):

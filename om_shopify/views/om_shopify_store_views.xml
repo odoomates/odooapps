@@ -170,6 +170,7 @@
                                     <field name="price_pricelist_id"/>
                                     <field name="compare_pricelist_id"/>
                                     <field name="price_auto_export"/>
+                                    <field name="shop_pricelist_id"/>
                                 </group>
                             </group>
                         </page>
@@ -276,6 +277,14 @@
                                 </group>
                             </group>
                         </page>
+                        <page string="Sync Schedule" name="sync_schedule" groups="om_shopify.group_om_shopify_manager">
+                            <p class="text-muted">
+                                How often each sync of the store runs. A sync runs only when it is on (the same
+                                settings as in the other tabs) and the store is connected.
+                            </p>
+                            <field name="connector_sync_ids" nolabel="1"
+                                   context="{'list_view_ref': 'om_connector_base.om_connector_sync_view_list_backend'}"/>
+                        </page>
                         <page string="Connection" name="connection" groups="om_shopify.group_om_shopify_manager">
                             <group>
                                 <group string="Credentials">
@@ -325,7 +334,7 @@
         <field name="name">om.shopify.store.list</field>
         <field name="model">om.shopify.store</field>
         <field name="arch" type="xml">
-            <list>
+            <list js_class="om_connector_store_list">
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="shop_domain"/>
@@ -341,7 +350,7 @@
         <field name="name">om.shopify.store.kanban</field>
         <field name="model">om.shopify.store</field>
         <field name="arch" type="xml">
-            <kanban class="o_kanban_dashboard o_om_shopify_store_kanban" highlight_color="color">
+            <kanban js_class="om_connector_store_kanban" class="o_kanban_dashboard o_om_shopify_store_kanban" highlight_color="color">
                 <field name="color"/>
                 <templates>
                     <t t-name="menu">
@@ -421,7 +430,7 @@
         <field name="view_mode">kanban,list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Connect your first Shopify store</p>
-            <p>Use Configuration &gt; Connect a Store: the address of the store and the credentials of your Shopify
+            <p>The guided setup asks the address of the store and the credentials of your Shopify
                app, then the first imports.</p>
         </field>
     </record>
@@ -431,6 +440,11 @@
         <field name="res_model">om.shopify.store</field>
         <field name="view_mode">list,form</field>
         <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Connect your first Shopify store</p>
+            <p>The guided setup asks the address of the store and the credentials of your Shopify
+               app, then the first imports.</p>
+        </field>
     </record>
 
     <record id="om_shopify_job_action" model="ir.actions.act_window">
