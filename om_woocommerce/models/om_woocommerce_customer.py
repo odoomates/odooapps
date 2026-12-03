@@ -28,7 +28,8 @@ class OmWoocommerceCustomer(models.Model):
     @api.model
     def _woo_import_customer(self, store, woo_id, data=None):
         """ Create or update the contact of the WooCommerce customer ``woo_id``. Gives the contact. """
-        customer = data or store._woo_get(f'customers/{woo_id}')
+        customer = store._connector_receive('customer', woo_id, lambda: store._woo_get(f'customers/{woo_id}'),
+                                            reference=lambda d: d.get('email'), data=data or None)
         if not customer:
             return _("Customer %(id)s does not exist anymore", id=woo_id)
         billing = self._woo_address(customer.get('billing'))

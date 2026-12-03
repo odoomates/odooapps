@@ -39,20 +39,26 @@ class StockPicking(models.Model):
         pickings = order.picking_ids.filtered(lambda p: p.picking_type_code == 'outgoing' and p.state == 'done'
                                               and not p.woo_completed)
         path = f'orders/{order.woo_order_id}'
-        for picking in pickings.filtered('carrier_tracking_ref'):
+        for picking in pickings:
+            numbers = picking._connector_tracking_numbers()
+            if not numbers:
+                continue
             if store.fulfillment_tracking == 'plugin':
-                sent = store._woo_client().post(f'{path}/shipment-trackings', {
-                    'custom_tracking_provider': picking.carrier_id.name or _("Carrier"),
-                    'tracking_number': picking.carrier_tracking_ref,
-                    'custom_tracking_link': picking._woo_tracking_url() or '',
-                    'date_shipped': fields.Date.to_string(fields.Date.context_today(picking, picking.date_done)),
-                }, namespace=TRACKING_NAMESPACE)
-                if sent is None:
-                    order.message_post(body=_("The WooCommerce Shipment Tracking extension is not active on %(store)s: "
-                                              "the tracking number is sent as a note.", store=store.name))
-                    picking._woo_tracking_note(store, path)
+                # one tracking entry per parcel
+                for number in numbers:
+                    sent = store._woo_client().post(f'{path}/shipment-trackings', {
+                        'custom_tracking_provider': picking.carrier_id.name or _("Carrier"),
+                        'tracking_number': number,
+                        'custom_tracking_link': picking._woo_tracking_url() or '',
+                        'date_shipped': fields.Date.to_string(fields.Date.context_today(picking, picking.date_done)),
+                    }, namespace=TRACKING_NAMESPACE)
+                    if sent is None:
+                        order.message_post(body=_("The WooCommerce Shipment Tracking extension is not active on "
+                                                  "%(store)s: the tracking number is sent as a note.", store=store.name))
+                        picking._woo_tracking_note(store, path, numbers)
+                        break
             elif store.fulfillment_tracking == 'note':
-                picking._woo_tracking_note(store, path)
+                picking._woo_tracking_note(store, path, numbers)
         if order.woo_status != 'completed':
             data = store._woo_put(path, {'status': 'completed'}) or {}
             order.woo_status = data.get('status') or 'completed'
@@ -63,11 +69,17 @@ class StockPicking(models.Model):
         self.ensure_one()
         return self.carrier_tracking_url if 'carrier_tracking_url' in self._fields else False
 
-    def _woo_tracking_note(self, store, path):
+    def _woo_tracking_note(self, store, path, numbers=None):
         self.ensure_one()
         url = self._woo_tracking_url()
-        note = _("Your order was shipped with %(carrier)s, tracking number %(number)s.",
-                 carrier=self.carrier_id.name or _("the carrier"), number=self.carrier_tracking_ref)
+        numbers = numbers or self._connector_tracking_numbers()
+        if len(numbers) > 1:
+            note = _("Your order was shipped with %(carrier)s, tracking numbers %(numbers)s.",
+                     carrier=self.carrier_id.name or _("the carrier"), numbers=', '.join(numbers))
+        else:
+            note = _("Your order was shipped with %(carrier)s, tracking number %(number)s.",
+                     carrier=self.carrier_id.name or _("the carrier"),
+                     number=numbers[0] if numbers else self.carrier_tracking_ref)
         if url:
             note += f' {url}'
         store._woo_post(f'{path}/notes', {'note': note, 'customer_note': True})
