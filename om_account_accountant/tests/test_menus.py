@@ -5,6 +5,12 @@ from odoo.tests import TransactionCase, new_test_user, tagged
 @tagged('post_install', '-at_install')
 class TestMenus(TransactionCase):
 
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # Dynamic Reports may hide the PDF report menus (setting "Show Classic PDF Reports")
+        cls.env['ir.config_parameter'].sudo().set_bool('om_dynamic_reports.show_pdf_reports', True)
+
     def test_no_two_menus_share_a_place(self):
         """ Menus with the same sequence under the same parent come in no given order. """
         roots = self.env.ref('account.menu_finance')

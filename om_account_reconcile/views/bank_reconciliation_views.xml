@@ -42,6 +42,10 @@
             <xpath expr="//div[@name='bank_cash_buttons']" position="attributes">
                 <attribute name="class" add="flex-wrap" separator=" "/>
             </xpath>
+            <!-- the transactions of the journal; the statements stay under the journal name and its menu -->
+            <xpath expr="//button[@id='all_transactions_btn']" position="attributes">
+                <attribute name="name">om_action_open_transactions</attribute>
+            </xpath>
             <xpath expr="//div[@name='bank_cash_buttons']" position="inside">
                 <button t-if="dashboard.number_to_reconcile > 0" type="object"
                         name="om_action_open_bank_reconciliation" class="btn btn-secondary o_om_dashboard_reconcile"
@@ -54,12 +58,22 @@
                         class="btn btn-secondary o_om_dashboard_new_statement"
                         groups="account.group_account_basic">New Statement</button>
             </xpath>
+            <!-- the balance of the journal's account in the books, then the balance of the last statement -->
+            <xpath expr="//div[@id='dashboard_bank_cash_balance']/.." position="attributes">
+                <attribute name="t-if">dashboard.nb_lines_bank_account_balance > 0 or dashboard.om_journal_balance_lines > 0</attribute>
+            </xpath>
+            <xpath expr="//div[@id='dashboard_bank_cash_balance']/span" position="replace">
+                <span title="The balance of the journal's account in the books: all its posted entries, in a statement or not">Journal Balance</span>
+            </xpath>
+            <xpath expr="//div[@id='dashboard_bank_cash_balance']/../div[hasclass('text-end')]/span/t" position="replace">
+                <t t-out="dashboard.om_journal_balance"/>
+            </xpath>
             <!-- the figures the account module computes for the bank and cash cards without showing them -->
             <xpath expr="//div[@id='dashboard_bank_cash_balance']/.." position="after">
                 <div class="row o_om_dashboard_last_statement"
                      t-if="dashboard.has_at_least_one_statement and dashboard.last_statement_visible">
                     <div class="col overflow-hidden text-start">
-                        <a type="object" name="om_action_open_last_statement">Last Statement</a>
+                        <a type="object" name="om_action_open_last_statement">Last Statement Balance</a>
                     </div>
                     <div class="col-auto text-end">
                         <span dir="ltr"><t t-out="dashboard.last_balance"/></span>

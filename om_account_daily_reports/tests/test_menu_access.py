@@ -13,6 +13,12 @@ BOOK_MENUS = (
 @tagged('post_install', '-at_install')
 class TestMenuAccess(AccountTestInvoicingCommon):
 
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # Dynamic Reports may hide the PDF report menus (setting "Show Classic PDF Reports")
+        cls.env['ir.config_parameter'].sudo().set_bool('om_dynamic_reports.show_pdf_reports', True)
+
     def test_books_show_to_the_users_who_can_open_them(self):
         Menu = self.env['ir.ui.menu']
         for login, group, expected in (('book_auditor', 'account.group_account_readonly', set(BOOK_MENUS)),

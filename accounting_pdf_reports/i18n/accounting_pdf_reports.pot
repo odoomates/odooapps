@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 03:36+0000\n"
-"PO-Revision-Date: 2026-12-01 03:36+0000\n"
+"POT-Creation-Date: 2026-12-03 09:50+0000\n"
+"PO-Revision-Date: 2026-12-03 09:50+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -276,6 +276,11 @@ msgid "Accounts"
 msgstr ""
 
 #. module: accounting_pdf_reports
+#: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_tax_report_wizard__tax_companies__active
+msgid "Active company only"
+msgstr ""
+
+#. module: accounting_pdf_reports
 #: model:ir.model,name:accounting_pdf_reports.model_account_financial_report_menu
 msgid "Add a Financial Report to a Menu"
 msgstr ""
@@ -390,6 +395,20 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_general_ledger
 #: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_trialbalance
 msgid "All accounts"
+msgstr ""
+
+#. module: accounting_pdf_reports
+#: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_tax_report_wizard__tax_companies__all
+msgid "All selected companies"
+msgstr ""
+
+#. module: accounting_pdf_reports
+#: model:ir.model.fields,help:accounting_pdf_reports.field_account_tax_report_wizard__tax_companies
+msgid ""
+"All selected companies adds up the taxes of the companies selected in the "
+"company switcher, converted to the currency of the active company. Active "
+"company only shows the taxes of the active company and its branches, as its "
+"tax return."
 msgstr ""
 
 #. module: accounting_pdf_reports
@@ -623,6 +642,12 @@ msgid "Close Tax Period"
 msgstr ""
 
 #. module: accounting_pdf_reports
+#. odoo-python
+#: code:addons/accounting_pdf_reports/wizard/account_tax_closing.py:0
+msgid "Close the taxes of %s for this period first."
+msgstr ""
+
+#. module: accounting_pdf_reports
 #: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_trialbalance
 msgid "Code"
 msgstr ""
@@ -640,6 +665,7 @@ msgstr ""
 #. module: accounting_pdf_reports
 #. odoo-python
 #: code:addons/accounting_pdf_reports/models/report_currency.py:0
+#: model:ir.model.fields,field_description:accounting_pdf_reports.field_account_tax_report_wizard__tax_companies
 msgid "Companies"
 msgstr ""
 
@@ -1385,6 +1411,11 @@ msgid "Liabilities and Equity"
 msgstr ""
 
 #. module: accounting_pdf_reports
+#: model:ir.model.fields,field_description:accounting_pdf_reports.field_account_tax_closing_wizard__lock_warning
+msgid "Lock Warning"
+msgstr ""
+
+#. module: accounting_pdf_reports
 #: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_annual
 msgid "Logo"
 msgstr ""
@@ -1875,11 +1906,41 @@ msgid "Set the start and end dates of the cash flow statement."
 msgstr ""
 
 #. module: accounting_pdf_reports
+#: model:ir.model.fields,field_description:accounting_pdf_reports.field_account_tax_report_wizard__several_companies
+msgid "Several Companies"
+msgstr ""
+
+#. module: accounting_pdf_reports
 #. odoo-python
 #: code:addons/accounting_pdf_reports/wizard/account_report_common.py:0
 msgid ""
 "Several companies are selected, but this report only covers %(company)s, the"
 " active company. To report on another company, make it the active company."
+msgstr ""
+
+#. module: accounting_pdf_reports
+#. odoo-python
+#: code:addons/accounting_pdf_reports/wizard/account_tax_report.py:0
+msgid ""
+"Several companies are selected: the report adds up their taxes, converted to"
+" the currency of %(company)s. A tax return is filed per company: choose "
+"Active company only to print the return of %(company)s and its branches."
+msgstr ""
+
+#. module: accounting_pdf_reports
+#. odoo-python
+#: code:addons/accounting_pdf_reports/wizard/account_tax_report.py:0
+msgid ""
+"Several companies are selected: the report shows the taxes of %(company)s, "
+"the active company, and its branches."
+msgstr ""
+
+#. module: accounting_pdf_reports
+#. odoo-python
+#: code:addons/accounting_pdf_reports/wizard/account_tax_report.py:0
+msgid ""
+"Several companies are selected: the tax return by tax grid is the one of "
+"%(company)s, the active company, and its branches."
 msgstr ""
 
 #. module: accounting_pdf_reports
@@ -1962,6 +2023,11 @@ msgid "Tax Closing Journal"
 msgstr ""
 
 #. module: accounting_pdf_reports
+#: model:ir.model.fields,field_description:accounting_pdf_reports.field_account_tax_report_wizard__tax_companies_notice
+msgid "Tax Companies Notice"
+msgstr ""
+
+#. module: accounting_pdf_reports
 #: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_journal
 msgid "Tax Declaration"
 msgstr ""
@@ -2016,6 +2082,20 @@ msgstr ""
 
 #. module: accounting_pdf_reports
 #. odoo-python
+#: code:addons/accounting_pdf_reports/wizard/account_tax_closing.py:0
+msgid ""
+"Taxes are closed up to %(lock_date)s and this period starts on "
+"%(date_from)s: the days between are left out of every closing."
+msgstr ""
+
+#. module: accounting_pdf_reports
+#. odoo-python
+#: code:addons/accounting_pdf_reports/wizard/account_tax_closing.py:0
+msgid "Taxes are closed up to %s."
+msgstr ""
+
+#. module: accounting_pdf_reports
+#. odoo-python
 #: code:addons/accounting_pdf_reports/report/report_cash_flow.py:0
 msgid "Taxes, salaries and other current liabilities"
 msgstr ""
@@ -2052,12 +2132,6 @@ msgstr ""
 #. module: accounting_pdf_reports
 #: model:ir.model.fields,help:accounting_pdf_reports.field_account_financial_report_menu__parent_id
 msgid "The menu the new menu is placed under."
-msgstr ""
-
-#. module: accounting_pdf_reports
-#. odoo-python
-#: code:addons/accounting_pdf_reports/wizard/account_tax_closing.py:0
-msgid "The period is already closed: %s."
 msgstr ""
 
 #. module: accounting_pdf_reports
@@ -2149,6 +2223,12 @@ msgstr ""
 #. module: accounting_pdf_reports
 #: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_financial_report__style_overwrite__3
 msgid "Title 3 (bold, smaller)"
+msgstr ""
+
+#. module: accounting_pdf_reports
+#. odoo-python
+#: code:addons/accounting_pdf_reports/wizard/account_tax_closing.py:0
+msgid "To close an earlier period, move the tax lock date back."
 msgstr ""
 
 #. module: accounting_pdf_reports

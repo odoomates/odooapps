@@ -712,16 +712,522 @@
             }
         }
     ],
-    "lists": {},
-    "listNextId": 1,
+    "lists": {
+        "1": {
+            "id": "1",
+            "name": "Revenue",
+            "model": "account.move.line",
+            "domain": [
+                [
+                    "parent_state",
+                    "=",
+                    "posted"
+                ],
+                [
+                    "account_id.account_type",
+                    "in",
+                    [
+                        "income",
+                        "income_other"
+                    ]
+                ]
+            ],
+            "context": {},
+            "columns": [
+                {
+                    "name": "date",
+                    "string": "Date"
+                },
+                {
+                    "name": "move_name",
+                    "string": "Number"
+                },
+                {
+                    "name": "account_id",
+                    "string": "Account"
+                },
+                {
+                    "name": "partner_id",
+                    "string": "Partner"
+                },
+                {
+                    "name": "name",
+                    "string": "Label"
+                },
+                {
+                    "name": "balance",
+                    "string": "Balance"
+                }
+            ],
+            "orderBy": [
+                {
+                    "name": "date",
+                    "asc": false
+                }
+            ],
+            "fieldMatching": {
+                "7d4bd3e3-2a95-5d34-b5bf-648087355dbb": {
+                    "chain": "date",
+                    "type": "date",
+                    "offset": 0
+                }
+            },
+            "actionXmlId": "account.action_account_moves_all"
+        },
+        "2": {
+            "id": "2",
+            "name": "Gross Profit",
+            "model": "account.move.line",
+            "domain": [
+                [
+                    "parent_state",
+                    "=",
+                    "posted"
+                ],
+                [
+                    "account_id.account_type",
+                    "in",
+                    [
+                        "income",
+                        "income_other",
+                        "expense_direct_cost"
+                    ]
+                ]
+            ],
+            "context": {},
+            "columns": [
+                {
+                    "name": "date",
+                    "string": "Date"
+                },
+                {
+                    "name": "move_name",
+                    "string": "Number"
+                },
+                {
+                    "name": "account_id",
+                    "string": "Account"
+                },
+                {
+                    "name": "partner_id",
+                    "string": "Partner"
+                },
+                {
+                    "name": "name",
+                    "string": "Label"
+                },
+                {
+                    "name": "balance",
+                    "string": "Balance"
+                }
+            ],
+            "orderBy": [
+                {
+                    "name": "date",
+                    "asc": false
+                }
+            ],
+            "fieldMatching": {
+                "7d4bd3e3-2a95-5d34-b5bf-648087355dbb": {
+                    "chain": "date",
+                    "type": "date",
+                    "offset": 0
+                }
+            },
+            "actionXmlId": "account.action_account_moves_all"
+        },
+        "3": {
+            "id": "3",
+            "name": "Expenses",
+            "model": "account.move.line",
+            "domain": [
+                [
+                    "parent_state",
+                    "=",
+                    "posted"
+                ],
+                [
+                    "account_id.account_type",
+                    "in",
+                    [
+                        "expense_direct_cost",
+                        "expense",
+                        "expense_depreciation",
+                        "expense_other"
+                    ]
+                ]
+            ],
+            "context": {},
+            "columns": [
+                {
+                    "name": "date",
+                    "string": "Date"
+                },
+                {
+                    "name": "move_name",
+                    "string": "Number"
+                },
+                {
+                    "name": "account_id",
+                    "string": "Account"
+                },
+                {
+                    "name": "partner_id",
+                    "string": "Partner"
+                },
+                {
+                    "name": "name",
+                    "string": "Label"
+                },
+                {
+                    "name": "balance",
+                    "string": "Balance"
+                }
+            ],
+            "orderBy": [
+                {
+                    "name": "date",
+                    "asc": false
+                }
+            ],
+            "fieldMatching": {
+                "7d4bd3e3-2a95-5d34-b5bf-648087355dbb": {
+                    "chain": "date",
+                    "type": "date",
+                    "offset": 0
+                }
+            },
+            "actionXmlId": "account.action_account_moves_all"
+        },
+        "4": {
+            "id": "4",
+            "name": "Net Profit",
+            "model": "account.move.line",
+            "domain": [
+                [
+                    "parent_state",
+                    "=",
+                    "posted"
+                ],
+                [
+                    "account_id.account_type",
+                    "in",
+                    [
+                        "income",
+                        "income_other",
+                        "expense_direct_cost",
+                        "expense",
+                        "expense_depreciation",
+                        "expense_other"
+                    ]
+                ]
+            ],
+            "context": {},
+            "columns": [
+                {
+                    "name": "date",
+                    "string": "Date"
+                },
+                {
+                    "name": "move_name",
+                    "string": "Number"
+                },
+                {
+                    "name": "account_id",
+                    "string": "Account"
+                },
+                {
+                    "name": "partner_id",
+                    "string": "Partner"
+                },
+                {
+                    "name": "name",
+                    "string": "Label"
+                },
+                {
+                    "name": "balance",
+                    "string": "Balance"
+                }
+            ],
+            "orderBy": [
+                {
+                    "name": "date",
+                    "asc": false
+                }
+            ],
+            "fieldMatching": {
+                "7d4bd3e3-2a95-5d34-b5bf-648087355dbb": {
+                    "chain": "date",
+                    "type": "date",
+                    "offset": 0
+                }
+            },
+            "actionXmlId": "account.action_account_moves_all"
+        },
+        "5": {
+            "id": "5",
+            "name": "Bank and Cash",
+            "model": "account.move.line",
+            "domain": [
+                [
+                    "parent_state",
+                    "=",
+                    "posted"
+                ],
+                [
+                    "account_id.account_type",
+                    "in",
+                    [
+                        "asset_cash"
+                    ]
+                ]
+            ],
+            "context": {},
+            "columns": [
+                {
+                    "name": "date",
+                    "string": "Date"
+                },
+                {
+                    "name": "move_name",
+                    "string": "Number"
+                },
+                {
+                    "name": "account_id",
+                    "string": "Account"
+                },
+                {
+                    "name": "partner_id",
+                    "string": "Partner"
+                },
+                {
+                    "name": "name",
+                    "string": "Label"
+                },
+                {
+                    "name": "balance",
+                    "string": "Balance"
+                }
+            ],
+            "orderBy": [
+                {
+                    "name": "date",
+                    "asc": false
+                }
+            ],
+            "fieldMatching": {},
+            "actionXmlId": "account.action_account_moves_all"
+        },
+        "6": {
+            "id": "6",
+            "name": "Receivables",
+            "model": "account.move.line",
+            "domain": [
+                [
+                    "parent_state",
+                    "=",
+                    "posted"
+                ],
+                [
+                    "account_id.account_type",
+                    "in",
+                    [
+                        "asset_receivable"
+                    ]
+                ]
+            ],
+            "context": {},
+            "columns": [
+                {
+                    "name": "date",
+                    "string": "Date"
+                },
+                {
+                    "name": "move_name",
+                    "string": "Number"
+                },
+                {
+                    "name": "account_id",
+                    "string": "Account"
+                },
+                {
+                    "name": "partner_id",
+                    "string": "Partner"
+                },
+                {
+                    "name": "name",
+                    "string": "Label"
+                },
+                {
+                    "name": "balance",
+                    "string": "Balance"
+                }
+            ],
+            "orderBy": [
+                {
+                    "name": "date",
+                    "asc": false
+                }
+            ],
+            "fieldMatching": {},
+            "actionXmlId": "account.action_account_moves_all"
+        },
+        "7": {
+            "id": "7",
+            "name": "Payables",
+            "model": "account.move.line",
+            "domain": [
+                [
+                    "parent_state",
+                    "=",
+                    "posted"
+                ],
+                [
+                    "account_id.account_type",
+                    "in",
+                    [
+                        "liability_payable"
+                    ]
+                ]
+            ],
+            "context": {},
+            "columns": [
+                {
+                    "name": "date",
+                    "string": "Date"
+                },
+                {
+                    "name": "move_name",
+                    "string": "Number"
+                },
+                {
+                    "name": "account_id",
+                    "string": "Account"
+                },
+                {
+                    "name": "partner_id",
+                    "string": "Partner"
+                },
+                {
+                    "name": "name",
+                    "string": "Label"
+                },
+                {
+                    "name": "balance",
+                    "string": "Balance"
+                }
+            ],
+            "orderBy": [
+                {
+                    "name": "date",
+                    "asc": false
+                }
+            ],
+            "fieldMatching": {},
+            "actionXmlId": "account.action_account_moves_all"
+        },
+        "8": {
+            "id": "8",
+            "name": "Current Ratio",
+            "model": "account.move.line",
+            "domain": [
+                [
+                    "parent_state",
+                    "=",
+                    "posted"
+                ],
+                [
+                    "account_id.account_type",
+                    "in",
+                    [
+                        "asset_cash",
+                        "asset_receivable",
+                        "asset_current",
+                        "asset_prepayments",
+                        "liability_payable",
+                        "liability_credit_card",
+                        "liability_current"
+                    ]
+                ]
+            ],
+            "context": {},
+            "columns": [
+                {
+                    "name": "date",
+                    "string": "Date"
+                },
+                {
+                    "name": "move_name",
+                    "string": "Number"
+                },
+                {
+                    "name": "account_id",
+                    "string": "Account"
+                },
+                {
+                    "name": "partner_id",
+                    "string": "Partner"
+                },
+                {
+                    "name": "name",
+                    "string": "Label"
+                },
+                {
+                    "name": "balance",
+                    "string": "Balance"
+                }
+            ],
+            "orderBy": [
+                {
+                    "name": "date",
+                    "asc": false
+                }
+            ],
+            "fieldMatching": {},
+            "actionXmlId": "account.action_account_moves_all"
+        }
+    },
+    "listNextId": 9,
     "odooLinkReferences": {
+        "735dc167-1ab1-5e95-b865-9931a177f689": {
+            "type": "dataSource",
+            "dataSourceType": "list",
+            "dataSourceCoreId": "1"
+        },
+        "295eb25b-914a-5b85-b331-c81064e55771": {
+            "type": "dataSource",
+            "dataSourceType": "list",
+            "dataSourceCoreId": "2"
+        },
+        "9b78f9ee-5f61-5164-89b2-4158c6bea2df": {
+            "type": "dataSource",
+            "dataSourceType": "list",
+            "dataSourceCoreId": "3"
+        },
+        "8a436a27-dab1-5e5a-a3b5-95d75009d69e": {
+            "type": "dataSource",
+            "dataSourceType": "list",
+            "dataSourceCoreId": "4"
+        },
+        "fec865af-e01c-53f7-9969-5bee9a745055": {
+            "type": "dataSource",
+            "dataSourceType": "list",
+            "dataSourceCoreId": "5"
+        },
         "b64906df-781d-5eee-a835-3f4dec1e3ed2": {
-            "type": "odooMenu",
-            "odooMenuId": "account.menu_action_move_out_invoice_type"
+            "type": "dataSource",
+            "dataSourceType": "list",
+            "dataSourceCoreId": "6"
         },
         "315ec35d-3e85-5630-9931-b638836b57c2": {
-            "type": "odooMenu",
-            "odooMenuId": "account.menu_action_move_in_invoice_type"
+            "type": "dataSource",
+            "dataSourceType": "list",
+            "dataSourceCoreId": "7"
+        },
+        "0ba2fb41-02de-5f74-95aa-b12599ce8498": {
+            "type": "dataSource",
+            "dataSourceType": "list",
+            "dataSourceCoreId": "8"
         }
     }
 }

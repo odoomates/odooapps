@@ -328,9 +328,12 @@ class Workbook:
         self.pivots[pivot_id] = pivot
         return pivot_id
 
-    def odoo_list(self, name, model, domain, columns, order_by=(), field_matching=None, context=None):
+    def odoo_list(self, name, model, domain, columns, order_by=(), field_matching=None, context=None,
+                  action_xmlid=None):
         """ :param columns: (field name, label)
-            :param order_by: (field name, ascending) """
+            :param order_by: (field name, ascending)
+            :param action_xmlid: the action whose views show the records, e.g. when a figure linked to the list is
+                clicked """
         list_id = str(len(self.lists) + 1)
         self.lists[list_id] = {
             'id': list_id,
@@ -345,11 +348,17 @@ class Workbook:
                 for filter_id, (chain, field_type) in (field_matching or {}).items()
             },
         }
+        if action_xmlid:
+            self.lists[list_id]['actionXmlId'] = action_xmlid
         return list_id
 
     def link_menu(self, figure_id, menu_xmlid):
         """ A click on the figure opens the menu """
         self.link_references[figure_id] = {'type': 'odooMenu', 'odooMenuId': menu_xmlid}
+
+    def link_list(self, figure_id, list_id):
+        """ A click on the figure opens the records of the list, with the filters of the dashboard """
+        self.link_references[figure_id] = {'type': 'dataSource', 'dataSourceType': 'list', 'dataSourceCoreId': list_id}
 
     # -- output ------------------------------------------------------------------
 

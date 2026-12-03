@@ -24,6 +24,12 @@ PARTNER_MENUS = (
 class TestMenuAccess(AccountTestInvoicingCommon):
     """ The report menus show to the users who can run the reports, and only to them. """
 
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # Dynamic Reports may hide the PDF report menus (setting "Show Classic PDF Reports")
+        cls.env['ir.config_parameter'].sudo().set_bool('om_dynamic_reports.show_pdf_reports', True)
+
     def _user(self, login, group):
         return new_test_user(self.env, login=login, groups=group, company_id=self.env.company.id,
                              company_ids=[Command.set(self.env.company.ids)])

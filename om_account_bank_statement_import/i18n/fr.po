@@ -49,9 +49,11 @@ msgstr ""
 #. module: om_account_bank_statement_import
 #. odoo-python
 #: code:addons/om_account_bank_statement_import/wizard/account_statement_import.py:0
-msgid "A statement is imported in a bank or cash journal, not in %s."
+msgid ""
+"A statement is imported in a bank, cash or credit card journal, not in %s."
 msgstr ""
-"Un relevé est importé dans un journal de banque ou de caisse, pas dans %s."
+"Un relevé s'importe dans un journal de banque, de caisse ou de carte de "
+"crédit, pas dans %s."
 
 #. module: om_account_bank_statement_import
 #: model:ir.model.constraint,message:om_account_bank_statement_import.constraint_account_bank_statement_line_unique_import_id_uniq
@@ -59,6 +61,11 @@ msgid "A transaction of a bank statement file is only imported once."
 msgstr ""
 "Une transaction d'un fichier de relevé bancaire n'est importée qu'une seule "
 "fois."
+
+#. module: om_account_bank_statement_import
+#: model:ir.model,name:om_account_bank_statement_import.model_account_chart_template
+msgid "Account Chart Template"
+msgstr "Modèle de plan comptable"
 
 #. module: om_account_bank_statement_import
 #: model:ir.model.fields,field_description:om_account_bank_statement_import.field_account_statement_import_map__column_account_number
@@ -173,6 +180,9 @@ msgid "Describe the file of your bank"
 msgstr "Décrivez le fichier de votre banque"
 
 #. module: om_account_bank_statement_import
+#: model:ir.model.fields,field_description:om_account_bank_statement_import.field_account_bank_statement_line__display_name
+#: model:ir.model.fields,field_description:om_account_bank_statement_import.field_account_chart_template__display_name
+#: model:ir.model.fields,field_description:om_account_bank_statement_import.field_account_journal__display_name
 #: model:ir.model.fields,field_description:om_account_bank_statement_import.field_account_statement_import__display_name
 #: model:ir.model.fields,field_description:om_account_bank_statement_import.field_account_statement_import_map__display_name
 msgid "Display Name"
@@ -216,6 +226,16 @@ msgid "For CSV and Excel files"
 msgstr "Pour les fichiers CSV et Excel"
 
 #. module: om_account_bank_statement_import
+#: model:ir.model.fields,field_description:om_account_bank_statement_import.field_account_statement_import_map__column_amount_currency
+msgid "Foreign Amount Column"
+msgstr "Colonne du montant en devise"
+
+#. module: om_account_bank_statement_import
+#: model:ir.model.fields,field_description:om_account_bank_statement_import.field_account_statement_import_map__column_foreign_currency
+msgid "Foreign Currency Column"
+msgstr "Colonne de la devise"
+
+#. module: om_account_bank_statement_import
 #: model_terms:ir.ui.view,arch_db:om_account_bank_statement_import.account_statement_import_view_form
 msgid "From the account number in the file"
 msgstr "D'après le numéro de compte du fichier"
@@ -226,6 +246,8 @@ msgid "Has a Header Row"
 msgstr "A une ligne d'en-tête"
 
 #. module: om_account_bank_statement_import
+#: model:ir.model.fields,field_description:om_account_bank_statement_import.field_account_bank_statement_line__id
+#: model:ir.model.fields,field_description:om_account_bank_statement_import.field_account_chart_template__id
 #: model:ir.model.fields,field_description:om_account_bank_statement_import.field_account_journal__id
 #: model:ir.model.fields,field_description:om_account_bank_statement_import.field_account_statement_import__id
 #: model:ir.model.fields,field_description:om_account_bank_statement_import.field_account_statement_import_map__id
@@ -268,6 +290,7 @@ msgstr ""
 "et Excel"
 
 #. module: om_account_bank_statement_import
+#: model:ir.model,name:om_account_bank_statement_import.model_account_journal
 #: model:ir.model.fields,field_description:om_account_bank_statement_import.field_account_statement_import__journal_id
 msgid "Journal"
 msgstr "Journal"
@@ -397,9 +420,29 @@ msgid "Text Delimiter"
 msgstr "Délimiteur de texte"
 
 #. module: om_account_bank_statement_import
+#: model:ir.model.fields,help:om_account_bank_statement_import.field_account_statement_import_map__column_foreign_currency
+msgid ""
+"The ISO code of the currency of the foreign amount, e.g. EUR. A row in the "
+"currency of the journal has no foreign amount."
+msgstr ""
+"Le code ISO de la devise du montant en devise, ex. EUR. Une ligne dans la "
+"devise du journal n'a pas de montant en devise."
+
+#. module: om_account_bank_statement_import
 #: model:ir.model.fields,help:om_account_bank_statement_import.field_account_statement_import_map__column_currency
 msgid "The ISO code of the currency, e.g. EUR."
 msgstr "Le code ISO de la devise, par ex. EUR."
+
+#. module: om_account_bank_statement_import
+#: model:ir.model.fields,help:om_account_bank_statement_import.field_account_statement_import_map__column_amount_currency
+msgid ""
+"The amount of the transaction in the currency of the other party, when it is"
+" another one than the currency of the account, e.g. 500.00 for a transfer of"
+" 500.00 EUR on a USD account. Its sign follows the one of the amount."
+msgstr ""
+"Le montant de la transaction dans la devise de la contrepartie, quand elle "
+"diffère de la devise du compte, ex. 500.00 pour un virement de 500.00 EUR "
+"sur un compte en USD. Son signe suit celui du montant."
 
 #. module: om_account_bank_statement_import
 #: model:ir.model.fields,help:om_account_bank_statement_import.field_account_statement_import_map__column_account_number
@@ -471,6 +514,29 @@ msgid ""
 msgstr ""
 "L'encodage du texte du fichier : utf-8, utf-8-sig, latin1, cp1252... CSV "
 "uniquement."
+
+#. module: om_account_bank_statement_import
+#. odoo-python
+#: code:addons/om_account_bank_statement_import/wizard/account_statement_import.py:0
+msgid ""
+"The file %(file)s has transactions in %(codes)s. Activate that currency in "
+"the settings of the accounting, then import the file again."
+msgstr ""
+"Le fichier %(file)s contient des transactions en %(codes)s. Activez cette "
+"devise dans les paramètres de la comptabilité, puis importez de nouveau le "
+"fichier."
+
+#. module: om_account_bank_statement_import
+#. odoo-python
+#: code:addons/om_account_bank_statement_import/wizard/account_statement_import.py:0
+msgid ""
+"The file %(file)s has transactions in the currency %(codes)s, which is "
+"unknown. Check the foreign currency column of the file map, or the ISO code "
+"written in the file."
+msgstr ""
+"Le fichier %(file)s contient des transactions dans la devise %(codes)s, qui "
+"est inconnue. Vérifiez la colonne de la devise du modèle d'import, ou le "
+"code ISO écrit dans le fichier."
 
 #. module: om_account_bank_statement_import
 #. odoo-python
@@ -555,6 +621,16 @@ msgstr ""
 " débit et une colonne de crédit."
 
 #. module: om_account_bank_statement_import
+#. odoo-python
+#: code:addons/om_account_bank_statement_import/models/account_statement_import_map.py:0
+msgid ""
+"The map \"%s\" needs both the foreign amount column and the foreign currency"
+" column, or neither of them."
+msgstr ""
+"Le modèle d'import « %s » nécessite à la fois la colonne du montant en "
+"devise et la colonne de la devise, ou aucune des deux."
+
+#. module: om_account_bank_statement_import
 #: model:ir.model.fields,help:om_account_bank_statement_import.field_account_statement_import_map__column_credit
 msgid "The money entering the account."
 msgstr "L'argent entrant sur le compte."
@@ -623,12 +699,14 @@ msgid ""
 "Write the name of the column of the file when it has a header row, or the\n"
 "                                    number of the column otherwise, the first column being\n"
 "                                    <code>1</code>. Use either the amount column, or the debit and the credit\n"
-"                                    columns."
+"                                    columns. The foreign amount and its currency are read for the transactions\n"
+"                                    made in another currency than the one of the journal."
 msgstr ""
-"Saisissez le nom de la colonne du fichier lorsqu'il a une ligne d'en-tête, ou le\n"
-"                                    numéro de la colonne sinon, la première colonne étant\n"
+"Écrivez le nom de la colonne du fichier quand il a une ligne d'en-tête, ou sinon le\n"
+"                                    numéro de la colonne, la première colonne étant\n"
 "                                    <code>1</code>. Utilisez soit la colonne du montant, soit les colonnes du débit et du\n"
-"                                    crédit."
+"                                    crédit. Le montant en devise et sa devise sont lus pour les transactions\n"
+"                                    faites dans une autre devise que celle du journal."
 
 #. module: om_account_bank_statement_import
 #: model_terms:ir.ui.view,arch_db:om_account_bank_statement_import.account_statement_import_view_form

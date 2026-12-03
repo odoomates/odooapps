@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 03:36+0000\n"
-"PO-Revision-Date: 2026-12-01 03:36+0000\n"
+"POT-Creation-Date: 2026-12-03 09:50+0000\n"
+"PO-Revision-Date: 2026-12-03 09:50+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -77,6 +77,11 @@ msgid "Account type"
 msgstr ""
 
 #. module: om_dynamic_reports
+#: model_terms:ir.ui.view,arch_db:om_dynamic_reports.res_config_settings_view_form
+msgid "Accounting Reports"
+msgstr ""
+
+#. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/dynamic_report.py:0
 #: code:addons/om_dynamic_reports/models/report_general_ledger.py:0
@@ -88,6 +93,12 @@ msgstr ""
 #. module: om_dynamic_reports
 #: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group__active
 msgid "Active"
+msgstr ""
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/report_tax.py:0
+msgid "Active company only"
 msgstr ""
 
 #. module: om_dynamic_reports
@@ -146,6 +157,19 @@ msgstr ""
 #. module: om_dynamic_reports
 #: model_terms:ir.ui.view,arch_db:om_dynamic_reports.view_om_report_horizontal_group_form
 msgid "All reports"
+msgstr ""
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/report_tax.py:0
+msgid "All selected companies"
+msgstr ""
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,help:om_dynamic_reports.field_res_config_settings__om_show_pdf_reports
+msgid ""
+"Also show the classic PDF report menus under Reporting next to the Dynamic "
+"Reports. The dynamic reports print to PDF too."
 msgstr ""
 
 #. module: om_dynamic_reports
@@ -442,12 +466,18 @@ msgstr ""
 #. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/dynamic_report.py:0
+#: code:addons/om_dynamic_reports/models/report_tax.py:0
 msgid "Companies"
 msgstr ""
 
 #. module: om_dynamic_reports
 #: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group__company_id
 msgid "Company"
+msgstr ""
+
+#. module: om_dynamic_reports
+#: model:ir.model,name:om_dynamic_reports.model_res_config_settings
+msgid "Config Settings"
 msgstr ""
 
 #. module: om_dynamic_reports
@@ -639,6 +669,7 @@ msgstr ""
 
 #. module: om_dynamic_reports
 #: model:ir.model.fields,field_description:om_dynamic_reports.field_account_financial_report__display_name
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_ir_ui_menu__display_name
 #: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report__display_name
 #: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_aged__display_name
 #: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_aged_payable__display_name
@@ -668,6 +699,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_vendor_statement__display_name
 #: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group__display_name
 #: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group_rule__display_name
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_res_config_settings__display_name
 msgid "Display Name"
 msgstr ""
 
@@ -1080,6 +1112,7 @@ msgstr ""
 
 #. module: om_dynamic_reports
 #: model:ir.model.fields,field_description:om_dynamic_reports.field_account_financial_report__id
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_ir_ui_menu__id
 #: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report__id
 #: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_aged__id
 #: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_aged_payable__id
@@ -1109,6 +1142,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_vendor_statement__id
 #: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group__id
 #: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group_rule__id
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_res_config_settings__id
 msgid "ID"
 msgstr ""
 
@@ -1301,6 +1335,11 @@ msgstr ""
 #: code:addons/om_dynamic_reports/models/report_general_ledger.py:0
 #: code:addons/om_dynamic_reports/models/report_partner_ledger.py:0
 msgid "Matching"
+msgstr ""
+
+#. module: om_dynamic_reports
+#: model:ir.model,name:om_dynamic_reports.model_ir_ui_menu
+msgid "Menu"
 msgstr ""
 
 #. module: om_dynamic_reports
@@ -1857,8 +1896,39 @@ msgstr ""
 
 #. module: om_dynamic_reports
 #. odoo-python
+#: code:addons/om_dynamic_reports/models/report_tax.py:0
+msgid ""
+"Several companies are selected: this report adds up their taxes, converted "
+"to the currency of %(company)s. A tax return is filed per company: choose "
+"Active company only in Companies to see the return of %(company)s and its "
+"branches."
+msgstr ""
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/report_tax.py:0
+msgid ""
+"Several companies are selected: this report shows the taxes of %(company)s, "
+"the active company, and its branches. Choose All selected companies in "
+"Companies to add up the taxes of all of them."
+msgstr ""
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_res_config_settings__om_show_pdf_reports
+msgid "Show Classic PDF Reports"
+msgstr ""
+
+#. module: om_dynamic_reports
+#. odoo-python
 #: code:addons/om_dynamic_reports/models/report_financial.py:0
 msgid "Show debit and credit"
+msgstr ""
+
+#. module: om_dynamic_reports
+#: model_terms:ir.ui.view,arch_db:om_dynamic_reports.res_config_settings_view_form
+msgid ""
+"Show the classic PDF report menus under Reporting next to the Dynamic "
+"Reports, which print to PDF too."
 msgstr ""
 
 #. module: om_dynamic_reports
