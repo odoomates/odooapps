@@ -346,7 +346,8 @@ class OmWhatsappAccount(models.Model):
             for notification in notifications.filtered(lambda n: n.mail_message_id.om_whatsapp_account_id == account):
                 account._meta_send(notification)
                 if self.env.context.get('cron_id'):
-                    self.env['ir.cron']._commit_progress(1, remaining=0)
+                    # a message sent is kept as sent, also when a later one fails
+                    self.env.cr.commit()  # pylint: disable=invalid-commit
         if len(notifications) == limit:
             self.env.ref('om_whatsapp.ir_cron_meta_send_queue')._trigger()
 
