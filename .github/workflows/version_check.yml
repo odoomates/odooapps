@@ -1,0 +1,44 @@
+name: Version check
+
+# The lines a pull request adds, for code that does not exist in the Odoo version of its branch, with the rules of the
+# migration helper: .github/scripts/version_check.py. Without access to the helper (a pull request from a fork), the
+# check is skipped and passes.
+
+on:
+  pull_request:
+    branches: ['20.0']
+
+concurrency:
+  group: version-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  version-check:
+    name: version check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # the merge commit of the pull request and its first parent, the target branch
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Get the migration helper
+        env:
+          CHECKER: ${{ secrets.MERGEBOT_MIGRATION_CHECK }}
+          TOKEN: ${{ secrets.MERGEBOT_TOKEN }}
+        run: |
+          # always its main branch; the credentials stay out of the clone
+          if [[ $CHECKER == */* && -n $TOKEN ]]; then
+            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+              clone -q --depth 1 --branch main "https://github.com/${CHECKER%@*}.git" "$RUNNER_TEMP/omh" > /dev/null 2>&1 \
+              || rm -rf "$RUNNER_TEMP/omh"
+          fi
+          if [ -d "$RUNNER_TEMP/omh" ] && ! python3 -c 'import yaml' 2> /dev/null; then
+            python3 -m pip install -q --break-system-packages pyyaml > /dev/null 2>&1 || rm -rf "$RUNNER_TEMP/omh"
+          fi
+      - name: Check the added lines
+        run: python3 .github/scripts/version_check.py --checker "$RUNNER_TEMP/omh" "$GITHUB_BASE_REF" HEAD^1
