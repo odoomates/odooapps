@@ -2,6 +2,13 @@ from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 from odoo.tools.misc import format_date
 
+# the dynamic report each dashboard card opens when om_dynamic_reports is installed: (action, report model)
+OM_DASHBOARD_CARD_REPORTS = {
+    'expenses': ('om_dynamic_reports.action_profit_loss', 'om.dynamic.report.profit.loss'),
+    'receivable': ('om_dynamic_reports.action_aged_receivable', 'om.dynamic.report.aged.receivable'),
+    'payable': ('om_dynamic_reports.action_aged_payable', 'om.dynamic.report.aged.payable'),
+}
+
 
 class AccountBankStatementLine(models.Model):
     """ Data exchanged with the bank reconciliation screen. Every method returns plain JSON-able values. """
@@ -362,6 +369,100 @@ class AccountJournal(models.Model):
     # -------------------------------------------------------------------------
     # Dashboard
     # -------------------------------------------------------------------------
+
+    def _fill_bank_cash_dashboard_data(self, dashboard_data):
+        """ The balance of the journal's account in the books, next to the balance of the last statement. The
+        account module's Balance is the last statement's closing balance plus the later transactions and the
+        payments booked on the account: it leaves out the transactions in no statement dated before the last
+        statement, the entries booked directly on the account (an opening balance, a transfer) and follows a closing
+        balance typed by hand. """
+        super()._fill_bank_cash_dashboard_data(dashboard_data)
+        journals = self.filtered(lambda journal: journal.type in ('bank', 'cash', 'credit') and journal.default_account_id)
+        if not journals:
+            return
+        totals = {
+            (account.id, company.id): (count, balance, amount_currency)
+            for account, company, count, balance, amount_currency in self.env['account.move.line']._read_group(
+                domain=[
+                    ('account_id', 'in', journals.default_account_id.ids),
+                    ('company_id', 'in', journals.company_id.ids),
+                    ('parent_state', '=', 'posted'),
+                    ('display_type', 'not in', ('line_section', 'line_subsection', 'line_note')),
+                ],
+                groupby=['account_id', 'company_id'],
+                aggregates=['__count', 'balance:sum', 'amount_currency:sum'],
+            )
+        }
+        for journal in journals:
+            company_currency = journal.company_id.sudo().currency_id
+            currency = (journal.currency_id or company_currency).with_env(self.env)
+            count, balance, amount_currency = totals.get((journal.default_account_id.id, journal.company_id.id), (0, 0.0, 0.0))
+            in_foreign_currency = journal.currency_id and journal.currency_id != company_currency
+            dashboard_data[journal.id].update({
+                'om_journal_balance': currency.format(amount_currency if in_foreign_currency else balance),
+                'om_journal_balance_lines': count,
+            })
+
+    def om_action_open_transactions(self):
+        """ The Transactions button of the bank, credit card and cash cards: the transactions of the journal, in or
+        out of a statement. The statements stay under the journal name and its menu. """
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id('om_account_reconcile.action_bank_statement_line')
+        action.update({
+            'name': _('Transactions'),
+            'domain': [('journal_id', '=', self.id)],
+            'context': {'default_journal_id': self.id},
+        })
+        return action
+
+    @api.model
+    def get_account_dashboard_kpis(self):
+        """ The Expenses, Receivable and Payable cards above the journals open a report that Community does not
+        have: they open the dynamic report when the user may see it, otherwise the records behind the figure (the
+        journal items of Expenses only for accountants). A card that already opens something keeps it. """
+        cards = super().get_account_dashboard_kpis()
+        for card in cards:
+            if card.get('id') in OM_DASHBOARD_CARD_REPORTS and not card.get('action_id'):
+                card['action_id'] = self._om_dashboard_card_action(card)
+        return cards
+
+    @api.model
+    def _om_dashboard_card_action(self, card):
+        action_xmlid, report_model = OM_DASHBOARD_CARD_REPORTS[card['id']]
+        action = self.env.ref(action_xmlid, raise_if_not_found=False)
+        if action and report_model in self.env and self.env[report_model]._om_has_access():
+            return action.id
+        if card['id'] == 'expenses':
+            if not self.env.user.has_group('account.group_account_readonly'):
+                # journal items are for accountants only, as the Journal Items menu
+                return False
+            # the lines the card sums: posted, on an expense account, in the fiscal year of today
+            fiscal_year = self.env.company.compute_fiscalyear_dates(fields.Date.context_today(self))
+            action = self.env['ir.actions.act_window']._for_xml_id('account.action_account_moves_all')
+            action['domain'] = [
+                ('parent_state', '=', 'posted'),
+                ('date', '>=', fiscal_year['date_from']),
+                ('date', '<=', fiscal_year['date_to']),
+                ('company_id', 'in', self.env.companies.ids),
+                ('account_id.account_type', 'in', ('expense', 'expense_direct_cost', 'expense_depreciation')),
+            ]
+            action['context'] = {'journal_type': 'general', 'search_default_group_by_account': 1}
+        else:
+            # the documents the card sums: posted invoices or bills not paid yet
+            sale = card['id'] == 'receivable'
+            action = self.env['ir.actions.act_window']._for_xml_id(
+                'account.action_move_out_invoice_type' if sale else 'account.action_move_in_invoice_type')
+            action['domain'] = [
+                ('company_id', 'in', self.env.companies.ids),
+                ('journal_id.type', '=', 'sale' if sale else 'purchase'),
+                ('payment_state', 'in', ('not_paid', 'partial')),
+                ('state', '=', 'posted'),
+                ('move_type', 'in', self.env['account.move'].get_invoice_types(include_receipts=True)),
+            ]
+            action['context'] = {'default_move_type': 'out_invoice' if sale else 'in_invoice'}
+        action['name'] = action['display_name'] = card['name']
+        action.pop('path', None)
+        return action
 
     def om_action_open_to_review(self):
         return self.om_action_open_bank_reconciliation(state='to_review')
