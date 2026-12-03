@@ -728,19 +728,55 @@ class OmWoocommerceStore(models.Model):
         return self.search([('state', '=', 'connected')])
 
     @api.model
-    def _cron_woo_import_orders(self):
-        for store in self._woo_connected().filtered('order_auto_import'):
+    def _connector_syncs(self):
+        return [
+            {'key': 'orders', 'label': _("Import the new orders"), 'method': '_woo_schedule_orders',
+             'field': 'order_auto_import', 'interval_number': 15, 'interval_type': 'minutes',
+             'cron': 'om_woocommerce.ir_cron_om_woocommerce_import_orders'},
+            {'key': 'stock', 'label': _("Send the stock"), 'method': '_woo_schedule_stock',
+             'field': 'stock_export', 'interval_number': 15, 'interval_type': 'minutes',
+             'cron': 'om_woocommerce.ir_cron_om_woocommerce_export_stock'},
+            {'key': 'products', 'label': _("Import the changed products"), 'method': '_woo_schedule_products',
+             'field': 'product_auto_import', 'interval_number': 1, 'interval_type': 'days',
+             'cron': 'om_woocommerce.ir_cron_om_woocommerce_import_products'},
+            {'key': 'prices', 'label': _("Send the prices"), 'method': '_woo_schedule_prices',
+             'field': 'price_auto_export', 'interval_number': 1, 'interval_type': 'days',
+             'cron': 'om_woocommerce.ir_cron_om_woocommerce_daily'},
+        ]
+
+    @api.model
+    def _connector_setup_action(self):
+        return self.env['ir.actions.act_window']._for_xml_id('om_woocommerce.om_woocommerce_setup_wizard_action')
+
+    def _woo_schedule_orders(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.order_auto_import):
             store._connector_enqueue_once('_connector_job_woo_fetch_orders', name=_("Look for new orders"))
+
+    def _woo_schedule_products(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.product_auto_import):
+            store._connector_enqueue_once('_connector_job_woo_fetch_products', name=_("Look for changed products"))
+
+    def _woo_schedule_stock(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.stock_export):
+            store._connector_enqueue_once('_connector_job_woo_export_stock', name=_("Send the stock"))
+
+    def _woo_schedule_prices(self):
+        for store in self.filtered(lambda s: s.state == 'connected' and s.price_auto_export):
+            store._connector_enqueue_once('_connector_job_woo_export_prices', name=_("Send the prices"))
+
+    # the scheduled actions of the connector before the engine ran the syncs (Sync Schedule of the
+    # store): kept for databases where one is still on
+    @api.model
+    def _cron_woo_import_orders(self):
+        self._woo_connected()._woo_schedule_orders()
 
     @api.model
     def _cron_woo_import_products(self):
-        for store in self._woo_connected().filtered('product_auto_import'):
-            store._connector_enqueue_once('_connector_job_woo_fetch_products', name=_("Look for changed products"))
+        self._woo_connected()._woo_schedule_products()
 
     @api.model
     def _cron_woo_export_stock(self):
-        for store in self._woo_connected().filtered('stock_export'):
-            store._connector_enqueue_once('_connector_job_woo_export_stock', name=_("Send the stock"))
+        self._woo_connected()._woo_schedule_stock()
 
     def _woo_enqueue_export(self, template, images=True):
         self.ensure_one()
@@ -751,8 +787,7 @@ class OmWoocommerceStore(models.Model):
 
     @api.model
     def _cron_woo_daily(self):
-        for store in self._woo_connected().filtered('price_auto_export'):
-            store._connector_enqueue_once('_connector_job_woo_export_prices', name=_("Send the prices"))
+        self._woo_connected()._woo_schedule_prices()
 
     def action_woo_export_prices(self):
         self._woo_ensure_connected()
@@ -857,18 +892,15 @@ class OmWoocommerceStore(models.Model):
         started = fields.Datetime.now()
         variants = self.env['om.woocommerce.product'].search([
             ('store_id', '=', store.id), ('active', '=', True),
-            '|', ('product_id.is_storable', '=', True), ('stock_rule', '=', 'fixed'),
+            '|', *store._connector_stock_domain(), ('stock_rule', '=', 'fixed'),
         ])
         if store.stock_last_sync and not (job.payload or {}).get('full'):
-            moved = self.env['stock.move'].search([
-                ('product_id', 'in', variants.product_id.ids),
-                ('write_date', '>=', store.stock_last_sync - timedelta(minutes=10)),
-            ]).product_id
+            moved = store._connector_stock_changed(variants.product_id, store.stock_last_sync - timedelta(minutes=10))
             variants = variants.filtered(lambda v: v.product_id in moved or v.stock_rule == 'fixed')
-        products = variants.product_id.with_context(warehouse_id=store.warehouse_id.id)
+        levels = store._connector_stock_quantities(variants.product_id)
         simple, by_parent = [], {}
         for variant in variants:
-            quantity = variant._woo_stock_quantity(products.browse(variant.product_id.id)[store.stock_field])
+            quantity = variant._woo_stock_quantity(levels[variant.product_id.id])
             item = {'id': int(variant.external_id), 'manage_stock': True, 'stock_quantity': quantity}
             if variant.parent_woo_id:
                 by_parent.setdefault(variant.parent_woo_id, []).append(item)
@@ -903,7 +935,6 @@ class OmWoocommerceStore(models.Model):
     def _connector_job_woo_import_stock(self, job):
         """ Count the stock of WooCommerce in the warehouse of the store. """
         store = job.backend
-        Quant = self.env['stock.quant'].with_context(inventory_mode=True)
         stock_location = store.warehouse_id.lot_stock_id
         variants = self.env['om.woocommerce.product'].search(
             [('store_id', '=', store.id), ('active', '=', True), ('product_id.is_storable', '=', True)])
@@ -919,21 +950,9 @@ class OmWoocommerceStore(models.Model):
                             levels[str(variation['id'])] = variation.get('stock_quantity') or 0
             elif product.get('manage_stock') is True:
                 levels[str(product['id'])] = product.get('stock_quantity') or 0
-        quants = Quant.browse()
-        for woo_id, available in levels.items():
-            variant = by_id.get(woo_id)
-            if not variant or variant.product_id.tracking not in (False, 'none'):
-                continue
-            quant = Quant.search([('product_id', '=', variant.product_id.id),
-                                  ('location_id', '=', stock_location.id), ('lot_id', '=', False)], limit=1)
-            if quant:
-                quant.write({'inventory_quantity': max(available, 0), 'inventory_quantity_set': True})
-            else:
-                quant = Quant.create({'product_id': variant.product_id.id, 'location_id': stock_location.id,
-                                      'inventory_quantity': max(available, 0), 'inventory_quantity_set': True})
-            quants |= quant
-        if store.stock_import_apply and quants:
-            quants.action_apply_inventory()
+        counts = [(by_id[woo_id].product_id, stock_location, available)
+                  for woo_id, available in levels.items() if woo_id in by_id]
+        quants = store._connector_set_inventory(counts, apply=store.stock_import_apply)
         return _("%(count)s quantity(ies) imported", count=len(quants))
 
     def _connector_job_failed(self, job):
@@ -941,6 +960,182 @@ class OmWoocommerceStore(models.Model):
         self.ensure_one()
         self._connector_activity(_("WooCommerce jobs failed"),
                                  _("%(job)s failed: %(error)s", job=job.name, error=(job.error or '')[:300]))
+
+    @api.model
+    def _connector_job_kinds(self):
+        return {
+            '_connector_job_woo_fetch_orders': 'order',
+            '_connector_job_woo_import_order': 'order',
+            '_connector_job_woo_order_webhook': 'order',
+            '_connector_job_woo_complete': 'order',
+            '_connector_job_woo_refund': 'refund',
+            '_connector_job_woo_fetch_products': 'product',
+            '_connector_job_woo_import_product': 'product',
+            '_connector_job_woo_product_webhook': 'product',
+            '_connector_job_woo_product_deleted': 'product',
+            '_connector_job_woo_export_product': 'product',
+            '_connector_job_woo_export_prices': 'product',
+            '_connector_job_woo_export_stock': 'stock',
+            '_connector_job_woo_import_stock': 'stock',
+            '_connector_job_woo_fetch_customers': 'customer',
+            '_connector_job_woo_import_customer': 'customer',
+            '_connector_job_woo_customer_webhook': 'customer',
+        }
+
+    def _connector_job_problem(self, job, error, exception=None):
+        return self._connector_problem_by_words(error) or super()._connector_job_problem(job, error, exception)
+
+    def _connector_problem_action(self, job):
+        """ An unknown or unmapped product: the products of the store. """
+        self.ensure_one()
+        if job.problem != 'product':
+            return super()._connector_problem_action(job)
+        action = self.env['ir.actions.act_window']._for_xml_id('om_woocommerce.om_woocommerce_product_template_action')
+        action['domain'] = [('store_id', '=', self.id)]
+        return action
+
+    # ------------------------------------------------------------------
+    # Operations run by hand (Run an Operation)
+    # ------------------------------------------------------------------
+
+    def action_woo_run_operation(self):
+        """ The Run an Operation wizard, on this store. """
+        self.ensure_one()
+        return self.env['om.connector.operation.wizard'].with_context(
+            active_model=self._name, active_id=self.id)._action_open(self._name)
+
+    def _connector_operations(self):
+        users, managers = 'om_woocommerce.group_om_woocommerce_user', 'om_woocommerce.group_om_woocommerce_manager'
+        return [
+            {'key': 'test_connection', 'label': _("Test Connection"), 'run_now': True, 'groups': managers,
+             'help': _("Checks at once that WooCommerce accepts the key of the store, with the read and write "
+                       "permissions. Changes nothing.")},
+            {'key': 'import_orders', 'label': _("Import Orders"), 'supports_range': True, 'groups': users,
+             'help': _("Imports the orders changed since the last import; with dates, the orders of the range. "
+                       "Only the orders in a status to import, or imported before.")},
+            {'key': 'import_customers', 'label': _("Import Customers"), 'supports_range': True, 'groups': users,
+             'help': _("Imports all the customers; with dates, only those registered or changed in the range "
+                       "(WooCommerce lists all of them, Odoo keeps those of the range).")},
+            {'key': 'import_products', 'label': _("Import Products"), 'supports_range': True, 'groups': users,
+             'help': _("Imports the whole catalogue; with dates, the products published or changed in the range.")},
+            {'key': 'import_coupons', 'label': _("Import Coupons"), 'groups': users,
+             'help': _("Imports all the coupons of WooCommerce.")},
+            {'key': 'import_stock', 'label': _("Import Stock"), 'groups': users,
+             'help': _("Counts the stock of WooCommerce in the warehouse of the store.")},
+            {'key': 'export_stock', 'label': _("Send Stock"), 'groups': users,
+             'help': _("Sends the stock of all the linked products.")},
+            {'key': 'export_prices', 'label': _("Send Prices"), 'groups': users,
+             'help': _("Sends the regular and sale prices of the linked products.")},
+            {'key': 'sync_webhooks', 'label': _("Sync Webhooks"), 'run_now': True, 'groups': managers,
+             'help': _("Creates the webhooks of the store in WooCommerce, and turns on again those WooCommerce "
+                       "disabled. Needs the https Odoo Public URL of the store.")},
+        ]
+
+    def _connector_run_operation(self, key, date_from=None, date_to=None, by='updated'):
+        """ The operations of ``_connector_operations``, through the jobs of the buttons of the
+        store. A range queues one import job per record of the range, and moves no cursor
+        (``order_last_sync``, ``order_import_from``, ``product_last_sync``, ``customer_last_sync``). """
+        self.ensure_one()
+        if key == 'test_connection':
+            return self._woo_test_connection()
+        self._woo_ensure_connected()
+        if key == 'sync_webhooks':
+            self.action_woo_sync_webhooks()
+            return {'success': True, 'message': _("Webhooks are up to date: %(count)s webhook(s).",
+                                                  count=self.webhook_count)}
+        if (date_from or date_to) and key in ('import_orders', 'import_customers', 'import_products'):
+            queue = {'import_orders': self._woo_queue_orders_range,
+                     'import_customers': self._woo_queue_customers_range,
+                     'import_products': self._woo_queue_products_range}[key]
+            return self.env['om.connector.job'].union(*queue(date_from, date_to, by))
+        if key == 'import_orders':
+            return self._connector_enqueue_once('_connector_job_woo_fetch_orders', name=_("Look for new orders"))
+        if key == 'import_customers':
+            return self._connector_enqueue_once('_connector_job_woo_fetch_customers', name=_("Import the customers"))
+        if key == 'import_products':
+            return self._connector_enqueue_once('_connector_job_woo_fetch_products', {'full': True},
+                                                name=_("Import all products"))
+        if key == 'import_coupons':
+            return self._connector_enqueue_once('_connector_job_woo_fetch_coupons', name=_("Import the coupons"))
+        if key == 'import_stock':
+            return self._connector_enqueue_once('_connector_job_woo_import_stock', name=_("Import the stock"))
+        if key == 'export_stock':
+            return self._connector_enqueue_once('_connector_job_woo_export_stock', {'full': True},
+                                                name=_("Send all the stock"))
+        if key == 'export_prices':
+            return self._connector_enqueue_once('_connector_job_woo_export_prices', name=_("Send the prices"))
+        return super()._connector_run_operation(key, date_from=date_from, date_to=date_to, by=by)
+
+    def _woo_range_params(self, date_from, date_to, by):
+        """ The date filters of WooCommerce for a range: of publication (``after``, ``before``) or
+        of change (``modified_after``, ``modified_before``), in UTC. """
+        after, before = ('after', 'before') if by == 'created' else ('modified_after', 'modified_before')
+        params = {'dates_are_gmt': 'true'}
+        if date_from:
+            params[after] = self._woo_date(date_from)
+        if date_to:
+            params[before] = self._woo_date(date_to)
+        return params
+
+    def _woo_queue_orders_range(self, date_from, date_to, by):
+        """ One import job per order of the range in a status to import, or imported before; the
+        same jobs as the scheduled import. """
+        self.ensure_one()
+        statuses = set(self.order_status_ids.mapped('code'))
+        known = set(self.env['sale.order'].search([('woo_store_id', '=', self.id)]).mapped('woo_order_id'))
+        jobs = []
+        for order in self._woo_paginate('orders', {'status': 'any', '_fields': 'id,number,status',
+                                                   **self._woo_range_params(date_from, date_to, by)}):
+            if order.get('status') not in statuses and str(order['id']) not in known:
+                continue
+            jobs.append(self._connector_enqueue(
+                '_connector_job_woo_import_order', {'id': order['id']}, model_name='sale.order',
+                name=_("Order %(number)s", number=order.get('number') or order['id']),
+                dedupe_key=f"order:{order['id']}"))
+        return jobs
+
+    def _woo_queue_products_range(self, date_from, date_to, by):
+        self.ensure_one()
+        return [self._connector_enqueue('_connector_job_woo_import_product', {'id': product['id']},
+                                        model_name='om.woocommerce.product.template',
+                                        name=_("Product %(name)s", name=product.get('name') or product['id']),
+                                        dedupe_key=f"product:{product['id']}", priority=20)
+                for product in self._woo_paginate('products', {'status': 'any', '_fields': 'id,name,type',
+                                                               **self._woo_range_params(date_from, date_to, by)})]
+
+    def _woo_queue_customers_range(self, date_from, date_to, by):
+        """ The customers list of WooCommerce has no date filter: all of them are read, those
+        registered (or changed) in the range are queued. """
+        self.ensure_one()
+        field = 'date_created_gmt' if by == 'created' else 'date_modified_gmt'
+        jobs = []
+        for customer in self._woo_paginate('customers', {'role': 'all'}):
+            moment = self._woo_parse_date(customer.get(field) or customer.get('date_created_gmt'))
+            if not moment or (date_from and moment < date_from) or (date_to and moment > date_to):
+                continue
+            jobs.append(self._connector_enqueue(
+                '_connector_job_woo_import_customer', {'id': customer['id'], 'data': customer},
+                model_name='om.woocommerce.customer',
+                name=_("Customer %(email)s", email=customer.get('email') or customer['id']),
+                dedupe_key=f"customer:{customer['id']}", priority=30))
+        return jobs
+
+    def _woo_test_connection(self):
+        """ ``{'success', 'message'}``: the site and the key of the store, with the words of the
+        guided connection. Writes nothing on the store. """
+        self.ensure_one()
+        store = self.sudo()
+        helper = self.env['om.woocommerce.setup.wizard']
+        state, message, rest_route = helper._woo_check_site(store.site_url)
+        site = helper._check_html(state, message)
+        if state == 'fail':
+            return {'success': False, 'message': site}
+        if not store.consumer_key or not store.consumer_secret:
+            return {'success': False, 'message': site + helper._check_html('fail', _(
+                "The store has no consumer key and secret: connect it first."))}
+        success, html, _query_auth = helper._woo_check_key(store.site_url, store.consumer_key, store.consumer_secret,
+                                                           rest_route=rest_route, query_auth=store.query_auth)
+        return {'success': success, 'message': site + html}
 
     # ------------------------------------------------------------------
     # Views

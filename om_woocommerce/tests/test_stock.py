@@ -1,3 +1,6 @@
+from datetime import timedelta
+
+from odoo import Command, fields
 from odoo.tests import tagged
 
 from .common import item, mock_woo, order, simple_product
@@ -79,3 +82,37 @@ class TestStockAndCompletion(WooOrderCase):
             job.action_run_now()
         self.assertEqual(job.state, 'done', job.error)
         self.assertIn('POST orders/1001/notes', fake.paths(), "the tracking number goes in a note")
+
+    def test_export_stock_of_kits(self):
+        """ With Manufacturing and the option, a kit gets the number of kits its components make, and is
+        sent again when a component moves; without the option, it is not sent. """
+        if 'mrp.bom' not in self.env:
+            self.skipTest("Manufacturing is not installed")
+        kit = self.env['product.product'].create({'name': 'Shirt Pack', 'type': 'consu'})
+        self.env['mrp.bom'].create({'product_tmpl_id': kit.product_tmpl_id.id, 'type': 'phantom',
+                                    'bom_line_ids': [Command.create({'product_id': self.shirt.id, 'product_qty': 3})]})
+        template = self.env['om.woocommerce.product.template'].create({
+            'store_id': self.store.id, 'external_id': '40', 'product_tmpl_id': kit.product_tmpl_id.id,
+            'name': 'Shirt Pack', 'woo_type': 'simple'})
+        self.env['om.woocommerce.product'].create({
+            'store_id': self.store.id, 'external_id': '40', 'product_id': kit.id, 'template_binding_id': template.id})
+        answer = lambda params, body: {'update': body['update']}  # noqa: E731
+
+        def sent(payload):
+            job = self.store._connector_enqueue('_connector_job_woo_export_stock', payload)
+            with mock_woo({'POST products/batch': answer, 'POST products/20/variations/batch': answer}) as fake:
+                job.action_run_now()
+            self.assertEqual(job.state, 'done', job.error)
+            return {item['id']: item['stock_quantity'] for key in ('POST products/batch', 'POST products/20/variations/batch')
+                    for body in fake.bodies(key) for item in body['update']}
+
+        self.assertEqual(sent({'full': True}), {10: 5, 21: 30})
+        self.store.stock_include_kits = True
+        self.assertEqual(sent({'full': True, 'kits': 1}), {10: 5, 21: 30, 40: 10})
+        self.store.stock_last_sync = fields.Datetime.now() - timedelta(hours=1)
+        self.env['stock.quant'].with_context(inventory_mode=True).create({
+            'product_id': self.shirt.id, 'location_id': self.store.warehouse_id.lot_stock_id.id,
+            'inventory_quantity': 33}).action_apply_inventory()
+        self.assertEqual(sent({'moved': 1}), {21: 33, 40: 11}, "the shirt moved: the pack is sent too")
+        self.assertEqual(self.env['om.woocommerce.product.template']._woo_stock_values(self.store, kit),
+                         {'manage_stock': True, 'stock_quantity': 11})
