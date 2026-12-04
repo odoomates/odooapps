@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="paperformat_das2" model="report.paperformat">
+        <field name="name">DAS2 (A4 landscape)</field>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">40</field>
+        <field name="margin_bottom">15</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">35</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_das2" model="ir.actions.report">
+        <field name="name">DAS2 Summary</field>
+        <field name="model">om.l10n.fr.das2</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_fr_das2.report_das2</field>
+        <field name="print_report_name">'DAS2 %s - %s' % (object.year, object.company_id.name)</field>
+        <field name="paperformat_id" ref="paperformat_das2"/>
+        <field name="binding_model_id" ref="model_om_l10n_fr_das2"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_das2_document">
+        <t t-call="web.external_layout">
+            <t t-call="om_l10n_fr_das2.report_style"/>
+            <t t-set="columns" t-value="o._om_report_columns()"/>
+            <div class="page o_om_report">
+                <h2>DAS2 <span t-out="str(o.year)"/>: fees, commissions and royalties paid</h2>
+                <div class="row" id="informations">
+                    <div class="col">
+                        <strong>Company</strong>
+                        <span t-field="o.company_id.name"/>
+                    </div>
+                    <div class="col">
+                        <strong>SIRET</strong>
+                        <span t-out="o._om_company_siret()"/>
+                    </div>
+                    <div class="col">
+                        <strong>Period</strong>
+                        <span t-field="o.date_from"/> - <span t-field="o.date_to"/>
+                    </div>
+                    <div class="col">
+                        <strong>Threshold</strong>
+                        <span t-field="o.threshold"/>
+                    </div>
+                    <div class="col">
+                        <strong>Status</strong>
+                        <span t-field="o.state"/>
+                    </div>
+                </div>
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Beneficiary</th>
+                            <th>SIRET</th>
+                            <th>Profession</th>
+                            <th>Address</th>
+                            <th t-foreach="columns" t-as="column" class="text-end" t-out="column[1]"/>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="o.line_ids" t-as="line">
+                            <td>
+                                <span t-if="line.is_company" t-out="line.company_name"/>
+                                <span t-else="" t-out="'%s %s' % (line.last_name or '', line.first_name or '')"/>
+                            </td>
+                            <td t-out="line.siret or ''"/>
+                            <td t-out="line.profession or ''"/>
+                            <td>
+                                <span t-out="', '.join(filter(None, [line.partner_id.street, line.partner_id.street2, ' '.join(filter(None, [line.partner_id.zip, line.partner_id.city])), line.partner_id.country_id.name]))"/>
+                            </td>
+                            <td t-foreach="columns" t-as="column" class="text-end"
+                                t-out="'{:,}'.format(line._om_euros(column[0])).replace(',', ' ')"/>
+                        </tr>
+                        <tr class="o_om_total">
+                            <td colspan="4">Total in euros: <t t-out="len(o.line_ids)"/> beneficiaries</td>
+                            <td t-foreach="columns" t-as="column" class="text-end"
+                                t-out="'{:,}'.format(o._om_report_total(column[0])).replace(',', ' ')"/>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="text-muted">
+                    Amounts paid in the year with VAT, rounded to the euro as in the file. Beneficiaries paid
+                    <span t-field="o.threshold"/> or less are not declared<t t-if="o.below_count">
+                    (<t t-out="o.below_count"/> beneficiaries, <span t-field="o.below_amount"/>)</t>.
+                </p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_das2">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="om_l10n_fr_das2.report_das2_document" t-lang="o.env.lang"/>
+            </t>
+        </t>
+    </template>
+
+</odoo>
