@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_sdd_collect_form" model="ir.ui.view">
+        <field name="name">om.sdd.collect.form</field>
+        <field name="model">om.sdd.collect</field>
+        <field name="arch" type="xml">
+            <form string="Collect by Direct Debit">
+                <group>
+                    <group>
+                        <field name="company_id" invisible="1"/>
+                        <field name="journal_id" options="{'no_create': True}"/>
+                        <field name="payment_method_line_id" invisible="1"/>
+                        <field name="collection_date"/>
+                    </group>
+                    <group>
+                        <field name="due_date"/>
+                        <field name="send_prenotifications"/>
+                    </group>
+                </group>
+                <div class="alert alert-warning" role="alert" invisible="payment_method_line_id or not journal_id">
+                    Add the payment method SEPA Direct Debit to the Incoming Payments of this bank journal first.
+                </div>
+                <field name="invoice_ids" widget="many2many" options="{'no_create': True}"
+                       domain="[('move_type', '=', 'out_invoice'), ('state', '=', 'posted'),
+                                ('payment_state', 'in', ('not_paid', 'partial')), ('company_id', '=', company_id)]">
+                    <list>
+                        <field name="name"/>
+                        <field name="partner_id"/>
+                        <field name="invoice_date_due"/>
+                        <field name="amount_residual" string="Amount Due" sum="Total"/>
+                        <field name="currency_id" column_invisible="True"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_collect" type="object" string="Create Collections" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_sdd_return_form" model="ir.ui.view">
+        <field name="name">om.sdd.return.form</field>
+        <field name="model">om.sdd.return</field>
+        <field name="arch" type="xml">
+            <form string="Register a Return">
+                <p class="text-muted">
+                    The journal entry of the collection is reversed and the invoice is open again. When the bank had
+                    already credited the collection, match the reversal with the debit of the return on the
+                    bank statement.
+                </p>
+                <group>
+                    <group>
+                        <field name="reason"/>
+                        <field name="return_date"/>
+                        <field name="revoke_mandate"/>
+                    </group>
+                    <group>
+                        <field name="payment_ids" widget="many2many_tags" readonly="1"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Register Return" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

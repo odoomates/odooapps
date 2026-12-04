@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <record id="mail_template_sdd_prenotification" model="mail.template">
+            <field name="name">SEPA Direct Debit: Pre-notification</field>
+            <field name="model_id" ref="account.model_account_payment"/>
+            <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="subject">{{ object.company_id.name }}: direct debit of {{ format_amount(object.amount, object.currency_id) }} on {{ format_date(object.date) }}</field>
+            <field name="description">Tells the customer the amount and the date of a SEPA direct debit before it is collected</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px;">
+    <p style="margin: 0px; padding: 0px; font-size: 13px;">
+        Dear <t t-out="object.partner_id.name or ''">Brandon Freeman</t>,
+        <br/><br/>
+        Under your SEPA direct debit mandate, <t t-out="object.company_id.name or ''">YourCompany</t> will collect
+        <strong t-out="format_amount(object.amount, object.currency_id) or ''">$ 143,750.00</strong>
+        from your account on <strong t-out="format_date(object.date) or ''">05/05/2026</strong>.
+        <br/><br/>
+        Mandate reference: <strong t-out="object.om_sdd_mandate_id.name or ''">SDD-2026-00001</strong><br/>
+        Creditor identifier: <strong t-out="object.om_sdd_creditor_identifier or ''">FR12ZZZ123456</strong><br/>
+        Account debited: <t t-out="object.om_sdd_masked_iban or ''">FR76 **** 0189</t><br/>
+        <t t-if="object.memo">Reference: <t t-out="object.memo or ''">INV/2026/00012</t><br/></t>
+        <br/>
+        Please make sure the amount is available on your account on that date.
+        Do not hesitate to contact us if you have any questions.
+    </p>
+</div>
+            </field>
+            <field name="auto_delete" eval="False"/>
+        </record>
+
+    </data>
+</odoo>

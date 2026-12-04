@@ -1,0 +1,1540 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* om_account_sepa_direct_debit
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_payment.py:0
+msgid "%(body)s Reversal entry: %(entry)s."
+msgstr "%(body)s Écriture d'extourne : %(entry)s."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "%(payment)s (%(partner)s): %(problems)s."
+msgstr "%(payment)s (%(partner)s) : %(problems)s."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_journal.py:0 code:addons/om_account_sepa_direct_debit/models/res_company.py:0
+msgid "%s is not a valid SEPA creditor identifier."
+msgstr "%s n'est pas un identifiant créancier SEPA valide."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.actions.report,print_report_name:om_account_sepa_direct_debit.action_report_sdd_mandate
+msgid "'Mandate - %s' % object.name"
+msgstr "'Mandat - %s' % object.name"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_invoice_document_sepa_dd
+msgid "(creditor identifier"
+msgstr "(identifiant créancier"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid ""
+".\n"
+"                    As part of your rights, you are entitled to a refund from your bank under the terms and\n"
+"                    conditions of your agreement with your bank. A refund must be claimed within 8 weeks starting\n"
+"                    from the date on which your account was debited. Your rights are explained in a statement that\n"
+"                    you can obtain from your bank."
+msgstr ". Vous bénéficiez du droit d'être remboursé par votre banque selon les conditions décrites dans la convention que vous avez passée avec elle. Une demande de remboursement doit être présentée dans les 8 semaines suivant la date de débit de votre compte. Vos droits sont expliqués dans un document que vous pouvez obtenir auprès de votre banque."
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid ""
+".\n"
+"                    This mandate is only intended for business-to-business transactions. You are not entitled to a\n"
+"                    refund from your bank after your account has been debited, but you are entitled to request your\n"
+"                    bank not to debit your account up until the day on which the payment is due."
+msgstr ". Ce mandat est destiné uniquement aux transactions interentreprises. Vous n'avez pas le droit d'être remboursé par votre banque une fois votre compte débité, mais vous pouvez demander à votre banque de ne pas débiter votre compte jusqu'au jour de l'échéance."
+
+#. module: om_account_sepa_direct_debit
+#: model:mail.template,body_html:om_account_sepa_direct_debit.mail_template_sdd_prenotification
+msgid ""
+"<div style=\"margin: 0px; padding: 0px;\">\n"
+"    <p style=\"margin: 0px; padding: 0px; font-size: 13px;\">\n"
+"        Dear <t t-out=\"object.partner_id.name or ''\">Brandon Freeman</t>,\n"
+"        <br/><br/>\n"
+"        Under your SEPA direct debit mandate, <t t-out=\"object.company_id.name or ''\">YourCompany</t> will collect\n"
+"        <strong t-out=\"format_amount(object.amount, object.currency_id) or ''\">$ 143,750.00</strong>\n"
+"        from your account on <strong t-out=\"format_date(object.date) or ''\">05/05/2026</strong>.\n"
+"        <br/><br/>\n"
+"        Mandate reference: <strong t-out=\"object.om_sdd_mandate_id.name or ''\">SDD-2026-00001</strong><br/>\n"
+"        Creditor identifier: <strong t-out=\"object.om_sdd_creditor_identifier or ''\">FR12ZZZ123456</strong><br/>\n"
+"        Account debited: <t t-out=\"object.om_sdd_masked_iban or ''\">FR76 **** 0189</t><br/>\n"
+"        <t t-if=\"object.memo\">Reference: <t t-out=\"object.memo or ''\">INV/2026/00012</t><br/></t>\n"
+"        <br/>\n"
+"        Please make sure the amount is available on your account on that date.\n"
+"        Do not hesitate to contact us if you have any questions.\n"
+"    </p>\n"
+"</div>\n"
+"            "
+msgstr ""
+"<div style=\"margin: 0px; padding: 0px;\">\n"
+"    <p style=\"margin: 0px; padding: 0px; font-size: 13px;\">\n"
+"        Bonjour <t t-out=\"object.partner_id.name or ''\">Brandon Freeman</t>,\n"
+"        <br/><br/>\n"
+"        Au titre de votre mandat de prélèvement SEPA, <t t-out=\"object.company_id.name or ''\">YourCompany</t> prélèvera\n"
+"        <strong t-out=\"format_amount(object.amount, object.currency_id) or ''\">$ 143,750.00</strong>\n"
+"        sur votre compte le <strong t-out=\"format_date(object.date) or ''\">05/05/2026</strong>.\n"
+"        <br/><br/>\n"
+"        Référence unique du mandat : <strong t-out=\"object.om_sdd_mandate_id.name or ''\">SDD-2026-00001</strong><br/>\n"
+"        Identifiant créancier : <strong t-out=\"object.om_sdd_creditor_identifier or ''\">FR12ZZZ123456</strong><br/>\n"
+"        Compte débité : <t t-out=\"object.om_sdd_masked_iban or ''\">FR76 **** 0189</t><br/>\n"
+"        <t t-if=\"object.memo\">Référence : <t t-out=\"object.memo or ''\">INV/2026/00012</t><br/></t>\n"
+"        <br/>\n"
+"        Merci de vous assurer que le montant est disponible sur votre compte à cette date.\n"
+"        N'hésitez pas à nous contacter pour toute question.\n"
+"    </p>\n"
+"</div>\n"
+"            "
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "<strong>Creditor</strong>"
+msgstr "<strong>Créancier</strong>"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "<strong>Debtor</strong>"
+msgstr "<strong>Débiteur</strong>"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "<strong>Mandate</strong>"
+msgstr "<strong>Mandat</strong>"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "A SEPA direct debit file collects money: use it for customer payments only."
+msgstr "Un fichier de prélèvements SEPA encaisse de l'argent : utilisez-le uniquement pour les paiements clients."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__expiry_date
+msgid "A mandate without collection for 36 months expires: from the last collection, or from the signature when it was never used."
+msgstr "Un mandat sans prélèvement pendant 36 mois expire : à compter du dernier prélèvement, ou de la signature s'il n'a jamais été utilisé."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__mandate_type
+msgid "A one-off mandate allows a single collection and is closed after it."
+msgstr "Un mandat ponctuel permet un seul prélèvement et est clôturé ensuite."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__ac01 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__ac01
+msgid "AC01 - Account identifier incorrect (invalid IBAN)"
+msgstr "AC01 - Identifiant de compte incorrect (IBAN invalide)"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__ac04 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__ac04
+msgid "AC04 - Account closed"
+msgstr "AC04 - Compte clôturé"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__ac06 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__ac06
+msgid "AC06 - Account blocked"
+msgstr "AC06 - Compte bloqué"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__ac13 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__ac13
+msgid "AC13 - Debtor account is a consumer account (B2B)"
+msgstr "AC13 - Le compte du débiteur est un compte de consommateur (B2B)"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__ag01 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__ag01
+msgid "AG01 - Direct debit forbidden on this account"
+msgstr "AG01 - Prélèvement interdit sur ce compte"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__ag02 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__ag02
+msgid "AG02 - Wrong operation code or file format"
+msgstr "AG02 - Code opération ou format de fichier erroné"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__am04 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__am04
+msgid "AM04 - Insufficient funds"
+msgstr "AM04 - Provision insuffisante"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__am05 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__am05
+msgid "AM05 - Duplicate collection"
+msgstr "AM05 - Prélèvement en double"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__message_needaction
+msgid "Action Needed"
+msgstr "Nécessite une action"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_form
+msgid "Activate"
+msgstr "Activer"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_mandate__state__active model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_search
+msgid "Active"
+msgstr "Actif"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_payment.py:0
+msgid "Active again after the return of %s."
+msgstr "Actif à nouveau après le retour de %s."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__activity_ids
+msgid "Activities"
+msgstr "Activités"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__activity_exception_decoration
+msgid "Activity Exception Decoration"
+msgstr "Indicateur d’exception d’activité"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__activity_plans_ids
+msgid "Activity Plans"
+msgstr "Plans d'activité"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__activity_state
+msgid "Activity State"
+msgstr "Statut de l'activité"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__activity_type_icon
+msgid "Activity Type Icon"
+msgstr "Icône de type d'activité"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/wizard/sdd_collect.py:0
+msgid "Add the payment method SEPA Direct Debit to the Incoming Payments of the bank %s."
+msgstr "Ajoutez le mode de paiement Prélèvement SEPA aux paiements entrants de la banque %s."
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_collect_form
+msgid "Add the payment method SEPA Direct Debit to the Incoming Payments of this bank journal first."
+msgstr "Ajoutez d'abord le mode de paiement Prélèvement SEPA aux paiements entrants de ce journal de banque."
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "Address"
+msgstr "Adresse"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "Also give a copy to your bank, which must register the mandate before the first collection."
+msgstr "Remettez-en aussi une copie à votre banque, qui doit enregistrer le mandat avant le premier prélèvement."
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_collect_form
+msgid "Amount Due"
+msgstr "Montant dû"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__message_attachment_count
+msgid "Attachment Count"
+msgstr "Nombre de pièces jointes"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_search
+msgid "B2B"
+msgstr "B2B"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "B2B mandates are for business customers only: set the tax ID of %s."
+msgstr "Les mandats B2B sont réservés aux clients professionnels : renseignez le numéro d'identification fiscale de %s."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__be05 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__be05
+msgid "BE05 - Creditor identifier incorrect"
+msgstr "BE05 - Identifiant créancier incorrect"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__bank_bic model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "BIC"
+msgstr "BIC"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_collect__journal_id
+msgid "Bank"
+msgstr "Banque"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__bank_bic
+msgid "Bank Identifier Code for international wires in the format Bank Code (4 letters) + Country Code (2 letters) + Location Code (2 letters/numbers) + Optional Branch Code (3 letters/numbers)."
+msgstr "Code d’identification bancaire pour les virements internationaux au format Code banque (4 lettres) + Code pays (2 lettres) + Code localisation (2 lettres/chiffres) + Code agence optionnel (3 lettres/chiffres)."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "Bank journal %(journal)s: %(error)s."
+msgstr "Journal de banque %(journal)s : %(error)s."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "Bank journal %(journal)s: the BIC %(bic)s is not valid."
+msgstr "Journal de banque %(journal)s : le BIC %(bic)s n'est pas valide."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "Bank journal %s: set the BIC of the bank, needed outside the EEA."
+msgstr "Journal de banque %s : renseignez le BIC de la banque, obligatoire hors de l'EEE."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model,name:om_account_sepa_direct_debit.model_account_batch_payment
+msgid "Batch Payment"
+msgstr "Paiement groupé"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_mandate__scheme__b2b
+msgid "Business to Business (B2B)"
+msgstr "Interentreprises (B2B)"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "By signing this mandate form, you authorise (A)"
+msgstr "En signant ce formulaire de mandat, vous autorisez (A)"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__cnor model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__cnor
+msgid "CNOR - Creditor bank not reachable"
+msgstr "CNOR - Banque du créancier non joignable"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_collect_form model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_return_form
+msgid "Cancel"
+msgstr "Annuler"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_form
+msgid "Close"
+msgstr "Clôturer"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_mandate__state__closed
+msgid "Closed"
+msgstr "Clôturé"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__closed_by_collection
+msgid "Closed By Collection"
+msgstr "Clôturé par un prélèvement"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "Closed after its last collection %(payment)s (batch %(batch)s)."
+msgstr "Clôturé après son dernier prélèvement %(payment)s (lot %(batch)s)."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model,name:om_account_sepa_direct_debit.model_om_sdd_collect
+msgid "Collect Invoices by SEPA Direct Debit"
+msgstr "Prélever les factures par prélèvement SEPA"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.actions.act_window,name:om_account_sepa_direct_debit.action_sdd_collect model:ir.ui.menu,name:om_account_sepa_direct_debit.menu_sdd_collect model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_collect_form
+msgid "Collect by Direct Debit"
+msgstr "Prélever les factures"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.res_config_settings_view_form
+msgid "Collect customer invoices from their bank account under a signed mandate."
+msgstr "Prélevez les factures clients sur leur compte bancaire au titre d'un mandat signé."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.module.module,description:base.module_om_account_sepa_direct_debit
+msgid "Collect your customer invoices by SEPA direct debit: record the signed mandates, collect the invoices due in a batch, email the pre-notifications and download the ISO 20022 XML file (pain.008.001.02 or pain.008.001.08) for your bank, with the mandates, IBAN, creditor identifier, dates and character set checked before anything is posted."
+msgstr "Encaissez vos factures clients par prélèvement SEPA : enregistrez les mandats signés, prélevez les factures échues dans un lot, envoyez les pré-notifications par e-mail et téléchargez le fichier XML ISO 20022 (pain.008.001.02 ou pain.008.001.08) à remettre à votre banque, avec les mandats, l'IBAN, l'identifiant créancier, les dates et le jeu de caractères contrôlés avant toute comptabilisation."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_journal__om_sdd_batch_booking
+msgid "Collection Batch Booking"
+msgstr "Comptabilisation globale des prélèvements"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_collect__collection_date model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_form
+msgid "Collection Date"
+msgstr "Date de prélèvement"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_payment.py:0
+msgid "Collection returned by the bank on %(date)s: %(reason)s."
+msgstr "Prélèvement retourné par la banque le %(date)s : %(reason)s."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__payment_ids model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_return__payment_ids model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_form
+msgid "Collections"
+msgstr "Prélèvements"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "Collections of %s"
+msgstr "Prélèvements de %s"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model,name:om_account_sepa_direct_debit.model_res_company model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_collect__company_id model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__company_id
+msgid "Company"
+msgstr "Société"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model,name:om_account_sepa_direct_debit.model_res_config_settings
+msgid "Config Settings"
+msgstr "Paramètres de configuration"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model,name:om_account_sepa_direct_debit.model_res_partner
+msgid "Contact"
+msgstr "Contact"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_mandate__scheme__core model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_search
+msgid "Core"
+msgstr "Core"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__scheme
+msgid ""
+"Core: any customer, who may ask the bank for a refund within 8 weeks.\n"
+"B2B: business customers only, no refund; the customer must also register the mandate at the bank."
+msgstr ""
+"Core : tout client, qui peut demander un remboursement à sa banque pendant 8 semaines.\n"
+"B2B : clients professionnels uniquement, sans remboursement ; le client doit aussi enregistrer le mandat auprès de sa banque."
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_collect_form
+msgid "Create Collections"
+msgstr "Créer les prélèvements"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_collect__create_uid model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__create_uid model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_return__create_uid
+msgid "Created by"
+msgstr "Créé par"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_collect__create_date model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__create_date model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_return__create_date
+msgid "Created on"
+msgstr "Créé le"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_journal__om_sdd_creditor_identifier model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_payment__om_sdd_creditor_identifier model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__creditor_identifier
+msgid "Creditor Identifier"
+msgstr "Identifiant créancier"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "Creditor identifier"
+msgstr "Identifiant créancier"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__partner_id model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_search
+msgid "Customer"
+msgstr "Client"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__dnor model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__dnor
+msgid "DNOR - Debtor bank not reachable"
+msgstr "DNOR - Banque du débiteur non joignable"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "Date of signature"
+msgstr "Date de signature"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_payment__om_sdd_masked_iban
+msgid "Debited Account"
+msgstr "Compte débité"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/wizard/sdd_collect.py:0
+msgid "Direct Debit Collection"
+msgstr "Prélèvement SEPA"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_journal__om_sdd_pain_version
+msgid "Direct Debit File Version"
+msgstr "Version du fichier de prélèvements"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_company__om_sdd_invoice_note model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_config_settings__om_sdd_invoice_note
+msgid "Direct Debit Line on Invoices"
+msgstr "Mention du prélèvement sur les factures"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_bank_statement_line__om_sdd_mandate_id model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_move__om_sdd_mandate_id model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_payment__om_sdd_mandate_id model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_form
+msgid "Direct Debit Mandate"
+msgstr "Mandat de prélèvement"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.actions.act_window,name:om_account_sepa_direct_debit.action_sdd_mandate model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_partner__om_sdd_mandate_ids model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_users__om_sdd_mandate_ids model:ir.ui.menu,name:om_account_sepa_direct_debit.menu_sdd_mandate model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_list model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_search
+msgid "Direct Debit Mandates"
+msgstr "Mandats de prélèvement"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_batch_payment__display_name model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_journal__display_name model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_move__display_name model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_payment__display_name model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_payment_method__display_name model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_collect__display_name model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__display_name model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_return__display_name model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_company__display_name model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_config_settings__display_name model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_partner__display_name
+msgid "Display Name"
+msgstr "Nom d'affichage"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_mandate__state__draft model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_search
+msgid "Draft"
+msgstr "Brouillon"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "Draft payment"
+msgstr "Paiement brouillon"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__state
+msgid ""
+"Draft: waiting for the signature of the customer.\n"
+"Active: collections may be sent.\n"
+"Revoked: the customer or the bank withdrew the mandate.\n"
+"Closed: the mandate is finished (last collection made, or closed by you)."
+msgstr ""
+"Brouillon : en attente de la signature du client.\n"
+"Actif : les prélèvements peuvent être envoyés.\n"
+"Révoqué : le client ou la banque a retiré le mandat.\n"
+"Clôturé : le mandat est terminé (dernier prélèvement effectué, ou clôturé par vous)."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_collect__send_prenotifications
+msgid "Email each customer the amount and the date of the collection now."
+msgstr "Envoyer maintenant à chaque client le montant et la date du prélèvement par e-mail."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "Every customer of the batch was already pre-notified."
+msgstr "Tous les clients du lot ont déjà été pré-notifiés."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__is_expired model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_form model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_search
+msgid "Expired"
+msgstr "Expiré"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__ff01 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__ff01
+msgid "FF01 - Invalid file format"
+msgstr "FF01 - Format de fichier invalide"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_invoice_document_sepa_dd model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.res_config_settings_view_form
+msgid "FR12ZZZ123456"
+msgstr "FR12ZZZ123456"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_invoice_document_sepa_dd
+msgid "FR76 **** 0189"
+msgstr "FR76 **** 0189"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_sequence_type__fnal
+msgid "Final"
+msgstr "Dernier"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_sequence_type__frst
+msgid "First"
+msgstr "Premier"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_journal__om_sdd_use_frst
+msgid "First Collections as FRST"
+msgstr "Premiers prélèvements en FRST"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__message_follower_ids
+msgid "Followers"
+msgstr "Abonnés"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__message_partner_ids
+msgid "Followers (Partners)"
+msgstr "Abonnés (Partenaires)"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__has_message
+msgid "Has Message"
+msgstr "A un message"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_res_company__om_sdd_prenotification_days model:ir.model.fields,help:om_account_sepa_direct_debit.field_res_config_settings__om_sdd_prenotification_days
+msgid "How many calendar days before the collection date the customer must be told: 14 by the rulebook unless a shorter period is agreed with the customer (set on the mandate)."
+msgstr "Combien de jours calendaires avant la date de prélèvement le client doit être informé : 14 selon le règlement, sauf délai plus court convenu avec le client (indiqué sur le mandat)."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__prenotification_days
+msgid "How many days before each collection the customer is told; 14 unless a shorter period is agreed with the customer."
+msgstr "Combien de jours avant chaque prélèvement le client est informé ; 14 sauf délai plus court convenu avec le client."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_account_payment__om_sdd_sequence_type
+msgid "How the collection was sent to the bank, set when its batch is validated."
+msgstr "Comment le prélèvement a été envoyé à la banque, renseigné à la validation de son lot."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__partner_bank_id model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "IBAN"
+msgstr "IBAN"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_batch_payment__id model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_journal__id model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_move__id model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_payment__id model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_payment_method__id model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_collect__id model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__id model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_return__id model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_company__id model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_config_settings__id model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_partner__id
+msgid "ID"
+msgstr "ID"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__activity_exception_icon
+msgid "Icon"
+msgstr "Icône"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr "Icône pour indiquer une activité d'exception."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr "Si coché, de nouveaux messages demandent votre attention."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__message_has_error model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr "Si coché, certains messages ont une erreur de livraison."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_collect__invoice_ids
+msgid "Invoices"
+msgstr "Factures"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_collect__due_date
+msgid "Invoices Due Until"
+msgstr "Factures échues jusqu'au"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__message_is_follower
+msgid "Is Follower"
+msgstr "Est un abonné"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model,name:om_account_sepa_direct_debit.model_account_journal
+msgid "Journal"
+msgstr "Journal"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model,name:om_account_sepa_direct_debit.model_account_move
+msgid "Journal Entry"
+msgstr "Pièce comptable"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__last_collection_date
+msgid "Last Collection"
+msgstr "Dernier prélèvement"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_collect__write_uid model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__write_uid model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_return__write_uid
+msgid "Last Updated by"
+msgstr "Mis à jour par"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_collect__write_date model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__write_date model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_return__write_date
+msgid "Last Updated on"
+msgstr "Mis à jour le"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__md01 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__md01
+msgid "MD01 - No mandate"
+msgstr "MD01 - Pas de mandat"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__md02 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__md02
+msgid "MD02 - Mandate data missing or incorrect"
+msgstr "MD02 - Données du mandat manquantes ou incorrectes"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__md06 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__md06
+msgid "MD06 - Refund requested by the debtor"
+msgstr "MD06 - Remboursement demandé par le débiteur"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__md07 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__md07
+msgid "MD07 - Debtor deceased"
+msgstr "MD07 - Débiteur décédé"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__ms02 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__ms02
+msgid "MS02 - Refused by the debtor, reason not given"
+msgstr "MS02 - Refusé par le débiteur, motif non communiqué"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__ms03 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__ms03
+msgid "MS03 - Reason not given by the bank"
+msgstr "MS03 - Motif non communiqué par la banque"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "Mandate %(mandate)s: %(problem)s."
+msgstr "Mandat %(mandate)s : %(problem)s."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__name
+msgid "Mandate Reference"
+msgstr "Référence unique du mandat (RUM)"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "Mandate reference:"
+msgstr "Référence unique du mandat :"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_partner__om_sdd_mandate_count model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_users__om_sdd_mandate_count model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.res_config_settings_view_form model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_partner_form_sepa_dd
+msgid "Mandates"
+msgstr "Mandats"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__activity_type_icon
+msgid "Material Symbols icon e.g. checklist"
+msgstr "Icône Material Symbols, par ex. checklist"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__message_has_error
+msgid "Message Delivery error"
+msgstr "Erreur d'envoi du message"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__message_ids
+msgid "Messages"
+msgstr "Messages"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr "Échéance de mon activité"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "Name"
+msgstr "Nom"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr "Échéance de l'activité à venir"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__activity_summary
+msgid "Next Activity Summary"
+msgstr "Résumé de l'activité suivante"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__activity_type_id
+msgid "Next Activity Type"
+msgstr "Type d'activités à venir"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__final_collection
+msgid "Next Collection Is the Last"
+msgstr "Le prochain prélèvement est le dernier"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/wizard/sdd_collect.py:0
+msgid "No invoice to collect: no open invoice in EUR due by this date for a customer with an active mandate."
+msgstr "Aucune facture à prélever : aucune facture ouverte en EUR échue à cette date pour un client ayant un mandat actif."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_return__revoke_mandate
+msgid "No more collections under the mandate (closed account, no mandate, debtor deceased...)."
+msgstr "Plus aucun prélèvement au titre du mandat (compte clôturé, pas de mandat, débiteur décédé...)."
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_form
+msgid "No more collections will be sent under this mandate. Close it?"
+msgstr "Plus aucun prélèvement ne sera envoyé au titre de ce mandat. Le clôturer ?"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__note model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_form
+msgid "Notes"
+msgstr "Notes"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__message_needaction_counter
+msgid "Number of Actions"
+msgstr "Nombre d'actions"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__message_has_error_counter
+msgid "Number of errors"
+msgstr "Nombre d'erreurs"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr "Nombre de messages nécessitant une action"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr "Nombre de messages avec des erreurs d'envoi"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_payment__om_sdd_file_values
+msgid "Om Sdd File Values"
+msgstr "Valeurs du fichier de prélèvement"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_sequence_type__ooff model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_mandate__mandate_type__oneoff
+msgid "One-off"
+msgstr "Ponctuel"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "One-off payment"
+msgstr "Paiement ponctuel"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_payment.py:0
+msgid "Only a direct debit collection sent to the bank can be returned: %s."
+msgstr "Seul un prélèvement envoyé à la banque peut être retourné : %s."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "Only a draft mandate can be activated."
+msgstr "Seul un mandat brouillon peut être activé."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "Only a draft mandate without collections can be deleted; revoke or close it instead."
+msgstr "Seul un mandat brouillon sans prélèvement peut être supprimé ; révoquez-le ou clôturez-le plutôt."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "Only a draft or active mandate can be revoked."
+msgstr "Seul un mandat brouillon ou actif peut être révoqué."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "Only an active mandate can be closed."
+msgstr "Seul un mandat actif peut être clôturé."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model,name:om_account_sepa_direct_debit.model_account_payment
+msgid "Payment"
+msgstr "Paiement"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__payment_count
+msgid "Payment Count"
+msgstr "Nombre de paiements"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model,name:om_account_sepa_direct_debit.model_account_payment_method
+msgid "Payment Method"
+msgstr "Mode de paiement"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_collect__payment_method_line_id
+msgid "Payment Method Line"
+msgstr "Ligne de mode de paiement"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "Place of signature"
+msgstr "Lieu de signature"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "Please complete, sign and return this mandate to"
+msgstr "Merci de compléter, signer et renvoyer ce mandat à"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__prenotification_days model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_company__om_sdd_prenotification_days model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_config_settings__om_sdd_prenotification_days
+msgid "Pre-notification Days"
+msgstr "Jours de pré-notification"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_payment__om_sdd_prenotified_date
+msgid "Pre-notified On"
+msgstr "Pré-notifié le"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_form
+msgid "Print"
+msgstr "Imprimer"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_form
+msgid "Print Mandate Form"
+msgstr "Imprimer le formulaire de mandat"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_res_company__om_sdd_invoice_note model:ir.model.fields,help:om_account_sepa_direct_debit.field_res_config_settings__om_sdd_invoice_note
+msgid "Print on the open customer invoices of customers with an active mandate that the invoice will be collected by SEPA direct debit, with the mandate and the debited account."
+msgstr "Indiquer sur les factures ouvertes des clients ayant un mandat actif que la facture sera prélevée par prélèvement SEPA, avec le mandat et le compte débité."
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.actions.act_window,help:om_account_sepa_direct_debit.action_sdd_mandate
+msgid ""
+"Print the mandate form, have it signed, enter the signature date and activate the mandate: the\n"
+"                invoices of the customer can then be collected from their account."
+msgstr "Imprimez le formulaire de mandat, faites-le signer, saisissez la date de signature et activez le mandat : les factures du client peuvent alors être prélevées sur son compte."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__rc01 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__rc01
+msgid "RC01 - BIC incorrect"
+msgstr "RC01 - BIC incorrect"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__rr01 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__rr01
+msgid "RR01 - Debtor account or identification missing"
+msgstr "RR01 - Compte ou identification du débiteur manquant"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__rr02 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__rr02
+msgid "RR02 - Debtor name or address missing"
+msgstr "RR02 - Nom ou adresse du débiteur manquant"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__rr03 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__rr03
+msgid "RR03 - Creditor name or address missing"
+msgstr "RR03 - Nom ou adresse du créancier manquant"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__rr04 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__rr04
+msgid "RR04 - Regulatory reason"
+msgstr "RR04 - Raison réglementaire"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_return__reason
+msgid "Reason"
+msgstr "Motif"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.actions.act_window,help:om_account_sepa_direct_debit.action_sdd_mandate
+msgid "Record the SEPA direct debit mandate of a customer"
+msgstr "Enregistrez le mandat de prélèvement SEPA d'un client"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_sequence_type__rcur model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_mandate__mandate_type__recurrent
+msgid "Recurrent"
+msgstr "Récurrent"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "Recurrent payment"
+msgstr "Paiement récurrent"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_account_payment_form_sepa_dd model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_return_form
+msgid "Register Return"
+msgstr "Enregistrer un retour"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_payment.py:0 model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_return_form
+msgid "Register a Return"
+msgstr "Enregistrer un retour"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model,name:om_account_sepa_direct_debit.model_om_sdd_return
+msgid "Register a Return of a SEPA Direct Debit"
+msgstr "Enregistrer le retour d'un prélèvement SEPA"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__activity_user_id
+msgid "Responsible User"
+msgstr "Utilisateur responsable"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_return__return_date
+msgid "Return Date"
+msgstr "Date du retour"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_payment__om_sdd_return_move_id
+msgid "Return Entry"
+msgstr "Écriture de retour"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_payment__om_sdd_return_reason
+msgid "Return Reason"
+msgstr "Motif du retour"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_payment.py:0
+msgid "Return of %(payment)s (%(reason)s)"
+msgstr "Retour de %(payment)s (%(reason)s)"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_payment__om_sdd_return_date
+msgid "Returned On"
+msgstr "Retourné le"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_form
+msgid "Revoke"
+msgstr "Révoquer"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_return__revoke_mandate
+msgid "Revoke the Mandate"
+msgstr "Révoquer le mandat"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_mandate__state__revoked
+msgid "Revoked"
+msgstr "Révoqué"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_payment.py:0
+msgid "Revoked after the return of %(payment)s: %(reason)s."
+msgstr "Révoqué après le retour de %(payment)s : %(reason)s."
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_search
+msgid "Revoked or Closed"
+msgstr "Révoqués ou clôturés"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_invoice_document_sepa_dd
+msgid "SDD-2026-00001"
+msgstr "SDD-2026-00001"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "SEPA Business-to-Business Direct Debit Mandate"
+msgstr "Mandat de prélèvement SEPA interentreprises (B2B)"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_company__om_sdd_creditor_identifier model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_config_settings__om_sdd_creditor_identifier
+msgid "SEPA Creditor Identifier"
+msgstr "Identifiant créancier SEPA (ICS)"
+
+#. module: om_account_sepa_direct_debit
+#: model:account.payment.method,name:om_account_sepa_direct_debit.account_payment_method_sepa_dd model:ir.module.module,shortdesc:base.module_om_account_sepa_direct_debit model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.res_config_settings_view_form model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_account_journal_form_sepa_dd
+msgid "SEPA Direct Debit"
+msgstr "Prélèvement SEPA"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_journal__om_sdd_enabled
+msgid "SEPA Direct Debit Enabled"
+msgstr "Prélèvement SEPA activé"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.actions.report,name:om_account_sepa_direct_debit.action_report_sdd_mandate model:ir.model,name:om_account_sepa_direct_debit.model_om_sdd_mandate model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "SEPA Direct Debit Mandate"
+msgstr "Mandat de prélèvement SEPA"
+
+#. module: om_account_sepa_direct_debit
+#: model:mail.template,name:om_account_sepa_direct_debit.mail_template_sdd_prenotification
+msgid "SEPA Direct Debit: Pre-notification"
+msgstr "Prélèvement SEPA : pré-notification"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "SEPA direct debit file generated (%(version)s)."
+msgstr "Fichier de prélèvements SEPA généré (%(version)s)."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.module.module,summary:base.module_om_account_sepa_direct_debit
+msgid "SEPA direct debit, ISO 20022 pain.008, mandates, collect customer invoices, XML bank file, pre-notification, returns"
+msgstr "Prélèvement SEPA, ISO 20022 pain.008, mandats, prélèvement des factures clients, fichier XML de remise, pré-notification, retours"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "SEPA direct debits are in EUR only; the bank %(journal)s is in %(currency)s."
+msgstr "Les prélèvements SEPA sont uniquement en EUR ; la banque %(journal)s est en %(currency)s."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_payment__om_sdd_return_reason__sl01 model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__om_sdd_return__reason__sl01
+msgid "SL01 - Specific service of the debtor bank"
+msgstr "SL01 - Service spécifique de la banque du débiteur"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__message_has_sms_error
+msgid "SMS Delivery error"
+msgstr "Erreur d'envoi SMS"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__scheme
+msgid "Scheme"
+msgstr "Schéma"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_account_payment_form_sepa_dd
+msgid "Send Pre-notification"
+msgstr "Envoyer la pré-notification"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_collect__send_prenotifications model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_batch_payment_form_sepa_dd
+msgid "Send Pre-notifications"
+msgstr "Envoyer les pré-notifications"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_company__om_sdd_prenotification_email model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_res_config_settings__om_sdd_prenotification_email
+msgid "Send Pre-notifications by Email"
+msgstr "Envoyer les pré-notifications par e-mail"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_account_journal__om_sdd_use_frst
+msgid "Send the first collection of a recurrent mandate with the sequence type FRST. The rulebook no longer requires it (a first collection may be RCUR); tick it only when your bank still asks for it."
+msgstr "Envoyer le premier prélèvement d'un mandat récurrent avec le type de séquence FRST. Le règlement ne l'exige plus (un premier prélèvement peut être RCUR) ; cochez-le uniquement si votre banque le demande encore."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_account_payment__om_sdd_sequence_type
+msgid "Sequence Type"
+msgstr "Type de séquence"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "Set the SEPA creditor identifier of the company (Accounting settings) or of the bank journal %s."
+msgstr "Renseignez l'identifiant créancier SEPA de la société (paramètres de comptabilité) ou du journal de banque %s."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "Set the bank account (IBAN) of the bank journal %s."
+msgstr "Renseignez le compte bancaire (IBAN) du journal de banque %s."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "Set the date the customer signed the mandate %s first."
+msgstr "Renseignez d'abord la date à laquelle le client a signé le mandat %s."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_payment.py:0
+msgid "Set the email address of these customers to pre-notify them: %s"
+msgstr "Renseignez l'adresse e-mail de ces clients pour les pré-notifier : %s"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "Set the name of the company or the initiating party name of the journal."
+msgstr "Renseignez le nom de l'entreprise ou le nom de l'émetteur du journal."
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "Signature"
+msgstr "Signature"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__signature_date
+msgid "Signature Date"
+msgstr "Date de signature"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__state
+msgid "State"
+msgstr "État"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_search
+msgid "Status"
+msgstr "Statut"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__activity_state
+msgid ""
+"Status based on activities\n"
+"Overdue: Due date is already passed\n"
+"Today: Activity date is today\n"
+"Planned: Future activities."
+msgstr ""
+"Statut basé sur les activités\n"
+"En retard : l'échéance est déjà dépassée\n"
+"Aujourd'hui : la date d'activité est aujourd'hui\n"
+"Planifié : activités futures."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_res_company__om_sdd_prenotification_email model:ir.model.fields,help:om_account_sepa_direct_debit.field_res_config_settings__om_sdd_prenotification_email
+msgid "Tell the customer by email the amount and the date of each collection before it is sent to the bank. Turn it off when the customer is told another way, e.g. on the invoice or in the contract."
+msgstr "Informer le client par e-mail du montant et de la date de chaque prélèvement avant son envoi à la banque. Désactivez-le si le client est informé autrement, par exemple sur la facture ou dans le contrat."
+
+#. module: om_account_sepa_direct_debit
+#: model:mail.template,description:om_account_sepa_direct_debit.mail_template_sdd_prenotification
+msgid "Tells the customer the amount and the date of a SEPA direct debit before it is collected"
+msgstr "Informe le client du montant et de la date d'un prélèvement SEPA avant son encaissement"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "The SEPA creditor identifier %s is not valid."
+msgstr "L'identifiant créancier SEPA %s n'est pas valide."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_account_journal__om_sdd_creditor_identifier
+msgid "The SEPA creditor identifier used for the collections of this bank; the one of the company when empty."
+msgstr "L'identifiant créancier SEPA utilisé pour les prélèvements de cette banque ; celui de la société s'il est vide."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__partner_bank_id
+msgid "The account of the customer the collections are taken from."
+msgstr "Le compte du client sur lequel les prélèvements sont effectués."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_account_bank_statement_line__om_sdd_mandate_id model:ir.model.fields,help:om_account_sepa_direct_debit.field_account_move__om_sdd_mandate_id
+msgid "The active SEPA direct debit mandate of the customer: the invoice can be collected under it."
+msgstr "Le mandat de prélèvement SEPA actif du client : la facture peut être prélevée à ce titre."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "The bank already processed the file of the batch %s and returned collections: download the file attached to the batch instead."
+msgstr "La banque a déjà traité le fichier du lot %s et retourné des prélèvements : téléchargez plutôt le fichier joint au lot."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_account_journal__om_sdd_batch_booking
+msgid "The bank books one credit for each group of collections instead of one per collection."
+msgstr "La banque passe un seul crédit par groupe de prélèvements au lieu d'un crédit par prélèvement."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__last_collection_date
+msgid "The collection date of the last collection sent to the bank and not returned."
+msgstr "La date du dernier prélèvement envoyé à la banque et non retourné."
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_account_journal_form_sepa_dd
+msgid "The creditor identifier of the company"
+msgstr "L'identifiant créancier de la société"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_return__return_date
+msgid "The date of the reversal entry, usually the date of the debit on the statement."
+msgstr "La date de l'écriture d'extourne, en général la date du débit sur le relevé."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__signature_date
+msgid "The date the customer signed the mandate."
+msgstr "La date à laquelle le client a signé le mandat."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_collect__collection_date
+msgid "The date the customers are debited."
+msgstr "La date à laquelle les clients sont débités."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid ""
+"The direct debit file of the batch %(batch)s cannot be made:\n"
+"%(errors)s"
+msgstr ""
+"Le fichier de prélèvements du lot %(batch)s ne peut pas être généré :\n"
+"%(errors)s"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_res_company__om_sdd_creditor_identifier model:ir.model.fields,help:om_account_sepa_direct_debit.field_res_config_settings__om_sdd_creditor_identifier
+msgid "The identifier your bank or the national authority gave you to collect SEPA direct debits (ICS in France, Gläubiger-ID in Germany), e.g. FR12ZZZ123456."
+msgstr "L'identifiant attribué par votre banque ou l'autorité nationale pour émettre des prélèvements SEPA (ICS en France, Gläubiger-ID en Allemagne), par ex. FR12ZZZ123456."
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_return_form
+msgid ""
+"The journal entry of the collection is reversed and the invoice is open again. When the bank had\n"
+"                    already credited the collection, match the reversal with the debit of the return on the\n"
+"                    bank statement."
+msgstr "L'écriture du prélèvement est extournée et la facture est de nouveau ouverte. Si la banque avait déjà crédité le prélèvement, rapprochez l'extourne du débit du retour sur le relevé bancaire."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "The mandate %s allows one collection in this file only (one-off, first or final collection)."
+msgstr "Le mandat %s ne permet qu'un prélèvement dans ce fichier (prélèvement ponctuel, premier ou dernier)."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "The mandate %s was already used for a collection: the customer, company, scheme, type and signature date cannot change. Close it and sign a new mandate instead."
+msgstr "Le mandat %s a déjà servi à un prélèvement : le client, la société, le schéma, le type et la date de signature ne peuvent plus changer. Clôturez-le et faites signer un nouveau mandat."
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_form
+msgid "The mandate cannot be used again after it is revoked. Revoke it?"
+msgstr "Le mandat ne pourra plus être utilisé une fois révoqué. Le révoquer ?"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_account_payment__om_sdd_mandate_id
+msgid "The mandate of the customer the collection is taken under."
+msgstr "Le mandat du client au titre duquel le prélèvement est effectué."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "The mandate reference %s may only hold up to 35 letters, digits and the characters / - ? : ( ) . , ' + without spaces, and may not start or end with / nor contain //."
+msgstr "La référence de mandat %s ne peut contenir que 35 lettres, chiffres et caractères / - ? : ( ) . , ' + au plus, sans espaces, et ne peut ni commencer ni finir par / ni contenir //."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.constraint,message:om_account_sepa_direct_debit.constraint_om_sdd_mandate_name_company_uniq
+msgid "The mandate reference must be unique in the company."
+msgstr "La référence du mandat doit être unique dans la société."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__final_collection
+msgid "The next collection is sent as the final one (FNAL) and the mandate is closed after it."
+msgstr "Le prochain prélèvement est envoyé comme le dernier (FNAL) et le mandat est clôturé ensuite."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/res_company.py:0 code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "The pre-notification days cannot be negative."
+msgstr "Les jours de pré-notification ne peuvent pas être négatifs."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_return__reason
+msgid "The reason code given by the bank (R-transaction)."
+msgstr "Le code motif communiqué par la banque (R-transaction)."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "The signature date of the mandate %s is in the future."
+msgstr "La date de signature du mandat %s est dans le futur."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__name
+msgid "The unique mandate reference given to the customer (RUM in France). Leave it to be numbered automatically, or type the reference of a mandate signed on paper."
+msgstr "La référence unique du mandat communiquée au client (RUM). Laissez-la se numéroter automatiquement, ou saisissez la référence d'un mandat signé sur papier."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_account_journal__om_sdd_pain_version
+msgid "The version of the ISO 20022 direct debit file your bank accepts."
+msgstr "La version du fichier de prélèvements ISO 20022 acceptée par votre banque."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_payment.py:0
+msgid "These collections have no active mandate: %s"
+msgstr "Ces prélèvements n'ont pas de mandat actif : %s"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_invoice_document_sepa_dd
+msgid "This invoice will be collected by SEPA direct debit from the account"
+msgstr "Cette facture sera prélevée par prélèvement SEPA sur le compte"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_collect_form model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_form
+msgid "Total"
+msgstr "Total"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__mandate_type
+msgid "Type of Payment"
+msgstr "Type de paiement"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid "Type of payment"
+msgstr "Type de paiement"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_om_sdd_mandate__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr "Type d'activité d'exception enregistrée."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,field_description:om_account_sepa_direct_debit.field_om_sdd_mandate__expiry_date
+msgid "Valid Until"
+msgstr "Valable jusqu'au"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "Validate the batch %s to get its direct debit file."
+msgstr "Validez le lot %s pour obtenir son fichier de prélèvements."
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields,help:om_account_sepa_direct_debit.field_account_payment__om_sdd_prenotified_date
+msgid "When the customer was told the amount and the date of the collection."
+msgstr "Quand le client a été informé du montant et de la date du prélèvement."
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.view_sdd_mandate_form
+msgid "Where the signed mandate is kept, agreements with the customer..."
+msgstr "Où le mandat signé est conservé, accords avec le client..."
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "a B2B mandate is for business customers only (the customer has no tax ID)"
+msgstr "un mandat B2B est réservé aux clients professionnels (le client n'a pas de numéro d'identification fiscale)"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "mandate %(mandate)s: %(problem)s"
+msgstr "mandat %(mandate)s : %(problem)s"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_journal__om_sdd_pain_version__pain_008_001_02
+msgid "pain.008.001.02 (most banks)"
+msgstr "pain.008.001.02 (la plupart des banques)"
+
+#. module: om_account_sepa_direct_debit
+#: model:ir.model.fields.selection,name:om_account_sepa_direct_debit.selection__account_journal__om_sdd_pain_version__pain_008_001_08
+msgid "pain.008.001.08"
+msgstr "pain.008.001.08"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "the BIC %s is not valid"
+msgstr "le BIC %s n'est pas valide"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "the BIC of the bank of the customer is needed outside the EEA"
+msgstr "le BIC de la banque du client est obligatoire hors de l'EEE"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "the IBAN of the customer is missing"
+msgstr "l'IBAN du client est manquant"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "the amount is above 999,999,999.99 EUR"
+msgstr "le montant dépasse 999 999 999,99 EUR"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "the amount must be positive"
+msgstr "le montant doit être positif"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "the city and country of the customer are needed outside the EEA"
+msgstr "la ville et le pays du client sont obligatoires hors de l'EEE"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "the collection date %(date)s is too early: the bank needs the file one business day before, the first possible date is %(earliest)s"
+msgstr "la date de prélèvement %(date)s est trop proche : la banque a besoin du fichier un jour ouvré avant, la première date possible est le %(earliest)s"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "the customer has no active direct debit mandate"
+msgstr "le client n'a pas de mandat de prélèvement actif"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "the customer has no name in Latin characters"
+msgstr "le client n'a pas de nom en caractères latins"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "the customer was not pre-notified (Send Pre-notifications)"
+msgstr "le client n'a pas été pré-notifié (Envoyer les pré-notifications)"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "the customer was pre-notified on %(date)s, less than %(days)s days before the collection"
+msgstr "le client a été pré-notifié le %(date)s, moins de %(days)s jours avant le prélèvement"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "the mandate %(mandate)s expired on %(date)s (no collection for 36 months)"
+msgstr "le mandat %(mandate)s a expiré le %(date)s (aucun prélèvement pendant 36 mois)"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "the mandate %(mandate)s is %(state)s"
+msgstr "le mandat %(mandate)s est à l'état %(state)s"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "the mandate %s belongs to another company"
+msgstr "le mandat %s appartient à une autre société"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "the mandate %s belongs to another customer"
+msgstr "le mandat %s appartient à un autre client"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/sdd_mandate.py:0
+msgid "the mandate %s is not signed before the collection date"
+msgstr "le mandat %s n'est pas signé avant la date de prélèvement"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "the one-off mandate %s was already used"
+msgstr "le mandat ponctuel %s a déjà été utilisé"
+
+#. module: om_account_sepa_direct_debit
+#. odoo-python
+#: code:addons/om_account_sepa_direct_debit/models/account_batch_payment.py:0
+msgid "the payment is in %s, not EUR"
+msgstr "le paiement est en %s, pas en EUR"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_sdd_mandate_document
+msgid ""
+"to send instructions\n"
+"                    to your bank to debit your account and (B) your bank to debit your account in accordance with\n"
+"                    the instructions from"
+msgstr "à envoyer des instructions à votre banque pour débiter votre compte, et (B) votre banque à débiter votre compte conformément aux instructions de"
+
+#. module: om_account_sepa_direct_debit
+#: model_terms:ir.ui.view,arch_db:om_account_sepa_direct_debit.report_invoice_document_sepa_dd
+msgid "under the mandate"
+msgstr "au titre du mandat"
+
+#. module: om_account_sepa_direct_debit
+#: model:mail.template,subject:om_account_sepa_direct_debit.mail_template_sdd_prenotification
+msgid "{{ object.company_id.name }}: direct debit of {{ format_amount(object.amount, object.currency_id) }} on {{ format_date(object.date) }}"
+msgstr "{{ object.company_id.name }} : prélèvement de {{ format_amount(object.amount, object.currency_id) }} le {{ format_date(object.date) }}"

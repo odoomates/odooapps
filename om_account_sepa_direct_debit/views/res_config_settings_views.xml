@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- The SEPA Direct Debit setting of Odoo installs another module, which this one replaces: it is hidden
+         (other views still extend it) and the settings of this module follow it. -->
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.om.account.sepa.direct.debit</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='collect_customer_payment']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//setting[@id='collect_customer_payment']" position="after">
+                <setting id="om_sepa_direct_debit" string="SEPA Direct Debit" company_dependent="1"
+                         help="Collect customer invoices from their bank account under a signed mandate."
+                         invisible="'SEPA' not in company_country_group_codes">
+                    <div class="content-group">
+                        <div class="row mt8">
+                            <label for="om_sdd_creditor_identifier" class="col-lg-5 o_light_label"/>
+                            <field name="om_sdd_creditor_identifier" placeholder="FR12ZZZ123456"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_sdd_prenotification_email" class="col-lg-5 o_light_label"/>
+                            <field name="om_sdd_prenotification_email"/>
+                        </div>
+                        <div class="row" invisible="not om_sdd_prenotification_email">
+                            <label for="om_sdd_prenotification_days" class="col-lg-5 o_light_label"/>
+                            <field name="om_sdd_prenotification_days"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_sdd_invoice_note" class="col-lg-5 o_light_label"/>
+                            <field name="om_sdd_invoice_note"/>
+                        </div>
+                        <div class="mt8">
+                            <button name="%(om_account_sepa_direct_debit.action_sdd_mandate)d" type="action"
+                                    string="Mandates" icon="east" class="btn-link"/>
+                        </div>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

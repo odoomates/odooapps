@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_sdd_mandate" model="ir.actions.report">
+        <field name="name">SEPA Direct Debit Mandate</field>
+        <field name="model">om.sdd.mandate</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_account_sepa_direct_debit.report_sdd_mandate</field>
+        <field name="print_report_name">'Mandate - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_om_sdd_mandate"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_sdd_mandate_document">
+        <t t-call="web.external_layout">
+            <t t-set="company" t-value="o.company_id"/>
+            <t t-set="creditor_id" t-value="o.creditor_identifier"/>
+            <div class="page o_om_sdd_mandate">
+                <h3 class="mb-1">
+                    <span t-if="o.scheme == 'b2b'">SEPA Business-to-Business Direct Debit Mandate</span>
+                    <span t-else="">SEPA Direct Debit Mandate</span>
+                </h3>
+                <p class="mb-3">
+                    Mandate reference: <strong t-out="o.name"/>
+                </p>
+                <p class="small" t-if="o.scheme == 'b2b'">
+                    By signing this mandate form, you authorise (A) <t t-out="company.name"/> to send instructions
+                    to your bank to debit your account and (B) your bank to debit your account in accordance with
+                    the instructions from <t t-out="company.name"/>.
+                    This mandate is only intended for business-to-business transactions. You are not entitled to a
+                    refund from your bank after your account has been debited, but you are entitled to request your
+                    bank not to debit your account up until the day on which the payment is due.
+                </p>
+                <p class="small" t-else="">
+                    By signing this mandate form, you authorise (A) <t t-out="company.name"/> to send instructions
+                    to your bank to debit your account and (B) your bank to debit your account in accordance with
+                    the instructions from <t t-out="company.name"/>.
+                    As part of your rights, you are entitled to a refund from your bank under the terms and
+                    conditions of your agreement with your bank. A refund must be claimed within 8 weeks starting
+                    from the date on which your account was debited. Your rights are explained in a statement that
+                    you can obtain from your bank.
+                </p>
+                <table class="table table-sm table-borderless mt-3">
+                    <tbody>
+                        <tr><td colspan="2" class="border-bottom"><strong>Creditor</strong></td></tr>
+                        <tr>
+                            <td class="w-25">Name</td>
+                            <td t-out="company.name"/>
+                        </tr>
+                        <tr>
+                            <td>Creditor identifier</td>
+                            <td t-out="creditor_id or ''"/>
+                        </tr>
+                        <tr>
+                            <td>Address</td>
+                            <td t-out="company.partner_id" t-options="{'widget': 'contact', 'fields': ['address'], 'no_marker': True}"/>
+                        </tr>
+                        <tr><td colspan="2" class="border-bottom pt-3"><strong>Debtor</strong></td></tr>
+                        <tr>
+                            <td>Name</td>
+                            <td t-out="o.partner_bank_id.holder_name or o.partner_id.name"/>
+                        </tr>
+                        <tr>
+                            <td>Address</td>
+                            <td t-out="o.partner_id" t-options="{'widget': 'contact', 'fields': ['address'], 'no_marker': True}"/>
+                        </tr>
+                        <tr>
+                            <td>IBAN</td>
+                            <td t-out="o.partner_bank_id.display_name"/>
+                        </tr>
+                        <tr>
+                            <td>BIC</td>
+                            <td t-out="o.bank_bic or ''"/>
+                        </tr>
+                        <tr><td colspan="2" class="border-bottom pt-3"><strong>Mandate</strong></td></tr>
+                        <tr>
+                            <td>Type of payment</td>
+                            <td>
+                                <span t-out="'&#9746;' if o.mandate_type == 'recurrent' else '&#9744;'"/> Recurrent payment
+                                <span class="ms-4" t-out="'&#9746;' if o.mandate_type == 'oneoff' else '&#9744;'"/> One-off payment
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Place of signature</td>
+                            <td class="border-bottom">&#160;</td>
+                        </tr>
+                        <tr>
+                            <td>Date of signature</td>
+                            <td class="border-bottom"><span t-if="o.signature_date" t-field="o.signature_date"/>&#160;</td>
+                        </tr>
+                        <tr>
+                            <td>Signature</td>
+                            <td class="border" style="height: 80px;">&#160;</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="small mt-3">
+                    Please complete, sign and return this mandate to <t t-out="company.name"/>.
+                    <t t-if="o.scheme == 'b2b'">Also give a copy to your bank, which must register the mandate before the first collection.</t>
+                </p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_sdd_mandate">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="om_account_sepa_direct_debit.report_sdd_mandate_document" t-lang="o.partner_id.lang"/>
+            </t>
+        </t>
+    </template>
+
+</odoo>
