@@ -1,0 +1,1231 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_payment_register__om_journal_type
+msgid ""
+"\n"
+"        Select 'Sale' for customer invoices journals.\n"
+"        Select 'Purchase' for vendor bills journals.\n"
+"        Select 'Cash', 'Bank' or 'Credit Card' for journals that are used in customer or vendor payments.\n"
+"        Select 'General' for miscellaneous operations journals.\n"
+"        "
+msgstr ""
+"\n"
+"        Sélectionnez 'Vente' pour les journaux des factures des clients.\n"
+"        Sélectionnez 'Achat' pour les journaux des factures des fournisseurs.\n"
+"        Sélectionnez 'Espèces' ou 'Banque' ou 'Carte de crédit' pour les journaux utilisés pour les paiements des clients ou des fournisseurs.\n"
+"        Sélectionnez 'Général' pour les journaux des opérations diverses.\n"
+"        "
+
+#. module: om_account_batch_payment
+#: model:ir.module.module,description:base.module_om_account_batch_payment
+msgid ""
+"\n"
+"Group the payments of a bank journal in a batch: one vendor payment run or one deposit of customer cheques.\n"
+"Print the payment list or the deposit slip, export the file of the batch for the bulk upload of your bank in a\n"
+"CSV or Excel layout designed from the settings. With Odoo 20 Reconciliation installed, the bridge Batch Payments\n"
+"Reconciliation reconciles the single transaction of the bank with all the payments of the batch at once.\n"
+msgstr ""
+"\n"
+"Regroupez les paiements d'un journal de banque dans un lot : une campagne de paiements fournisseurs ou une remise de chèques clients.\n"
+"Imprimez la liste des paiements ou le bordereau de remise, exportez le fichier du lot pour l'envoi groupé à votre banque dans un\n"
+"format CSV ou Excel conçu depuis les paramètres. Avec Rapprochement Odoo 20 installé, le module passerelle Rapprochement des\n"
+"paiements par lot rapproche en une fois la transaction unique de la banque avec tous les paiements du lot.\n"
+
+#. module: om_account_batch_payment
+#: model:ir.actions.report,print_report_name:om_account_batch_payment.action_report_batch_payment
+msgid "'%s' % object.name.replace('/', '_')"
+msgstr "'%s' % object.name.replace('/', '_')"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.report_batch_payment_document
+msgid "<strong>Bank</strong>"
+msgstr "<strong>Banque</strong>"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.report_batch_payment_document
+msgid "<strong>Date</strong>"
+msgstr "<strong>Date</strong>"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.report_batch_payment_document
+msgid "<strong>Payment Method</strong>"
+msgstr "<strong>Moyen de paiement</strong>"
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_payment.py:0
+msgid "A batch either sends money or receives money, not both."
+msgstr "Un lot envoie de l'argent ou en reçoit, pas les deux."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__holder_name
+msgid "Account Holder Name"
+msgstr "Nom du titulaire du compte"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__account_number
+msgid "Account Number"
+msgstr "Numéro de compte"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__company_account
+msgid "Account Number of the Company"
+msgstr "Numéro de compte de la société"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__message_needaction
+msgid "Action Needed"
+msgstr "Nécessite une action"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__active
+msgid "Active"
+msgstr "Actif"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__activity_ids
+msgid "Activities"
+msgstr "Activités"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__activity_exception_decoration
+msgid "Activity Exception Decoration"
+msgstr "Indicateur d’exception d’activité"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__activity_plans_ids
+msgid "Activity Plans"
+msgstr "Plans d'activité"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__activity_state
+msgid "Activity State"
+msgstr "Statut de l'activité"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__activity_type_icon
+msgid "Activity Type Icon"
+msgstr "Icône de type d'activité"
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_batch_payment.py:0
+msgid "Add the payments of the batch %s first."
+msgstr "Ajoutez d'abord les paiements du lot %s."
+
+#. module: om_account_batch_payment
+#: model:account.batch.payment.layout.line,title:om_account_batch_payment.batch_layout_generic_csv_amount
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__amount
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__amount
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.report_batch_payment_document
+msgid "Amount"
+msgstr "Montant"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__amount_in_cents
+msgid "Amount in Cents"
+msgstr "Montant en centimes"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.report_batch_payment_document
+msgid "Approved by"
+msgstr "Approuvé par"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_layout_form
+msgid "Archived"
+msgstr "Archivé"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__message_attachment_count
+msgid "Attachment Count"
+msgstr "Nombre de pièces jointes"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.report_batch_payment_document
+msgid "Authorised signatory"
+msgstr "Signataire autorisé"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__bic
+msgid "BIC / SWIFT / IFSC"
+msgstr "BIC / SWIFT / IFSC"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__journal_id
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_search
+msgid "Bank"
+msgstr "Banque"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.report_batch_payment_document
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_payment_list_in_batch
+msgid "Bank Account"
+msgstr "Compte bancaire"
+
+#. module: om_account_batch_payment
+#: model:account.batch.payment.layout.line,title:om_account_batch_payment.batch_layout_generic_csv_bic
+msgid "Bank Code (BIC / IFSC)"
+msgstr "Code banque (BIC / IFSC)"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__export_file
+msgid "Bank File"
+msgstr "Fichier bancaire"
+
+#. module: om_account_batch_payment
+#: model:ir.model,name:om_account_batch_payment.model_account_batch_payment_layout
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__layout_id
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_journal__om_batch_layout_id
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_layout_form
+msgid "Bank File Layout"
+msgstr "Format de fichier bancaire"
+
+#. module: om_account_batch_payment
+#: model:ir.actions.act_window,name:om_account_batch_payment.action_batch_layout
+#: model:ir.ui.menu,name:om_account_batch_payment.menu_batch_layout
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_layout_list
+msgid "Bank File Layouts"
+msgstr "Formats de fichier bancaire"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__bank_name
+msgid "Bank Name"
+msgstr "Nom de la banque"
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_batch_payment.py:0
+msgid "Bank file generated with the layout %s."
+msgstr "Fichier bancaire généré avec le format %s."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_payment__batch_payment_id
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_account_payment_search_batch
+msgid "Batch"
+msgstr "Lot"
+
+#. module: om_account_batch_payment
+#: model:ir.actions.act_window,name:om_account_batch_payment.action_batch_payment_in
+#: model:ir.ui.menu,name:om_account_batch_payment.menu_batch_payment_in
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.res_config_settings_view_form
+msgid "Batch Deposits"
+msgstr "Remises par lot"
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_payment.py:0
+#: model:ir.actions.report,name:om_account_batch_payment.action_report_batch_payment
+#: model:ir.model,name:om_account_batch_payment.model_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_form
+msgid "Batch Payment"
+msgstr "Paiement par lot"
+
+#. module: om_account_batch_payment
+#: model:ir.actions.act_window,name:om_account_batch_payment.action_batch_payment_out
+#: model:ir.module.module,shortdesc:base.module_om_account_batch_payment
+#: model:ir.ui.menu,name:om_account_batch_payment.menu_batch_payment_out
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_list
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_search
+msgid "Batch Payments"
+msgstr "Paiements par lot"
+
+#. module: om_account_batch_payment
+#: model:ir.module.module,summary:base.module_om_account_batch_payment
+msgid ""
+"Batch Payments, Batch Deposits, Bank Upload Files, one Bank Transaction for "
+"many Payments"
+msgstr ""
+"Paiements par lot, remises par lot, fichiers d'envoi bancaire, une "
+"transaction bancaire pour plusieurs paiements"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__batch_name
+msgid "Batch Reference"
+msgstr "Référence du lot"
+
+#. module: om_account_batch_payment
+#: model:account.batch.payment.layout.line,title:om_account_batch_payment.batch_layout_generic_csv_account
+msgid "Beneficiary Account Number"
+msgstr "Numéro de compte du bénéficiaire"
+
+#. module: om_account_batch_payment
+#: model:account.batch.payment.layout.line,title:om_account_batch_payment.batch_layout_generic_csv_email
+msgid "Beneficiary Email"
+msgstr "E-mail du bénéficiaire"
+
+#. module: om_account_batch_payment
+#: model:account.batch.payment.layout.line,title:om_account_batch_payment.batch_layout_generic_csv_holder
+msgid "Beneficiary Name"
+msgstr "Nom du bénéficiaire"
+
+#. module: om_account_batch_payment
+#: model:account.batch.payment.layout,name:om_account_batch_payment.batch_layout_generic_csv
+msgid "Bulk Upload (CSV)"
+msgstr "Envoi groupé (CSV)"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__file_type__csv
+msgid "CSV / Text"
+msgstr "CSV / Texte"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout_line__uppercase
+msgid "Capitals"
+msgstr "Majuscules"
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_batch_payment.py:0
+msgid "Choose the layout of the bank file of the batch %s first."
+msgstr "Choisissez d'abord le format du fichier bancaire du lot %s."
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_payment_list_in_batch
+msgid "Cleared"
+msgstr "Passé en banque"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_payment__om_is_cleared
+msgid "Cleared by the Bank"
+msgstr "Passé en banque"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__payment_method_code
+msgid "Code"
+msgstr "Code"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout_line__title
+msgid "Column Title"
+msgstr "Titre de la colonne"
+
+#. module: om_account_batch_payment
+#: model:ir.model,name:om_account_batch_payment.model_account_batch_payment_layout_line
+msgid "Column of a Bank File Layout"
+msgstr "Colonne d'un format de fichier bancaire"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__line_ids
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_layout_form
+msgid "Columns"
+msgstr "Colonnes"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__decimal_separator__,
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__delimiter__,
+msgid "Comma"
+msgstr "Virgule"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__company_id
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__company_id
+msgid "Company"
+msgstr "Société"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_batch_payment__company_id
+msgid "Company related to this journal"
+msgstr "Société liée à ce journal"
+
+#. module: om_account_batch_payment
+#: model:ir.actions.server,name:om_account_batch_payment.action_server_create_batch
+msgid "Create Batch"
+msgstr "Créer un lot"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_payment_register__om_create_batch
+msgid "Create a Batch"
+msgstr "Créer un lot"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__create_uid
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__create_uid
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout_line__create_uid
+msgid "Created by"
+msgstr "Créé par"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__create_date
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__create_date
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout_line__create_date
+msgid "Created on"
+msgstr "Créé le"
+
+#. module: om_account_batch_payment
+#: model:account.batch.payment.layout.line,title:om_account_batch_payment.batch_layout_generic_csv_currency
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__currency_id
+msgid "Currency"
+msgstr "Devise"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__currency
+msgid "Currency Code"
+msgstr "Code de la devise"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_batch_payment_layout_line__max_length
+msgid "Cuts longer values; 0 for no limit."
+msgstr "Tronque les valeurs plus longues ; 0 pour aucune limite."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__date_format__%d-%m-%y
+msgid "DD-MM-YYYY"
+msgstr "DD-MM-YYYY"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__date_format__%d-%b-%y
+msgid "DD-Mon-YYYY"
+msgstr "DD-Mon-YYYY"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__date_format__%d_%m_%y
+msgid "DD.MM.YYYY"
+msgstr "DD.MM.YYYY"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__date_format__%d/%m/%y
+msgid "DD/MM/YYYY"
+msgstr "DD/MM/YYYY"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__date_format__%d%m%y
+msgid "DDMMYYYY"
+msgstr "DDMMYYYY"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__date
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_search
+msgid "Date"
+msgstr "Date"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__date_format
+msgid "Date Format"
+msgstr "Format de date"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__decimal_separator
+msgid "Decimal Separator"
+msgstr "Séparateur décimal"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__delimiter
+msgid "Delimiter"
+msgstr "Délimiteur"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.report_batch_payment_document
+msgid "Deposit Slip"
+msgstr "Bordereau de remise"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.actions.act_window,help:om_account_batch_payment.action_batch_payment_in
+msgid "Deposit several customer payments at once"
+msgstr "Remettre plusieurs paiements clients en une fois"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.actions.act_window,help:om_account_batch_payment.action_batch_layout
+msgid "Describe the bulk upload file of your bank"
+msgstr "Décrivez le fichier d'envoi groupé de votre banque"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__display_name
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__display_name
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout_line__display_name
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_journal__display_name
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_payment__display_name
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_payment_register__display_name
+msgid "Display Name"
+msgstr "Nom d'affichage"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_form
+msgid "Download Bank File"
+msgstr "Télécharger le fichier bancaire"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment__state__draft
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_search
+msgid "Draft"
+msgstr "Brouillon"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_batch_payment__state
+msgid ""
+"Draft: the payments can still change.\n"
+"Sent: the file went to the bank or the deposit was made; the payments are locked.\n"
+"Reconciled: every payment of the batch is matched with a transaction of the bank."
+msgstr ""
+"Brouillon : les paiements peuvent encore changer.\n"
+"Envoyé : le fichier est parti à la banque ou la remise a été faite ; les paiements sont verrouillés.\n"
+"Rapproché : chaque paiement du lot est rapproché d'une transaction de la banque."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__encoding
+msgid "Encoding"
+msgstr "Encodage"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__quoting__all
+msgid "Every Value"
+msgstr "Toutes les valeurs"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__file_type__xlsx
+msgid "Excel"
+msgstr "Excel"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_layout_form
+msgid "File"
+msgstr "Fichier"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__export_filename
+msgid "File Name"
+msgstr "Nom de fichier"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__file_type
+msgid "File Type"
+msgstr "Type de fichier"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout_line__text
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__text
+msgid "Fixed Text"
+msgstr "Texte fixe"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__message_follower_ids
+msgid "Followers"
+msgstr "Abonnés"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__message_partner_ids
+msgid "Followers (Partners)"
+msgstr "Abonnés (Partenaires)"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__export_date
+msgid "Generated On"
+msgstr "Généré le"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.res_config_settings_view_form
+msgid ""
+"Group payments into a single batch to ease the reconciliation process: print"
+" the list or the deposit slip and export the file for the bulk upload of "
+"your bank."
+msgstr ""
+"Regroupez les paiements dans un seul lot pour faciliter le rapprochement : "
+"imprimez la liste ou le bordereau de remise et exportez le fichier pour "
+"l'envoi groupé à votre banque."
+
+#. module: om_account_batch_payment
+#: model_terms:ir.actions.act_window,help:om_account_batch_payment.action_batch_payment_in
+msgid ""
+"Group the cheques you take to the bank: print the deposit slip, and reconcile the one transaction\n"
+"                of the bank with all the payments of the deposit."
+msgstr ""
+"Regroupez les chèques que vous déposez à la banque : imprimez le bordereau de remise, et rapprochez l'unique transaction\n"
+"                de la banque avec tous les paiements de la remise."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__has_message
+msgid "Has Message"
+msgstr "A un message"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__include_header
+msgid "Header Row"
+msgstr "Ligne d'en-tête"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__id
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__id
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout_line__id
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_journal__id
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_payment__id
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_payment_register__id
+msgid "ID"
+msgstr "ID"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__activity_exception_icon
+msgid "Icon"
+msgstr "Icône"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_batch_payment__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr "Icône pour indiquer une activité d'exception."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_batch_payment__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr "Si coché, de nouveaux messages demandent votre attention."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_batch_payment__message_has_error
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_batch_payment__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr "Si coché, certains messages ont une erreur de livraison."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__message_is_follower
+msgid "Is Follower"
+msgstr "Est un abonné"
+
+#. module: om_account_batch_payment
+#: model:ir.model,name:om_account_batch_payment.model_account_journal
+msgid "Journal"
+msgstr "Journal"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__write_uid
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__write_uid
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout_line__write_uid
+msgid "Last Updated by"
+msgstr "Dernière mise à jour par"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__write_date
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__write_date
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout_line__write_date
+msgid "Last Updated on"
+msgstr "Dernière mise à jour le"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout_line__layout_id
+msgid "Layout"
+msgstr "Agencement"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_batch_payment_layout__company_id
+msgid "Leave empty to share the layout."
+msgstr "Laisser vide pour partager le format."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__line_number
+msgid "Line Number"
+msgstr "Numéro de ligne"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__date_format__%m/%d/%y
+msgid "MM/DD/YYYY"
+msgstr "MM/DD/YYYY"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_batch_payment__activity_type_icon
+msgid "Material Symbols icon e.g. checklist"
+msgstr "Icône Material Symbols, par ex. checklist"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout_line__max_length
+msgid "Maximum Length"
+msgstr "Longueur maximale"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__memo
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.report_batch_payment_document
+msgid "Memo"
+msgstr "Mémo"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__message_has_error
+msgid "Message Delivery error"
+msgstr "Erreur d'envoi du message"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__message_ids
+msgid "Messages"
+msgstr "Messages"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr "Échéance de mon activité"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__name
+msgid "Name"
+msgstr "Nom"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr "Échéance de l'activité à venir"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__activity_summary
+msgid "Next Activity Summary"
+msgstr "Résumé de l'activité suivante"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__activity_type_id
+msgid "Next Activity Type"
+msgstr "Type d'activités à venir"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_account_payment_search_batch
+msgid "Not in a Batch"
+msgstr "Hors lot"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.report_batch_payment_document
+msgid "Number"
+msgstr "Numéro"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__message_needaction_counter
+msgid "Number of Actions"
+msgstr "Nombre d'actions"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__message_has_error_counter
+msgid "Number of errors"
+msgstr "Nombre d'erreurs"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_batch_payment__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr "Nombre de messages nécessitant une action"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_batch_payment__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr "Nombre de messages avec des erreurs d'envoi"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_payment_register__om_batch_id
+msgid "Om Batch"
+msgstr "Lot"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_layout_form
+msgid ""
+"One line per column of the file, in the order of the template of your bank."
+msgstr ""
+"Une ligne par colonne du fichier, dans l'ordre du modèle de votre banque."
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_batch_payment.py:0
+msgid "Only a draft batch can be deleted; set it back to draft first."
+msgstr ""
+"Seul un lot en brouillon peut être supprimé ; remettez-le d'abord en "
+"brouillon."
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_payment.py:0
+msgid ""
+"Only draft payments and payments not yet cleared by the bank can be batched:"
+" %s"
+msgstr ""
+"Seuls les paiements en brouillon et les paiements pas encore passés en "
+"banque peuvent être mis en lot : %s"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.report_batch_payment_document
+msgid "Partner"
+msgstr "Partenaire"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__partner_city
+msgid "Partner City"
+msgstr "Ville du partenaire"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__partner_country
+msgid "Partner Country Code"
+msgstr "Code pays du partenaire"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__partner_email
+msgid "Partner Email"
+msgstr "E-mail du partenaire"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__partner_name
+msgid "Partner Name"
+msgstr "Nom du partenaire"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__partner_phone
+msgid "Partner Phone"
+msgstr "Téléphone du partenaire"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__partner_ref
+msgid "Partner Reference"
+msgstr "Référence du partenaire"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__partner_vat
+msgid "Partner Tax ID"
+msgstr "N° TVA du partenaire"
+
+#. module: om_account_batch_payment
+#: model:ir.model,name:om_account_batch_payment.model_account_payment_register
+msgid "Pay"
+msgstr "Payer"
+
+#. module: om_account_batch_payment
+#: model:ir.model,name:om_account_batch_payment.model_account_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_search
+msgid "Payment"
+msgstr "Paiement"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__payment_count
+msgid "Payment Count"
+msgstr "Nombre de paiements"
+
+#. module: om_account_batch_payment
+#: model:account.batch.payment.layout.line,title:om_account_batch_payment.batch_layout_generic_csv_date
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__date
+msgid "Payment Date"
+msgstr "Date de règlement"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.report_batch_payment_document
+msgid "Payment List"
+msgstr "Liste des paiements"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__payment_method_line_id
+msgid "Payment Method"
+msgstr "Moyen de paiement"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout_line__value__payment_name
+msgid "Payment Number"
+msgstr "Numéro du paiement"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__payment_ids
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_form
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_list
+msgid "Payments"
+msgstr "Paiements"
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_batch_payment.py:0
+msgid "Payments of %s"
+msgstr "Paiements de %s"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__delimiter__|
+msgid "Pipe"
+msgstr "Barre verticale"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__decimal_separator___
+msgid "Point"
+msgstr "Point"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.report_batch_payment_document
+msgid "Prepared by"
+msgstr "Préparé par"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__preview
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_layout_form
+msgid "Preview"
+msgstr "Aperçu"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_form
+msgid "Print"
+msgstr "Imprimer"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_payment_register__om_create_batch
+msgid ""
+"Puts the payments in a new batch, to send them to the bank in one file."
+msgstr ""
+"Place les paiements dans un nouveau lot, pour les envoyer à la banque dans "
+"un seul fichier."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__quoting
+msgid "Quotes"
+msgstr "Guillemets"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment__batch_type__inbound
+msgid "Receive Money"
+msgstr "Recevoir de l'argent"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.report_batch_payment_document
+msgid "Received by the bank"
+msgstr "Reçu par la banque"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment__state__reconciled
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_search
+msgid "Reconciled"
+msgstr "Rapproché"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__name
+msgid "Reference"
+msgstr "Référence"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_form
+msgid "Regenerate File"
+msgstr "Régénérer le fichier"
+
+#. module: om_account_batch_payment
+#: model:account.batch.payment.layout.line,title:om_account_batch_payment.batch_layout_generic_csv_memo
+msgid "Remarks"
+msgstr "Remarques"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_form
+msgid "Reset to Draft"
+msgstr "Remettre en brouillon"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__activity_user_id
+msgid "Responsible User"
+msgstr "Utilisateur responsable"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__message_has_sms_error
+msgid "SMS Delivery error"
+msgstr "Erreur d'envoi SMS"
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_payment.py:0
+msgid "Select the payments to batch."
+msgstr "Sélectionnez les paiements à mettre en lot."
+
+#. module: om_account_batch_payment
+#: model_terms:ir.actions.act_window,help:om_account_batch_payment.action_batch_payment_out
+msgid ""
+"Select vendor payments in the list of payments and use Create Batch, or tick Create a Batch when\n"
+"                you register the payments of several bills. Validate the batch to get the file of your bank."
+msgstr ""
+"Sélectionnez des paiements fournisseurs dans la liste des paiements et utilisez Créer un lot, ou cochez Créer un lot quand\n"
+"                vous enregistrez les paiements de plusieurs factures. Validez le lot pour obtenir le fichier de votre banque."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__delimiter__;
+msgid "Semicolon"
+msgstr "Point-virgule"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment__batch_type__outbound
+msgid "Send Money"
+msgstr "Envoyer de l'argent"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.actions.act_window,help:om_account_batch_payment.action_batch_payment_out
+msgid "Send one payment run to your bank"
+msgstr "Envoyer une campagne de paiements à votre banque"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment__state__sent
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_search
+msgid "Sent"
+msgstr "Envoyé"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout__sequence
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout_line__sequence
+msgid "Sequence"
+msgstr "Séquence"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.actions.act_window,help:om_account_batch_payment.action_batch_layout
+msgid ""
+"Set the columns in the order of the template of the bank, then choose the "
+"layout on the bank journal."
+msgstr ""
+"Définissez les colonnes dans l'ordre du modèle de la banque, puis choisissez"
+" le format sur le journal de banque."
+
+#. module: om_account_batch_payment
+#: model:account.batch.payment.layout.line,title:om_account_batch_payment.batch_layout_generic_csv_number
+msgid "Sr No"
+msgstr "N°"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__state
+msgid "State"
+msgstr "État"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_search
+msgid "Status"
+msgstr "Statut"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_batch_payment__activity_state
+msgid ""
+"Status based on activities\n"
+"Overdue: Due date is already passed\n"
+"Today: Activity date is today\n"
+"Planned: Future activities."
+msgstr ""
+"Statut basé sur les activités\n"
+"En retard : l'échéance est déjà dépassée\n"
+"Aujourd'hui : la date d'activité est aujourd'hui\n"
+"Planifié : activités futures."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__delimiter__
+msgid "Tab"
+msgstr "Tabulation"
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_batch_payment.py:0
+msgid ""
+"The bank already cleared payments of the batch %s: undo their reconciliation"
+" first."
+msgstr ""
+"La banque a déjà passé des paiements du lot %s : annulez d'abord leur "
+"rapprochement."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_payment__om_is_cleared
+msgid ""
+"The bank cleared the payment: its outstanding journal item is matched with a"
+" bank transaction or, for a payment without journal entry, it is reconciled."
+msgstr ""
+"La banque a passé le paiement : son écriture comptable en suspens est "
+"rapprochée d'une transaction bancaire ou, pour un paiement sans pièce "
+"comptable, il est rapproché."
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_batch_payment_layout.py:0
+msgid "The bank file layout %s has no column."
+msgstr "Le format de fichier bancaire %s n'a aucune colonne."
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_batch_payment_layout.py:0
+msgid "The bank file needs the bank account of the partner, missing on: %s"
+msgstr ""
+"Le fichier bancaire a besoin du compte bancaire du partenaire, absent sur : "
+"%s"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_form
+msgid "The bank may already have the file of this batch. Change it anyway?"
+msgstr ""
+"La banque a peut-être déjà le fichier de ce lot. Le modifier quand même ?"
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_payment.py:0
+msgid ""
+"The batch %s is already sent to the bank: set it back to draft to add "
+"payments."
+msgstr ""
+"Le lot %s est déjà envoyé à la banque : remettez-le en brouillon pour "
+"ajouter des paiements."
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_batch_payment.py:0
+msgid "The batch %s is already sent."
+msgstr "Le lot %s est déjà envoyé."
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_layout_form
+msgid "The file with one sample payment."
+msgstr "Le fichier avec un paiement d'exemple."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_journal__om_batch_layout_id
+msgid "The layout of the file of the batch payments uploaded to this bank."
+msgstr "Le format du fichier des paiements par lot envoyé à cette banque."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_batch_payment__layout_id
+msgid ""
+"The layout of the file uploaded to the bank. Leave empty when the bank needs"
+" no file, e.g. for a deposit of cheques."
+msgstr ""
+"Le format du fichier envoyé à la banque. Laisser vide quand la banque n'a "
+"besoin d'aucun fichier, par ex. pour une remise de chèques."
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_batch_payment_layout.py:0
+msgid "The maximum length cannot be negative."
+msgstr "La longueur maximale ne peut pas être négative."
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_payment.py:0
+msgid ""
+"The payment %(payment)s belongs to the batch %(batch)s, already sent to the "
+"bank: set the batch back to draft to change it."
+msgstr ""
+"Le paiement %(payment)s appartient au lot %(batch)s, déjà envoyé à la banque"
+" : remettez le lot en brouillon pour le modifier."
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_batch_payment.py:0
+msgid ""
+"The payment %(payment)s is in %(currency)s, the batch in %(batch_currency)s."
+msgstr ""
+"Le paiement %(payment)s est en %(currency)s, le lot en %(batch_currency)s."
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_batch_payment.py:0
+msgid ""
+"The payment %(payment)s is not paid with the bank %(journal)s of the batch."
+msgstr ""
+"Le paiement %(payment)s n'est pas payé avec la banque %(journal)s du lot."
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_batch_payment.py:0
+msgid ""
+"The payment %(payment)s uses the method %(method)s, the batch "
+"%(batch_method)s."
+msgstr ""
+"Le paiement %(payment)s utilise le moyen %(method)s, le lot "
+"%(batch_method)s."
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_batch_payment.py:0
+msgid "The payment %s goes in the other direction than the batch."
+msgstr "Le paiement %s va dans le sens inverse du lot."
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_payment.py:0
+msgid "The payments of a batch are paid with one bank journal."
+msgstr "Les paiements d'un lot sont payés avec un seul journal de banque."
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_payment.py:0
+msgid "The payments of a batch use the same payment method."
+msgstr "Les paiements d'un lot utilisent le même moyen de paiement."
+
+#. module: om_account_batch_payment
+#. odoo-python
+#: code:addons/om_account_batch_payment/models/account_payment.py:0
+msgid "These payments are already in a batch: %s"
+msgstr "Ces paiements sont déjà dans un lot : %s"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_list
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_payment_list_in_batch
+msgid "Total"
+msgstr "Total"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.report_batch_payment_document
+msgid "Total of"
+msgstr "Total de"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment__batch_type
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_payment_register__om_journal_type
+msgid "Type"
+msgstr "Type"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_batch_payment__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr "Type d'activité d'exception enregistrée."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__encoding__utf-8
+msgid "UTF-8"
+msgstr "UTF-8"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__encoding__utf-8-sig
+msgid "UTF-8 with BOM (Excel)"
+msgstr "UTF-8 avec BOM (Excel)"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_payment_form
+msgid "Validate"
+msgstr "Valider"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,field_description:om_account_batch_payment.field_account_batch_payment_layout_line__value
+msgid "Value"
+msgstr "Valeur"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_layout_form
+msgid "Values"
+msgstr "Valeurs"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__quoting__minimal
+msgid "When Needed"
+msgstr "Si nécessaire"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__encoding__cp1252
+msgid "Windows-1252"
+msgstr "Windows-1252"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_batch_payment_layout__amount_in_cents
+msgid "Writes 1234.50 as 123450, as some banks expect."
+msgstr ""
+"Écrit 1234.50 sous la forme 123450, comme certaines banques l'attendent."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields,help:om_account_batch_payment.field_account_batch_payment_layout__include_header
+msgid "Writes the column titles first."
+msgstr "Écrit d'abord les titres des colonnes."
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__date_format__%y-%m-%d
+msgid "YYYY-MM-DD"
+msgstr "YYYY-MM-DD"
+
+#. module: om_account_batch_payment
+#: model:ir.model.fields.selection,name:om_account_batch_payment.selection__account_batch_payment_layout__date_format__%y%m%d
+msgid "YYYYMMDD"
+msgstr "YYYYMMDD"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.view_batch_layout_form
+msgid "e.g. Bulk upload of the main bank"
+msgstr "par ex. Envoi groupé de la banque principale"
+
+#. module: om_account_batch_payment
+#: model_terms:ir.ui.view,arch_db:om_account_batch_payment.report_batch_payment_document
+msgid "payment(s)"
+msgstr "paiement(s)"
