@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_intrastat" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.intrastat</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block id="invoicing_settings" position="after">
+                <block title="Intrastat" id="om_intrastat_settings">
+                    <setting id="om_intrastat_defaults" string="Intrastat Defaults" company_dependent="1"
+                             help="Used on the invoices that do not set their own.">
+                        <div class="content-group">
+                            <div class="row mt8">
+                                <label for="om_intrastat_transaction_id" string="Nature of Transaction" class="col-lg-5 o_light_label"/>
+                                <field name="om_intrastat_transaction_id" options="{'no_create': True}"/>
+                            </div>
+                            <div class="row">
+                                <label for="om_intrastat_transport_mode" string="Mode of Transport" class="col-lg-5 o_light_label"/>
+                                <field name="om_intrastat_transport_mode"/>
+                            </div>
+                            <div class="row">
+                                <label for="om_intrastat_region" string="Region" class="col-lg-5 o_light_label"/>
+                                <field name="om_intrastat_region"/>
+                            </div>
+                        </div>
+                    </setting>
+                    <setting id="om_intrastat_credit_notes" string="Credit Notes in Intrastat" company_dependent="1"
+                             help="How credit notes of goods are declared.">
+                        <field name="om_intrastat_credit_note_mode" widget="radio"/>
+                    </setting>
+                    <setting id="om_intrastat_codes" string="Commodity Codes"
+                             help="The Combined Nomenclature codes of your goods: import the list of the year.">
+                        <div class="mt8">
+                            <button name="%(om_account_intrastat.action_om_intrastat_code)d" icon="east"
+                                    type="action" string="Commodity Codes" class="btn-link"/>
+                        </div>
+                    </setting>
+                </block>
+            </block>
+        </field>
+    </record>
+</odoo>

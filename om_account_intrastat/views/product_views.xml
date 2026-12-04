@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_template_form_view_intrastat" model="ir.ui.view">
+        <field name="name">product.template.form.intrastat</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <group name="group_lots_and_weight" position="after">
+                <group string="Intrastat" name="om_intrastat" invisible="type != 'consu'"
+                       groups="account.group_account_invoice,account.group_account_readonly">
+                    <field name="om_intrastat_code_id" placeholder="From Category"/>
+                    <field name="om_intrastat_origin_country_id"/>
+                    <field name="om_intrastat_net_weight"/>
+                    <field name="om_intrastat_supplementary_factor"/>
+                </group>
+            </group>
+        </field>
+    </record>
+
+    <record id="product_category_form_view_intrastat" model="ir.ui.view">
+        <field name="name">product.category.form.intrastat</field>
+        <field name="model">product.category</field>
+        <field name="inherit_id" ref="product.product_category_form_view"/>
+        <field name="arch" type="xml">
+            <group name="first" position="inside">
+                <field name="om_intrastat_code_id" class="oe_inline"
+                       groups="account.group_account_invoice,account.group_account_readonly"/>
+            </group>
+        </field>
+    </record>
+</odoo>

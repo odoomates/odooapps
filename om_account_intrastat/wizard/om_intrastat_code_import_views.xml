@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_intrastat_code_import_form" model="ir.ui.view">
+        <field name="name">om.intrastat.code.import.form</field>
+        <field name="model">om.intrastat.code.import</field>
+        <field name="arch" type="xml">
+            <form string="Import Commodity Codes">
+                <p class="text-muted">
+                    A CSV (comma, semicolon or tab) or Excel file: the code in the first column (8 digits, spaces
+                    and dots allowed), the description in the second and the supplementary unit in the third
+                    (e.g. p/st, l, m2; empty or "-" when none). Header lines and chapter or heading lines of the
+                    nomenclature are skipped.
+                </p>
+                <group>
+                    <field name="file" filename="filename"/>
+                    <field name="filename" invisible="1"/>
+                    <field name="update_existing"/>
+                    <field name="archive_missing"/>
+                </group>
+                <footer>
+                    <button name="action_import" type="object" string="Import" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_om_intrastat_code_import" model="ir.actions.act_window">
+        <field name="name">Import Commodity Codes</field>
+        <field name="res_model">om.intrastat.code.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

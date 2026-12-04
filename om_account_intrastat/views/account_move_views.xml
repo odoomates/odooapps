@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_form_intrastat" model="ir.ui.view">
+        <field name="name">account.move.form.intrastat</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <group name="accounting_info_group" position="after">
+                <group string="Intrastat" name="om_intrastat_group"
+                       invisible="move_type not in ('out_invoice', 'out_refund', 'in_invoice', 'in_refund')">
+                    <field name="om_intrastat_transaction_id" options="{'no_create': True}"/>
+                    <field name="om_intrastat_transport_mode"/>
+                    <field name="om_intrastat_country_id" options="{'no_create': True}"/>
+                    <field name="om_intrastat_exclude"/>
+                </group>
+            </group>
+            <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='tax_ids']" position="after">
+                <field name="om_intrastat_code_id" optional="hide" options="{'no_create': True}"/>
+                <field name="om_intrastat_origin_country_id" optional="hide" options="{'no_create': True}"/>
+                <field name="om_intrastat_transaction_id" optional="hide" options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_intrastat_code_list" model="ir.ui.view">
+        <field name="name">om.intrastat.code.list</field>
+        <field name="model">om.intrastat.code</field>
+        <field name="arch" type="xml">
+            <list string="Commodity Codes" editable="bottom">
+                <header>
+                    <button name="%(action_om_intrastat_code_import)d" type="action" string="Import Codes"
+                            display="always" groups="account.group_account_invoice"/>
+                </header>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="supplementary_unit"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_om_intrastat_code_search" model="ir.ui.view">
+        <field name="name">om.intrastat.code.search</field>
+        <field name="model">om.intrastat.code</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="code" filter_domain="['|', ('code', '=like', self + '%'), ('name', 'ilike', self)]"/>
+                <field name="name"/>
+                <filter name="with_unit" string="With Supplementary Unit" domain="[('supplementary_unit', '!=', False)]"/>
+                <separator/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_intrastat_code" model="ir.actions.act_window">
+        <field name="name">Commodity Codes</field>
+        <field name="res_model">om.intrastat.code</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a commodity code</p>
+            <p>The Combined Nomenclature codes (CN8) of the goods you trade with other member states. Use
+                Import Codes to load the full list of the year (CSV or Excel: code, description, supplementary
+                unit).</p>
+        </field>
+    </record>
+</odoo>
