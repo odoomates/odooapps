@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_derogatory_schedule" model="ir.actions.report">
+        <field name="name">Derogatory Depreciation Schedule</field>
+        <field name="model">account.asset.asset</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_fr_asset.report_derogatory_schedule</field>
+        <field name="print_report_name">'Derogatory - %s' % object.name</field>
+        <field name="binding_model_id" ref="om_account_asset.model_account_asset_asset"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_derogatory_schedule">
+        <t t-call="web.html_container">
+            <t t-call="web.internal_layout">
+                <div class="page o_om_report">
+                    <t t-call="om_account_asset.report_style"/>
+                    <h2>Derogatory Depreciation Schedule</h2>
+                    <t t-foreach="docs" t-as="o">
+                        <h4 t-out="o.display_name"/>
+                        <div t-if="not o.derogatory" class="text-muted mb-4">No derogatory depreciation.</div>
+                        <t t-else="">
+                            <div id="informations" class="row mb-2">
+                                <div class="col">
+                                    <strong>Category:</strong>
+                                    <div t-field="o.category_id"/>
+                                </div>
+                                <div class="col">
+                                    <strong>Fiscal Base:</strong>
+                                    <div t-field="o.fiscal_value" t-options="{'widget': 'monetary', 'display_currency': o.company_id.currency_id}"/>
+                                </div>
+                                <div class="col">
+                                    <strong>Fiscal Method:</strong>
+                                    <div>
+                                        <span t-field="o.fiscal_method"/>,
+                                        <span t-out="o.fiscal_duration"/> years<t t-if="o.fiscal_method == 'degressive'">,
+                                        <span t-out="'%.2f' % o.fiscal_coefficient"/></t>
+                                    </div>
+                                </div>
+                                <div class="col">
+                                    <strong>Fiscal Start Date:</strong>
+                                    <div t-field="o.fiscal_start_date"/>
+                                </div>
+                                <div class="col">
+                                    <strong>Accounting Method:</strong>
+                                    <div t-field="o.method"/>
+                                </div>
+                            </div>
+                            <table class="table table-sm mb-4">
+                                <thead>
+                                    <tr>
+                                        <th>Period</th>
+                                        <th class="text-end">Fiscal Depreciation</th>
+                                        <th class="text-end">Accounting Depreciation</th>
+                                        <th class="text-end">Allowance</th>
+                                        <th class="text-end">Reversal</th>
+                                        <th class="text-end">Derogatory Balance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-if="o.derogatory_opening_balance">
+                                        <td>Balance at import</td>
+                                        <td/><td/><td/><td/>
+                                        <td class="text-end"><span t-field="o.derogatory_opening_balance"/></td>
+                                    </tr>
+                                    <tr t-foreach="o.derogatory_line_ids" t-as="line">
+                                        <td>
+                                            <t t-if="line.line_type == 'disposal'">Disposal <span t-field="line.date"/></t>
+                                            <t t-else=""><span t-field="line.date_from"/> - <span t-field="line.date"/></t>
+                                        </td>
+                                        <td class="text-end"><span t-if="line.line_type == 'year'" t-field="line.fiscal_amount"/></td>
+                                        <td class="text-end"><span t-if="line.line_type == 'year'" t-field="line.accounting_amount"/></td>
+                                        <td class="text-end"><span t-field="line.allowance"/></td>
+                                        <td class="text-end"><span t-field="line.reversal"/></td>
+                                        <td class="text-end"><span t-field="line.derogatory_balance"/></td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr class="fw-bold">
+                                        <td>Total</td>
+                                        <td class="text-end"><span t-out="sum(o.derogatory_line_ids.mapped('fiscal_amount'))" t-options="{'widget': 'monetary', 'display_currency': o.company_id.currency_id}"/></td>
+                                        <td class="text-end"><span t-out="sum(o.derogatory_line_ids.mapped('accounting_amount'))" t-options="{'widget': 'monetary', 'display_currency': o.company_id.currency_id}"/></td>
+                                        <td class="text-end"><span t-out="sum(o.derogatory_line_ids.mapped('allowance'))" t-options="{'widget': 'monetary', 'display_currency': o.company_id.currency_id}"/></td>
+                                        <td class="text-end"><span t-out="sum(o.derogatory_line_ids.mapped('reversal'))" t-options="{'widget': 'monetary', 'display_currency': o.company_id.currency_id}"/></td>
+                                        <td/>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </t>
+                    </t>
+                </div>
+            </t>
+        </t>
+    </template>
+
+</odoo>

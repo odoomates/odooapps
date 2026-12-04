@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_account_asset_derogatory_line_list" model="ir.ui.view">
+        <field name="name">account.asset.derogatory.line.list</field>
+        <field name="model">account.asset.derogatory.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" default_order="asset_id, date, id">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="asset_id"/>
+                <field name="category_id" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="date_from" optional="hide"/>
+                <field name="date"/>
+                <field name="line_type" optional="hide"/>
+                <field name="fiscal_amount" sum="Total"/>
+                <field name="fiscal_cumulative" optional="hide"/>
+                <field name="accounting_amount" sum="Total"/>
+                <field name="accounting_cumulative" optional="hide"/>
+                <field name="allowance" sum="Total"/>
+                <field name="reversal" sum="Total"/>
+                <field name="derogatory_balance"/>
+                <field name="move_id" optional="show"/>
+                <field name="move_state" widget="badge" optional="show"
+                       decoration-info="move_state == 'draft'" decoration-success="move_state == 'posted'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_account_asset_derogatory_line_pivot" model="ir.ui.view">
+        <field name="name">account.asset.derogatory.line.pivot</field>
+        <field name="model">account.asset.derogatory.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Derogatory Depreciation" sample="1">
+                <field name="asset_id" type="row"/>
+                <field name="date" interval="year" type="col"/>
+                <field name="allowance" type="measure"/>
+                <field name="reversal" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_account_asset_derogatory_line_search" model="ir.ui.view">
+        <field name="name">account.asset.derogatory.line.search</field>
+        <field name="model">account.asset.derogatory.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="asset_id"/>
+                <field name="category_id"/>
+                <filter string="Confirmed Assets" name="confirmed"
+                        domain="[('asset_id.state', 'in', ('open', 'paused', 'close'))]"/>
+                <separator/>
+                <filter string="Posted" name="posted" domain="[('move_state', '=', 'posted')]"/>
+                <filter string="Not Posted" name="not_posted" domain="[('move_state', '!=', 'posted')]"/>
+                <separator/>
+                <filter string="With an Entry" name="with_move" domain="[('move_id', '!=', False)]"/>
+                <separator/>
+                <filter string="Date" name="filter_date" date="date"/>
+                <group>
+                    <filter string="Asset" name="group_asset" context="{'group_by': 'asset_id'}"/>
+                    <filter string="Category" name="group_category" context="{'group_by': 'category_id'}"/>
+                    <filter string="Fiscal Year" name="group_year" context="{'group_by': 'date:year'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_account_asset_derogatory_line" model="ir.actions.act_window">
+        <field name="name">Derogatory Depreciation</field>
+        <field name="res_model">account.asset.derogatory.line</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="search_view_id" ref="view_account_asset_derogatory_line_search"/>
+        <field name="context">{'search_default_confirmed': 1, 'search_default_group_year': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No derogatory depreciation yet</p>
+            <p>Tick Derogatory Depreciation on an asset category or an asset: its fiscal plan is compared with the
+                accounting depreciation every fiscal year.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_account_asset_derogatory_line"
+              name="Derogatory Depreciation"
+              action="action_account_asset_derogatory_line"
+              parent="account.account_reports_management_menu"
+              groups="account.group_account_readonly,account.group_account_invoice"
+              sequence="23"/>
+
+</odoo>
