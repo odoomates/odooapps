@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_tds_form16_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.form16.list</field>
+        <field name="model">om.l10n.in.tds.form16</field>
+        <field name="arch" type="xml">
+            <list string="Form 16A / 27D" editable="bottom" decoration-warning="difference">
+                <field name="direction"/>
+                <field name="form_type"/>
+                <field name="partner_id"/>
+                <field name="pan" optional="show"/>
+                <field name="tan" optional="hide"/>
+                <field name="year_start" options="{'enable_formatting': false}"/>
+                <field name="quarter"/>
+                <field name="books_amount" sum="Total"/>
+                <field name="certificate_number"/>
+                <field name="certificate_date" optional="show"/>
+                <field name="certificate_amount" sum="Total"/>
+                <field name="difference" optional="show"/>
+                <field name="attachment" filename="attachment_name" widget="binary" optional="show"/>
+                <field name="attachment_name" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-warning="state == 'pending'"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_om_tds_form16_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.form16.form</field>
+        <field name="model">om.l10n.in.tds.form16</field>
+        <field name="arch" type="xml">
+            <form string="Form 16A / 27D">
+                <header>
+                    <button name="action_done" type="object" string="Received / Issued" class="btn-primary"
+                            invisible="state != 'pending'"/>
+                    <button name="action_pending" type="object" string="Back to Pending" invisible="state != 'done'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="direction"/>
+                            <field name="form_type"/>
+                            <field name="partner_id"/>
+                            <field name="pan"/>
+                            <field name="tan"/>
+                            <field name="year_start" options="{'enable_formatting': false}"/>
+                            <field name="quarter"/>
+                        </group>
+                        <group>
+                            <field name="books_amount"/>
+                            <field name="certificate_number"/>
+                            <field name="certificate_date"/>
+                            <field name="certificate_amount"/>
+                            <field name="difference"/>
+                            <field name="attachment" filename="attachment_name"/>
+                            <field name="attachment_name" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_om_tds_form16_search" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.form16.search</field>
+        <field name="model">om.l10n.in.tds.form16</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="certificate_number"/>
+                <filter string="Pending" name="pending" domain="[('state', '=', 'pending')]"/>
+                <separator/>
+                <filter string="To Receive" name="received" domain="[('direction', '=', 'received')]"/>
+                <filter string="To Issue" name="issued" domain="[('direction', '=', 'issued')]"/>
+                <group>
+                    <filter string="Partner" name="group_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Quarter" name="group_quarter" context="{'group_by': 'quarter'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_tds_form16" model="ir.actions.act_window">
+        <field name="name">Form 16A / 27D</field>
+        <field name="res_model">om.l10n.in.tds.form16</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Track the TDS / TCS certificates of a quarter</p>
+            <p>Use "Certificates to Track" to list, per partner, the certificates to receive from customers and
+                to issue to vendors, with the amount in the books.</p>
+        </field>
+    </record>
+
+    <record id="view_om_tds_form16_generate_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.form16.generate.form</field>
+        <field name="model">om.l10n.in.tds.form16.generate</field>
+        <field name="arch" type="xml">
+            <form string="Certificates to Track">
+                <group>
+                    <group>
+                        <field name="direction" widget="radio"/>
+                        <field name="form_type" widget="radio"/>
+                    </group>
+                    <group>
+                        <field name="year_start" options="{'enable_formatting': false}"/>
+                        <field name="quarter"/>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_generate" type="object" string="Create" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_om_tds_form16_generate" model="ir.actions.act_window">
+        <field name="name">Certificates to Track</field>
+        <field name="res_model">om.l10n.in.tds.form16.generate</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

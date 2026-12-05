@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="l10n_in_pan_entity_view_form_inherit_om_tds" model="ir.ui.view">
+        <field name="name">l10n_in.pan.entity.form.inherit.om_l10n_in_tds</field>
+        <field name="model">l10n_in.pan.entity</field>
+        <field name="inherit_id" ref="l10n_in.l10n_in_pan_entity_view_form"/>
+        <field name="arch" type="xml">
+            <field name="tds_deduction" position="after">
+                <field name="om_pan_status"/>
+                <field name="om_tds_transporter"/>
+                <field name="om_tds_declaration_until"/>
+            </field>
+            <xpath expr="//sheet/group" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_om_tds_certificates" type="object" class="oe_stat_button"
+                            icon="description">
+                        <field name="om_tds_certificate_count" widget="statinfo" string="Certificates"/>
+                    </button>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

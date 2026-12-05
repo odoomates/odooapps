@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_tds_section_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.section.list</field>
+        <field name="model">om.l10n.in.tds.section</field>
+        <field name="arch" type="xml">
+            <list string="TDS / TCS Sections">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="act"/>
+                <field name="kind"/>
+                <field name="form"/>
+                <field name="return_code"/>
+                <field name="equivalent_id" optional="show"/>
+                <field name="tag_name" optional="hide"/>
+                <field name="return_code_to_check" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_om_tds_section_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.section.form</field>
+        <field name="model">om.l10n.in.tds.section</field>
+        <field name="arch" type="xml">
+            <form string="TDS / TCS Section">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="code"/>
+                        <h1><field name="code" placeholder="e.g. 393(1) Sl.6(i)(a)"/></h1>
+                        <field name="name" placeholder="Nature of payment"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="act"/>
+                            <field name="kind"/>
+                            <field name="form"/>
+                            <field name="return_code"/>
+                            <field name="return_code_to_check"/>
+                            <field name="equivalent_id" options="{'no_create': True}"/>
+                            <field name="deductee_kind"/>
+                        </group>
+                        <group>
+                            <field name="tag_name"/>
+                            <field name="tax_rate"/>
+                            <field name="excess_only"/>
+                            <field name="turnover_limit"/>
+                            <field name="no_pan_min_rate"/>
+                            <field name="no_pan_fixed_rate"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Thresholds" name="thresholds">
+                            <field name="threshold_ids">
+                                <list editable="bottom">
+                                    <field name="date_from"/>
+                                    <field name="date_to"/>
+                                    <field name="single_limit"/>
+                                    <field name="aggregate_limit"/>
+                                    <field name="monthly_limit"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Taxes" name="taxes">
+                            <field name="tax_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="type_tax_use"/>
+                                    <field name="amount"/>
+                                    <field name="company_id" groups="base.group_multi_company"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_om_tds_section_search" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.section.search</field>
+        <field name="model">om.l10n.in.tds.section</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="code"/>
+                <field name="name"/>
+                <filter string="Income-tax Act 2025" name="act_2025" domain="[('act', '=', '2025')]"/>
+                <filter string="Income-tax Act 1961" name="act_1961" domain="[('act', '=', '1961')]"/>
+                <separator/>
+                <filter string="TDS" name="tds" domain="[('kind', '=', 'tds')]"/>
+                <filter string="TCS" name="tcs" domain="[('kind', '=', 'tcs')]"/>
+                <separator/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Act" name="group_act" context="{'group_by': 'act'}"/>
+                    <filter string="Statement" name="group_form" context="{'group_by': 'form'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_tds_section" model="ir.actions.act_window">
+        <field name="name">TDS / TCS Sections</field>
+        <field name="res_model">om.l10n.in.tds.section</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_group_act': 1}</field>
+    </record>
+
+    <record id="action_om_tds_link_taxes" model="ir.actions.server">
+        <field name="name">Link Taxes to Sections</field>
+        <field name="model_id" ref="model_om_l10n_in_tds_section"/>
+        <field name="binding_model_id" ref="model_om_l10n_in_tds_section"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[(4, ref('account.group_account_manager'))]"/>
+        <field name="state">code</field>
+        <field name="code">env['account.tax']._om_tds_link_sections()</field>
+    </record>
+</odoo>

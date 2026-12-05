@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_form_inherit_om_l10n_in_tds" model="ir.ui.view">
+        <field name="name">account.move.form.inherit.om_l10n_in_tds</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <field name="om_tds_check_needed" invisible="1"/>
+                <div class="alert alert-info d-flex align-items-center gap-2 mb-0" role="alert"
+                     invisible="not om_tds_check_needed or state != 'draft'">
+                    <span class="flex-grow-1">The TDS of this bill differs from the thresholds, certificates or PAN
+                        of the vendor. See the TDS tab.</span>
+                    <button name="action_om_tds_apply_rules" type="object" string="Apply TDS Rules"
+                            class="btn btn-sm btn-primary"/>
+                </div>
+            </xpath>
+            <xpath expr="//page[@id='invoice_tab']" position="after">
+                <page id="om_tds_tab" name="om_tds_tab" string="TDS" invisible="not om_tds_check">
+                    <field name="om_tds_check" nolabel="1"/>
+                    <div class="mt-2" invisible="state != 'draft'">
+                        <button name="action_om_tds_apply_rules" type="object" string="Apply TDS Rules"
+                                class="btn btn-secondary"/>
+                        <button name="action_om_tds_reset_rules" type="object" string="Use the Tax Rates"
+                                class="btn btn-link"/>
+                    </div>
+                </page>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='tax_ids']" position="after">
+                <field name="om_tds_rate" optional="hide" readonly="1"
+                       column_invisible="parent.move_type not in ('in_invoice', 'in_refund')"/>
+                <field name="om_tds_amount" optional="hide" readonly="1"
+                       column_invisible="parent.move_type not in ('in_invoice', 'in_refund')"/>
+                <field name="om_tds_reason" optional="hide" readonly="1"
+                       column_invisible="parent.move_type not in ('in_invoice', 'in_refund')"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

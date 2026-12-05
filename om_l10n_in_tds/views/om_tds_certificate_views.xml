@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_tds_certificate_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.certificate.list</field>
+        <field name="model">om.l10n.in.tds.certificate</field>
+        <field name="arch" type="xml">
+            <list string="Lower Deduction Certificates" decoration-muted="not active">
+                <field name="name"/>
+                <field name="pan_entity_id"/>
+                <field name="section_id"/>
+                <field name="certificate_type"/>
+                <field name="rate"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="amount_limit"/>
+                <field name="consumed_amount"/>
+                <field name="remaining_amount"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_om_tds_certificate_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.certificate.form</field>
+        <field name="model">om.l10n.in.tds.certificate</field>
+        <field name="arch" type="xml">
+            <form string="Lower Deduction Certificate">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Certificate number"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="pan_entity_id"/>
+                            <field name="partner_ids" widget="many2many_tags" readonly="1"/>
+                            <field name="section_id" options="{'no_create': True}"/>
+                            <field name="certificate_type"/>
+                            <field name="rate" readonly="certificate_type == 'nil'"/>
+                        </group>
+                        <group>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                            <field name="amount_limit"/>
+                            <field name="consumed_amount"/>
+                            <field name="remaining_amount" invisible="not amount_limit"/>
+                            <field name="attachment" filename="attachment_name"/>
+                            <field name="attachment_name" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Bills" name="bills">
+                            <field name="line_ids">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="move_id"/>
+                                    <field name="partner_id"/>
+                                    <field name="om_tds_certificate_base" sum="Total"/>
+                                    <field name="om_tds_amount" sum="Total"/>
+                                    <field name="parent_state"/>
+                                    <field name="company_currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_om_tds_certificate_search" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.certificate.search</field>
+        <field name="model">om.l10n.in.tds.certificate</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="pan_entity_id"/>
+                <field name="section_id"/>
+                <filter string="Valid Today" name="valid"
+                        domain="[('date_from', '&lt;=', context_today().strftime('%Y-%m-%d')), ('date_to', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_tds_certificate" model="ir.actions.act_window">
+        <field name="name">Lower Deduction Certificates</field>
+        <field name="res_model">om.l10n.in.tds.certificate</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Register a lower or no deduction certificate</p>
+            <p>Bills of the deductee then get the certificate rate up to its amount limit, within its validity.</p>
+        </field>
+    </record>
+</odoo>

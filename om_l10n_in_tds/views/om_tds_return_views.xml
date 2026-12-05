@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_tds_return_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.return.list</field>
+        <field name="model">om.l10n.in.tds.return</field>
+        <field name="arch" type="xml">
+            <list string="Quarterly Statements">
+                <field name="name"/>
+                <field name="form_type"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="line_count" string="Rows"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="tax_total" sum="Total"/>
+                <field name="token_number" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_om_tds_return_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.return.form</field>
+        <field name="model">om.l10n.in.tds.return</field>
+        <field name="arch" type="xml">
+            <form string="Quarterly Statement">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_export_file" type="object" string="Statement File (FVU)"
+                            invisible="not line_ids"/>
+                    <button name="action_export_excel" type="object" string="Excel" invisible="not line_ids"/>
+                    <button name="action_done" type="object" string="Mark as Filed" invisible="state != 'draft'"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'done'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not issues">
+                        <strong>To check before filing</strong>
+                        <field name="issues" class="d-block" style="white-space: pre-line;"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="form_type" readonly="state != 'draft'"/>
+                            <field name="form_number"/>
+                            <field name="year_start" readonly="state != 'draft'"
+                                   options="{'enable_formatting': false}"/>
+                            <field name="quarter" readonly="state != 'draft'"/>
+                            <label for="date_from" string="Period"/>
+                            <div class="o_row">
+                                <field name="date_from"/> - <field name="date_to"/>
+                            </div>
+                        </group>
+                        <group>
+                            <field name="filed_earlier"/>
+                            <field name="previous_token" invisible="not filed_earlier" required="filed_earlier"/>
+                            <field name="address_changed"/>
+                            <field name="responsible_address_changed"/>
+                            <field name="token_number"/>
+                            <field name="file_data" filename="file_name" invisible="not file_data"/>
+                            <field name="file_name" invisible="1"/>
+                            <field name="excel_data" filename="excel_name" invisible="not excel_data"/>
+                            <field name="excel_name" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Deductees" name="deductees">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom" create="0" decoration-danger="issue">
+                                    <field name="partner_id"/>
+                                    <field name="pan"/>
+                                    <field name="section_id" optional="hide"/>
+                                    <field name="section_code"/>
+                                    <field name="date_paid"/>
+                                    <field name="date_deducted" optional="show"/>
+                                    <field name="amount_paid" sum="Total"/>
+                                    <field name="tax_amount" sum="Total"/>
+                                    <field name="rate" optional="show"/>
+                                    <field name="reason" optional="show"/>
+                                    <field name="certificate_number" optional="show"/>
+                                    <field name="challan_id"/>
+                                    <field name="issue" optional="show"/>
+                                    <field name="move_line_id" optional="hide"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="amount_total"/>
+                                <field name="tax_total"/>
+                            </group>
+                        </page>
+                        <page string="Challans" name="challans">
+                            <field name="challan_ids">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="bsr_code"/>
+                                    <field name="serial"/>
+                                    <field name="minor_head"/>
+                                    <field name="total_amount"/>
+                                    <field name="allocated_amount"/>
+                                    <field name="unallocated_amount"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_om_tds_return" model="ir.actions.act_window">
+        <field name="name">Quarterly TDS / TCS Statements</field>
+        <field name="res_model">om.l10n.in.tds.return</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Prepare a quarterly TDS / TCS statement</p>
+            <p>26Q / 27Q / 27EQ up to the financial year 2025-26, Form No. 140 / 144 / 143 from the tax year
+                2026-27: deductee and challan rows, the statement file for the File Validation Utility and an
+                Excel file.</p>
+        </field>
+    </record>
+</odoo>
