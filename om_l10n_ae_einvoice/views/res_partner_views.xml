@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_property_form_inherit_om_ae_einvoice" model="ir.ui.view">
+        <field name="name">res.partner.form.inherit.om.ae.einvoice</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="account.view_partner_property_form"/>
+        <field name="arch" type="xml">
+            <group id="invoice_send_settings" position="after">
+                <group string="UAE E-Invoicing" name="om_ae_einvoice" invisible="country_code != 'AE'">
+                    <field name="om_ae_issuing_authority"/>
+                    <field name="om_ae_passport_country_id" options="{'no_create': True}"/>
+                    <div colspan="2" class="text-muted">
+                        The trade licence, Cabinet Decision, Emirates ID or passport number is added in the
+                        identifiers of the partner, next to the Tax ID.
+                    </div>
+                </group>
+            </group>
+        </field>
+    </record>
+</odoo>
