@@ -17,9 +17,7 @@
     'countries': ['in'],
     'depends': [
         'om_l10n_in_reports',
-        'om_l10n_in_gstr1',
-        'om_l10n_in_gstr3b',
-        'om_l10n_in_gstr2b',
+        'om_l10n_in_gst',
         'om_l10n_in_tds',
         'om_l10n_in_asset',
         'om_l10n_in_msme',
