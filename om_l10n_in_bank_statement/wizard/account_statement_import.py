@@ -16,7 +16,9 @@ class AccountStatementImport(models.TransientModel):
 
     def _parse_file(self, data, filename):
         """ The statements of the Indian banks are read without a file map. A file map chosen in the wizard, or set
-        on the journal, still reads the file as before. """
+        on the journal, still reads the file as before. A table whose bank is not recognised is first offered to the
+        other formats, such as the statements of the banks of another country, and read here only when none of
+        them takes it. """
         if not self.map_id:
             try:
                 statements = indian_bank.parse(data, filename, {})
@@ -25,6 +27,11 @@ class AccountStatementImport(models.TransientModel):
             except Exception as error:  # noqa: BLE001 the other formats are still tried
                 _logger.info("%s is not the statement of an Indian bank: %s", filename, error)
                 statements = None
+            if statements and all(statement.get('om_in_bank') == 'other' for statement in statements):
+                try:
+                    return super()._parse_file(data, filename)
+                except UserError:
+                    return statements
             if statements:
                 return statements
         return super()._parse_file(data, filename)

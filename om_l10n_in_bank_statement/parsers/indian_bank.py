@@ -49,6 +49,11 @@ AMOUNT = re.compile(r'^-?\d+(?:\.\d+)?$')
 ACCOUNT_NUMBER = re.compile(r'(?<![A-Za-z0-9])([0-9Xx*]{6,22})(?![A-Za-z0-9])')
 ACCOUNT_WORDS = re.compile(r'\b(?:a/?c|account|acct)\b', re.IGNORECASE)
 CURRENCY = re.compile(r'\bcurrency\s*[:\-]?\s*([A-Z]{3})\b', re.IGNORECASE)
+# the signs of a statement of a bank of another country: an IBAN (the Indian banks have none) or the currency of
+# a country whose statements are read by another module (AED, SAR...)
+FOREIGN_IBAN = re.compile(r'(?<![A-Za-z0-9])(?!IN)[A-Z]{2}\d{2}\s?(?:[A-Z0-9]\s?){11,30}(?![A-Za-z0-9])')
+FOREIGN_CURRENCY = re.compile(
+    r'(?<![A-Za-z])(?:AED|SAR|OMR|BHD|QAR|KWD|GBP|EUR|MYR|IDR|PKR|XOF|XAF|AUD|NZD|ZAR|CAD)(?![A-Za-z])')
 OPENING = ('openingbalance', 'openingbal', 'balancebf', 'broughtforward', 'balancebroughtforward')
 CLOSING = ('closingbalance', 'closingbal', 'balancecf', 'carriedforward', 'balancecarriedforward')
 # the rows below the table
@@ -198,10 +203,20 @@ def _find_layout(rows, filename):
         # without a bank recognised, the balance column tells a bank statement from any other table of dates
         if bank is None and 'balance' not in columns:
             continue
+        # without a bank recognised, a statement of a bank of another country is left to the other formats
+        if bank is None and _is_foreign(above, row):
+            continue
         if not any(_date(_cell(line, columns['date'])) for line in rows[index + 1:index + 30]):
             continue
         return {'header': index, 'columns': columns, 'side_of': sides, 'bank': bank, 'above': rows[:index]}
     return None
+
+
+def _is_foreign(above, header):
+    """ :return: whether the rows above the table, or its header row, show an IBAN or a currency other than the
+    rupee """
+    text = '%s\n%s' % (above, ' '.join(_text(cell) for cell in header))
+    return bool(FOREIGN_IBAN.search(text) or FOREIGN_CURRENCY.search(text))
 
 
 def _columns(row):
