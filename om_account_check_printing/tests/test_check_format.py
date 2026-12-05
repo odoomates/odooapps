@@ -1,12 +1,17 @@
 import base64
+import importlib.util
+import io
 import re
 from datetime import date
 
 from odoo import fields
 from odoo.exceptions import RedirectWarning, UserError, ValidationError
-from odoo.tests import Form, tagged
+from odoo.tests import Form, HttpCase, tagged
+from odoo.tools import file_path
+from odoo.tools.pdf import PdfFileReader
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+from odoo.addons.http_routing.tests.common import MockRequest
 
 LAYOUT = 'om_account_check_printing.action_report_check'
 
@@ -252,3 +257,55 @@ class TestCheckFormat(AccountTestInvoicingCommon):
         html = report._render_qweb_html(report.report_name, payment.ids)[0].decode()
         self.assertNotIn('o_om_check_micr', html)
         self.assertNotIn('@font-face', html)
+
+    def test_upgrade_keeps_existing_formats_in_place(self):
+        """ Existing formats move right by the padding the cheques used to print with. """
+        path = file_path('om_account_check_printing/migrations/1.1.3/post-migrate.py')
+        spec = importlib.util.spec_from_file_location('om_account_check_printing.migrations.1.1.3.post-migrate', path)
+        migration = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(migration)
+        mine = self.leaf_format.copy({'name': 'My Bank', 'company_id': self.env.company.id, 'offset_x': -3.0})
+        archived = self.a4_format.copy({'name': 'Old Bank', 'offset_x': 1.5, 'offset_y': -2.0, 'active': False})
+        self.leaf_format.offset_x = 0.0
+        self.env.flush_all()
+        migration.migrate(self.env.cr, '20.0.1.1.2')
+        self.env.invalidate_all()
+        self.assertEqual(self.leaf_format.offset_x, 4.2)
+        self.assertEqual(mine.offset_x, 1.2)
+        self.assertEqual((archived.offset_x, archived.offset_y), (5.7, -2.0), 'only the horizontal position moves')
+
+
+@tagged('post_install', '-at_install')
+class TestCheckPosition(HttpCase):
+
+    def test_fields_print_at_their_position(self):
+        """ A field prints at its distance from the left edge of the page, not from a page margin. """
+        reports = self.env['ir.actions.report']
+        if reports.get_pdf_engine_state(reports._get_pdf_engine()) == 'install':
+            self.skipTest('the PDF engine is not installed')
+        check_format = self.env.ref('om_account_check_printing.check_format_leaf').copy({
+            'name': 'Position', 'offset_x': 0.0, 'offset_y': 0.0,
+        })
+        check_format.line_ids.unlink()
+        check_format.line_ids.create({
+            'format_id': check_format.id, 'field': 'text', 'text': 'XPROBE', 'x': 40.0, 'y': 30.0, 'width': 60.0,
+            'line_height': 5.0,
+        })
+        admin = self.env.ref('base.user_admin')
+        report = self.env.ref('om_account_check_printing.action_report_check_test').with_user(admin)
+        session = self.authenticate(admin.login, admin.login)
+        with MockRequest(report.env) as mock_request:
+            mock_request.session = session
+            pdf = report.with_context(om_check_format_id=check_format.id, force_report_rendering=True)._render_qweb_pdf(
+                report.report_name, check_format.ids)[0]
+        page = PdfFileReader(io.BytesIO(pdf)).pages[0]
+        lefts = []
+
+        def visit(text, cm, tm, font, size):
+            if 'XPROBE' in text:
+                lefts.append((tm[4] * cm[0] + tm[5] * cm[2] + cm[4]) * 25.4 / 72)
+
+        page.extract_text(visitor_text=visit)
+        self.assertEqual(len(lefts), 1)
+        # within the pixel the PDF engine rounds to
+        self.assertAlmostEqual(lefts[0], 40.0, delta=0.3)
