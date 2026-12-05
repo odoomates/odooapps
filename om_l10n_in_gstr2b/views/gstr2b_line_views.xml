@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_gstr2b_line_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr2b.line.list</field>
+        <field name="model">om.l10n.in.gstr2b.line</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="false" delete="false"
+                  decoration-success="status == 'matched'" decoration-warning="status == 'partial'"
+                  decoration-danger="status in ('missing_books', 'missing_2b')" decoration-muted="status == 'itc_na'">
+                <field name="currency_id" column_invisible="True"/>
+                <field name="state" column_invisible="True"/>
+                <field name="source" column_invisible="True"/>
+                <field name="ims_applicable" column_invisible="True"/>
+                <field name="reconciliation_id" optional="hide"/>
+                <field name="section"/>
+                <field name="doc_type" optional="hide"/>
+                <field name="supplier_gstin"/>
+                <field name="supplier_name" optional="show"/>
+                <field name="document_number"/>
+                <field name="document_date"/>
+                <field name="taxable_value" sum="Total" optional="show"/>
+                <field name="tax_total" sum="Total"/>
+                <field name="move_id" optional="show"/>
+                <field name="bill_number" optional="hide"/>
+                <field name="bill_date" optional="hide"/>
+                <field name="bill_taxable_value" sum="Total" optional="hide"/>
+                <field name="bill_tax_total" sum="Total" optional="show"/>
+                <field name="tax_difference" sum="Total" optional="hide"/>
+                <field name="difference" optional="show"/>
+                <field name="reverse_charge" optional="hide"/>
+                <field name="itc_available" optional="hide"/>
+                <field name="itc_reason" optional="hide"/>
+                <field name="carried_forward" optional="hide"/>
+                <field name="match_mode" optional="hide"/>
+                <field name="note" optional="hide"/>
+                <field name="status" widget="badge" decoration-success="status == 'matched'"
+                       decoration-warning="status == 'partial'"
+                       decoration-danger="status in ('missing_books', 'missing_2b')"
+                       decoration-info="status == 'reverse_charge'"/>
+                <field name="ims_action" readonly="not ims_applicable or state != 'draft'"
+                       invisible="not ims_applicable" optional="show"/>
+                <field name="suggestion_count" string="Suggestions" optional="show"
+                       invisible="not suggestion_count"/>
+                <button name="action_match" type="object" string="Match" icon="link"
+                        invisible="source != '2b' or state != 'draft'"
+                        groups="account.group_account_user,account.group_account_manager"/>
+                <button name="action_unmatch" type="object" string="Unmatch" icon="link_off"
+                        invisible="source != '2b' or not move_id or state != 'draft'"
+                        groups="account.group_account_user,account.group_account_manager"/>
+                <button name="action_ims_accept" type="object" string="Accept" icon="check"
+                        invisible="not ims_applicable or state != 'draft'"
+                        groups="account.group_account_user,account.group_account_manager"/>
+                <button name="action_ims_reject" type="object" string="Reject" icon="close"
+                        invisible="not ims_applicable or state != 'draft'"
+                        groups="account.group_account_user,account.group_account_manager"/>
+                <button name="action_ims_pending" type="object" string="Pending" icon="schedule"
+                        invisible="not ims_applicable or state != 'draft'"
+                        groups="account.group_account_user,account.group_account_manager"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gstr2b_line_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr2b.line.form</field>
+        <field name="model">om.l10n.in.gstr2b.line</field>
+        <field name="arch" type="xml">
+            <form string="GSTR-2B Document" create="false" delete="false">
+                <header>
+                    <button name="action_match" type="object" string="Match with a Bill" class="btn-primary"
+                            invisible="source != '2b' or state != 'draft' or move_id"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_match" type="object" string="Change Bill"
+                            invisible="source != '2b' or state != 'draft' or not move_id"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_unmatch" type="object" string="Unmatch"
+                            invisible="source != '2b' or not move_id or state != 'draft'"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <field name="status" widget="statusbar" statusbar_visible="matched,partial,missing_books"/>
+                </header>
+                <sheet>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="state" invisible="1"/>
+                    <field name="source" invisible="1"/>
+                    <field name="ims_applicable" invisible="1"/>
+                    <div class="alert alert-warning" role="alert" invisible="not difference">
+                        <strong>Differences: </strong><field name="difference" class="d-inline"/>
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="not note">
+                        <field name="note"/>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="document_number" invisible="source != '2b'"/>
+                            <field name="bill_number" invisible="source == '2b'"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Supplier">
+                            <field name="reconciliation_id"/>
+                            <field name="section"/>
+                            <field name="doc_type"/>
+                            <field name="supplier_gstin"/>
+                            <field name="supplier_name"/>
+                            <field name="partner_id"/>
+                        </group>
+                        <group string="GSTR-2B" invisible="source != '2b'">
+                            <field name="document_date"/>
+                            <field name="original_number" invisible="not original_number"/>
+                            <field name="original_date" invisible="not original_date"/>
+                            <field name="invoice_type" invisible="not invoice_type"/>
+                            <field name="place_of_supply"/>
+                            <field name="port_code" invisible="not port_code"/>
+                            <field name="reverse_charge"/>
+                            <field name="itc_available"/>
+                            <field name="itc_reason" invisible="itc_available"/>
+                            <field name="rate_percent" invisible="not rate_percent"/>
+                            <field name="supplier_period"/>
+                            <field name="supplier_filing_date"/>
+                            <field name="source_type" invisible="not source_type"/>
+                            <field name="irn" invisible="not irn"/>
+                            <field name="amended" invisible="not amended"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Amounts in GSTR-2B" invisible="source != '2b'">
+                            <field name="invoice_value"/>
+                            <field name="taxable_value"/>
+                            <field name="igst"/>
+                            <field name="cgst"/>
+                            <field name="sgst"/>
+                            <field name="cess"/>
+                            <field name="tax_total"/>
+                        </group>
+                        <group string="Bill in the Books">
+                            <field name="move_id"/>
+                            <field name="bill_number"/>
+                            <field name="bill_date"/>
+                            <field name="bill_taxable_value" string="Taxable Value"/>
+                            <field name="bill_igst" string="IGST"/>
+                            <field name="bill_cgst" string="CGST"/>
+                            <field name="bill_sgst" string="SGST"/>
+                            <field name="bill_cess" string="Cess"/>
+                            <field name="bill_tax_total" string="Tax"/>
+                            <field name="match_mode" invisible="source != '2b'"/>
+                            <field name="carried_forward" invisible="source == '2b'"/>
+                            <field name="itc_claimed"/>
+                        </group>
+                    </group>
+                    <group invisible="not ims_applicable">
+                        <group string="Invoice Management System (IMS)">
+                            <field name="ims_action" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <separator string="Suggestions" invisible="not suggested_move_ids"/>
+                <field name="suggested_move_ids" invisible="not suggested_move_ids" readonly="1">
+                        <list>
+                            <field name="name"/>
+                            <field name="ref"/>
+                            <field name="invoice_date"/>
+                            <field name="partner_id"/>
+                            <field name="amount_untaxed" string="Untaxed"/>
+                            <field name="amount_total" string="Total"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_gstr2b_line_search" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr2b.line.search</field>
+        <field name="model">om.l10n.in.gstr2b.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="document_number"/>
+                <field name="supplier_gstin"/>
+                <field name="supplier_name"/>
+                <field name="partner_id"/>
+                <field name="move_id"/>
+                <field name="reconciliation_id"/>
+                <filter name="matched" string="Matched" domain="[('status', '=', 'matched')]"/>
+                <filter name="partial" string="Partly Matched" domain="[('status', '=', 'partial')]"/>
+                <filter name="missing_books" string="Missing in Books" domain="[('status', '=', 'missing_books')]"/>
+                <filter name="missing_2b" string="Missing in 2B" domain="[('status', '=', 'missing_2b')]"/>
+                <filter name="itc_na" string="ITC Not Available" domain="[('status', '=', 'itc_na')]"/>
+                <filter name="reverse_charge" string="Reverse Charge" domain="[('status', '=', 'reverse_charge')]"/>
+                <separator/>
+                <filter name="carried" string="Carried Forward" domain="[('carried_forward', '=', True)]"/>
+                <filter name="with_suggestions" string="With Suggestions" domain="[('suggested_move_ids', '!=', False)]"/>
+                <separator/>
+                <filter name="ims_pending" string="IMS Pending" domain="[('ims_action', '=', 'pending')]"/>
+                <filter name="ims_no_action" string="IMS No Action"
+                        domain="[('ims_applicable', '=', True), ('ims_action', '=', 'no_action')]"/>
+                <filter name="ims_rejected" string="IMS Rejected" domain="[('ims_action', '=', 'rejected')]"/>
+                <group>
+                    <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
+                    <filter name="group_section" string="Section" context="{'group_by': 'section'}"/>
+                    <filter name="group_supplier" string="Supplier" context="{'group_by': 'supplier_gstin'}"/>
+                    <filter name="group_ims" string="IMS Action" context="{'group_by': 'ims_action'}"/>
+                    <filter name="group_reconciliation" string="Period" context="{'group_by': 'reconciliation_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_gstr2b_line_pivot" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr2b.line.pivot</field>
+        <field name="model">om.l10n.in.gstr2b.line</field>
+        <field name="arch" type="xml">
+            <pivot string="GSTR-2B Analysis">
+                <field name="status" type="row"/>
+                <field name="section" type="col"/>
+                <field name="tax_total" type="measure"/>
+                <field name="bill_tax_total" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_gstr2b_line_graph" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr2b.line.graph</field>
+        <field name="model">om.l10n.in.gstr2b.line</field>
+        <field name="arch" type="xml">
+            <graph string="GSTR-2B Analysis" type="bar">
+                <field name="status"/>
+                <field name="tax_total" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_gstr2b_line" model="ir.actions.act_window">
+        <field name="name">GSTR-2B Documents</field>
+        <field name="res_model">om.l10n.in.gstr2b.line</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="context">{'search_default_group_reconciliation': 1, 'search_default_group_status': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No GSTR-2B document yet</p>
+            <p>Create a GSTR-2B reconciliation for a period and import the GSTR-2B downloaded from the GST portal.</p>
+        </field>
+    </record>
+
+</odoo>

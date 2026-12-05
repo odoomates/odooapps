@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_gstr2b_match_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr2b.match.form</field>
+        <field name="model">om.l10n.in.gstr2b.match</field>
+        <field name="arch" type="xml">
+            <form string="Match with a Bill">
+                <field name="currency_id" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <field name="move_type" invisible="1"/>
+                <group>
+                    <group string="Document in GSTR-2B">
+                        <field name="line_id" readonly="1"/>
+                        <field name="supplier_gstin"/>
+                        <field name="supplier_name"/>
+                        <field name="document_number"/>
+                        <field name="document_date"/>
+                        <field name="taxable_value"/>
+                        <field name="tax_total"/>
+                    </group>
+                    <group string="Bill">
+                        <field name="move_id" options="{'no_create': True}"
+                               context="{'search_default_partner_id': partner_id}"/>
+                    </group>
+                </group>
+                <separator string="Suggestions" invisible="not suggested_move_ids"/>
+                <field name="suggested_move_ids" invisible="not suggested_move_ids" readonly="1">
+                    <list>
+                        <field name="name"/>
+                        <field name="ref"/>
+                        <field name="invoice_date"/>
+                        <field name="partner_id"/>
+                        <field name="amount_untaxed" string="Untaxed"/>
+                        <field name="amount_total" string="Total"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_match" type="object" string="Match" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

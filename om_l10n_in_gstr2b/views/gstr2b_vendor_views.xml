@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_gstr2b_vendor_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr2b.vendor.list</field>
+        <field name="model">om.l10n.in.gstr2b.vendor</field>
+        <field name="arch" type="xml">
+            <list create="false">
+                <field name="currency_id" column_invisible="True"/>
+                <field name="reconciliation_id" optional="show"/>
+                <field name="partner_id"/>
+                <field name="gstin"/>
+                <field name="email" optional="show"/>
+                <field name="missing_count" sum="Total"/>
+                <field name="missing_tax" sum="Total"/>
+                <field name="partial_count" sum="Total"/>
+                <field name="last_sent" optional="show"/>
+                <button name="action_send_mail" type="object" string="Send" icon="mail"
+                        invisible="not missing_count and not partial_count"
+                        groups="account.group_account_user,account.group_account_manager"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gstr2b_vendor_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr2b.vendor.form</field>
+        <field name="model">om.l10n.in.gstr2b.vendor</field>
+        <field name="arch" type="xml">
+            <form string="Vendor Follow-up" create="false">
+                <header>
+                    <button name="action_send_mail" type="object" string="Send by Email" class="btn-primary"
+                            invisible="not missing_count and not partial_count"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                </header>
+                <sheet>
+                    <field name="currency_id" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="partner_id" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="reconciliation_id" readonly="1"/>
+                            <field name="gstin"/>
+                            <field name="email"/>
+                        </group>
+                        <group>
+                            <field name="missing_count"/>
+                            <field name="missing_tax"/>
+                            <field name="partial_count"/>
+                            <field name="last_sent"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Missing in 2B" name="missing">
+                            <field name="missing_line_ids" readonly="1">
+                                <list>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="move_id"/>
+                                    <field name="bill_number"/>
+                                    <field name="bill_date"/>
+                                    <field name="bill_taxable_value" sum="Total"/>
+                                    <field name="bill_tax_total" sum="Total"/>
+                                    <field name="carried_forward"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Differences" name="partial">
+                            <field name="partial_line_ids" readonly="1">
+                                <list>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="document_number"/>
+                                    <field name="document_date"/>
+                                    <field name="move_id"/>
+                                    <field name="tax_total" sum="Total"/>
+                                    <field name="bill_tax_total" sum="Total"/>
+                                    <field name="difference"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_gstr2b_vendor_search" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr2b.vendor.search</field>
+        <field name="model">om.l10n.in.gstr2b.vendor</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="reconciliation_id"/>
+                <filter name="to_follow" string="To Follow Up"
+                        domain="['|', ('missing_count', '>', 0), ('partial_count', '>', 0)]"/>
+                <filter name="not_sent" string="Not Sent" domain="[('last_sent', '=', False)]"/>
+                <group>
+                    <filter name="group_reconciliation" string="Period" context="{'group_by': 'reconciliation_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_gstr2b_vendor" model="ir.actions.act_window">
+        <field name="name">Vendor Follow-up</field>
+        <field name="res_model">om.l10n.in.gstr2b.vendor</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_to_follow': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No vendor to follow up</p>
+            <p>Vendors whose bills are missing in the GSTR-2B, or differ from it, are listed here after a reconciliation.</p>
+        </field>
+    </record>
+
+</odoo>
