@@ -280,8 +280,9 @@ class TestCheckPosition(HttpCase):
 
     def test_fields_print_at_their_position(self):
         """ A field prints at its distance from the left edge of the page, not from a page margin. """
-        if self.env['ir.actions.report'].get_wkhtmltopdf_state() == 'install':
-            self.skipTest('wkhtmltopdf is not installed')
+        reports = self.env['ir.actions.report']
+        if reports.get_pdf_engine_state(reports._get_pdf_engine()) == 'install':
+            self.skipTest('the PDF engine is not installed')
         check_format = self.env.ref('om_account_check_printing.check_format_leaf').copy({
             'name': 'Position', 'offset_x': 0.0, 'offset_y': 0.0,
         })
