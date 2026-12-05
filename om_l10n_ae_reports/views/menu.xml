@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- the UAE folders of Accounting > Reporting and Accounting > Configuration: the UAE modules of the suite
+         put their menus here -->
+    <menuitem id="menu_ae_reporting" name="UAE" parent="account.menu_finance_reports" sequence="19"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+    <menuitem id="menu_ae_configuration" name="UAE" parent="account.menu_finance_configuration" sequence="26"
+              groups="account.group_account_manager"/>
+
+    <record id="action_financial_position" model="ir.actions.client">
+        <field name="name">Statement of Financial Position</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.ae.financial.position', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_financial_position" name="Statement of Financial Position" parent="menu_ae_reporting"
+              action="action_financial_position" sequence="1"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_profit_loss" model="ir.actions.client">
+        <field name="name">Statement of Profit or Loss and OCI</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.ae.profit.loss', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_profit_loss" name="Statement of Profit or Loss and OCI" parent="menu_ae_reporting"
+              action="action_profit_loss" sequence="2"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_cash_flow" model="ir.actions.client">
+        <field name="name">Statement of Cash Flows</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.ae.cash.flow', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_cash_flow" name="Statement of Cash Flows" parent="menu_ae_reporting"
+              action="action_cash_flow" sequence="3"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_equity" model="ir.actions.client">
+        <field name="name">Statement of Changes in Equity</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.ae.equity', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_equity" name="Statement of Changes in Equity" parent="menu_ae_reporting"
+              action="action_equity" sequence="4"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <menuitem id="menu_account_map" action="action_account_map" parent="menu_ae_configuration"
+              sequence="1" groups="account.group_account_manager"/>
+
+</odoo>

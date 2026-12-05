@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.l10n.ae.vat</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <setting id="tax_fiscal_country_234" position="after">
+                <setting id="om_ae_vat_period" string="UAE VAT Tax Period" company_dependent="1"
+                         invisible="country_code != 'AE'"
+                         help="Tax period of the VAT 201 return, as on the VAT registration certificate">
+                    <div class="content-group">
+                        <div class="row mt8">
+                            <label for="om_ae_vat_period" string="Period" class="col-lg-4 o_light_label"/>
+                            <field name="om_ae_vat_period"/>
+                        </div>
+                        <div class="row" invisible="om_ae_vat_period != 'quarterly'">
+                            <label for="om_ae_vat_first_month" string="A quarter starts in" class="col-lg-4 o_light_label"/>
+                            <field name="om_ae_vat_first_month"/>
+                        </div>
+                    </div>
+                </setting>
+            </setting>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_om_l10n_ae_corporate_tax" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.l10n.ae.corporate.tax</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="om_l10n_ae_reports.res_config_settings_view_form_om_l10n_ae_reports"/>
+        <field name="arch" type="xml">
+            <block id="om_ae_statements_settings" position="after">
+                <block title="UAE Corporate Tax" id="om_ae_ct_settings" invisible="country_code != 'AE'">
+                    <div class="col-12 px-4 pb-2 text-muted small">
+                        The amounts and limits below are used by the corporate tax return. The ones marked with a
+                        note are not confirmed from an official source: check them with your tax adviser.
+                    </div>
+                    <setting id="om_ae_ct_rate" string="Rate and 0 % Band" company_dependent="1"
+                             help="Taxable income up to the band is taxed at 0 %, the rest at the rate.">
+                        <div class="row"><label for="om_ae_ct_rate" class="col-6"/><field name="om_ae_ct_rate" class="col-6"/></div>
+                        <div class="row"><label for="om_ae_ct_band" class="col-6"/><field name="om_ae_ct_band" class="col-6"/></div>
+                    </setting>
+                    <setting id="om_ae_ct_sbr" string="Small Business Relief" company_dependent="1"
+                             help="Revenue limit and the last tax period end of the relief (not confirmed).">
+                        <div class="row"><label for="om_ae_ct_sbr_threshold" class="col-6"/><field name="om_ae_ct_sbr_threshold" class="col-6"/></div>
+                        <div class="row"><label for="om_ae_ct_sbr_last_date" class="col-6"/><field name="om_ae_ct_sbr_last_date" class="col-6"/></div>
+                    </setting>
+                    <setting id="om_ae_ct_losses" string="Tax Losses and Interest" company_dependent="1"
+                             help="Share of the income the tax losses can offset and the interest limitation (not confirmed).">
+                        <div class="row"><label for="om_ae_ct_loss_cap" class="col-6"/><field name="om_ae_ct_loss_cap" class="col-6"/></div>
+                        <div class="row"><label for="om_ae_ct_interest_threshold" class="col-6"/><field name="om_ae_ct_interest_threshold" class="col-6"/></div>
+                        <div class="row"><label for="om_ae_ct_interest_percent" class="col-6"/><field name="om_ae_ct_interest_percent" class="col-6"/></div>
+                    </setting>
+                    <setting id="om_ae_ct_qfzp" string="Free Zone De Minimis" company_dependent="1"
+                             help="Non-qualifying revenue a Qualifying Free Zone Person can have.">
+                        <div class="row"><label for="om_ae_ct_qfzp_percent" class="col-6"/><field name="om_ae_ct_qfzp_percent" class="col-6"/></div>
+                        <div class="row"><label for="om_ae_ct_qfzp_cap" class="col-6"/><field name="om_ae_ct_qfzp_cap" class="col-6"/></div>
+                    </setting>
+                    <setting id="om_ae_ct_tp" string="Related Parties" company_dependent="1"
+                             help="Disclosure thresholds and the revenue of the master and local file (not confirmed).">
+                        <div class="row"><label for="om_ae_ct_tp_total" class="col-6"/><field name="om_ae_ct_tp_total" class="col-6"/></div>
+                        <div class="row"><label for="om_ae_ct_tp_category" class="col-6"/><field name="om_ae_ct_tp_category" class="col-6"/></div>
+                        <div class="row"><label for="om_ae_ct_tp_connected" class="col-6"/><field name="om_ae_ct_tp_connected" class="col-6"/></div>
+                        <div class="row"><label for="om_ae_ct_master_file_revenue" class="col-6"/><field name="om_ae_ct_master_file_revenue" class="col-6"/></div>
+                    </setting>
+                    <setting id="om_ae_ct_provision" string="Provision Entry" company_dependent="1"
+                             help="Accounts and journal of the corporate tax provision entry.">
+                        <div class="row"><label for="om_ae_ct_expense_account_id" class="col-6"/><field name="om_ae_ct_expense_account_id" class="col-6"/></div>
+                        <div class="row"><label for="om_ae_ct_payable_account_id" class="col-6"/><field name="om_ae_ct_payable_account_id" class="col-6"/></div>
+                        <div class="row"><label for="om_ae_ct_journal_id" class="col-6"/><field name="om_ae_ct_journal_id" class="col-6"/></div>
+                        <div class="mt8">
+                            <button name="%(om_l10n_ae_corporate_tax.action_ct_category)d" icon="east" type="action"
+                                    string="Corporate Tax Categories" class="btn-link"
+                                    groups="account.group_account_manager"/>
+                        </div>
+                    </setting>
+                </block>
+            </block>
+        </field>
+    </record>
+</odoo>
