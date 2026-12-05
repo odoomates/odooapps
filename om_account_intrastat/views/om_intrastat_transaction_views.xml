@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_intrastat_transaction_list" model="ir.ui.view">
+        <field name="name">om.intrastat.transaction.list</field>
+        <field name="model">om.intrastat.transaction</field>
+        <field name="arch" type="xml">
+            <list string="Natures of Transaction" editable="bottom">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_om_intrastat_transaction_search" model="ir.ui.view">
+        <field name="name">om.intrastat.transaction.search</field>
+        <field name="model">om.intrastat.transaction</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="code"/>
+                <field name="name"/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_intrastat_transaction" model="ir.actions.act_window">
+        <field name="name">Natures of Transaction</field>
+        <field name="res_model">om.intrastat.transaction</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

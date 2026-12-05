@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_intrastat_declaration_list" model="ir.ui.view">
+        <field name="name">om.intrastat.declaration.list</field>
+        <field name="model">om.intrastat.declaration</field>
+        <field name="arch" type="xml">
+            <list string="Intrastat Declarations" decoration-muted="state == 'done'">
+                <field name="name"/>
+                <field name="year" optional="hide" options="{'enable_formatting': false}"/>
+                <field name="month" optional="hide"/>
+                <field name="flow"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="line_count" string="Lines"/>
+                <field name="total_net_mass" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="total_value" sum="Total"/>
+                <field name="total_statistical_value" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_om_intrastat_declaration_form" model="ir.ui.view">
+        <field name="name">om.intrastat.declaration.form</field>
+        <field name="model">om.intrastat.declaration</field>
+        <field name="arch" type="xml">
+            <form string="Intrastat Declaration">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft' or line_ids" data-hotkey="c"/>
+                    <button name="action_compute" type="object" string="Recompute"
+                            invisible="state != 'draft' or not line_ids" data-hotkey="c"
+                            confirm="The lines are built again from the invoices: changes made by hand are lost."/>
+                    <button name="action_export" type="object" string="Export" class="btn-primary"
+                            invisible="not line_ids" data-hotkey="x"/>
+                    <button name="action_done" type="object" string="Mark as Done"
+                            invisible="state != 'draft' or not line_ids"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'done'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_missing" type="object" class="oe_stat_button" icon="warning"
+                                invisible="not missing_count">
+                            <field name="missing_count" widget="statinfo" string="Without Code"/>
+                        </button>
+                        <button name="action_view_move_lines" type="object" class="oe_stat_button" icon="menu"
+                                invisible="not move_line_count">
+                            <field name="move_line_count" widget="statinfo" string="Invoice Lines"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1" placeholder="Intrastat Declaration"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not issues">
+                        <field name="issues" readonly="1" class="text-break" style="white-space: pre-line;"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="flow" widget="radio" options="{'horizontal': true}" readonly="line_ids"/>
+                            <label for="month" string="Period"/>
+                            <div class="o_row">
+                                <field name="month" readonly="line_ids"/>
+                                <field name="year" options="{'enable_formatting': false}" readonly="line_ids"/>
+                            </div>
+                            <field name="company_id" groups="base.group_multi_company" readonly="line_ids"
+                                   options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="total_net_mass"/>
+                            <field name="total_value"/>
+                            <field name="total_statistical_value"/>
+                            <field name="export_format" invisible="not line_ids"/>
+                            <field name="computed_on" invisible="not computed_on"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Lines" name="lines">
+                            <field name="line_ids" readonly="state == 'done'">
+                                <list editable="bottom">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="country_id" string="Country" options="{'no_create': True}"/>
+                                    <field name="code_id" options="{'no_create': True}"/>
+                                    <field name="transaction_id" string="Nature" options="{'no_create': True}"/>
+                                    <field name="transport_mode" string="Transport" optional="show"/>
+                                    <field name="incoterm_id" string="Incoterm" optional="hide" options="{'no_create': True}"/>
+                                    <field name="origin_country_id" string="Origin" optional="show" options="{'no_create': True}"/>
+                                    <field name="partner_vat" optional="show" column_invisible="parent.flow != 'dispatch'"/>
+                                    <field name="region" optional="hide"/>
+                                    <field name="net_mass" string="Net Mass" sum="Total"/>
+                                    <field name="supplementary_units" string="Suppl. Units" invisible="not supplementary_unit"/>
+                                    <field name="supplementary_unit" string="Unit" optional="hide"/>
+                                    <field name="value" sum="Total"/>
+                                    <field name="statistical_value" sum="Total"/>
+                                    <field name="move_line_count" string="Invoice Lines" optional="hide"/>
+                                    <button name="action_view_move_lines" type="object" icon="menu"
+                                            title="Invoice Lines" invisible="not move_line_count"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_om_intrastat_declaration_search" model="ir.ui.view">
+        <field name="name">om.intrastat.declaration.search</field>
+        <field name="model">om.intrastat.declaration</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="year"/>
+                <filter name="arrival" string="Arrivals" domain="[('flow', '=', 'arrival')]"/>
+                <filter name="dispatch" string="Dispatches" domain="[('flow', '=', 'dispatch')]"/>
+                <separator/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+                <group>
+                    <filter name="group_year" string="Year" context="{'group_by': 'year'}"/>
+                    <filter name="group_flow" string="Flow" context="{'group_by': 'flow'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_intrastat_declaration" model="ir.actions.act_window">
+        <field name="name">Intrastat Declarations</field>
+        <field name="res_model">om.intrastat.declaration</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create an Intrastat declaration</p>
+            <p>Pick a month and a flow (arrivals or dispatches), then Compute: the posted invoices and bills of
+                goods with partners in other member states are grouped by country, commodity code, nature of
+                transaction and the other Intrastat data. Check the lines, change them if needed, then export
+                them as CSV or Excel.</p>
+        </field>
+    </record>
+
+    <record id="view_move_line_intrastat_list" model="ir.ui.view">
+        <field name="name">account.move.line.intrastat.list</field>
+        <field name="model">account.move.line</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <list string="Invoice Lines" create="false" editable="bottom">
+                <field name="date" readonly="1"/>
+                <field name="move_id" readonly="1"/>
+                <field name="partner_id" readonly="1"/>
+                <field name="product_id" readonly="1"/>
+                <field name="quantity" readonly="1"/>
+                <field name="product_uom_id" readonly="1" groups="uom.group_uom"/>
+                <field name="om_intrastat_code_id" options="{'no_create': True}"/>
+                <field name="om_intrastat_origin_country_id" options="{'no_create': True}"/>
+                <field name="om_intrastat_transaction_id" options="{'no_create': True}"/>
+                <field name="company_currency_id" column_invisible="True"/>
+                <field name="balance" string="Amount" readonly="1"/>
+            </list>
+        </field>
+    </record>
+</odoo>
