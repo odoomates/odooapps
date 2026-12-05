@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- the reports go in the India menu of Accounting > Reporting that the Indian localization creates -->
+    <record id="action_balance_sheet" model="ir.actions.client">
+        <field name="name">Balance Sheet (Schedule III)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.in.balance.sheet', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_balance_sheet" name="Balance Sheet (Schedule III)" parent="l10n_in.account_reports_in_statements_menu"
+              action="action_balance_sheet" sequence="1"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_profit_loss" model="ir.actions.client">
+        <field name="name">Statement of Profit and Loss (Schedule III)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.in.profit.loss', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_profit_loss" name="Statement of Profit and Loss (Schedule III)" parent="l10n_in.account_reports_in_statements_menu"
+              action="action_profit_loss" sequence="2"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_cash_flow" model="ir.actions.client">
+        <field name="name">Cash Flow Statement (Schedule III)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.in.cash.flow', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_cash_flow" name="Cash Flow Statement (Schedule III)" parent="l10n_in.account_reports_in_statements_menu"
+              action="action_cash_flow" sequence="3"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_ageing_receivable" model="ir.actions.client">
+        <field name="name">Trade Receivables Ageing (Schedule III)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.in.ageing.receivable', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_ageing_receivable" name="Trade Receivables Ageing (Schedule III)" parent="l10n_in.account_reports_in_statements_menu"
+              action="action_ageing_receivable" sequence="4"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_ageing_payable" model="ir.actions.client">
+        <field name="name">Trade Payables Ageing (Schedule III)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.in.ageing.payable', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_ageing_payable" name="Trade Payables Ageing (Schedule III)" parent="l10n_in.account_reports_in_statements_menu"
+              action="action_ageing_payable" sequence="5"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <menuitem id="menu_account_map" action="action_account_map" parent="account.account_account_menu"
+              sequence="25" groups="account.group_account_manager"/>
+
+</odoo>
