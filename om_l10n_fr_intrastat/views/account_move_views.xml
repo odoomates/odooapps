@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_form_intrastat_fr" model="ir.ui.view">
+        <field name="name">account.move.form.intrastat.fr</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="om_account_intrastat.view_move_form_intrastat"/>
+        <field name="arch" type="xml">
+            <field name="om_intrastat_exclude" position="before">
+                <field name="om_fr_intrastat_regime" invisible="country_code != 'FR'"/>
+                <field name="om_fr_intrastat_department" invisible="country_code != 'FR'" placeholder="e.g. 69"/>
+                <field name="om_fr_intrastat_triangular"
+                       invisible="country_code != 'FR' or move_type not in ('out_invoice', 'out_refund')"/>
+            </field>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="fec_export_wizard_view_encoding" model="ir.ui.view">
+        <field name="name">l10n_fr.fec.export.wizard.encoding</field>
+        <field name="model">l10n_fr.fec.export.wizard</field>
+        <field name="inherit_id" ref="l10n_fr_account.fec_export_wizard_view"/>
+        <field name="arch" type="xml">
+            <field name="date_from" position="before">
+                <field name="company_id" options="{'no_create': True, 'no_open': True}"/>
+            </field>
+            <field name="excluded_journal_ids" position="attributes">
+                <attribute name="domain">[('company_id', 'child_of', company_id)]</attribute>
+            </field>
+            <field name="test_file" position="after">
+                <field name="fec_encoding"/>
+                <field name="fec_confirm_lock" invisible="test_file" required="not test_file"/>
+            </field>
+            <xpath expr="//page[@name='technical_info']/group/div" position="replace">
+                <div colspan="2">The file uses the selected encoding and pipe-separated CSV. ISO-8859-15 conversion is strict.</div>
+            </xpath>
+        </field>
+    </record>
+    <record id="action_l10n_fr_fec_export_community" model="ir.actions.act_window">
+        <field name="name">Export FEC</field>
+        <field name="res_model">l10n_fr.fec.export.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="l10n_fr_account.fec_export_wizard_view"/>
+        <field name="target">new</field>
+        <field name="context">{'default_test_file': True}</field>
+    </record>
+
+    <menuitem
+        id="menu_l10n_fr_fec_export_community"
+        name="Export FEC"
+        parent="menu_fec_root"
+        action="action_l10n_fr_fec_export_community"
+        sequence="20"
+        groups="account.group_account_user"
+    />
+</odoo>

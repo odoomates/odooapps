@@ -69,11 +69,10 @@ class BankFeedConnectWizard(models.TransientModel):
 
     @api.model
     def _get_step_selection(self):
-        return [
-            ('start', 'Provider'),
-            ('sync', 'Sync From'),
-            ('accounts', 'Accounts'),
-        ]
+        provider = self.env._('Provider')
+        sync = self.env._('Sync From')
+        accounts = self.env._('Accounts')
+        return [('start', provider), ('sync', sync), ('accounts', accounts)]
 
     def _provider_steps(self):
         """ :return: the steps of the provider of the wizard, between the start and the sync """

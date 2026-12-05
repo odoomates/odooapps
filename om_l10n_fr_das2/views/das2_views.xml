@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_das2_line_list" model="ir.ui.view">
+        <field name="name">om.l10n.fr.das2.line.list</field>
+        <field name="model">om.l10n.fr.das2.line</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="has_error" decoration-warning="has_warning">
+                <field name="currency_id" column_invisible="True"/>
+                <field name="state" column_invisible="True"/>
+                <field name="has_error" column_invisible="True"/>
+                <field name="has_warning" column_invisible="True"/>
+                <field name="partner_id"/>
+                <field name="siret" optional="show"/>
+                <field name="profession" optional="show"/>
+                <field name="amount_fees" sum="Total" optional="show"/>
+                <field name="amount_commissions" sum="Total" optional="show"/>
+                <field name="amount_brokerage" sum="Total" optional="hide"/>
+                <field name="amount_rebates" sum="Total" optional="hide"/>
+                <field name="amount_attendance" sum="Total" optional="hide"/>
+                <field name="amount_copyright" sum="Total" optional="show"/>
+                <field name="amount_inventor" sum="Total" optional="hide"/>
+                <field name="amount_other" sum="Total" optional="hide"/>
+                <field name="amount_allowances" sum="Total" optional="hide"/>
+                <field name="amount_benefits" sum="Total" optional="hide"/>
+                <field name="amount_withholding" sum="Total" optional="hide"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="is_manual" optional="hide" widget="boolean_toggle" readonly="1"/>
+                <field name="issues" optional="show"/>
+                <button name="action_view_moves" type="object" title="Entries" icon="fa-list" invisible="not move_ids"/>
+                <field name="move_ids" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_das2_line_form" model="ir.ui.view">
+        <field name="name">om.l10n.fr.das2.line.form</field>
+        <field name="model">om.l10n.fr.das2.line</field>
+        <field name="arch" type="xml">
+            <form string="DAS2 Beneficiary">
+                <field name="currency_id" invisible="1"/>
+                <field name="state" invisible="1"/>
+                <field name="has_error" invisible="1"/>
+                <field name="has_warning" invisible="1"/>
+                <div class="alert alert-danger" role="alert" invisible="not has_error">
+                    <field name="issues" readonly="1"/>
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="not has_warning">
+                    <field name="issues" readonly="1"/>
+                </div>
+                <group>
+                    <group string="Beneficiary">
+                        <field name="partner_id" readonly="state == 'done'"/>
+                        <field name="is_company" readonly="state == 'done'"/>
+                        <field name="company_name" invisible="not is_company" readonly="state == 'done'"/>
+                        <field name="last_name" invisible="is_company" readonly="state == 'done'"/>
+                        <field name="first_name" invisible="is_company" readonly="state == 'done'"/>
+                        <field name="siret" readonly="state == 'done'"/>
+                        <field name="profession" readonly="state == 'done'"/>
+                        <field name="is_manual" readonly="1"/>
+                    </group>
+                    <group string="Sums Paid">
+                        <field name="amount_fees" readonly="state == 'done'"/>
+                        <field name="amount_commissions" readonly="state == 'done'"/>
+                        <field name="amount_brokerage" readonly="state == 'done'"/>
+                        <field name="amount_rebates" readonly="state == 'done'"/>
+                        <field name="amount_attendance" readonly="state == 'done'"/>
+                        <field name="amount_copyright" readonly="state == 'done'"/>
+                        <field name="amount_inventor" readonly="state == 'done'"/>
+                        <field name="amount_other" readonly="state == 'done'"/>
+                        <field name="amount_total"/>
+                    </group>
+                    <group string="Allowances and Benefits">
+                        <field name="amount_allowances" readonly="state == 'done'"/>
+                        <field name="allowance_flat" readonly="state == 'done'" invisible="not amount_allowances"/>
+                        <field name="allowance_refund" readonly="state == 'done'" invisible="not amount_allowances"/>
+                        <field name="allowance_direct" readonly="state == 'done'" invisible="not amount_allowances"/>
+                        <field name="amount_benefits" readonly="state == 'done'"/>
+                        <field name="benefit_food" readonly="state == 'done'" invisible="not amount_benefits"/>
+                        <field name="benefit_housing" readonly="state == 'done'" invisible="not amount_benefits"/>
+                        <field name="benefit_car" readonly="state == 'done'" invisible="not amount_benefits"/>
+                        <field name="benefit_other" readonly="state == 'done'" invisible="not amount_benefits"/>
+                        <field name="benefit_ntic" readonly="state == 'done'" invisible="not amount_benefits"/>
+                    </group>
+                    <group string="Withholding Tax and VAT">
+                        <field name="amount_withholding" readonly="state == 'done'"/>
+                        <field name="withholding_reduced" readonly="state == 'done'" invisible="not amount_withholding"/>
+                        <field name="withholding_exempt" readonly="state == 'done'" invisible="not amount_withholding"/>
+                        <field name="vat_copyright" readonly="state == 'done'"/>
+                    </group>
+                </group>
+                <field name="move_ids" readonly="1" invisible="not move_ids">
+                    <list>
+                        <field name="name"/>
+                        <field name="date"/>
+                        <field name="ref"/>
+                        <field name="move_type"/>
+                        <field name="amount_total_signed" string="Total"/>
+                    </list>
+                </field>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_das2_list" model="ir.ui.view">
+        <field name="name">om.l10n.fr.das2.list</field>
+        <field name="model">om.l10n.fr.das2</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="name"/>
+                <field name="year" options="{'enable_formatting': false}"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="line_count" string="Beneficiaries"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="das2_filename" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_das2_search" model="ir.ui.view">
+        <field name="name">om.l10n.fr.das2.search</field>
+        <field name="model">om.l10n.fr.das2</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="year"/>
+                <field name="line_ids" string="Beneficiary" filter_domain="[('line_ids.partner_id', 'ilike', self)]"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="done" string="Declared" domain="[('state', '=', 'done')]"/>
+                <group>
+                    <filter name="group_year" string="Year" context="{'group_by': 'year'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_das2_form" model="ir.ui.view">
+        <field name="name">om.l10n.fr.das2.form</field>
+        <field name="model">om.l10n.fr.das2</field>
+        <field name="arch" type="xml">
+            <form string="DAS2 Declaration">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft' or line_ids"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_compute" type="object" string="Compute Again"
+                            invisible="state != 'draft' or not line_ids"
+                            confirm="The beneficiaries computed before are replaced; the ones added or edited by hand are kept."
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_generate_file" type="object" string="Create File" class="btn-primary"
+                            invisible="state != 'draft' or not line_ids"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_print" type="object" string="Print" invisible="not line_ids"/>
+                    <button name="action_done" type="object" string="Mark as Declared"
+                            invisible="state != 'draft' or not das2_file"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'done'"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,done"/>
+                </header>
+                <sheet>
+                    <field name="currency_id" invisible="1"/>
+                    <widget name="web_ribbon" title="Declared" bg_color="text-bg-success" invisible="state != 'done'"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="year" options="{'enable_formatting': false}" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                            <field name="declaration_type" readonly="state != 'draft'"/>
+                            <field name="threshold" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="amount_total"/>
+                            <field name="line_count" string="Beneficiaries"/>
+                            <field name="below_count" invisible="not compute_date"/>
+                            <field name="below_amount" invisible="not compute_date"/>
+                            <field name="compute_date" invisible="not compute_date"/>
+                            <field name="das2_file" filename="das2_filename" invisible="not das2_file"/>
+                            <field name="das2_filename" invisible="1"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-danger" role="alert" invisible="not error_count or not line_ids">
+                        <field name="error_count" class="oe_inline" readonly="1"/> error(s) to fix before the file can be
+                        created: see the Checks tab.
+                    </div>
+                    <notebook>
+                        <page string="Beneficiaries" name="lines">
+                            <field name="line_ids" readonly="state != 'draft'"
+                                   context="{'list_view_ref': 'om_l10n_fr_das2.view_das2_line_list', 'form_view_ref': 'om_l10n_fr_das2.view_das2_line_form'}"/>
+                        </page>
+                        <page string="Checks" name="checks">
+                            <field name="warning_count" invisible="1"/>
+                            <field name="check_html" readonly="1"/>
+                        </page>
+                        <page string="Settings" name="settings">
+                            <group>
+                                <group string="Sums Collected">
+                                    <field name="account_ids" widget="many2many_tags" readonly="state != 'draft'"
+                                           options="{'no_create': True}"/>
+                                    <field name="date_from" readonly="1"/>
+                                    <field name="date_to" readonly="1"/>
+                                </group>
+                                <group string="File">
+                                    <field name="file_sequence" readonly="state != 'draft'"/>
+                                    <field name="activity" readonly="state != 'draft'"/>
+                                    <field name="contact_name" readonly="state != 'draft'"/>
+                                    <field name="contact_phone" readonly="state != 'draft'"/>
+                                    <field name="contact_email" readonly="state != 'draft'"/>
+                                </group>
+                            </group>
+                            <div class="text-muted">
+                                The sums paid in the year on the accounts above are collected per beneficiary, with VAT:
+                                the payments of vendor bills booked on these accounts and the expenses paid directly from
+                                a bank or cash journal. Beneficiaries above the threshold are declared. The file follows
+                                the TD/bilateral format of the DGFiP (fees only); compress and encrypt it as the DGFiP
+                                explains before sending it from the professional space on impots.gouv.fr.
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_das2" model="ir.actions.act_window">
+        <field name="name">DAS2 Declarations</field>
+        <field name="res_model">om.l10n.fr.das2</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create the DAS2 declaration of a year</p>
+            <p>The fees, commissions, brokerage and royalties paid to third parties, collected from the expense
+               accounts, checked and exported in the file format of the DGFiP.</p>
+        </field>
+    </record>
+
+    <record id="action_das2_line" model="ir.actions.act_window">
+        <field name="name">DAS2 Beneficiaries</field>
+        <field name="res_model">om.l10n.fr.das2.line</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_das2_line_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_das2_line_form')})]"/>
+        <field name="context">{'create': False, 'group_by': 'declaration_id'}</field>
+    </record>
+
+    <menuitem id="menu_das2_root"
+              name="DAS2 France (DGFiP)"
+              parent="account.menu_finance_reports"
+              sequence="16"
+              groups="account.group_account_readonly,account.group_account_user,account.group_account_manager"/>
+    <menuitem id="menu_das2" name="Declarations" parent="menu_das2_root" action="action_das2" sequence="10"/>
+    <menuitem id="menu_das2_line" name="Beneficiaries" parent="menu_das2_root" action="action_das2_line"
+              sequence="20"/>
+
+</odoo>

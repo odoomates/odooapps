@@ -15,8 +15,10 @@ class TestMenus(TransactionCase):
         """ Menus with the same sequence under the same parent come in no given order. """
         roots = self.env.ref('account.menu_finance')
         menus = self.env['ir.ui.menu'].search([('id', 'child_of', roots.ids)])
+        # the menus of our modules only: Odoo's own (e.g. the reports of two localizations) are not ours to order
+        modules = self.env['ir.module.module'].search([('state', '=', 'installed'), ('author', 'ilike', 'Odoo Mates')])
         ours = self.env['ir.model.data'].search([
-            ('model', '=', 'ir.ui.menu'), ('res_id', 'in', menus.ids), ('module', '!=', 'account'),
+            ('model', '=', 'ir.ui.menu'), ('res_id', 'in', menus.ids), ('module', 'in', modules.mapped('name')),
         ])
         for menu in self.env['ir.ui.menu'].browse(ours.mapped('res_id')):
             clashes = menu.parent_id.child_id.filtered(lambda other: other != menu and other.sequence == menu.sequence)
