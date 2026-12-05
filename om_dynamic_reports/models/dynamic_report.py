@@ -34,6 +34,16 @@ class OmDynamicReport(models.AbstractModel):
     # the report splits its amounts in the columns of a horizontal group
     _odr_horizontal = False
 
+    @api.model
+    def _om_engine_choices(self):
+        """ The amounts open in the unit of the company setting ("Amounts in"). """
+        choices = super()._om_engine_choices()
+        unit = self.env.company.om_amount_unit
+        for choice in choices:
+            if choice['key'] == 'rounding_unit' and unit in {value for value, _label in choice['choices']}:
+                choice['default'] = unit
+        return choices
+
     # ------------------------------------------------------------------
     # Catalog and periods
     # ------------------------------------------------------------------
