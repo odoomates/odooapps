@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_gstr3b_line_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr3b.line.form</field>
+        <field name="model">om.l10n.in.gstr3b.line</field>
+        <field name="arch" type="xml">
+            <form string="GSTR-3B Line">
+                <field name="currency_id" invisible="1"/>
+                <field name="state" invisible="1"/>
+                <field name="table" invisible="1"/>
+                <field name="show_taxable_value" invisible="1"/>
+                <field name="show_igst" invisible="1"/>
+                <field name="show_cgst" invisible="1"/>
+                <field name="show_sgst" invisible="1"/>
+                <field name="show_cess" invisible="1"/>
+                <group>
+                    <group string="Line">
+                        <field name="return_id" readonly="1"/>
+                        <field name="code" readonly="1"/>
+                        <field name="name" readonly="table != '3.2' or state == 'filed'"/>
+                        <field name="category_32" invisible="table != '3.2'" readonly="state == 'filed'"/>
+                        <field name="pos_state_id" invisible="table != '3.2'" readonly="state == 'filed'"/>
+                        <field name="note" readonly="state == 'filed'"/>
+                        <field name="is_manual"/>
+                    </group>
+                    <group string="Figures">
+                        <field name="taxable_value" invisible="not show_taxable_value" readonly="state == 'filed'"/>
+                        <field name="igst" invisible="not show_igst" readonly="state == 'filed'"/>
+                        <field name="cgst" invisible="not show_cgst" readonly="state == 'filed'"/>
+                        <field name="sgst" invisible="not show_sgst" readonly="state == 'filed'"/>
+                        <field name="cess" invisible="not show_cess" readonly="state == 'filed'"/>
+                        <field name="inter" invisible="table != '5'" readonly="state == 'filed'"/>
+                        <field name="intra" invisible="table != '5'" readonly="state == 'filed'"/>
+                    </group>
+                    <group string="From the Books">
+                        <field name="computed_taxable_value" string="Taxable Value" invisible="not show_taxable_value"/>
+                        <field name="computed_igst" string="Integrated Tax" invisible="not show_igst"/>
+                        <field name="computed_cgst" string="Central Tax" invisible="not show_cgst"/>
+                        <field name="computed_sgst" string="State/UT Tax" invisible="not show_sgst"/>
+                        <field name="computed_cess" string="Cess" invisible="not show_cess"/>
+                        <field name="computed_inter" string="Inter-State" invisible="table != '5'"/>
+                        <field name="computed_intra" string="Intra-State" invisible="table != '5'"/>
+                        <field name="difference"/>
+                    </group>
+                </group>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_gstr3b_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr3b.list</field>
+        <field name="model">om.l10n.in.gstr3b</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="gstin"/>
+                <field name="period_type"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="arn" optional="show"/>
+                <field name="filing_date" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'filed'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gstr3b_search" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr3b.search</field>
+        <field name="model">om.l10n.in.gstr3b</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="arn"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filed" string="Filed" domain="[('state', '=', 'filed')]"/>
+                <group>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_gstr3b_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr3b.form</field>
+        <field name="model">om.l10n.in.gstr3b</field>
+        <field name="arch" type="xml">
+            <form string="GSTR-3B Return">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft' or compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_compute" type="object" string="Compute Again"
+                            invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"
+                            help="Figures changed by hand are kept; the figures of the books are refreshed next to them."/>
+                    <button name="action_generate_files" type="object" string="Create JSON and Excel"
+                            invisible="state != 'draft' or not compute_date"
+                            class="btn-primary" groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_file" type="object" string="Mark as Filed" invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'filed'"
+                            groups="account.group_account_manager"
+                            confirm="The return will be open to changes again. Continue?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <field name="gstr1_id" invisible="1"/>
+                        <button name="action_open_gstr1" type="object" class="oe_stat_button" icon="article"
+                                string="GSTR-1" invisible="not gstr1_id"/>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state == 'filed' or compute_date"/>
+                            <field name="gstin"/>
+                            <field name="period_type" readonly="state == 'filed' or compute_date"/>
+                            <label for="date_from"/>
+                            <div class="o_row">
+                                <field name="date_from" readonly="state == 'filed' or compute_date"/>
+                                <span>-</span>
+                                <field name="date_to"/>
+                            </div>
+                        </group>
+                        <group>
+                            <field name="arn" readonly="state == 'filed'"/>
+                            <field name="filing_date" readonly="state == 'filed'"/>
+                            <field name="compute_date" invisible="not compute_date"/>
+                            <field name="scope_note" invisible="not scope_note"/>
+                            <field name="json_filename" invisible="1"/>
+                            <field name="xlsx_filename" invisible="1"/>
+                            <field name="json_file" filename="json_filename" invisible="not json_file"/>
+                            <field name="xlsx_file" filename="xlsx_filename" invisible="not xlsx_file"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="3.1 Outward" name="outward">
+                            <field name="outward_line_ids" readonly="state == 'filed'">
+                                <list editable="bottom" create="0" delete="0" decoration-info="is_manual">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="show_taxable_value" column_invisible="True"/>
+                                    <field name="show_igst" column_invisible="True"/>
+                                    <field name="show_cgst" column_invisible="True"/>
+                                    <field name="show_sgst" column_invisible="True"/>
+                                    <field name="show_cess" column_invisible="True"/>
+                                    <field name="table" string="Table" width="60px"/>
+                                    <field name="name" readonly="1" width="330px"/>
+                                    <field name="taxable_value" invisible="not show_taxable_value" sum="Total"/>
+                                    <field name="igst" invisible="not show_igst" sum="Total"/>
+                                    <field name="cgst" invisible="not show_cgst" sum="Total"/>
+                                    <field name="sgst" invisible="not show_sgst" sum="Total"/>
+                                    <field name="cess" invisible="not show_cess" sum="Total"/>
+                                    <field name="difference" optional="show"/>
+                                    <field name="note" optional="show"/>
+                                    <field name="is_manual" optional="hide"/>
+                                    <button name="action_reset_to_books" type="object" icon="undo" title="Back to the books"
+                                            invisible="not is_manual or parent.state == 'filed'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="3.2 Inter-State" name="interstate">
+                            <p class="text-muted">Of the supplies in 3.1 (a), the inter-state supplies to unregistered
+                                persons, composition taxable persons and UIN holders, by place of supply.</p>
+                            <field name="interstate_line_ids" readonly="state == 'filed'"
+                                   context="{'default_table': '3.2', 'default_code': '3.2'}">
+                                <list editable="bottom" decoration-info="is_manual">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="table" column_invisible="True"/>
+                                    <field name="code" column_invisible="True"/>
+                                    <field name="name" column_invisible="True"/>
+                                    <field name="category_32" required="1"/>
+                                    <field name="pos_state_id" required="1"/>
+                                    <field name="taxable_value" sum="Total"/>
+                                    <field name="igst" sum="Total"/>
+                                    <field name="difference" optional="show"/>
+                                    <field name="note" optional="show"/>
+                                    <field name="is_manual" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="4 ITC" name="itc">
+                            <field name="itc_line_ids" readonly="state == 'filed'">
+                                <list editable="bottom" create="0" delete="0" decoration-info="is_manual">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="name" readonly="1" width="330px"/>
+                                    <field name="igst"/>
+                                    <field name="cgst"/>
+                                    <field name="sgst"/>
+                                    <field name="cess"/>
+                                    <field name="difference" optional="show"/>
+                                    <field name="note" optional="show"/>
+                                    <field name="is_manual" optional="hide"/>
+                                    <button name="action_reset_to_books" type="object" icon="undo" title="Back to the books"
+                                            invisible="not is_manual or parent.state == 'filed'"/>
+                                </list>
+                            </field>
+                            <field name="itc_net_html" nolabel="1"/>
+                        </page>
+                        <page string="5 Exempt Inward" name="inward">
+                            <field name="inward_line_ids" readonly="state == 'filed'">
+                                <list editable="bottom" create="0" delete="0" decoration-info="is_manual">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="name" readonly="1" width="330px"/>
+                                    <field name="inter" sum="Total"/>
+                                    <field name="intra" sum="Total"/>
+                                    <field name="difference" optional="show"/>
+                                    <field name="note" optional="show"/>
+                                    <field name="is_manual" optional="hide"/>
+                                    <button name="action_reset_to_books" type="object" icon="undo" title="Back to the books"
+                                            invisible="not is_manual or parent.state == 'filed'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="6.1 Payable" name="payment">
+                            <field name="payment_html" nolabel="1"/>
+                        </page>
+                        <page string="GSTR-1 Comparison" name="compare">
+                            <field name="difference_count" invisible="1"/>
+                            <field name="compare_html" nolabel="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_gstr3b" model="ir.actions.act_window">
+        <field name="name">GSTR-3B</field>
+        <field name="res_model">om.l10n.in.gstr3b</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Prepare your first GSTR-3B return</p>
+            <p>Choose the period and compute the summary from the posted journal items, compare it with GSTR-1 and
+                create the JSON for the GST portal.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_gstr3b"
+              name="GSTR-3B"
+              parent="l10n_in.account_reports_in_statements_menu"
+              action="action_gstr3b"
+              sequence="22"
+              groups="account.group_account_readonly,account.group_account_user"/>
+
+</odoo>

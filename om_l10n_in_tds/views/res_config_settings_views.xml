@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_inherit_om_l10n_in_tds" model="ir.ui.view">
+        <field name="name">res.config.settings.form.inherit.om_l10n_in_tds</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="l10n_in.res_config_settings_view_form_inherit_l10n_in"/>
+        <field name="arch" type="xml">
+            <setting name="l10n_in_tds" position="after">
+                <setting name="om_tds_rules" string="TDS Rules and Statements" company_dependent="1"
+                         invisible="not l10n_in_tds_feature and not l10n_in_tcs_feature"
+                         help="Thresholds, lower deduction certificates and the higher rate without PAN on vendor bills; details of the quarterly statements.">
+                    <div class="content-group">
+                        <div class="row mt8">
+                            <label for="om_tds_rules_mode" class="col-lg-5 o_light_label"/>
+                            <field name="om_tds_rules_mode"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_tds_previous_turnover" class="col-lg-5 o_light_label"/>
+                            <field name="om_tds_previous_turnover"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_tds_deductor_type" class="col-lg-5 o_light_label"/>
+                            <field name="om_tds_deductor_type"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_tds_responsible_id" class="col-lg-5 o_light_label"/>
+                            <field name="om_tds_responsible_id"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_tds_responsible_designation" class="col-lg-5 o_light_label"/>
+                            <field name="om_tds_responsible_designation"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_tds_interest_account_id" class="col-lg-5 o_light_label"/>
+                            <field name="om_tds_interest_account_id"/>
+                        </div>
+                    </div>
+                </setting>
+            </setting>
+        </field>
+    </record>
+</odoo>

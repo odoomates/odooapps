@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_move_form_gstr2b" model="ir.ui.view">
+        <field name="name">account.move.form.om.gstr2b</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <group name="accounting_info_group" position="inside">
+                <field name="om_itc_claim_date"
+                       invisible="country_code != 'IN' or move_type not in ('in_invoice', 'in_refund')"
+                       groups="account.group_account_readonly,account.group_account_manager"/>
+                <label for="om_gstr2b_status"
+                       invisible="country_code != 'IN' or not om_gstr2b_status"
+                       groups="account.group_account_readonly,account.group_account_manager"/>
+                <div class="o_row" invisible="country_code != 'IN' or not om_gstr2b_status"
+                     groups="account.group_account_readonly,account.group_account_manager">
+                    <field name="om_gstr2b_status" nolabel="1"/>
+                    <button name="action_om_gstr2b_documents" type="object" string="Open" class="btn-link p-0"
+                            groups="account.group_account_readonly,account.group_account_manager"/>
+                </div>
+            </group>
+        </field>
+    </record>
+
+    <record id="view_account_invoice_filter_gstr2b" model="ir.ui.view">
+        <field name="name">account.move.search.om.gstr2b</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_invoice_filter"/>
+        <field name="arch" type="xml">
+            <field name="payment_reference" position="after">
+                <field name="om_itc_claim_date"/>
+            </field>
+            <xpath expr="//search" position="inside">
+                <filter name="om_itc_not_claimed" string="ITC Not Claimed"
+                        domain="[('om_itc_claim_date', '=', False), ('move_type', 'in', ('in_invoice', 'in_refund')), ('state', '=', 'posted')]"/>
+                <filter name="om_group_itc_claim" string="ITC Claim Period" context="{'group_by': 'om_itc_claim_date:month'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_in_invoice_tree_gstr2b" model="ir.ui.view">
+        <field name="name">account.move.list.om.gstr2b</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_in_invoice_tree"/>
+        <field name="arch" type="xml">
+            <field name="ref" position="after">
+                <field name="om_itc_claim_date" optional="hide" widget="date"
+                       groups="account.group_account_readonly,account.group_account_manager"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>

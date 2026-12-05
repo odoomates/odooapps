@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form_msme" model="ir.ui.view">
+        <field name="name">res.config.settings.form.om.msme</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="l10n_in.res_config_settings_view_form_inherit_l10n_in"/>
+        <field name="arch" type="xml">
+            <block id="india_localization" position="inside">
+                <setting id="om_msme_setting" string="MSME Payments"
+                         company_dependent="1"
+                         help="Warnings before the payment limit of micro and small suppliers, and the accounts of the interest on late payment (section 16 of the MSMED Act).">
+                    <div class="content-group">
+                        <div class="row mt8">
+                            <label for="om_msme_warning_days" string="Warn Days Before" class="col-lg-5 o_light_label"/>
+                            <field name="om_msme_warning_days"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_msme_interest_account_id" string="Interest Account" class="col-lg-5 o_light_label"/>
+                            <field name="om_msme_interest_account_id" options="{'no_create': True}"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_msme_interest_journal_id" string="Interest Journal" class="col-lg-5 o_light_label"/>
+                            <field name="om_msme_interest_journal_id" options="{'no_create': True}"/>
+                        </div>
+                        <div class="mt8">
+                            <button name="%(om_l10n_in_msme.action_msme_bank_rate)d" type="action" string="RBI Bank Rates"
+                                    class="btn-link" icon="oi-arrow-right"/>
+                        </div>
+                    </div>
+                </setting>
+            </block>
+        </field>
+    </record>
+
+</odoo>

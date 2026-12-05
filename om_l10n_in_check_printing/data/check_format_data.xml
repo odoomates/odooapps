@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- CTS-2010 cheque leaf of 8 x 3.67 inches: the date in eight boxes DDMMYYYY at the top right, the
+             crossing at the top left, the payee, the amount in words on two lines after the printed word
+             Rupees, the amount in figures box, the signature area, nothing in the MICR band (bottom 5/8 inch).
+             The positions follow the usual CTS-2010 leaf: check them with a test print on a real cheque. -->
+        <record id="check_format_in_cts" model="account.check.format">
+            <field name="name">India CTS-2010 Cheque (8 x 3.67 in)</field>
+            <field name="sequence">100</field>
+            <field name="paper_size">custom</field>
+            <field name="page_width">203.2</field>
+            <field name="page_height">93.2</field>
+            <field name="date_format">%d%m%Y</field>
+            <field name="words_suffix">Only</field>
+            <field name="words_uppercase" eval="False"/>
+            <field name="om_in_cts" eval="True"/>
+            <field name="om_in_indian_numbers" eval="True"/>
+            <field name="country_ids" eval="[Command.set([ref('base.in')])]"/>
+            <field name="line_ids" eval="[
+                Command.create({'sequence': 1, 'field': 'date', 'x': 155, 'y': 7, 'width': 41, 'font_size': 12, 'bold': True, 'om_box_pitch': 5.0}),
+                Command.create({'sequence': 2, 'field': 'om_crossing', 'x': 3, 'y': 14, 'width': 26, 'font_size': 7, 'bold': True, 'align': 'center', 'rotation': -30, 'border': 'crossing', 'line_height': 4}),
+                Command.create({'sequence': 3, 'field': 'payee', 'x': 18, 'y': 19, 'width': 145}),
+                Command.create({'sequence': 4, 'field': 'om_bearer', 'x': 166, 'y': 19, 'width': 30}),
+                Command.create({'sequence': 5, 'field': 'amount_in_words', 'x': 8, 'y': 28, 'width': 140, 'height': 16, 'line_height': 8, 'om_text_indent': 20}),
+                Command.create({'sequence': 6, 'field': 'amount', 'x': 156, 'y': 35, 'width': 40, 'font_size': 12, 'bold': True}),
+                Command.create({'sequence': 7, 'field': 'company', 'x': 138, 'y': 56, 'width': 60, 'font_size': 8, 'align': 'center', 'line_height': 5}),
+                Command.create({'sequence': 8, 'field': 'text', 'text': 'Authorised Signatory', 'x': 138, 'y': 70, 'width': 60, 'font_size': 7, 'align': 'center', 'line_height': 5}),
+            ]"/>
+        </record>
+
+        <!-- Per bank: the same CTS-2010 grid, found from the IFSC prefix of the bank of the journal. The banks
+             print their cheques with small differences: adjust Move Right / Move Down (calibration offset)
+             or a field after a test print. The positions per bank are not confirmed by the banks. -->
+        <record id="check_format_in_cts_sbi" model="account.check.format">
+            <field name="name">India CTS-2010 Cheque - State Bank of India</field>
+            <field name="sequence">101</field>
+            <field name="paper_size">custom</field>
+            <field name="page_width">203.2</field>
+            <field name="page_height">93.2</field>
+            <field name="date_format">%d%m%Y</field>
+            <field name="words_suffix">Only</field>
+            <field name="words_uppercase" eval="False"/>
+            <field name="om_in_cts" eval="True"/>
+            <field name="om_in_indian_numbers" eval="True"/>
+            <field name="country_ids" eval="[Command.set([ref('base.in')])]"/>
+            <field name="om_in_bank">sbi</field>
+            <field name="om_in_ifsc_prefix">SBIN</field>
+            <field name="line_ids" eval="[
+                Command.create({'sequence': 1, 'field': 'date', 'x': 155, 'y': 7, 'width': 41, 'font_size': 12, 'bold': True, 'om_box_pitch': 5.0}),
+                Command.create({'sequence': 2, 'field': 'om_crossing', 'x': 3, 'y': 14, 'width': 26, 'font_size': 7, 'bold': True, 'align': 'center', 'rotation': -30, 'border': 'crossing', 'line_height': 4}),
+                Command.create({'sequence': 3, 'field': 'payee', 'x': 18, 'y': 19, 'width': 145}),
+                Command.create({'sequence': 4, 'field': 'om_bearer', 'x': 166, 'y': 19, 'width': 30}),
+                Command.create({'sequence': 5, 'field': 'amount_in_words', 'x': 8, 'y': 28, 'width': 140, 'height': 16, 'line_height': 8, 'om_text_indent': 20}),
+                Command.create({'sequence': 6, 'field': 'amount', 'x': 156, 'y': 35, 'width': 40, 'font_size': 12, 'bold': True}),
+                Command.create({'sequence': 7, 'field': 'company', 'x': 138, 'y': 56, 'width': 60, 'font_size': 8, 'align': 'center', 'line_height': 5}),
+                Command.create({'sequence': 8, 'field': 'text', 'text': 'Authorised Signatory', 'x': 138, 'y': 70, 'width': 60, 'font_size': 7, 'align': 'center', 'line_height': 5}),
+            ]"/>
+        </record>
+
+        <record id="check_format_in_cts_hdfc" model="account.check.format">
+            <field name="name">India CTS-2010 Cheque - HDFC Bank</field>
+            <field name="sequence">102</field>
+            <field name="paper_size">custom</field>
+            <field name="page_width">203.2</field>
+            <field name="page_height">93.2</field>
+            <field name="date_format">%d%m%Y</field>
+            <field name="words_suffix">Only</field>
+            <field name="words_uppercase" eval="False"/>
+            <field name="om_in_cts" eval="True"/>
+            <field name="om_in_indian_numbers" eval="True"/>
+            <field name="country_ids" eval="[Command.set([ref('base.in')])]"/>
+            <field name="om_in_bank">hdfc</field>
+            <field name="om_in_ifsc_prefix">HDFC</field>
+            <field name="line_ids" eval="[
+                Command.create({'sequence': 1, 'field': 'date', 'x': 155, 'y': 7, 'width': 41, 'font_size': 12, 'bold': True, 'om_box_pitch': 5.0}),
+                Command.create({'sequence': 2, 'field': 'om_crossing', 'x': 3, 'y': 14, 'width': 26, 'font_size': 7, 'bold': True, 'align': 'center', 'rotation': -30, 'border': 'crossing', 'line_height': 4}),
+                Command.create({'sequence': 3, 'field': 'payee', 'x': 18, 'y': 19, 'width': 145}),
+                Command.create({'sequence': 4, 'field': 'om_bearer', 'x': 166, 'y': 19, 'width': 30}),
+                Command.create({'sequence': 5, 'field': 'amount_in_words', 'x': 8, 'y': 28, 'width': 140, 'height': 16, 'line_height': 8, 'om_text_indent': 20}),
+                Command.create({'sequence': 6, 'field': 'amount', 'x': 156, 'y': 35, 'width': 40, 'font_size': 12, 'bold': True}),
+                Command.create({'sequence': 7, 'field': 'company', 'x': 138, 'y': 56, 'width': 60, 'font_size': 8, 'align': 'center', 'line_height': 5}),
+                Command.create({'sequence': 8, 'field': 'text', 'text': 'Authorised Signatory', 'x': 138, 'y': 70, 'width': 60, 'font_size': 7, 'align': 'center', 'line_height': 5}),
+            ]"/>
+        </record>
+
+        <record id="check_format_in_cts_icici" model="account.check.format">
+            <field name="name">India CTS-2010 Cheque - ICICI Bank</field>
+            <field name="sequence">103</field>
+            <field name="paper_size">custom</field>
+            <field name="page_width">203.2</field>
+            <field name="page_height">93.2</field>
+            <field name="date_format">%d%m%Y</field>
+            <field name="words_suffix">Only</field>
+            <field name="words_uppercase" eval="False"/>
+            <field name="om_in_cts" eval="True"/>
+            <field name="om_in_indian_numbers" eval="True"/>
+            <field name="country_ids" eval="[Command.set([ref('base.in')])]"/>
+            <field name="om_in_bank">icici</field>
+            <field name="om_in_ifsc_prefix">ICIC</field>
+            <field name="line_ids" eval="[
+                Command.create({'sequence': 1, 'field': 'date', 'x': 155, 'y': 7, 'width': 41, 'font_size': 12, 'bold': True, 'om_box_pitch': 5.0}),
+                Command.create({'sequence': 2, 'field': 'om_crossing', 'x': 3, 'y': 14, 'width': 26, 'font_size': 7, 'bold': True, 'align': 'center', 'rotation': -30, 'border': 'crossing', 'line_height': 4}),
+                Command.create({'sequence': 3, 'field': 'payee', 'x': 18, 'y': 19, 'width': 145}),
+                Command.create({'sequence': 4, 'field': 'om_bearer', 'x': 166, 'y': 19, 'width': 30}),
+                Command.create({'sequence': 5, 'field': 'amount_in_words', 'x': 8, 'y': 28, 'width': 140, 'height': 16, 'line_height': 8, 'om_text_indent': 20}),
+                Command.create({'sequence': 6, 'field': 'amount', 'x': 156, 'y': 35, 'width': 40, 'font_size': 12, 'bold': True}),
+                Command.create({'sequence': 7, 'field': 'company', 'x': 138, 'y': 56, 'width': 60, 'font_size': 8, 'align': 'center', 'line_height': 5}),
+                Command.create({'sequence': 8, 'field': 'text', 'text': 'Authorised Signatory', 'x': 138, 'y': 70, 'width': 60, 'font_size': 7, 'align': 'center', 'line_height': 5}),
+            ]"/>
+        </record>
+
+        <record id="check_format_in_cts_axis" model="account.check.format">
+            <field name="name">India CTS-2010 Cheque - Axis Bank</field>
+            <field name="sequence">104</field>
+            <field name="paper_size">custom</field>
+            <field name="page_width">203.2</field>
+            <field name="page_height">93.2</field>
+            <field name="date_format">%d%m%Y</field>
+            <field name="words_suffix">Only</field>
+            <field name="words_uppercase" eval="False"/>
+            <field name="om_in_cts" eval="True"/>
+            <field name="om_in_indian_numbers" eval="True"/>
+            <field name="country_ids" eval="[Command.set([ref('base.in')])]"/>
+            <field name="om_in_bank">axis</field>
+            <field name="om_in_ifsc_prefix">UTIB</field>
+            <field name="line_ids" eval="[
+                Command.create({'sequence': 1, 'field': 'date', 'x': 155, 'y': 7, 'width': 41, 'font_size': 12, 'bold': True, 'om_box_pitch': 5.0}),
+                Command.create({'sequence': 2, 'field': 'om_crossing', 'x': 3, 'y': 14, 'width': 26, 'font_size': 7, 'bold': True, 'align': 'center', 'rotation': -30, 'border': 'crossing', 'line_height': 4}),
+                Command.create({'sequence': 3, 'field': 'payee', 'x': 18, 'y': 19, 'width': 145}),
+                Command.create({'sequence': 4, 'field': 'om_bearer', 'x': 166, 'y': 19, 'width': 30}),
+                Command.create({'sequence': 5, 'field': 'amount_in_words', 'x': 8, 'y': 28, 'width': 140, 'height': 16, 'line_height': 8, 'om_text_indent': 20}),
+                Command.create({'sequence': 6, 'field': 'amount', 'x': 156, 'y': 35, 'width': 40, 'font_size': 12, 'bold': True}),
+                Command.create({'sequence': 7, 'field': 'company', 'x': 138, 'y': 56, 'width': 60, 'font_size': 8, 'align': 'center', 'line_height': 5}),
+                Command.create({'sequence': 8, 'field': 'text', 'text': 'Authorised Signatory', 'x': 138, 'y': 70, 'width': 60, 'font_size': 7, 'align': 'center', 'line_height': 5}),
+            ]"/>
+        </record>
+
+        <record id="check_format_in_cts_kotak" model="account.check.format">
+            <field name="name">India CTS-2010 Cheque - Kotak Mahindra Bank</field>
+            <field name="sequence">105</field>
+            <field name="paper_size">custom</field>
+            <field name="page_width">203.2</field>
+            <field name="page_height">93.2</field>
+            <field name="date_format">%d%m%Y</field>
+            <field name="words_suffix">Only</field>
+            <field name="words_uppercase" eval="False"/>
+            <field name="om_in_cts" eval="True"/>
+            <field name="om_in_indian_numbers" eval="True"/>
+            <field name="country_ids" eval="[Command.set([ref('base.in')])]"/>
+            <field name="om_in_bank">kotak</field>
+            <field name="om_in_ifsc_prefix">KKBK</field>
+            <field name="line_ids" eval="[
+                Command.create({'sequence': 1, 'field': 'date', 'x': 155, 'y': 7, 'width': 41, 'font_size': 12, 'bold': True, 'om_box_pitch': 5.0}),
+                Command.create({'sequence': 2, 'field': 'om_crossing', 'x': 3, 'y': 14, 'width': 26, 'font_size': 7, 'bold': True, 'align': 'center', 'rotation': -30, 'border': 'crossing', 'line_height': 4}),
+                Command.create({'sequence': 3, 'field': 'payee', 'x': 18, 'y': 19, 'width': 145}),
+                Command.create({'sequence': 4, 'field': 'om_bearer', 'x': 166, 'y': 19, 'width': 30}),
+                Command.create({'sequence': 5, 'field': 'amount_in_words', 'x': 8, 'y': 28, 'width': 140, 'height': 16, 'line_height': 8, 'om_text_indent': 20}),
+                Command.create({'sequence': 6, 'field': 'amount', 'x': 156, 'y': 35, 'width': 40, 'font_size': 12, 'bold': True}),
+                Command.create({'sequence': 7, 'field': 'company', 'x': 138, 'y': 56, 'width': 60, 'font_size': 8, 'align': 'center', 'line_height': 5}),
+                Command.create({'sequence': 8, 'field': 'text', 'text': 'Authorised Signatory', 'x': 138, 'y': 70, 'width': 60, 'font_size': 7, 'align': 'center', 'line_height': 5}),
+            ]"/>
+        </record>
+
+        <record id="check_format_in_cts_federal" model="account.check.format">
+            <field name="name">India CTS-2010 Cheque - Federal Bank</field>
+            <field name="sequence">106</field>
+            <field name="paper_size">custom</field>
+            <field name="page_width">203.2</field>
+            <field name="page_height">93.2</field>
+            <field name="date_format">%d%m%Y</field>
+            <field name="words_suffix">Only</field>
+            <field name="words_uppercase" eval="False"/>
+            <field name="om_in_cts" eval="True"/>
+            <field name="om_in_indian_numbers" eval="True"/>
+            <field name="country_ids" eval="[Command.set([ref('base.in')])]"/>
+            <field name="om_in_bank">federal</field>
+            <field name="om_in_ifsc_prefix">FDRL</field>
+            <field name="line_ids" eval="[
+                Command.create({'sequence': 1, 'field': 'date', 'x': 155, 'y': 7, 'width': 41, 'font_size': 12, 'bold': True, 'om_box_pitch': 5.0}),
+                Command.create({'sequence': 2, 'field': 'om_crossing', 'x': 3, 'y': 14, 'width': 26, 'font_size': 7, 'bold': True, 'align': 'center', 'rotation': -30, 'border': 'crossing', 'line_height': 4}),
+                Command.create({'sequence': 3, 'field': 'payee', 'x': 18, 'y': 19, 'width': 145}),
+                Command.create({'sequence': 4, 'field': 'om_bearer', 'x': 166, 'y': 19, 'width': 30}),
+                Command.create({'sequence': 5, 'field': 'amount_in_words', 'x': 8, 'y': 28, 'width': 140, 'height': 16, 'line_height': 8, 'om_text_indent': 20}),
+                Command.create({'sequence': 6, 'field': 'amount', 'x': 156, 'y': 35, 'width': 40, 'font_size': 12, 'bold': True}),
+                Command.create({'sequence': 7, 'field': 'company', 'x': 138, 'y': 56, 'width': 60, 'font_size': 8, 'align': 'center', 'line_height': 5}),
+                Command.create({'sequence': 8, 'field': 'text', 'text': 'Authorised Signatory', 'x': 138, 'y': 70, 'width': 60, 'font_size': 7, 'align': 'center', 'line_height': 5}),
+            ]"/>
+        </record>
+
+        <record id="check_format_in_cts_canara" model="account.check.format">
+            <field name="name">India CTS-2010 Cheque - Canara Bank</field>
+            <field name="sequence">107</field>
+            <field name="paper_size">custom</field>
+            <field name="page_width">203.2</field>
+            <field name="page_height">93.2</field>
+            <field name="date_format">%d%m%Y</field>
+            <field name="words_suffix">Only</field>
+            <field name="words_uppercase" eval="False"/>
+            <field name="om_in_cts" eval="True"/>
+            <field name="om_in_indian_numbers" eval="True"/>
+            <field name="country_ids" eval="[Command.set([ref('base.in')])]"/>
+            <field name="om_in_bank">canara</field>
+            <field name="om_in_ifsc_prefix">CNRB</field>
+            <field name="line_ids" eval="[
+                Command.create({'sequence': 1, 'field': 'date', 'x': 155, 'y': 7, 'width': 41, 'font_size': 12, 'bold': True, 'om_box_pitch': 5.0}),
+                Command.create({'sequence': 2, 'field': 'om_crossing', 'x': 3, 'y': 14, 'width': 26, 'font_size': 7, 'bold': True, 'align': 'center', 'rotation': -30, 'border': 'crossing', 'line_height': 4}),
+                Command.create({'sequence': 3, 'field': 'payee', 'x': 18, 'y': 19, 'width': 145}),
+                Command.create({'sequence': 4, 'field': 'om_bearer', 'x': 166, 'y': 19, 'width': 30}),
+                Command.create({'sequence': 5, 'field': 'amount_in_words', 'x': 8, 'y': 28, 'width': 140, 'height': 16, 'line_height': 8, 'om_text_indent': 20}),
+                Command.create({'sequence': 6, 'field': 'amount', 'x': 156, 'y': 35, 'width': 40, 'font_size': 12, 'bold': True}),
+                Command.create({'sequence': 7, 'field': 'company', 'x': 138, 'y': 56, 'width': 60, 'font_size': 8, 'align': 'center', 'line_height': 5}),
+                Command.create({'sequence': 8, 'field': 'text', 'text': 'Authorised Signatory', 'x': 138, 'y': 70, 'width': 60, 'font_size': 7, 'align': 'center', 'line_height': 5}),
+            ]"/>
+        </record>
+
+        <record id="check_format_in_cts_bob" model="account.check.format">
+            <field name="name">India CTS-2010 Cheque - Bank of Baroda</field>
+            <field name="sequence">108</field>
+            <field name="paper_size">custom</field>
+            <field name="page_width">203.2</field>
+            <field name="page_height">93.2</field>
+            <field name="date_format">%d%m%Y</field>
+            <field name="words_suffix">Only</field>
+            <field name="words_uppercase" eval="False"/>
+            <field name="om_in_cts" eval="True"/>
+            <field name="om_in_indian_numbers" eval="True"/>
+            <field name="country_ids" eval="[Command.set([ref('base.in')])]"/>
+            <field name="om_in_bank">bob</field>
+            <field name="om_in_ifsc_prefix">BARB</field>
+            <field name="line_ids" eval="[
+                Command.create({'sequence': 1, 'field': 'date', 'x': 155, 'y': 7, 'width': 41, 'font_size': 12, 'bold': True, 'om_box_pitch': 5.0}),
+                Command.create({'sequence': 2, 'field': 'om_crossing', 'x': 3, 'y': 14, 'width': 26, 'font_size': 7, 'bold': True, 'align': 'center', 'rotation': -30, 'border': 'crossing', 'line_height': 4}),
+                Command.create({'sequence': 3, 'field': 'payee', 'x': 18, 'y': 19, 'width': 145}),
+                Command.create({'sequence': 4, 'field': 'om_bearer', 'x': 166, 'y': 19, 'width': 30}),
+                Command.create({'sequence': 5, 'field': 'amount_in_words', 'x': 8, 'y': 28, 'width': 140, 'height': 16, 'line_height': 8, 'om_text_indent': 20}),
+                Command.create({'sequence': 6, 'field': 'amount', 'x': 156, 'y': 35, 'width': 40, 'font_size': 12, 'bold': True}),
+                Command.create({'sequence': 7, 'field': 'company', 'x': 138, 'y': 56, 'width': 60, 'font_size': 8, 'align': 'center', 'line_height': 5}),
+                Command.create({'sequence': 8, 'field': 'text', 'text': 'Authorised Signatory', 'x': 138, 'y': 70, 'width': 60, 'font_size': 7, 'align': 'center', 'line_height': 5}),
+            ]"/>
+        </record>
+
+        <record id="check_format_in_cts_pnb" model="account.check.format">
+            <field name="name">India CTS-2010 Cheque - Punjab National Bank</field>
+            <field name="sequence">109</field>
+            <field name="paper_size">custom</field>
+            <field name="page_width">203.2</field>
+            <field name="page_height">93.2</field>
+            <field name="date_format">%d%m%Y</field>
+            <field name="words_suffix">Only</field>
+            <field name="words_uppercase" eval="False"/>
+            <field name="om_in_cts" eval="True"/>
+            <field name="om_in_indian_numbers" eval="True"/>
+            <field name="country_ids" eval="[Command.set([ref('base.in')])]"/>
+            <field name="om_in_bank">pnb</field>
+            <field name="om_in_ifsc_prefix">PUNB</field>
+            <field name="line_ids" eval="[
+                Command.create({'sequence': 1, 'field': 'date', 'x': 155, 'y': 7, 'width': 41, 'font_size': 12, 'bold': True, 'om_box_pitch': 5.0}),
+                Command.create({'sequence': 2, 'field': 'om_crossing', 'x': 3, 'y': 14, 'width': 26, 'font_size': 7, 'bold': True, 'align': 'center', 'rotation': -30, 'border': 'crossing', 'line_height': 4}),
+                Command.create({'sequence': 3, 'field': 'payee', 'x': 18, 'y': 19, 'width': 145}),
+                Command.create({'sequence': 4, 'field': 'om_bearer', 'x': 166, 'y': 19, 'width': 30}),
+                Command.create({'sequence': 5, 'field': 'amount_in_words', 'x': 8, 'y': 28, 'width': 140, 'height': 16, 'line_height': 8, 'om_text_indent': 20}),
+                Command.create({'sequence': 6, 'field': 'amount', 'x': 156, 'y': 35, 'width': 40, 'font_size': 12, 'bold': True}),
+                Command.create({'sequence': 7, 'field': 'company', 'x': 138, 'y': 56, 'width': 60, 'font_size': 8, 'align': 'center', 'line_height': 5}),
+                Command.create({'sequence': 8, 'field': 'text', 'text': 'Authorised Signatory', 'x': 138, 'y': 70, 'width': 60, 'font_size': 7, 'align': 'center', 'line_height': 5}),
+            ]"/>
+        </record>
+
+        <record id="check_format_in_cts_union" model="account.check.format">
+            <field name="name">India CTS-2010 Cheque - Union Bank of India</field>
+            <field name="sequence">110</field>
+            <field name="paper_size">custom</field>
+            <field name="page_width">203.2</field>
+            <field name="page_height">93.2</field>
+            <field name="date_format">%d%m%Y</field>
+            <field name="words_suffix">Only</field>
+            <field name="words_uppercase" eval="False"/>
+            <field name="om_in_cts" eval="True"/>
+            <field name="om_in_indian_numbers" eval="True"/>
+            <field name="country_ids" eval="[Command.set([ref('base.in')])]"/>
+            <field name="om_in_bank">union</field>
+            <field name="om_in_ifsc_prefix">UBIN</field>
+            <field name="line_ids" eval="[
+                Command.create({'sequence': 1, 'field': 'date', 'x': 155, 'y': 7, 'width': 41, 'font_size': 12, 'bold': True, 'om_box_pitch': 5.0}),
+                Command.create({'sequence': 2, 'field': 'om_crossing', 'x': 3, 'y': 14, 'width': 26, 'font_size': 7, 'bold': True, 'align': 'center', 'rotation': -30, 'border': 'crossing', 'line_height': 4}),
+                Command.create({'sequence': 3, 'field': 'payee', 'x': 18, 'y': 19, 'width': 145}),
+                Command.create({'sequence': 4, 'field': 'om_bearer', 'x': 166, 'y': 19, 'width': 30}),
+                Command.create({'sequence': 5, 'field': 'amount_in_words', 'x': 8, 'y': 28, 'width': 140, 'height': 16, 'line_height': 8, 'om_text_indent': 20}),
+                Command.create({'sequence': 6, 'field': 'amount', 'x': 156, 'y': 35, 'width': 40, 'font_size': 12, 'bold': True}),
+                Command.create({'sequence': 7, 'field': 'company', 'x': 138, 'y': 56, 'width': 60, 'font_size': 8, 'align': 'center', 'line_height': 5}),
+                Command.create({'sequence': 8, 'field': 'text', 'text': 'Authorised Signatory', 'x': 138, 'y': 70, 'width': 60, 'font_size': 7, 'align': 'center', 'line_height': 5}),
+            ]"/>
+        </record>
+
+        <!-- A CTS-2010 cheque on top of an A4 voucher page, the payment stub with the validity of the cheque
+             below it -->
+        <record id="check_format_in_cts_a4" model="account.check.format">
+            <field name="name">India CTS-2010 Cheque on Top with Stub (A4)</field>
+            <field name="sequence">120</field>
+            <field name="paper_size">a4</field>
+            <field name="page_width">210</field>
+            <field name="page_height">297</field>
+            <field name="date_format">%d%m%Y</field>
+            <field name="words_suffix">Only</field>
+            <field name="words_uppercase" eval="False"/>
+            <field name="om_in_cts" eval="True"/>
+            <field name="om_in_indian_numbers" eval="True"/>
+            <field name="country_ids" eval="[Command.set([ref('base.in')])]"/>
+            <field name="print_stub" eval="True"/>
+            <field name="stub_top">105</field>
+            <field name="om_in_validity_note" eval="True"/>
+            <field name="line_ids" eval="[
+                Command.create({'sequence': 1, 'field': 'date', 'x': 155, 'y': 7, 'width': 41, 'font_size': 12, 'bold': True, 'om_box_pitch': 5.0}),
+                Command.create({'sequence': 2, 'field': 'om_crossing', 'x': 3, 'y': 14, 'width': 26, 'font_size': 7, 'bold': True, 'align': 'center', 'rotation': -30, 'border': 'crossing', 'line_height': 4}),
+                Command.create({'sequence': 3, 'field': 'payee', 'x': 18, 'y': 19, 'width': 145}),
+                Command.create({'sequence': 4, 'field': 'om_bearer', 'x': 166, 'y': 19, 'width': 30}),
+                Command.create({'sequence': 5, 'field': 'amount_in_words', 'x': 8, 'y': 28, 'width': 140, 'height': 16, 'line_height': 8, 'om_text_indent': 20}),
+                Command.create({'sequence': 6, 'field': 'amount', 'x': 156, 'y': 35, 'width': 40, 'font_size': 12, 'bold': True}),
+                Command.create({'sequence': 7, 'field': 'company', 'x': 138, 'y': 56, 'width': 60, 'font_size': 8, 'align': 'center', 'line_height': 5}),
+                Command.create({'sequence': 8, 'field': 'text', 'text': 'Authorised Signatory', 'x': 138, 'y': 70, 'width': 60, 'font_size': 7, 'align': 'center', 'line_height': 5}),
+            ]"/>
+        </record>
+
+    </data>
+</odoo>

@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_gstr2b_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr2b.list</field>
+        <field name="model">om.l10n.in.gstr2b</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="name"/>
+                <field name="return_period"/>
+                <field name="gstin"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="count_matched" string="Matched"/>
+                <field name="count_partial" string="Partly Matched"/>
+                <field name="count_missing_books" string="Missing in Books"/>
+                <field name="count_missing_2b" string="Missing in 2B"/>
+                <field name="tax_2b" sum="Total"/>
+                <field name="tax_books" sum="Total"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gstr2b_search" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr2b.search</field>
+        <field name="model">om.l10n.in.gstr2b</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="gstin"/>
+                <field name="return_period"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+                <group>
+                    <filter name="group_year" string="Year" context="{'group_by': 'year'}"/>
+                    <filter name="group_gstin" string="GSTIN" context="{'group_by': 'gstin'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_gstr2b_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr2b.form</field>
+        <field name="model">om.l10n.in.gstr2b</field>
+        <field name="arch" type="xml">
+            <form string="GSTR-2B Reconciliation">
+                <header>
+                    <button name="action_import" type="object" string="Import GSTR-2B" class="btn-primary"
+                            invisible="state != 'draft' or not id or import_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_import" type="object" string="Import Again"
+                            invisible="state != 'draft' or not import_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_reconcile" type="object" string="Reconcile"
+                            invisible="state != 'draft' or not id"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_propose_ims" type="object" string="Propose IMS Actions"
+                            invisible="state != 'draft' or not import_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_export_ims_xlsx" type="object" string="IMS Excel"
+                            invisible="not import_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_export_ims_json" type="object" string="IMS JSON"
+                            invisible="not import_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_done" type="object" string="Mark as Done"
+                            invisible="state != 'draft' or not import_date"
+                            confirm="The ITC claim period of the matched bills will be set to this period. Continue?"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'done'"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <field name="currency_id" invisible="1"/>
+                    <div name="button_box" class="oe_button_box">
+                        <button name="action_view_lines" type="object" class="oe_stat_button" icon="menu"
+                                invisible="not document_count">
+                            <field name="document_count" widget="statinfo" string="Documents"/>
+                        </button>
+                        <button name="action_view_vendors" type="object" class="oe_stat_button" icon="mail"
+                                invisible="not vendor_count">
+                            <field name="vendor_count" widget="statinfo" string="Vendors to Follow"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <label for="month" string="Period"/>
+                            <div class="o_row">
+                                <field name="month" readonly="state != 'draft' or import_date"/>
+                                <field name="year" options="{'enable_formatting': false}"
+                                       readonly="state != 'draft' or import_date"/>
+                            </div>
+                            <field name="gstin" readonly="state != 'draft' or import_date"/>
+                            <field name="company_id" groups="base.group_multi_company"
+                                   readonly="state != 'draft' or import_date"/>
+                            <field name="return_period"/>
+                        </group>
+                        <group>
+                            <field name="import_filename" invisible="not import_filename"/>
+                            <field name="import_date" invisible="not import_date"/>
+                            <field name="generated_date" invisible="not generated_date"/>
+                            <field name="reconcile_date" invisible="not reconcile_date"/>
+                            <field name="ims_file" filename="ims_filename" invisible="not ims_file"/>
+                            <field name="ims_filename" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Summary" name="summary">
+                            <div class="row">
+                                <div class="col-lg-7">
+                                    <table class="table table-sm o_om_gstr2b_summary">
+                                        <thead>
+                                            <tr>
+                                                <th>Status</th>
+                                                <th class="text-end">Documents</th>
+                                                <th class="text-end">Tax</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                            <tr>
+                                <td><button name="action_view_lines" type="object" class="btn btn-link p-0 text-success" context="{'om_status': 'matched'}" string="Matched"/></td>
+                                <td class="text-end"><field name="count_matched"/></td>
+                                <td class="text-end"><field name="tax_matched"/></td>
+                            </tr>
+                            <tr>
+                                <td><button name="action_view_lines" type="object" class="btn btn-link p-0 text-warning" context="{'om_status': 'partial'}" string="Partly Matched"/></td>
+                                <td class="text-end"><field name="count_partial"/></td>
+                                <td class="text-end"><field name="tax_partial"/></td>
+                            </tr>
+                            <tr>
+                                <td><button name="action_view_lines" type="object" class="btn btn-link p-0 text-danger" context="{'om_status': 'missing_books'}" string="Missing in Books"/></td>
+                                <td class="text-end"><field name="count_missing_books"/></td>
+                                <td class="text-end"><field name="tax_missing_books"/></td>
+                            </tr>
+                            <tr>
+                                <td><button name="action_view_lines" type="object" class="btn btn-link p-0 text-danger" context="{'om_status': 'missing_2b'}" string="Missing in 2B"/></td>
+                                <td class="text-end"><field name="count_missing_2b"/></td>
+                                <td class="text-end"><field name="tax_missing_2b"/></td>
+                            </tr>
+                            <tr>
+                                <td><button name="action_view_lines" type="object" class="btn btn-link p-0 text-muted" context="{'om_status': 'itc_na'}" string="ITC Not Available"/></td>
+                                <td class="text-end"><field name="count_itc_na"/></td>
+                                <td class="text-end"><field name="tax_itc_na"/></td>
+                            </tr>
+                            <tr>
+                                <td><button name="action_view_lines" type="object" class="btn btn-link p-0 text-info" context="{'om_status': 'reverse_charge'}" string="Reverse Charge"/></td>
+                                <td class="text-end"><field name="count_reverse_charge"/></td>
+                                <td class="text-end"><field name="tax_reverse_charge"/></td>
+                            </tr>
+                            <tr>
+                                <td><button name="action_view_lines" type="object" class="btn btn-link p-0 text-muted" context="{'om_status': 'carried'}" string="Carried Forward from Earlier Periods"/></td>
+                                <td class="text-end"><field name="count_carried"/></td>
+                                <td class="text-end"><field name="tax_carried"/></td>
+                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="col-lg-5">
+                                    <group string="Tax">
+                                        <field name="tax_2b"/>
+                                        <field name="tax_books"/>
+                                    </group>
+                                </div>
+                            </div>
+                        </page>
+                        <page string="Documents" name="documents">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom" create="false" delete="false"
+                                      decoration-success="status == 'matched'" decoration-warning="status == 'partial'"
+                                      decoration-danger="status in ('missing_books', 'missing_2b')"
+                                      decoration-muted="status == 'itc_na'">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="state" column_invisible="True"/>
+                                    <field name="source" column_invisible="True"/>
+                                    <field name="ims_applicable" column_invisible="True"/>
+                                    <field name="move_id" column_invisible="True"/>
+                                    <field name="section"/>
+                                    <field name="supplier_name" optional="show"/>
+                                    <field name="supplier_gstin" optional="hide"/>
+                                    <field name="document_number"/>
+                                    <field name="document_date" optional="show"/>
+                                    <field name="tax_total" sum="Total"/>
+                                    <field name="bill_tax_total" sum="Total"/>
+                                    <field name="difference" optional="hide"/>
+                                    <field name="status" widget="badge" decoration-success="status == 'matched'"
+                                           decoration-warning="status == 'partial'"
+                                           decoration-danger="status in ('missing_books', 'missing_2b')"
+                                           decoration-info="status == 'reverse_charge'"/>
+                                    <field name="ims_action" readonly="not ims_applicable or state != 'draft'"
+                                           invisible="not ims_applicable" optional="show"/>
+                                    <button name="action_match" type="object" title="Match" icon="link"
+                                            invisible="source != '2b' or state != 'draft'"
+                                            groups="account.group_account_user,account.group_account_manager"/>
+                                    <button name="action_unmatch" type="object" title="Unmatch" icon="link_off"
+                                            invisible="source != '2b' or not move_id or state != 'draft'"
+                                            groups="account.group_account_user,account.group_account_manager"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Settings" name="settings">
+                            <group>
+                                <group string="Matching">
+                                    <field name="amount_tolerance" readonly="state != 'draft'"/>
+                                    <field name="date_tolerance" readonly="state != 'draft'"/>
+                                    <field name="carry_forward_from" readonly="state != 'draft'"/>
+                                </group>
+                                <group string="ITC Claim">
+                                    <field name="claim_partial" readonly="state != 'draft'"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_gstr2b" model="ir.actions.act_window">
+        <field name="name">GSTR-2B Reconciliation</field>
+        <field name="res_model">om.l10n.in.gstr2b</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Reconcile your first GSTR-2B</p>
+            <p>Create a reconciliation for a month and a GSTIN, then import the GSTR-2B (JSON or Excel) downloaded
+                from the GST portal: its documents are matched with your vendor bills and credit notes.</p>
+        </field>
+    </record>
+
+</odoo>

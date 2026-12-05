@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.om_l10n_in_asset</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block id="default_accounts" position="after">
+                <block title="India: Income-tax Depreciation" id="om_in_asset_settings"
+                       invisible="country_code != 'IN'">
+                    <setting string="Additional depreciation" company_dependent="1"
+                             help="Claim the additional depreciation of section 32(1)(iia) on new plant and machinery of a manufacturing business (half the rate when used less than 180 days, the balance the next year).">
+                        <field name="om_in_additional_depreciation"/>
+                        <div class="content-group" invisible="not om_in_additional_depreciation">
+                            <div class="row mt8">
+                                <label for="om_in_additional_rate" string="Rate (%)" class="col-lg-4 o_light_label"/>
+                                <field name="om_in_additional_rate"/>
+                            </div>
+                        </div>
+                    </setting>
+                    <setting string="Deferred tax on depreciation" company_dependent="1"
+                             help="Rate and accounts of the deferred tax on the difference between book value and tax written down value.">
+                        <div class="content-group">
+                            <div class="row mt8">
+                                <label for="om_in_deferred_tax_rate" string="Rate (%)" class="col-lg-4 o_light_label"/>
+                                <field name="om_in_deferred_tax_rate"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="om_in_deferred_tax_journal_id" string="Journal" class="col-lg-4 o_light_label"/>
+                                <field name="om_in_deferred_tax_journal_id"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="om_in_deferred_tax_asset_account_id" string="Asset" class="col-lg-4 o_light_label"/>
+                                <field name="om_in_deferred_tax_asset_account_id"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="om_in_deferred_tax_liability_account_id" string="Liability" class="col-lg-4 o_light_label"/>
+                                <field name="om_in_deferred_tax_liability_account_id"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="om_in_deferred_tax_expense_account_id" string="Expense" class="col-lg-4 o_light_label"/>
+                                <field name="om_in_deferred_tax_expense_account_id"/>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </block>
+        </field>
+    </record>
+
+</odoo>

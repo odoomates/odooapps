@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_msme_disallowance_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.msme.disallowance.list</field>
+        <field name="model">om.l10n.in.msme.disallowance</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="amount_outstanding" sum="Total"/>
+                <field name="amount_disallowed" sum="Total"/>
+                <field name="amount_allowed_now" sum="Total"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_msme_disallowance_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.msme.disallowance.form</field>
+        <field name="model">om.l10n.in.msme.disallowance</field>
+        <field name="arch" type="xml">
+            <form string="Section 43B(h)">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft'"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_export_xlsx" type="object" string="Excel" invisible="not compute_date"/>
+                    <button name="action_done" type="object" string="Mark as Done" invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'done'"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <field name="currency_id" invisible="1"/>
+                    <div name="button_box" class="oe_button_box">
+                        <button name="action_view_lines" type="object" class="oe_stat_button" icon="menu"
+                                invisible="not compute_date">
+                            <span class="o_stat_text">Bills</span>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1" placeholder="43B(h)"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="year" options="{'enable_formatting': false}" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                            <field name="show_excluded" readonly="state != 'draft'"/>
+                            <field name="compute_date"/>
+                        </group>
+                        <group>
+                            <field name="amount_outstanding"/>
+                            <field name="amount_paid_in_time"/>
+                            <field name="amount_pending"/>
+                            <field name="amount_disallowed" class="fw-bold"/>
+                            <field name="amount_allowed_now"/>
+                        </group>
+                    </group>
+                    <div class="text-muted small mb-2">
+                        Dues to micro and small enterprises (not traders) owed at 31 March are deductible in the year
+                        only when paid within the limit of section 15 of the MSMED Act; the rest is deducted in the
+                        year of payment. Payment before the due date of the return does not help: the first proviso
+                        of section 43B leaves out clause (h). The amounts are the bill totals with GST: the
+                        deductible part (expense, not capital, no input tax credit) is for your tax adviser.
+                    </div>
+                    <field name="line_ids" readonly="1">
+                        <list decoration-danger="status in ('disallowed', 'partly')" decoration-success="status in ('allowed', 'allowed_now')"
+                              decoration-muted="status == 'excluded'" decoration-info="status == 'pending'">
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="partner_id"/>
+                            <field name="udyam_number" optional="hide"/>
+                            <field name="msme_type" optional="show"/>
+                            <field name="msme_activity" optional="hide"/>
+                            <field name="move_id"/>
+                            <field name="bill_date"/>
+                            <field name="acceptance_date" optional="hide"/>
+                            <field name="due_date"/>
+                            <field name="payment_date"/>
+                            <field name="amount" optional="show"/>
+                            <field name="amount_untaxed" optional="hide"/>
+                            <field name="outstanding"/>
+                            <field name="paid_in_time" optional="show" sum="Total"/>
+                            <field name="pending" optional="show" sum="Total"/>
+                            <field name="disallowed" sum="Total"/>
+                            <field name="allowed_now" optional="show" sum="Total"/>
+                            <field name="status" widget="badge"/>
+                        </list>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_msme_disallowance_line_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.msme.disallowance.line.list</field>
+        <field name="model">om.l10n.in.msme.disallowance.line</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false">
+                <field name="currency_id" column_invisible="True"/>
+                <field name="partner_id"/>
+                <field name="udyam_number" optional="show"/>
+                <field name="msme_type" optional="show"/>
+                <field name="move_id"/>
+                <field name="bill_date"/>
+                <field name="due_date"/>
+                <field name="payment_date"/>
+                <field name="outstanding"/>
+                <field name="paid_in_time" sum="Total"/>
+                <field name="pending" sum="Total"/>
+                <field name="disallowed" sum="Total"/>
+                <field name="allowed_now" sum="Total"/>
+                <field name="status" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_msme_disallowance_line_search" model="ir.ui.view">
+        <field name="name">om.l10n.in.msme.disallowance.line.search</field>
+        <field name="model">om.l10n.in.msme.disallowance.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="move_id"/>
+                <filter name="disallowed" string="Disallowed" domain="[('status', 'in', ('disallowed', 'partly'))]"/>
+                <group>
+                    <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
+                    <filter name="group_partner" string="Vendor" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_msme_disallowance_line" model="ir.actions.act_window">
+        <field name="name">43B(h) Bills</field>
+        <field name="res_model">om.l10n.in.msme.disallowance.line</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="action_msme_disallowance" model="ir.actions.act_window">
+        <field name="name">Section 43B(h)</field>
+        <field name="res_model">om.l10n.in.msme.disallowance</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Check the dues to MSMEs at the year end</p>
+            <p>One report per financial year: the bills of micro and small enterprises owed at 31 March, the part
+                paid within the limit of the MSMED Act and the part disallowed under section 43B(h).</p>
+        </field>
+    </record>
+
+</odoo>

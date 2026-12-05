@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_gstr2b_import_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr2b.import.form</field>
+        <field name="model">om.l10n.in.gstr2b.import</field>
+        <field name="arch" type="xml">
+            <form string="Import GSTR-2B">
+                <p>
+                    Download the GSTR-2B of the period from the GST portal (Returns Dashboard, GSTR-2B, Download
+                    JSON or Excel) and upload it here. Documents imported before keep their IMS action and their
+                    manual match.
+                </p>
+                <group>
+                    <field name="reconciliation_id" readonly="1"/>
+                    <field name="data_file" filename="filename"/>
+                    <field name="filename" invisible="1"/>
+                </group>
+                <footer>
+                    <button name="action_import" type="object" string="Import" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

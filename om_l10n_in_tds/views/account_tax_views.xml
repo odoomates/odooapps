@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_tax_form_inherit_om_l10n_in_tds" model="ir.ui.view">
+        <field name="name">account.tax.form.inherit.om_l10n_in_tds</field>
+        <field name="model">account.tax</field>
+        <field name="inherit_id" ref="l10n_in.view_tax_form_inherit_l10n_in"/>
+        <field name="arch" type="xml">
+            <field name="l10n_in_tax_type" position="after">
+                <field name="om_tds_section_id" options="{'no_create': True}"
+                       invisible="l10n_in_tax_type not in ('tds', 'tcs')"/>
+            </field>
+        </field>
+    </record>
+</odoo>

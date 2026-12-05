@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_cheque_register_wizard_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.cheque.register.form</field>
+        <field name="model">om.l10n.in.cheque.register</field>
+        <field name="arch" type="xml">
+            <form string="Cheque Register">
+                <group>
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="status"/>
+                    </group>
+                    <group>
+                        <field name="journal_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_print" type="object" string="Print" class="btn-primary" data-hotkey="q"/>
+                    <button name="action_open" type="object" string="View" class="btn-secondary" data-hotkey="w"/>
+                    <button special="cancel" string="Cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_cheque_register_wizard" model="ir.actions.act_window">
+        <field name="name">Print Cheque Register</field>
+        <field name="res_model">om.l10n.in.cheque.register</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

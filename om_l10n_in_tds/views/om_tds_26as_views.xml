@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_tds_26as_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.26as.list</field>
+        <field name="model">om.l10n.in.tds.26as</field>
+        <field name="arch" type="xml">
+            <list string="26AS / AIS Reconciliations">
+                <field name="name"/>
+                <field name="file_name"/>
+                <field name="statement_total"/>
+                <field name="books_total"/>
+                <field name="difference_count" string="Rows to Check"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_om_tds_26as_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.26as.form</field>
+        <field name="model">om.l10n.in.tds.26as</field>
+        <field name="arch" type="xml">
+            <form string="26AS / AIS Reconciliation">
+                <header>
+                    <button name="action_import" type="object" string="Import and Reconcile" class="btn-primary"/>
+                    <button name="action_reconcile" type="object" string="Reconcile Again" invisible="not entry_ids"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="year_start" options="{'enable_formatting': false}"/>
+                            <field name="file_data" filename="file_name"/>
+                            <field name="file_name" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="statement_total"/>
+                            <field name="books_total"/>
+                            <field name="difference_count" string="Rows to Check"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Reconciliation" name="match">
+                            <field name="match_ids" readonly="1">
+                                <list decoration-success="status == 'matched'" decoration-danger="status != 'matched'">
+                                    <field name="tan"/>
+                                    <field name="partner_id"/>
+                                    <field name="deductor_name"/>
+                                    <field name="books_amount" sum="Total"/>
+                                    <field name="statement_amount" sum="Total"/>
+                                    <field name="difference" sum="Total"/>
+                                    <field name="status" widget="badge"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="26AS / AIS Entries" name="entries">
+                            <field name="entry_ids">
+                                <list editable="bottom">
+                                    <field name="tan"/>
+                                    <field name="deductor_name"/>
+                                    <field name="section"/>
+                                    <field name="date"/>
+                                    <field name="booking_status"/>
+                                    <field name="amount_paid" sum="Total"/>
+                                    <field name="tax_amount" sum="Total"/>
+                                    <field name="deposited_amount" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_om_tds_26as" model="ir.actions.act_window">
+        <field name="name">26AS / AIS Reconciliation</field>
+        <field name="res_model">om.l10n.in.tds.26as</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Reconcile the TDS receivable with Form 26AS / AIS</p>
+            <p>Import the 26AS text file downloaded from TRACES, or a 26AS / AIS spreadsheet, and compare the tax
+                your customers deducted with the TDS receivable in the books, customer by customer (TAN).</p>
+        </field>
+    </record>
+</odoo>

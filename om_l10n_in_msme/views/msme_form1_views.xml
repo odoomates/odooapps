@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_msme_form1_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.msme.form1.list</field>
+        <field name="model">om.l10n.in.msme.form1</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="name"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="amount_due" sum="Total"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_msme_form1_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.msme.form1.form</field>
+        <field name="model">om.l10n.in.msme.form1</field>
+        <field name="arch" type="xml">
+            <form string="MSME Form 1">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft'"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_export_xlsx" type="object" string="Excel" invisible="not compute_date"/>
+                    <button name="action_done" type="object" string="Mark as Filed" invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'done'"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <field name="currency_id" invisible="1"/>
+                    <div name="button_box" class="oe_button_box">
+                        <button name="action_view_lines" type="object" class="oe_stat_button" icon="menu"
+                                invisible="not compute_date">
+                            <span class="o_stat_text">Dues</span>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1" placeholder="MSME Form 1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="year" options="{'enable_formatting': false}" readonly="state != 'draft'"/>
+                            <field name="half" readonly="state != 'draft'"/>
+                            <label for="date_start" string="Period"/>
+                            <div class="o_row">
+                                <field name="date_start"/> - <field name="date_end"/>
+                            </div>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="amount_due" class="fw-bold"/>
+                            <field name="compute_date"/>
+                        </group>
+                    </group>
+                    <div class="text-muted small mb-2">
+                        Half-yearly return to the Ministry of Corporate Affairs of the dues to micro and small
+                        enterprises outstanding more than 45 days after acceptance at the end of the period, with the
+                        reason of the delay (filed by 31 October for April - September and by 30 April for
+                        October - March).
+                    </div>
+                    <field name="line_ids" readonly="state != 'draft'">
+                        <list editable="bottom" create="false" delete="false">
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="partner_id" readonly="1"/>
+                            <field name="pan" readonly="1"/>
+                            <field name="udyam_number" readonly="1"/>
+                            <field name="move_id" readonly="1"/>
+                            <field name="acceptance_date" readonly="1" optional="show"/>
+                            <field name="due_date" readonly="1"/>
+                            <field name="days_outstanding" readonly="1" optional="show"/>
+                            <field name="amount_due" readonly="1" sum="Total"/>
+                            <field name="reason"/>
+                        </list>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_msme_form1_line_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.msme.form1.line.list</field>
+        <field name="model">om.l10n.in.msme.form1.line</field>
+        <field name="arch" type="xml">
+            <list create="false" delete="false" editable="bottom">
+                <field name="currency_id" column_invisible="True"/>
+                <field name="state" column_invisible="True"/>
+                <field name="partner_id" readonly="1"/>
+                <field name="pan" readonly="1"/>
+                <field name="udyam_number" readonly="1"/>
+                <field name="move_id" readonly="1"/>
+                <field name="due_date" readonly="1"/>
+                <field name="amount_due" readonly="1" sum="Total"/>
+                <field name="reason" readonly="state != 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_msme_form1_line" model="ir.actions.act_window">
+        <field name="name">MSME Form 1 Dues</field>
+        <field name="res_model">om.l10n.in.msme.form1.line</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'group_by': 'partner_id'}</field>
+    </record>
+
+    <record id="action_msme_form1" model="ir.actions.act_window">
+        <field name="name">MSME Form 1</field>
+        <field name="res_model">om.l10n.in.msme.form1</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Prepare the half-yearly MSME Form 1</p>
+            <p>The dues to micro and small enterprises outstanding more than 45 days after acceptance, per supplier,
+                with the reason of the delay, exported to Excel for the MCA form.</p>
+        </field>
+    </record>
+
+</odoo>

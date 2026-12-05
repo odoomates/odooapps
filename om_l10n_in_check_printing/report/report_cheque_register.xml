@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_cheque_register" model="ir.actions.report">
+        <field name="name">Cheque Register</field>
+        <field name="model">om.l10n.in.cheque.register</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_in_check_printing.report_cheque_register</field>
+        <field name="print_report_name">'Cheque Register'</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+        <field name="attachment_use" eval="False"/>
+    </record>
+
+    <template id="report_cheque_register">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="register">
+                <t t-set="company" t-value="register.company_id"/>
+                <t t-set="payments" t-value="register._get_payments()"/>
+                <t t-call="web.internal_layout">
+                    <div class="page">
+                        <h3>Cheque Register</h3>
+                        <div class="row mb-3">
+                            <div class="col"><strong>Company:</strong> <span t-out="company.name"/></div>
+                            <div class="col"><strong>Period:</strong> <span t-field="register.date_from"/> - <span t-field="register.date_to"/></div>
+                            <div class="col"><strong>Status:</strong> <span t-field="register.status"/></div>
+                        </div>
+                        <p t-if="not payments" class="text-muted">No cheque matches these choices.</p>
+                        <t t-foreach="payments.journal_id" t-as="journal">
+                            <t t-set="cheques" t-value="payments.filtered(lambda payment: payment.journal_id == journal)"/>
+                            <h5 class="mt-3">
+                                <span t-out="journal.name"/>
+                                <small t-if="journal.bank_account_id" class="text-muted"> - <span t-out="journal.bank_account_id.account_number"/></small>
+                            </h5>
+                            <table class="table table-sm o_om_in_cheque_register">
+                                <thead>
+                                    <tr>
+                                        <th>Cheque No.</th>
+                                        <th>Date</th>
+                                        <th>Payee</th>
+                                        <th class="text-end">Amount</th>
+                                        <th>Valid Until</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="cheques" t-as="cheque">
+                                        <td><span t-out="cheque.check_number"/></td>
+                                        <td><span t-field="cheque.date"/></td>
+                                        <td><span t-out="cheque.partner_id.name"/></td>
+                                        <td class="text-end"><span t-out="cheque._om_in_register_amount()"/></td>
+                                        <td><span t-field="cheque.om_in_valid_until"/></td>
+                                        <td><span t-field="cheque.om_in_cheque_status"/></td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr class="fw-bold">
+                                        <td colspan="3">Total (void cheques left out)</td>
+                                        <td class="text-end"><span t-out="cheques._om_in_register_amount_total(cheques.filtered(lambda payment: payment.om_in_cheque_status != 'void'))"/></td>
+                                        <td colspan="2"/>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

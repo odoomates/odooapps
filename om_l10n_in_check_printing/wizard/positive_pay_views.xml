@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_positive_pay_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.positive.pay.form</field>
+        <field name="model">om.l10n.in.positive.pay</field>
+        <field name="arch" type="xml">
+            <form string="Positive Pay File">
+                <div class="alert alert-success" role="status" invisible="not data_file">
+                    <field name="payment_count" class="oe_inline" readonly="1"/> cheques written to the file:
+                    upload it on the Positive Pay page of your bank.
+                </div>
+                <p class="text-muted" invisible="data_file">
+                    The Positive Pay System of the RBI: send the bank the details of the cheques you issued, before
+                    they are presented, so that it can check them. Each bank has its own upload page and template:
+                    adjust the columns of the file to the template of your bank if they differ.
+                </p>
+                <group invisible="data_file">
+                    <group>
+                        <field name="journal_id" options="{'no_create': True}"/>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                    </group>
+                    <group>
+                        <field name="min_amount"/>
+                        <field name="only_new"/>
+                        <field name="file_format" widget="radio"/>
+                        <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                    </group>
+                </group>
+                <group invisible="not data_file">
+                    <field name="data_file_name" invisible="1"/>
+                    <field name="data_file" filename="data_file_name" readonly="1"/>
+                </group>
+                <footer>
+                    <button name="action_export" type="object" string="Create the File" class="btn-primary"
+                            invisible="data_file" data-hotkey="q"/>
+                    <button special="cancel" string="Close" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_positive_pay" model="ir.actions.act_window">
+        <field name="name">Positive Pay File</field>
+        <field name="res_model">om.l10n.in.positive.pay</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

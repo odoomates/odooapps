@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- a crossing or a strike only when the payment asks for it; the validity of the cheque on its stub -->
+    <template id="check_pages" inherit_id="om_account_check_printing.check_pages">
+        <xpath expr="//t[@t-foreach='check_format.line_ids']/div" position="attributes">
+            <attribute name="t-if">line._om_is_printed(page['values'])</attribute>
+        </xpath>
+        <xpath expr="//t[@t-as='stub_top']/div" position="inside">
+            <div t-if="page.get('om_validity')" class="o_om_in_validity small mt-1" t-out="page['om_validity']"/>
+        </xpath>
+    </template>
+
+</odoo>

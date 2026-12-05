@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_tds_challan_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.challan.list</field>
+        <field name="model">om.l10n.in.tds.challan</field>
+        <field name="arch" type="xml">
+            <list string="Challans" decoration-warning="unallocated_amount &gt; 1" decoration-muted="state == 'done'">
+                <field name="date"/>
+                <field name="bsr_code"/>
+                <field name="serial"/>
+                <field name="kind"/>
+                <field name="minor_head" optional="show"/>
+                <field name="section_id" optional="show"/>
+                <field name="total_amount" sum="Total"/>
+                <field name="allocated_amount" sum="Total"/>
+                <field name="unallocated_amount" sum="Total"/>
+                <field name="move_id" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_om_tds_challan_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.challan.form</field>
+        <field name="model">om.l10n.in.tds.challan</field>
+        <field name="arch" type="xml">
+            <form string="Challan">
+                <header>
+                    <button name="action_allocate" type="object" string="Allocate Deductions" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_create_payment_entry" type="object" string="Create Payment Entry"
+                            invisible="move_id or not line_ids"/>
+                    <button name="action_done" type="object" string="Mark as Done" invisible="state != 'draft'"/>
+                    <button name="action_unallocate" type="object" string="Clear Allocation"
+                            invisible="state != 'draft' or not line_ids"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'done'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Challan (ITNS 281)">
+                            <field name="kind" readonly="state != 'draft'"/>
+                            <field name="bsr_code" readonly="state != 'draft'" placeholder="0000000"/>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="serial" readonly="state != 'draft'" placeholder="00000"/>
+                            <field name="major_head" readonly="state != 'draft'"/>
+                            <field name="minor_head" readonly="state != 'draft'"/>
+                            <field name="section_id" readonly="state != 'draft'" options="{'no_create': True}"
+                                   domain="[('kind', '=', kind)]"/>
+                        </group>
+                        <group string="Amounts">
+                            <field name="tax_amount" readonly="state != 'draft'"/>
+                            <field name="surcharge_amount" readonly="state != 'draft'"/>
+                            <field name="cess_amount" readonly="state != 'draft'"/>
+                            <field name="interest_amount" readonly="state != 'draft'"/>
+                            <field name="fee_amount" readonly="state != 'draft'"/>
+                            <field name="other_amount" readonly="state != 'draft'"/>
+                            <field name="total_amount"/>
+                            <field name="allocated_amount"/>
+                            <field name="unallocated_amount"
+                                   decoration-warning="unallocated_amount &gt; 1 or unallocated_amount &lt; -1"/>
+                            <field name="move_id"/>
+                            <field name="paid_in_books" invisible="not move_id"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Deductions" name="deductions">
+                            <field name="line_ids" readonly="state != 'draft'"
+                                   domain="[('tax_line_id.om_tds_section_id.kind', '=', kind), ('om_tds_challan_id', '=', False), ('parent_state', '=', 'posted')]">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="move_id"/>
+                                    <field name="partner_id"/>
+                                    <field name="tax_line_id" string="Tax"/>
+                                    <field name="tax_base_amount"/>
+                                    <field name="balance" sum="Total"/>
+                                    <field name="company_currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_om_tds_challan_search" model="ir.ui.view">
+        <field name="name">om.l10n.in.tds.challan.search</field>
+        <field name="model">om.l10n.in.tds.challan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="serial"/>
+                <field name="bsr_code"/>
+                <filter string="Unallocated" name="unallocated" domain="[('unallocated_amount', '&gt;', 1)]"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <separator/>
+                <filter string="TDS" name="tds" domain="[('kind', '=', 'tds')]"/>
+                <filter string="TCS" name="tcs" domain="[('kind', '=', 'tcs')]"/>
+                <filter string="Date" name="date" date="date"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_tds_challan" model="ir.actions.act_window">
+        <field name="name">Challans</field>
+        <field name="res_model">om.l10n.in.tds.challan</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Register a TDS / TCS challan</p>
+            <p>Enter the BSR code, date and serial number of the challan, allocate the deductions it paid and
+                create its payment entry. The quarterly statements take the challans from here.</p>
+        </field>
+    </record>
+</odoo>

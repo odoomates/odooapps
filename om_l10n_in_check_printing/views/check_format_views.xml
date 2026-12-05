@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_check_format_form" model="ir.ui.view">
+        <field name="name">account.check.format.form.india</field>
+        <field name="model">account.check.format</field>
+        <field name="inherit_id" ref="om_account_check_printing.view_check_format_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='stubs']" position="after">
+                <page string="India" name="om_india">
+                    <group>
+                        <group string="Cheque">
+                            <field name="om_in_cts"/>
+                            <field name="om_in_bank"/>
+                            <field name="om_in_ifsc_prefix" placeholder="e.g. SBIN"/>
+                            <field name="om_in_crossing"/>
+                            <field name="om_in_strike_bearer"/>
+                        </group>
+                        <group string="Amounts">
+                            <field name="om_in_indian_numbers"/>
+                            <field name="om_in_words_rupees" invisible="not om_in_indian_numbers"/>
+                            <field name="om_in_validity_note"/>
+                        </group>
+                    </group>
+                    <p class="text-muted">
+                        The crossing and the strike over "or Bearer" are printed by the Crossing and Strike
+                        "or Bearer" fields of the Printed Fields tab, each payment may change them. On a CTS-2010
+                        cheque nothing may be printed in the MICR band at the bottom of the cheque.
+                    </p>
+                </page>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='letter_spacing']" position="after">
+                <field name="om_box_pitch" optional="hide"/>
+                <field name="om_text_indent" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_check_format_list" model="ir.ui.view">
+        <field name="name">account.check.format.list.india</field>
+        <field name="model">account.check.format</field>
+        <field name="inherit_id" ref="om_account_check_printing.view_check_format_list"/>
+        <field name="arch" type="xml">
+            <field name="paper_size" position="after">
+                <field name="om_in_bank" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>
