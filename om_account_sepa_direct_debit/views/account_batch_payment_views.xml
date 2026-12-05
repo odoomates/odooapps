@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_batch_payment_form_sepa_dd" model="ir.ui.view">
+        <field name="name">account.batch.payment.form.sepa.dd</field>
+        <field name="model">account.batch.payment</field>
+        <field name="inherit_id" ref="om_account_sepa.view_batch_payment_form_sepa"/>
+        <field name="arch" type="xml">
+            <button name="action_download_file" position="attributes">
+                <attribute name="invisible">state == 'draft' or not (layout_id or payment_method_code in ('sepa_ct', 'sepa_dd'))</attribute>
+            </button>
+            <button name="action_generate_file" position="attributes">
+                <attribute name="invisible">state != 'sent' or not (layout_id or payment_method_code in ('sepa_ct', 'sepa_dd'))</attribute>
+            </button>
+            <button name="action_validate_batch" position="after">
+                <button name="action_om_sdd_send_prenotifications" type="object" string="Send Pre-notifications"
+                        invisible="state != 'draft' or payment_method_code != 'sepa_dd' or not payment_ids"/>
+            </button>
+            <field name="layout_id" position="attributes">
+                <attribute name="invisible">payment_method_code in ('sepa_ct', 'sepa_dd')</attribute>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_payment_list_in_batch_sepa_dd" model="ir.ui.view">
+        <field name="name">account.payment.list.batch.sepa.dd</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="om_account_batch_payment.view_payment_list_in_batch"/>
+        <field name="arch" type="xml">
+            <field name="partner_bank_id" position="after">
+                <field name="payment_method_code" column_invisible="True"/>
+                <field name="om_sdd_mandate_id" optional="show"
+                       column_invisible="parent.payment_method_code != 'sepa_dd'"/>
+                <field name="om_sdd_sequence_type" optional="show"
+                       column_invisible="parent.payment_method_code != 'sepa_dd'"/>
+                <field name="om_sdd_prenotified_date" optional="show"
+                       column_invisible="parent.payment_method_code != 'sepa_dd'"/>
+            </field>
+            <field name="partner_bank_id" position="attributes">
+                <attribute name="column_invisible">parent.payment_method_code == 'sepa_dd'</attribute>
+            </field>
+        </field>
+    </record>
+
+</odoo>

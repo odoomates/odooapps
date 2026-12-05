@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_sdd_mandate_list" model="ir.ui.view">
+        <field name="name">om.sdd.mandate.list</field>
+        <field name="model">om.sdd.mandate</field>
+        <field name="arch" type="xml">
+            <list string="Direct Debit Mandates" sample="1" decoration-info="state == 'draft'"
+                  decoration-muted="state in ('revoked', 'closed')">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="partner_bank_id"/>
+                <field name="signature_date"/>
+                <field name="scheme" optional="show"/>
+                <field name="mandate_type" optional="show"/>
+                <field name="last_collection_date" optional="show"/>
+                <field name="expiry_date" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'"
+                       decoration-success="state == 'active'" decoration-danger="state == 'revoked'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_sdd_mandate_search" model="ir.ui.view">
+        <field name="name">om.sdd.mandate.search</field>
+        <field name="model">om.sdd.mandate</field>
+        <field name="arch" type="xml">
+            <search string="Direct Debit Mandates">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="partner_bank_id"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Active" name="active_mandates" domain="[('state', '=', 'active')]"/>
+                <filter string="Revoked or Closed" name="finished" domain="[('state', 'in', ('revoked', 'closed'))]"/>
+                <separator/>
+                <filter string="Expired" name="expired" domain="[('is_expired', '=', True)]"/>
+                <separator/>
+                <filter string="Core" name="core" domain="[('scheme', '=', 'core')]"/>
+                <filter string="B2B" name="b2b" domain="[('scheme', '=', 'b2b')]"/>
+                <group>
+                    <filter string="Customer" name="group_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_sdd_mandate_form" model="ir.ui.view">
+        <field name="name">om.sdd.mandate.form</field>
+        <field name="model">om.sdd.mandate</field>
+        <field name="arch" type="xml">
+            <form string="Direct Debit Mandate">
+                <header>
+                    <button name="action_activate" type="object" string="Activate" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_print" type="object" string="Print Mandate Form"
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_print" type="object" string="Print" invisible="state == 'draft'"/>
+                    <button name="action_close" type="object" string="Close" invisible="state != 'active'"
+                            confirm="No more collections will be sent under this mandate. Close it?"/>
+                    <button name="action_revoke" type="object" string="Revoke"
+                            invisible="state not in ('draft', 'active')"
+                            confirm="The mandate cannot be used again after it is revoked. Revoke it?"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,active,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_payments" type="object" class="oe_stat_button" icon="fa-money"
+                                invisible="not payment_count">
+                            <field name="payment_count" widget="statinfo" string="Collections"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Expired" bg_color="text-bg-danger"
+                            invisible="not is_expired or state != 'active'"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" readonly="state in ('revoked', 'closed')"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="partner_bank_id" readonly="state in ('revoked', 'closed')"
+                                   context="{'default_partner_id': partner_id}"/>
+                            <field name="bank_bic"/>
+                            <field name="signature_date" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="scheme" widget="radio" readonly="state != 'draft'"/>
+                            <field name="mandate_type" widget="radio" readonly="state != 'draft'"/>
+                            <field name="prenotification_days" readonly="state in ('revoked', 'closed')"/>
+                            <field name="final_collection"
+                                   invisible="mandate_type != 'recurrent' or state != 'active'"/>
+                            <field name="creditor_identifier"/>
+                            <field name="last_collection_date" invisible="not last_collection_date"/>
+                            <field name="expiry_date" invisible="not expiry_date"/>
+                            <field name="is_expired" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Collections" name="collections">
+                            <field name="payment_ids" readonly="1">
+                                <list decoration-muted="state in ('canceled', 'rejected')">
+                                    <field name="name"/>
+                                    <field name="date" string="Collection Date"/>
+                                    <field name="om_sdd_sequence_type"/>
+                                    <field name="memo"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="om_sdd_return_reason" optional="show"/>
+                                    <field name="state" widget="badge" decoration-info="state == 'draft'"
+                                           decoration-success="state in ('paid', 'reconciled')"
+                                           decoration-danger="state == 'rejected'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note" placeholder="Where the signed mandate is kept, agreements with the customer..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_sdd_mandate" model="ir.actions.act_window">
+        <field name="name">Direct Debit Mandates</field>
+        <field name="res_model">om.sdd.mandate</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_active_mandates': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record the SEPA direct debit mandate of a customer</p>
+            <p>
+                Print the mandate form, have it signed, enter the signature date and activate the mandate: the
+                invoices of the customer can then be collected from their account.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_sdd_collect" model="ir.actions.act_window">
+        <field name="name">Collect by Direct Debit</field>
+        <field name="res_model">om.sdd.collect</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_sdd_mandate" action="action_sdd_mandate"
+              parent="account.menu_finance_receivables" sequence="17"/>
+    <menuitem id="menu_sdd_collect" action="action_sdd_collect"
+              parent="account.menu_finance_receivables" sequence="18"/>
+
+</odoo>
