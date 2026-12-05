@@ -65,9 +65,15 @@
         </div>
     </template>
 
+    <!-- the PDF body has the side padding of the report container: the positions are measured from the edges -->
+    <template id="check_page_style">
+        <style>.o_body_pdf { padding-left: 0 !important; padding-right: 0 !important; }</style>
+    </template>
+
     <template id="report_check">
         <t t-call="web.html_container">
             <t t-call="web.basic_layout">
+                <t t-call="om_account_check_printing.check_page_style"/>
                 <t t-foreach="docs" t-as="payment">
                     <t t-set="check_format" t-value="payment.journal_id._get_check_format()"/>
                     <t t-set="pages" t-value="payment._om_check_pages(check_format)"/>
@@ -80,6 +86,7 @@
     <template id="report_check_test">
         <t t-call="web.html_container">
             <t t-call="web.basic_layout">
+                <t t-call="om_account_check_printing.check_page_style"/>
                 <t t-foreach="docs" t-as="check_format">
                     <t t-set="pages" t-value="check_format._get_sample_pages()"/>
                     <t t-call="om_account_check_printing.check_pages"/>
