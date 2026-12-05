@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_vat_return" model="ir.actions.report">
+        <field name="name">VAT Return</field>
+        <field name="model">om.l10n.sa.vat.return</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_sa_vat.report_vat_return</field>
+        <field name="print_report_name">'%s - %s' % (object.name, object.company_id.name)</field>
+        <field name="binding_model_id" ref="model_om_l10n_sa_vat_return"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_vat_return">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.internal_layout">
+                    <t t-set="company" t-value="o.company_id"/>
+                    <div class="page o_om_report">
+                        <t t-call="accounting_pdf_reports.report_style"/>
+                        <h2><span t-out="o.name"/></h2>
+                        <div id="informations" class="row mb-4">
+                            <div class="col">
+                                <strong>Company:</strong>
+                                <div><span t-out="o.company_id.name"/></div>
+                            </div>
+                            <div class="col">
+                                <strong>VAT Number:</strong>
+                                <div><span t-out="o.vat"/></div>
+                            </div>
+                            <div class="col">
+                                <strong>Period:</strong>
+                                <div><span t-out="o.date_from" t-options="{'widget': 'date'}"/> - <span t-out="o.date_to" t-options="{'widget': 'date'}"/></div>
+                            </div>
+                            <div class="col">
+                                <strong>Status:</strong>
+                                <div>
+                                    <span t-field="o.state"/>
+                                    <t t-if="o.zatca_reference"> (<span t-out="o.zatca_reference"/>)</t>
+                                </div>
+                            </div>
+                        </div>
+                        <table class="table table-sm table-reports">
+                            <thead>
+                                <tr>
+                                    <th/>
+                                    <th class="text-end">Amount (SAR)</th>
+                                    <th class="text-end">Adjustment (SAR)</th>
+                                    <th class="text-end">VAT Amount (SAR)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="4" class="fw-bold">VAT on Sales</td></tr>
+                                <t t-foreach="o.line_ids.sorted('sequence')" t-as="line">
+                                    <tr t-if="line.code == '7'"><td colspan="4" class="fw-bold">VAT on Purchases</td></tr>
+                                    <tr t-if="line.code == '13'"><td colspan="4" class="fw-bold">Net VAT</td></tr>
+                                    <tr t-att-class="'fw-bold' if line.kind in ('total_sale', 'total_purchase') or line.code in ('13', '16') else None">
+                                        <td><span t-out="line.name"/></td>
+                                        <td class="text-end text-nowrap">
+                                            <span t-if="line.kind != 'vat'" t-out="line.amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <span t-if="line.kind != 'vat'" t-out="line.adjustment" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <span t-out="line.vat_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <t t-if="o.adjustment_ids">
+                            <h4>Adjustments</h4>
+                            <table class="table table-sm table-reports">
+                                <thead>
+                                    <tr>
+                                        <th>Box</th>
+                                        <th>Reason</th>
+                                        <th>Note</th>
+                                        <th class="text-end">Adjustment</th>
+                                        <th class="text-end">VAT Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="o.adjustment_ids" t-as="adjustment">
+                                        <td><span t-out="adjustment.box"/></td>
+                                        <td><span t-field="adjustment.reason"/></td>
+                                        <td><span t-out="adjustment.note"/></td>
+                                        <td class="text-end"><span t-out="adjustment.amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                        <td class="text-end"><span t-out="adjustment.vat_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                        <t t-if="o.correction_ids">
+                            <h4>Corrections of Earlier Periods</h4>
+                            <table class="table table-sm table-reports">
+                                <thead>
+                                    <tr>
+                                        <th>Period</th>
+                                        <th>Box</th>
+                                        <th>Note</th>
+                                        <th class="text-end">VAT Difference</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="o.correction_ids" t-as="correction">
+                                        <td><span t-out="correction.period_date" t-options="{'widget': 'date'}"/></td>
+                                        <td><span t-out="correction.box"/></td>
+                                        <td><span t-out="correction.note"/></td>
+                                        <td class="text-end"><span t-out="correction.vat_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

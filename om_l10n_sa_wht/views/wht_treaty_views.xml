@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_wht_treaty_rate_list" model="ir.ui.view">
+        <field name="name">om.l10n.sa.wht.treaty.rate.list</field>
+        <field name="model">om.l10n.sa.wht.treaty.rate</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="country_id"/>
+                <field name="category"/>
+                <field name="standard_rate"/>
+                <field name="rate"/>
+                <field name="note"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_wht_treaty_rate_search" model="ir.ui.view">
+        <field name="name">om.l10n.sa.wht.treaty.rate.search</field>
+        <field name="model">om.l10n.sa.wht.treaty.rate</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="country_id"/>
+                <field name="category"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_country" string="Country" context="{'group_by': 'country_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_wht_treaty_rate" model="ir.actions.act_window">
+        <field name="name">WHT Treaty Rates</field>
+        <field name="res_model">om.l10n.sa.wht.treaty.rate</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the rate of a double taxation agreement</p>
+            <p>A payee resident in the treaty country, with a valid tax residency certificate on its contact, is
+                withheld at the treaty rate when it is lower than the Saudi rate.</p>
+        </field>
+    </record>
+
+    <record id="view_partner_form_wht" model="ir.ui.view">
+        <field name="name">res.partner.form.om.sa.wht</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="account.view_partner_property_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='fiscal_information']" position="after">
+                <group string="Saudi Withholding Tax" name="om_sa_wht" invisible="'SA' not in (fiscal_country_codes or '')"
+                       groups="account.group_account_invoice,account.group_account_readonly">
+                    <field name="om_sa_wht_certificate_number"/>
+                    <field name="om_sa_wht_treaty_country_id" invisible="not om_sa_wht_certificate_number"
+                           placeholder="Country of the contact"/>
+                    <field name="om_sa_wht_certificate_date_from" invisible="not om_sa_wht_certificate_number"/>
+                    <field name="om_sa_wht_certificate_date_to" invisible="not om_sa_wht_certificate_number"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_om_l10n_sa_reports" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.l10n.sa</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block id="invoicing_settings" position="after">
+                <block title="Saudi Financial Statements" id="om_sa_statement_settings"
+                       invisible="country_code != 'SA'">
+                    <setting id="om_sa_ifrs_standard" string="Framework" company_dependent="1"
+                             help="The framework named on the statements (same layout for both).">
+                        <field name="om_sa_ifrs_standard" widget="radio"/>
+                    </setting>
+                    <setting id="om_sa_pl_presentation" string="Expenses" company_dependent="1"
+                             help="Expenses of the Statement of Profit or Loss by nature or by function.">
+                        <field name="om_sa_pl_presentation" widget="radio"/>
+                    </setting>
+                    <setting id="om_sa_labels" string="Labels" company_dependent="1"
+                             help="In the language of the user, or in English and Arabic side by side.">
+                        <field name="om_sa_labels"/>
+                        <div class="mt8">
+                            <button name="%(om_l10n_sa_reports.action_account_map)d" icon="east" type="action"
+                                    string="Statement Mapping" class="btn-link"
+                                    groups="account.group_account_manager"/>
+                        </div>
+                    </setting>
+                </block>
+            </block>
+        </field>
+    </record>
+</odoo>

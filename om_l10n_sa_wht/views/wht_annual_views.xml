@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_wht_annual_list" model="ir.ui.view">
+        <field name="name">om.l10n.sa.wht.annual.list</field>
+        <field name="model">om.l10n.sa.wht.annual</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="year"/>
+                <field name="date_due"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="base_total" sum="Total"/>
+                <field name="tax_total" sum="Total"/>
+                <field name="zatca_reference" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'filed'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_wht_annual_form" model="ir.ui.view">
+        <field name="name">om.l10n.sa.wht.annual.form</field>
+        <field name="model">om.l10n.sa.wht.annual</field>
+        <field name="arch" type="xml">
+            <form string="Annual WHT Statement">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft' or compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_compute" type="object" string="Compute Again"
+                            invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_file" type="object" string="Mark as Filed" class="btn-primary"
+                            invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'filed'"
+                            groups="account.group_account_manager"
+                            confirm="The statement will be open to changes again. Continue?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not missing_months">
+                        Months with withholding and no filed monthly return: <field name="missing_months" class="oe_inline"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state == 'filed' or compute_date"/>
+                            <field name="year" readonly="state == 'filed' or compute_date" options="{'format': false}"/>
+                            <field name="entity_type" readonly="state == 'filed'"/>
+                            <field name="date_due"/>
+                        </group>
+                        <group>
+                            <field name="zatca_reference" readonly="state == 'filed'"/>
+                            <field name="filing_date" readonly="state == 'filed'"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="base_total"/>
+                            <field name="tax_total"/>
+                            <field name="monthly_tax_total"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" readonly="state == 'filed'">
+                        <list editable="bottom" decoration-info="is_manual" decoration-danger="difference">
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="category"/>
+                            <field name="partner_id"/>
+                            <field name="country_id" optional="show"/>
+                            <field name="base_amount" sum="Total"/>
+                            <field name="tax_amount" sum="Total"/>
+                            <field name="monthly_tax" sum="Total"/>
+                            <field name="difference" sum="Total"/>
+                            <field name="note" optional="show"/>
+                            <field name="is_manual" optional="hide"/>
+                        </list>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_wht_annual" model="ir.actions.act_window">
+        <field name="name">Annual WHT Statements</field>
+        <field name="res_model">om.l10n.sa.wht.annual</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Prepare the annual WHT statement</p>
+            <p>The payments of the year to non-resident payees and the tax withheld, by payee and category, compared
+                with the filed monthly returns.</p>
+        </field>
+    </record>
+
+</odoo>

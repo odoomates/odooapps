@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_wht_certificate" model="ir.actions.report">
+        <field name="name">WHT Certificate</field>
+        <field name="model">om.l10n.sa.wht.certificate</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_sa_wht.report_wht_certificate</field>
+        <field name="print_report_name">'WHT Certificate %s - %s' % (object.name, object.partner_id.name)</field>
+        <field name="binding_model_id" ref="model_om_l10n_sa_wht_certificate"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_wht_certificate">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <t t-set="company" t-value="o.company_id"/>
+                    <div class="page">
+                        <div class="row mb-3">
+                            <div class="col-6"><h3>Withholding Tax Certificate</h3></div>
+                            <div class="col-6 text-end" dir="rtl"><h3>شهادة ضريبة الاستقطاع</h3></div>
+                        </div>
+                        <table class="table table-sm table-borderless mb-4">
+                            <tr>
+                                <td class="fw-bold">Certificate No.</td>
+                                <td><span t-out="o.name"/></td>
+                                <td class="text-end" dir="rtl">رقم الشهادة</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Issue date</td>
+                                <td><span t-out="o.date" t-options="{'widget': 'date'}"/></td>
+                                <td class="text-end" dir="rtl">تاريخ الإصدار</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Withholding agent</td>
+                                <td>
+                                    <span t-out="o.company_id.name"/><br/>
+                                    VAT / TIN: <span t-out="o.company_id.vat"/>
+                                </td>
+                                <td class="text-end" dir="rtl">الجهة المستقطعة</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Payee</td>
+                                <td>
+                                    <span t-out="o.partner_id.name"/><br/>
+                                    <span t-out="o.partner_id.country_id.name"/>
+                                    <t t-if="o.partner_id.vat"> - Tax ID: <span t-out="o.partner_id.vat"/></t>
+                                    <t t-if="o.partner_id.om_sa_wht_certificate_number"><br/>Tax residency certificate: <span t-out="o.partner_id.om_sa_wht_certificate_number"/></t>
+                                </td>
+                                <td class="text-end" dir="rtl">المستفيد</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Period</td>
+                                <td><span t-out="o.date_from" t-options="{'widget': 'date'}"/> - <span t-out="o.date_to" t-options="{'widget': 'date'}"/></td>
+                                <td class="text-end" dir="rtl">الفترة</td>
+                            </tr>
+                        </table>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Type of payment / نوع الدفعة</th>
+                                    <th>Payment date / تاريخ الدفع</th>
+                                    <th class="text-end">Amount paid / المبلغ المدفوع</th>
+                                    <th class="text-end">Rate / النسبة</th>
+                                    <th class="text-end">Tax withheld / الضريبة المستقطعة</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.line_ids" t-as="line">
+                                    <td><span t-field="line.category"/></td>
+                                    <td><span t-out="line.payment_date" t-options="{'widget': 'date'}"/></td>
+                                    <td class="text-end"><span t-out="line.base_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                    <td class="text-end"><span t-out="'{:.2f}'.format(line.rate)"/> %</td>
+                                    <td class="text-end"><span t-out="line.tax_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                </tr>
+                                <tr class="fw-bold">
+                                    <td colspan="2">Total / الإجمالي</td>
+                                    <td class="text-end"><span t-out="o.base_total" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                    <td/>
+                                    <td class="text-end"><span t-out="o.tax_total" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="mt-4">The tax above was withheld from the payments to the payee and declared to the Zakat, Tax and
+                            Customs Authority (ZATCA) of the Kingdom of Saudi Arabia.</p>
+                        <p dir="rtl" class="text-end">تم استقطاع الضريبة أعلاه من المبالغ المدفوعة للمستفيد والإقرار بها لدى هيئة الزكاة والضريبة والجمارك في المملكة العربية السعودية.</p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>
