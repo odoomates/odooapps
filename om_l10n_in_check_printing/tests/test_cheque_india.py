@@ -109,13 +109,14 @@ class TestChequeIndia(AccountTestInvoicingCommon, HttpCase):
         self.assertNotIn('rotate(-30deg)', html)
 
     def test_pdf_per_layout(self):
-        if self.env['ir.actions.report'].get_wkhtmltopdf_state() == 'install':
-            self.skipTest('wkhtmltopdf is not installed')
+        admin = self.env.ref('base.user_admin')
+        report = self.env.ref('om_account_check_printing.action_report_check_test').with_user(admin)
+        reports = self.env['ir.actions.report']
+        if reports.get_pdf_engine_state(reports._get_pdf_engine(report)) == 'install':
+            self.skipTest('the PDF engine is not installed')
         formats = self.env['account.check.format'].search([('om_in_cts', '=', True)])
         self.assertEqual(len(formats), 12)  # generic, 10 banks, A4 with stub
         self.assertEqual(len(formats.filtered('om_in_ifsc_prefix')), 10)
-        admin = self.env.ref('base.user_admin')
-        report = self.env.ref('om_account_check_printing.action_report_check_test').with_user(admin)
         for check_format in formats:
             self.assertEqual(check_format._get_page_size(),
                              (210.0, 297.0) if check_format.paper_size == 'a4' else (203.2, 93.2))
