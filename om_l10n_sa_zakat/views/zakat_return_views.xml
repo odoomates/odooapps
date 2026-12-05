@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_zakat_line_list" model="ir.ui.view">
+        <field name="name">om.l10n.sa.zakat.line.list</field>
+        <field name="model">om.l10n.sa.zakat.line</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" decoration-info="is_manual">
+                <field name="sequence" widget="handle"/>
+                <field name="section" column_invisible="True"/>
+                <field name="state" column_invisible="True"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="key" column_invisible="True"/>
+                <field name="name" readonly="key"/>
+                <field name="computed_amount" sum="Books"/>
+                <field name="amount" sum="Total" readonly="state == 'filed'"/>
+                <field name="note" optional="show"/>
+                <field name="is_manual" optional="hide"/>
+                <button name="action_reset_to_books" type="object" icon="fa-undo" title="Back to the books"
+                        invisible="not is_manual or not key or state == 'filed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_zakat_return_list" model="ir.ui.view">
+        <field name="name">om.l10n.sa.zakat.return.list</field>
+        <field name="model">om.l10n.sa.zakat.return</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'filed'">
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="date_due"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="zakat_base" sum="Base"/>
+                <field name="zakat_amount" sum="Zakat"/>
+                <field name="state" widget="badge" decoration-success="state == 'filed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_zakat_return_form" model="ir.ui.view">
+        <field name="name">om.l10n.sa.zakat.return.form</field>
+        <field name="model">om.l10n.sa.zakat.return</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft' or compute_date"/>
+                    <button name="action_compute" type="object" string="Compute Again"
+                            invisible="state != 'draft' or not compute_date"/>
+                    <button name="action_create_provision" type="object" string="Provision Entry"
+                            invisible="not compute_date or provision_move_id"
+                            groups="account.group_account_user"/>
+                    <button name="action_generate_xlsx" type="object" string="Excel" invisible="not compute_date"/>
+                    <button name="action_print" type="object" string="PDF" invisible="not compute_date"/>
+                    <button name="action_file" type="object" string="Mark as Filed" class="btn-primary"
+                            invisible="state != 'draft' or not compute_date"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'filed'"
+                            groups="account.group_account_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state == 'filed'"/>
+                            <field name="currency_id" invisible="1"/>
+                            <label for="date_from"/>
+                            <div class="o_row">
+                                <field name="date_from" readonly="state == 'filed'"/> -
+                                <field name="date_to" readonly="state == 'filed'"/>
+                            </div>
+                            <field name="year_type" widget="radio" options="{'horizontal': true}"
+                                   readonly="state == 'filed'"/>
+                            <field name="rate" readonly="state == 'filed'"/>
+                            <field name="date_due"/>
+                        </group>
+                        <group>
+                            <field name="zatca_reference"/>
+                            <field name="filing_date"/>
+                            <field name="compute_date"/>
+                            <field name="provision_move_id"/>
+                            <field name="xlsx_file" filename="xlsx_filename" invisible="not xlsx_file"/>
+                            <field name="xlsx_filename" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Zakat" invisible="not compute_date">
+                        <group>
+                            <field name="net_profit"/>
+                            <field name="adjusted_profit"/>
+                            <field name="equity_total" string="Equity and Equivalents"/>
+                            <field name="liability_added"/>
+                            <field name="deduction_total" string="Deducted Assets"/>
+                            <field name="base_calculated"/>
+                        </group>
+                        <group>
+                            <field name="base_minimum"/>
+                            <field name="base_maximum"/>
+                            <field name="base_rule"/>
+                            <field name="zakat_base" class="fw-bold"/>
+                            <field name="zakat_share"/>
+                            <field name="zakat_amount" class="fw-bold"/>
+                            <field name="income_tax_amount" invisible="not income_tax_amount"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Equity" name="equity">
+                            <field name="equity_line_ids" readonly="state == 'filed'" context="{'default_section': 'equity'}"/>
+                        </page>
+                        <page string="Non-current Liabilities" name="liabilities">
+                            <field name="liability_line_ids" readonly="state == 'filed'" context="{'default_section': 'liability'}"/>
+                        </page>
+                        <page string="Deducted Assets" name="deductions">
+                            <field name="deduction_line_ids" readonly="state == 'filed'" context="{'default_section': 'deduction'}"/>
+                            <div class="text-muted">Add materials not for sale, statutory deposits, partners'
+                                debit loans and other deducted assets as lines.</div>
+                        </page>
+                        <page string="Profit Adjustments" name="adjustments">
+                            <field name="adjustment_line_ids" readonly="state == 'filed'" context="{'default_section': 'adjustment'}"/>
+                            <div class="text-muted">Provisions charged in the year, expenses not accepted and
+                                other adjustments to the net book profit (positive to add).</div>
+                        </page>
+                        <page string="Shareholders" name="shareholders">
+                            <field name="shareholder_ids" readonly="state == 'filed'">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="kind"/>
+                                    <field name="share" sum="Total"/>
+                                </list>
+                            </field>
+                            <div class="text-muted">Leave empty for a company fully owned by Saudi or GCC
+                                shareholders. The foreign share pays income tax instead of zakat.</div>
+                        </page>
+                        <page string="Settings" name="settings">
+                            <group>
+                                <field name="income_tax_rate" readonly="state == 'filed'"/>
+                                <field name="total_assets"/>
+                                <field name="undeducted_assets"/>
+                                <field name="liability_total" string="Non-current Liabilities"/>
+                                <field name="adjustment_total" string="Profit Adjustments"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_zakat_return_search" model="ir.ui.view">
+        <field name="name">om.l10n.sa.zakat.return.search</field>
+        <field name="model">om.l10n.sa.zakat.return</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="company_id"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filed" string="Filed" domain="[('state', '=', 'filed')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_zakat_return" model="ir.actions.act_window">
+        <field name="name">Zakat</field>
+        <field name="res_model">om.l10n.sa.zakat.return</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Compute the zakat of a year</p>
+            <p>The zakat base by the indirect method, from the Saudi IFRS statements: equity, non-current
+               liabilities within the deducted assets, profit adjustments and deducted assets, with the minimum
+               and maximum limits.</p>
+        </field>
+    </record>
+
+</odoo>
