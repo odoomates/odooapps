@@ -1,0 +1,557 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_gstr1_line_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr1.line.form</field>
+        <field name="model">om.l10n.in.gstr1.line</field>
+        <field name="arch" type="xml">
+            <form string="GSTR-1 Line">
+                <field name="currency_id" invisible="1"/>
+                <field name="state" invisible="1"/>
+                <field name="has_error" invisible="1"/>
+                <field name="has_warning" invisible="1"/>
+                <div class="alert alert-danger" role="alert" invisible="not has_error">
+                    <field name="issues" readonly="1"/>
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="not has_warning">
+                    <field name="issues" readonly="1"/>
+                </div>
+                <group>
+                    <group string="Document">
+                        <field name="return_id" readonly="1"/>
+                        <field name="section" readonly="1"/>
+                        <field name="move_id" readonly="1" invisible="not move_id"/>
+                        <field name="partner_id" readonly="state == 'filed'"/>
+                        <field name="gstin" readonly="state == 'filed'"/>
+                        <field name="partner_name" readonly="state == 'filed'"/>
+                        <field name="doc_number" readonly="state == 'filed'"/>
+                        <field name="doc_date" readonly="state == 'filed'"/>
+                        <field name="doc_value" readonly="state == 'filed'"/>
+                        <field name="note_type" readonly="state == 'filed'"/>
+                        <field name="doc_type" readonly="state == 'filed'"/>
+                        <field name="reverse_charge" readonly="state == 'filed'"/>
+                        <field name="ecommerce_gstin" readonly="state == 'filed'"/>
+                    </group>
+                    <group string="Supply">
+                        <field name="pos_state_id" readonly="state == 'filed'"/>
+                        <field name="supply_type" readonly="state == 'filed'"/>
+                        <field name="rate" readonly="state == 'filed'"/>
+                        <field name="taxable_value" readonly="state == 'filed'"/>
+                        <field name="igst" readonly="state == 'filed'"/>
+                        <field name="cgst" readonly="state == 'filed'"/>
+                        <field name="sgst" readonly="state == 'filed'"/>
+                        <field name="cess" readonly="state == 'filed'"/>
+                        <field name="is_manual"/>
+                    </group>
+                    <group string="Export" invisible="section != 'exp'">
+                        <field name="port_code" readonly="state == 'filed'"/>
+                        <field name="shipping_bill_number" readonly="state == 'filed'"/>
+                        <field name="shipping_bill_date" readonly="state == 'filed'"/>
+                    </group>
+                    <group string="Nil Rated, Exempt, Non-GST" invisible="section != 'nil'">
+                        <field name="nil_supply_type" readonly="state == 'filed'"/>
+                        <field name="nil_amount" readonly="state == 'filed'"/>
+                        <field name="exempt_amount" readonly="state == 'filed'"/>
+                        <field name="non_gst_amount" readonly="state == 'filed'"/>
+                    </group>
+                    <group string="HSN" invisible="section not in ('hsn_b2b', 'hsn_b2c')">
+                        <field name="hsn_code" readonly="state == 'filed'"/>
+                        <field name="description" readonly="state == 'filed'"/>
+                        <field name="uqc" readonly="state == 'filed'"/>
+                        <field name="quantity" readonly="state == 'filed'"/>
+                    </group>
+                    <group string="Documents Issued" invisible="section != 'doc'">
+                        <field name="doc_nature" readonly="state == 'filed'"/>
+                        <field name="serial_from" readonly="state == 'filed'"/>
+                        <field name="serial_to" readonly="state == 'filed'"/>
+                        <field name="total_count" readonly="state == 'filed'"/>
+                        <field name="cancelled_count" readonly="state == 'filed'"/>
+                        <field name="net_count"/>
+                        <field name="sequence_gap"/>
+                    </group>
+                </group>
+                <field name="move_ids" readonly="1" invisible="not move_ids">
+                    <list>
+                        <field name="name"/>
+                        <field name="invoice_date"/>
+                        <field name="partner_id"/>
+                        <field name="move_type"/>
+                        <field name="state"/>
+                        <field name="amount_total_signed" string="Total"/>
+                    </list>
+                </field>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_gstr1_line_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr1.line.list</field>
+        <field name="model">om.l10n.in.gstr1.line</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="has_error" decoration-warning="has_warning" create="0">
+                <field name="currency_id" column_invisible="True"/>
+                <field name="has_error" column_invisible="True"/>
+                <field name="has_warning" column_invisible="True"/>
+                <field name="move_ids" column_invisible="True"/>
+                <field name="move_id" column_invisible="True"/>
+                <field name="return_id"/>
+                <field name="section"/>
+                <field name="gstin" optional="show"/>
+                <field name="partner_name" optional="show"/>
+                <field name="doc_number" optional="show"/>
+                <field name="doc_date" optional="show"/>
+                <field name="pos_state_id" optional="show"/>
+                <field name="hsn_code" optional="hide"/>
+                <field name="rate"/>
+                <field name="taxable_value" sum="Total"/>
+                <field name="igst" sum="Total"/>
+                <field name="cgst" sum="Total"/>
+                <field name="sgst" sum="Total"/>
+                <field name="cess" sum="Total"/>
+                <field name="is_manual" optional="show"/>
+                <field name="issues" optional="show"/>
+                <button name="action_view_moves" type="object" title="Documents" icon="article" invisible="not move_ids and not move_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gstr1_line_search" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr1.line.search</field>
+        <field name="model">om.l10n.in.gstr1.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="doc_number"/>
+                <field name="gstin"/>
+                <field name="partner_id"/>
+                <field name="hsn_code"/>
+                <field name="return_id"/>
+                <filter name="edited" string="Edited" domain="[('is_manual', '=', True)]"/>
+                <group>
+                    <filter name="group_section" string="Section" context="{'group_by': 'section'}"/>
+                    <filter name="group_return" string="Return" context="{'group_by': 'return_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_gstr1_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr1.list</field>
+        <field name="model">om.l10n.in.gstr1</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="gstin"/>
+                <field name="period_type"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="arn" optional="show"/>
+                <field name="filing_date" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'filed'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_gstr1_search" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr1.search</field>
+        <field name="model">om.l10n.in.gstr1</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="arn"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filed" string="Filed" domain="[('state', '=', 'filed')]"/>
+                <group>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_gstr1_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.gstr1.form</field>
+        <field name="model">om.l10n.in.gstr1</field>
+        <field name="arch" type="xml">
+            <form string="GSTR-1 Return">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft' or compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_compute" type="object" string="Compute Again"
+                            invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"
+                            help="Lines changed or added by hand are kept."/>
+                    <button name="action_generate_files" type="object" string="Create JSON and Excel"
+                            invisible="state != 'draft' or not compute_date"
+                            class="btn-primary" groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_file" type="object" string="Mark as Filed" invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'filed'"
+                            groups="account.group_account_manager"
+                            confirm="The return will be open to changes again. Continue?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state == 'filed' or compute_date"/>
+                            <field name="gstin"/>
+                            <field name="period_type" readonly="state == 'filed' or compute_date"/>
+                            <label for="date_from"/>
+                            <div class="o_row">
+                                <field name="date_from" readonly="state == 'filed' or compute_date"/>
+                                <span>-</span>
+                                <field name="date_to"/>
+                            </div>
+                        </group>
+                        <group>
+                            <field name="arn" readonly="state == 'filed'"/>
+                            <field name="filing_date" readonly="state == 'filed'"/>
+                            <field name="compute_date" invisible="not compute_date"/>
+                            <field name="json_filename" invisible="1"/>
+                            <field name="xlsx_filename" invisible="1"/>
+                            <field name="json_file" filename="json_filename" invisible="not json_file"/>
+                            <field name="xlsx_file" filename="xlsx_filename" invisible="not xlsx_file"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Summary" name="summary">
+                            <field name="summary_html" nolabel="1"/>
+                            <h5 class="mt-3">Checks</h5>
+                            <field name="error_count" invisible="1"/>
+                            <field name="warning_count" invisible="1"/>
+                            <field name="check_html" nolabel="1"/>
+                        </page>
+                    <page string="B2B" name="page_b2b">
+                        <p class="text-muted mt-2">B2B, SEZ, Deemed Export (table 4, 6B, 6C)</p>
+                        <field name="b2b_line_ids" context="{'om_section': 'b2b', 'default_section': 'b2b'}" readonly="state == 'filed'">
+                            <list editable="bottom" decoration-danger="has_error" decoration-warning="has_warning">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="section" column_invisible="True"/>
+                                    <field name="has_error" column_invisible="True"/>
+                                    <field name="has_warning" column_invisible="True"/>
+                                    <field name="move_ids" column_invisible="True"/>
+                                    <field name="move_id" column_invisible="True"/>
+                                    <field name="gstin" readonly="parent.state == 'filed'"/>
+                                    <field name="partner_name" optional="hide" readonly="parent.state == 'filed'"/>
+                                    <field name="doc_number" readonly="parent.state == 'filed'"/>
+                                    <field name="doc_date" readonly="parent.state == 'filed'"/>
+                                    <field name="doc_value" optional="show" readonly="parent.state == 'filed'"/>
+                                    <field name="pos_state_id" readonly="parent.state == 'filed'"/>
+                                    <field name="reverse_charge" optional="show" readonly="parent.state == 'filed'"/>
+                                    <field name="doc_type" readonly="parent.state == 'filed'"/>
+                                    <field name="ecommerce_gstin" optional="hide" readonly="parent.state == 'filed'"/>
+                                    <field name="rate" string="Rate" readonly="parent.state == 'filed'"/>
+                                    <field name="taxable_value" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="igst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cgst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="sgst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cess" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="is_manual" optional="show" readonly="1"/>
+                                    <field name="issues" optional="show" readonly="1"/>
+                                    <button name="action_view_moves" type="object" title="Documents" icon="article" invisible="not move_ids and not move_id"/>
+                            </list>
+                        </field>
+                    </page>
+                    <page string="B2CL" name="page_b2cl">
+                        <p class="text-muted mt-2">B2C Large: inter-state invoices to unregistered persons above the limit (table 5)</p>
+                        <field name="b2cl_line_ids" context="{'om_section': 'b2cl', 'default_section': 'b2cl'}" readonly="state == 'filed'">
+                            <list editable="bottom" decoration-danger="has_error" decoration-warning="has_warning">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="section" column_invisible="True"/>
+                                    <field name="has_error" column_invisible="True"/>
+                                    <field name="has_warning" column_invisible="True"/>
+                                    <field name="move_ids" column_invisible="True"/>
+                                    <field name="move_id" column_invisible="True"/>
+                                    <field name="doc_number" readonly="parent.state == 'filed'"/>
+                                    <field name="doc_date" readonly="parent.state == 'filed'"/>
+                                    <field name="doc_value" optional="show" readonly="parent.state == 'filed'"/>
+                                    <field name="pos_state_id" readonly="parent.state == 'filed'"/>
+                                    <field name="ecommerce_gstin" optional="hide" readonly="parent.state == 'filed'"/>
+                                    <field name="rate" string="Rate" readonly="parent.state == 'filed'"/>
+                                    <field name="taxable_value" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="igst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cess" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="is_manual" optional="show" readonly="1"/>
+                                    <field name="issues" optional="show" readonly="1"/>
+                                    <button name="action_view_moves" type="object" title="Documents" icon="article" invisible="not move_ids and not move_id"/>
+                            </list>
+                        </field>
+                    </page>
+                    <page string="B2CS" name="page_b2cs">
+                        <p class="text-muted mt-2">B2C Small: by place of supply and rate (table 7)</p>
+                        <field name="b2cs_line_ids" context="{'om_section': 'b2cs', 'default_section': 'b2cs'}" readonly="state == 'filed'">
+                            <list editable="bottom" decoration-danger="has_error" decoration-warning="has_warning">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="section" column_invisible="True"/>
+                                    <field name="has_error" column_invisible="True"/>
+                                    <field name="has_warning" column_invisible="True"/>
+                                    <field name="move_ids" column_invisible="True"/>
+                                    <field name="move_id" column_invisible="True"/>
+                                    <field name="pos_state_id" readonly="parent.state == 'filed'"/>
+                                    <field name="supply_type" readonly="parent.state == 'filed'"/>
+                                    <field name="rate" string="Rate" readonly="parent.state == 'filed'"/>
+                                    <field name="ecommerce_gstin" optional="hide" readonly="parent.state == 'filed'"/>
+                                    <field name="taxable_value" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="igst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cgst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="sgst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cess" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="is_manual" optional="show" readonly="1"/>
+                                    <field name="issues" optional="show" readonly="1"/>
+                                    <button name="action_view_moves" type="object" title="Documents" icon="article" invisible="not move_ids and not move_id"/>
+                            </list>
+                        </field>
+                    </page>
+                    <page string="CDNR" name="page_cdnr">
+                        <p class="text-muted mt-2">Credit and debit notes to registered persons (table 9B)</p>
+                        <field name="cdnr_line_ids" context="{'om_section': 'cdnr', 'default_section': 'cdnr'}" readonly="state == 'filed'">
+                            <list editable="bottom" decoration-danger="has_error" decoration-warning="has_warning">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="section" column_invisible="True"/>
+                                    <field name="has_error" column_invisible="True"/>
+                                    <field name="has_warning" column_invisible="True"/>
+                                    <field name="move_ids" column_invisible="True"/>
+                                    <field name="move_id" column_invisible="True"/>
+                                    <field name="gstin" readonly="parent.state == 'filed'"/>
+                                    <field name="partner_name" optional="hide" readonly="parent.state == 'filed'"/>
+                                    <field name="doc_number" readonly="parent.state == 'filed'"/>
+                                    <field name="doc_date" readonly="parent.state == 'filed'"/>
+                                    <field name="note_type" readonly="parent.state == 'filed'"/>
+                                    <field name="doc_value" optional="show" readonly="parent.state == 'filed'"/>
+                                    <field name="pos_state_id" readonly="parent.state == 'filed'"/>
+                                    <field name="reverse_charge" optional="show" readonly="parent.state == 'filed'"/>
+                                    <field name="doc_type" readonly="parent.state == 'filed'"/>
+                                    <field name="rate" string="Rate" readonly="parent.state == 'filed'"/>
+                                    <field name="taxable_value" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="igst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cgst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="sgst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cess" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="is_manual" optional="show" readonly="1"/>
+                                    <field name="issues" optional="show" readonly="1"/>
+                                    <button name="action_view_moves" type="object" title="Documents" icon="article" invisible="not move_ids and not move_id"/>
+                            </list>
+                        </field>
+                    </page>
+                    <page string="CDNUR" name="page_cdnur">
+                        <p class="text-muted mt-2">Credit and debit notes to unregistered persons (table 9B)</p>
+                        <field name="cdnur_line_ids" context="{'om_section': 'cdnur', 'default_section': 'cdnur'}" readonly="state == 'filed'">
+                            <list editable="bottom" decoration-danger="has_error" decoration-warning="has_warning">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="section" column_invisible="True"/>
+                                    <field name="has_error" column_invisible="True"/>
+                                    <field name="has_warning" column_invisible="True"/>
+                                    <field name="move_ids" column_invisible="True"/>
+                                    <field name="move_id" column_invisible="True"/>
+                                    <field name="doc_type" readonly="parent.state == 'filed'"/>
+                                    <field name="doc_number" readonly="parent.state == 'filed'"/>
+                                    <field name="doc_date" readonly="parent.state == 'filed'"/>
+                                    <field name="note_type" readonly="parent.state == 'filed'"/>
+                                    <field name="doc_value" optional="show" readonly="parent.state == 'filed'"/>
+                                    <field name="pos_state_id" readonly="parent.state == 'filed'"/>
+                                    <field name="rate" string="Rate" readonly="parent.state == 'filed'"/>
+                                    <field name="taxable_value" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="igst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cess" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="is_manual" optional="show" readonly="1"/>
+                                    <field name="issues" optional="show" readonly="1"/>
+                                    <button name="action_view_moves" type="object" title="Documents" icon="article" invisible="not move_ids and not move_id"/>
+                            </list>
+                        </field>
+                    </page>
+                    <page string="EXP" name="page_exp">
+                        <p class="text-muted mt-2">Exports (table 6A)</p>
+                        <field name="exp_line_ids" context="{'om_section': 'exp', 'default_section': 'exp'}" readonly="state == 'filed'">
+                            <list editable="bottom" decoration-danger="has_error" decoration-warning="has_warning">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="section" column_invisible="True"/>
+                                    <field name="has_error" column_invisible="True"/>
+                                    <field name="has_warning" column_invisible="True"/>
+                                    <field name="move_ids" column_invisible="True"/>
+                                    <field name="move_id" column_invisible="True"/>
+                                    <field name="doc_type" readonly="parent.state == 'filed'"/>
+                                    <field name="doc_number" readonly="parent.state == 'filed'"/>
+                                    <field name="doc_date" readonly="parent.state == 'filed'"/>
+                                    <field name="doc_value" optional="show" readonly="parent.state == 'filed'"/>
+                                    <field name="port_code" readonly="parent.state == 'filed'"/>
+                                    <field name="shipping_bill_number" readonly="parent.state == 'filed'"/>
+                                    <field name="shipping_bill_date" readonly="parent.state == 'filed'"/>
+                                    <field name="rate" string="Rate" readonly="parent.state == 'filed'"/>
+                                    <field name="taxable_value" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="igst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cess" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="is_manual" optional="show" readonly="1"/>
+                                    <field name="issues" optional="show" readonly="1"/>
+                                    <button name="action_view_moves" type="object" title="Documents" icon="article" invisible="not move_ids and not move_id"/>
+                            </list>
+                        </field>
+                    </page>
+                    <page string="Advances" name="page_advances">
+                        <p class="text-muted mt-2">Advances received, tax paid, invoice not issued (table 11A)</p>
+                        <field name="at_line_ids" context="{'om_section': 'at', 'default_section': 'at'}" readonly="state == 'filed'">
+                            <list editable="bottom" decoration-danger="has_error" decoration-warning="has_warning">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="section" column_invisible="True"/>
+                                    <field name="has_error" column_invisible="True"/>
+                                    <field name="has_warning" column_invisible="True"/>
+                                    <field name="move_ids" column_invisible="True"/>
+                                    <field name="move_id" column_invisible="True"/>
+                                    <field name="pos_state_id" readonly="parent.state == 'filed'"/>
+                                    <field name="supply_type" readonly="parent.state == 'filed'"/>
+                                    <field name="rate" string="Rate" readonly="parent.state == 'filed'"/>
+                                    <field name="taxable_value" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="igst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cgst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="sgst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cess" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="is_manual" optional="show" readonly="1"/>
+                                    <field name="issues" optional="show" readonly="1"/>
+                                    <button name="action_view_moves" type="object" title="Documents" icon="article" invisible="not move_ids and not move_id"/>
+                            </list>
+                        </field>
+                        <p class="text-muted mt-2">Advances adjusted against invoices of this period (table 11B)</p>
+                        <field name="atadj_line_ids" context="{'om_section': 'atadj', 'default_section': 'atadj'}" readonly="state == 'filed'">
+                            <list editable="bottom" decoration-danger="has_error" decoration-warning="has_warning">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="section" column_invisible="True"/>
+                                    <field name="has_error" column_invisible="True"/>
+                                    <field name="has_warning" column_invisible="True"/>
+                                    <field name="move_ids" column_invisible="True"/>
+                                    <field name="move_id" column_invisible="True"/>
+                                    <field name="pos_state_id" readonly="parent.state == 'filed'"/>
+                                    <field name="supply_type" readonly="parent.state == 'filed'"/>
+                                    <field name="rate" string="Rate" readonly="parent.state == 'filed'"/>
+                                    <field name="taxable_value" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="igst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cgst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="sgst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cess" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="is_manual" optional="show" readonly="1"/>
+                                    <field name="issues" optional="show" readonly="1"/>
+                                    <button name="action_view_moves" type="object" title="Documents" icon="article" invisible="not move_ids and not move_id"/>
+                            </list>
+                        </field>
+                    </page>
+                    <page string="Nil" name="page_nil">
+                        <p class="text-muted mt-2">Nil rated, exempted and non-GST supplies (table 8)</p>
+                        <field name="nil_line_ids" context="{'om_section': 'nil', 'default_section': 'nil'}" readonly="state == 'filed'">
+                            <list editable="bottom" decoration-danger="has_error" decoration-warning="has_warning">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="section" column_invisible="True"/>
+                                    <field name="has_error" column_invisible="True"/>
+                                    <field name="has_warning" column_invisible="True"/>
+                                    <field name="move_ids" column_invisible="True"/>
+                                    <field name="move_id" column_invisible="True"/>
+                                    <field name="nil_supply_type" readonly="parent.state == 'filed'"/>
+                                    <field name="nil_amount" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="exempt_amount" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="non_gst_amount" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="is_manual" optional="show" readonly="1"/>
+                                    <field name="issues" optional="show" readonly="1"/>
+                                    <button name="action_view_moves" type="object" title="Documents" icon="article" invisible="not move_ids and not move_id"/>
+                            </list>
+                        </field>
+                    </page>
+                    <page string="HSN" name="page_hsn">
+                        <p class="text-muted mt-2">HSN summary of supplies to registered persons (table 12)</p>
+                        <field name="hsn_b2b_line_ids" context="{'om_section': 'hsn_b2b', 'default_section': 'hsn_b2b'}" readonly="state == 'filed'">
+                            <list editable="bottom" decoration-danger="has_error" decoration-warning="has_warning">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="section" column_invisible="True"/>
+                                    <field name="has_error" column_invisible="True"/>
+                                    <field name="has_warning" column_invisible="True"/>
+                                    <field name="move_ids" column_invisible="True"/>
+                                    <field name="move_id" column_invisible="True"/>
+                                    <field name="hsn_code" readonly="parent.state == 'filed'"/>
+                                    <field name="description" readonly="parent.state == 'filed'"/>
+                                    <field name="uqc" readonly="parent.state == 'filed'"/>
+                                    <field name="quantity" readonly="parent.state == 'filed'"/>
+                                    <field name="rate" string="Rate" readonly="parent.state == 'filed'"/>
+                                    <field name="taxable_value" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="igst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cgst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="sgst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cess" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="is_manual" optional="show" readonly="1"/>
+                                    <field name="issues" optional="show" readonly="1"/>
+                                    <button name="action_view_moves" type="object" title="Documents" icon="article" invisible="not move_ids and not move_id"/>
+                            </list>
+                        </field>
+                        <p class="text-muted mt-2">HSN summary of supplies to unregistered persons (table 12)</p>
+                        <field name="hsn_b2c_line_ids" context="{'om_section': 'hsn_b2c', 'default_section': 'hsn_b2c'}" readonly="state == 'filed'">
+                            <list editable="bottom" decoration-danger="has_error" decoration-warning="has_warning">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="section" column_invisible="True"/>
+                                    <field name="has_error" column_invisible="True"/>
+                                    <field name="has_warning" column_invisible="True"/>
+                                    <field name="move_ids" column_invisible="True"/>
+                                    <field name="move_id" column_invisible="True"/>
+                                    <field name="hsn_code" readonly="parent.state == 'filed'"/>
+                                    <field name="description" readonly="parent.state == 'filed'"/>
+                                    <field name="uqc" readonly="parent.state == 'filed'"/>
+                                    <field name="quantity" readonly="parent.state == 'filed'"/>
+                                    <field name="rate" string="Rate" readonly="parent.state == 'filed'"/>
+                                    <field name="taxable_value" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="igst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cgst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="sgst" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cess" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="is_manual" optional="show" readonly="1"/>
+                                    <field name="issues" optional="show" readonly="1"/>
+                                    <button name="action_view_moves" type="object" title="Documents" icon="article" invisible="not move_ids and not move_id"/>
+                            </list>
+                        </field>
+                    </page>
+                    <page string="Docs" name="page_doc">
+                        <p class="text-muted mt-2">Documents issued in the period (table 13)</p>
+                        <field name="doc_line_ids" context="{'om_section': 'doc', 'default_section': 'doc'}" readonly="state == 'filed'">
+                            <list editable="bottom" decoration-danger="has_error" decoration-warning="has_warning">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="section" column_invisible="True"/>
+                                    <field name="has_error" column_invisible="True"/>
+                                    <field name="has_warning" column_invisible="True"/>
+                                    <field name="move_ids" column_invisible="True"/>
+                                    <field name="move_id" column_invisible="True"/>
+                                    <field name="doc_nature" readonly="parent.state == 'filed'"/>
+                                    <field name="serial_from" readonly="parent.state == 'filed'"/>
+                                    <field name="serial_to" readonly="parent.state == 'filed'"/>
+                                    <field name="total_count" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="cancelled_count" sum="Total" readonly="parent.state == 'filed'"/>
+                                    <field name="net_count" sum="Total"/>
+                                    <field name="is_manual" optional="show" readonly="1"/>
+                                    <field name="issues" optional="show" readonly="1"/>
+                                    <button name="action_view_moves" type="object" title="Documents" icon="article" invisible="not move_ids and not move_id"/>
+                            </list>
+                        </field>
+                    </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_gstr1" model="ir.actions.act_window">
+        <field name="name">GSTR-1</field>
+        <field name="res_model">om.l10n.in.gstr1</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Prepare your first GSTR-1 return</p>
+            <p>Choose the period, compute the return from the posted invoices and credit notes, check it and
+                create the JSON for the GST portal and the Excel of the offline tool.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_gstr1"
+              name="GSTR-1"
+              parent="l10n_in.account_reports_in_statements_menu"
+              action="action_gstr1"
+              sequence="21"
+              groups="account.group_account_readonly,account.group_account_user"/>
+
+</odoo>
