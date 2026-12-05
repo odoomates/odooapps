@@ -1,12 +1,5 @@
 from odoo import fields, models
 
-AMOUNT_UNIT_SELECTION = [
-    ('exact', 'Riyals and halalas'),
-    ('riyals', 'Riyals'),
-    ('thousands', 'Thousands'),
-    ('millions', 'Millions'),
-]
-
 
 class ResCompany(models.Model):
     _inherit = 'res.company'
@@ -16,9 +9,6 @@ class ResCompany(models.Model):
         string="Financial Reporting Framework", default='full',
         help="The framework named on the statements: full IFRS as endorsed by SOCPA (listed and public interest "
              "entities), or IFRS for SMEs as endorsed by SOCPA. Both share the same layout.")
-    om_sa_amount_unit = fields.Selection(
-        AMOUNT_UNIT_SELECTION, string="Statement Amounts in", default='exact',
-        help="The unit of the amounts of the Saudi statements; each report can change it.")
     om_sa_pl_presentation = fields.Selection(
         [('nature', 'By nature'), ('function', 'By function')], string="Expenses Presented", default='nature',
         help="The analysis of the expenses in the Statement of Profit or Loss; each report can change it.")

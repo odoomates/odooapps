@@ -61,8 +61,9 @@ Where
 
 Accounting > Reporting > Saudi Arabia, and the Saudi Arabia section of the
 report switcher of the dynamic reports. Settings: Accounting > Settings >
-Saudi Financial Statements (framework, expenses by nature or function, unit of
-the amounts, labels). The Saudi Arabia folders of Reporting and Configuration
+Saudi Financial Statements (framework, expenses by nature or function,
+labels); the unit of the amounts is the "Amounts in" setting of the
+Accounting Reports. The Saudi Arabia folders of Reporting and Configuration
 also hold the menus of the other Saudi modules of Odoo Mates.
 
 Limits

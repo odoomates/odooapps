@@ -13,8 +13,8 @@ ARABIC = 'ar_001'
 
 # the units the amounts can be printed in: (key, divisor, decimals)
 AMOUNT_UNITS = (
-    ('exact', 1, 2),
-    ('riyals', 1, 0),
+    ('decimals', 1, 2),
+    ('units', 1, 0),
     ('thousands', 1000, 0),
     ('millions', 1000000, 2),
 )
@@ -178,8 +178,8 @@ class OmL10nSaReport(models.AbstractModel):
     @api.model
     def _sa_unit_choice(self):
         return {'key': 'amount_unit', 'label': self.env._("Amounts"), 'icon': 'payments', 'menu': 'bar',
-                'default': self.env.company.om_sa_amount_unit or 'exact',
-                'choices': [['exact', self.env._("In riyals and halalas")], ['riyals', self.env._("In riyals")],
+                'default': self.env.company.om_amount_unit or 'decimals',
+                'choices': [['decimals', self.env._("In riyals and halalas")], ['units', self.env._("In riyals")],
                             ['thousands', self.env._("In thousands")], ['millions', self.env._("In millions")]]}
 
     @api.model
@@ -243,14 +243,14 @@ class OmL10nSaReport(models.AbstractModel):
     @api.model
     def _sa_unit(self, options):
         """(divisor, decimals) of the unit of the amounts."""
-        unit = options.get('amount_unit') or 'exact'
+        unit = options.get('amount_unit') or 'decimals'
         return next(((divisor, digits) for key, divisor, digits in AMOUNT_UNITS if key == unit), (1, 2))
 
     @api.model
     def _sa_scale(self, options, values):
         """The amounts of ``values`` in the unit of the report, rounded to its decimals."""
         divisor, digits = self._sa_unit(options)
-        if (options.get('amount_unit') or 'exact') == 'exact':
+        if (options.get('amount_unit') or 'decimals') == 'decimals':
             return values
         return {key: round(value / divisor, digits) if isinstance(value, float) else value
                 for key, value in values.items()}
@@ -258,7 +258,7 @@ class OmL10nSaReport(models.AbstractModel):
     @api.model
     def _sa_amount_column(self, options, key, label, **extra):
         """A column of amounts in the unit of the report: monetary in riyals and halalas, else a number."""
-        if (options.get('amount_unit') or 'exact') == 'exact':
+        if (options.get('amount_unit') or 'decimals') == 'decimals':
             return {'key': key, 'label': label, 'type': 'monetary', 'drill': True, **extra}
         return {'key': key, 'label': label, 'type': 'float', 'digits': self._sa_unit(options)[1], 'drill': True,
                 **extra}
@@ -266,17 +266,17 @@ class OmL10nSaReport(models.AbstractModel):
     @api.model
     def _sa_unit_label(self, options):
         labels = {
-            'exact': self.env._("Amounts in %(currency)s"),
-            'riyals': self.env._("Amounts in %(currency)s, rounded to the riyal"),
+            'decimals': self.env._("Amounts in %(currency)s"),
+            'units': self.env._("Amounts in %(currency)s, rounded to the riyal"),
             'thousands': self.env._("Amounts in %(currency)s thousands"),
             'millions': self.env._("Amounts in %(currency)s millions"),
         }
         currency = self._om_currency()
-        return labels[options.get('amount_unit') or 'exact'] % {'currency': currency.name}
+        return labels[options.get('amount_unit') or 'decimals'] % {'currency': currency.name}
 
     @api.model
     def _sa_rounding_note(self, options):
-        if (options.get('amount_unit') or 'exact') == 'exact':
+        if (options.get('amount_unit') or 'decimals') == 'decimals':
             return self._sa_unit_label(options) + '.'
         return self.env._(
             "%(unit)s. Each figure is rounded on its own from the exact amount: a total may differ from the sum of "

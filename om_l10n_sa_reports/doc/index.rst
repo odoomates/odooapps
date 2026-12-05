@@ -11,7 +11,8 @@ fiscal country is Saudi Arabia):
 * **Framework**: IFRS as endorsed in Saudi Arabia, or IFRS for SMEs as
   endorsed. It names the framework on the statements; the layout is the same.
 * **Expenses**: by nature or by function in the Statement of Profit or Loss.
-* **Amounts in**: riyals and halalas, riyals, thousands or millions.
+* **Amounts in** (Accounting Reports section of the settings, shared with
+  the other dynamic reports): with decimals, units, thousands or millions.
 * **Labels**: in the language of the user, or in English and Arabic side by
   side (for example "Cash and cash equivalents / النقد وما في حكمه").
 
