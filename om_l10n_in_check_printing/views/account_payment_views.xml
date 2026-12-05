@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_account_payment_form" model="ir.ui.view">
+        <field name="name">account.payment.form.india.cheque</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account_check_printing.view_account_payment_form_inherited"/>
+        <field name="arch" type="xml">
+            <field name="check_number" position="after">
+                <field name="om_in_crossing" placeholder="As on the cheque format"
+                       invisible="payment_method_code != 'check_printing' or payment_type != 'outbound'"/>
+                <field name="om_in_bearer" placeholder="As on the cheque format"
+                       invisible="payment_method_code != 'check_printing' or payment_type != 'outbound'"/>
+                <field name="om_in_valid_until"
+                       invisible="payment_method_code != 'check_printing' or payment_type != 'outbound' or not check_number"/>
+                <field name="om_in_positive_pay_date"
+                       invisible="not om_in_positive_pay_date"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_cheque_register_list" model="ir.ui.view">
+        <field name="name">account.payment.list.cheque.register</field>
+        <field name="model">account.payment</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <list string="Cheque Register" create="false" decoration-muted="state in ('canceled', 'rejected')">
+                <field name="check_number"/>
+                <field name="date"/>
+                <field name="partner_id" string="Payee"/>
+                <field name="journal_id"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="om_in_valid_until"/>
+                <field name="om_in_cheque_status" widget="badge"
+                       decoration-success="om_in_cheque_status == 'cleared'"
+                       decoration-info="om_in_cheque_status == 'issued'"
+                       decoration-warning="om_in_cheque_status == 'stale'"
+                       decoration-danger="om_in_cheque_status == 'void'"/>
+                <field name="om_in_crossing" optional="hide"/>
+                <field name="om_in_positive_pay_date" optional="show"/>
+                <field name="state" column_invisible="True"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_cheque_register_search" model="ir.ui.view">
+        <field name="name">account.payment.search.cheque.register</field>
+        <field name="model">account.payment</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <search string="Cheque Register">
+                <field name="check_number"/>
+                <field name="partner_id" string="Payee"/>
+                <field name="journal_id"/>
+                <field name="amount"/>
+                <filter name="issued" string="Not Cleared"
+                        domain="[('state', 'in', ('paid', 'reconciled')), ('is_matched', '=', False)]"/>
+                <filter name="cleared" string="Cleared"
+                        domain="[('state', 'in', ('paid', 'reconciled')), ('is_matched', '=', True)]"/>
+                <filter name="stale" string="Stale (over 3 months)"
+                        domain="[('state', 'in', ('paid', 'reconciled')), ('is_matched', '=', False), ('date', '&lt;=', (context_today() - relativedelta(months=3)).strftime('%Y-%m-%d'))]"/>
+                <filter name="void" string="Void" domain="[('state', 'in', ('canceled', 'rejected'))]"/>
+                <separator/>
+                <filter name="positive_pay" string="From Rs 50,000" domain="[('amount', '&gt;=', 50000)]"/>
+                <filter name="positive_pay_todo" string="Not Sent to Positive Pay"
+                        domain="[('amount', '&gt;=', 50000), ('om_in_positive_pay_date', '=', False), ('is_sent', '=', True), ('state', 'in', ('paid', 'reconciled'))]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_journal" string="Bank Journal" context="{'group_by': 'journal_id'}"/>
+                    <filter name="group_date" string="Date" context="{'group_by': 'date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_cheque_register" model="ir.actions.act_window">
+        <field name="name">Cheque Register</field>
+        <field name="res_model">account.payment</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_cheque_register_list"/>
+        <field name="search_view_id" ref="view_cheque_register_search"/>
+        <field name="domain">[('payment_type', '=', 'outbound'), ('payment_method_line_id.code', '=', 'check_printing'), ('check_number', '!=', False)]</field>
+        <field name="context">{'create': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No cheque printed yet</p>
+            <p>The cheques printed for vendor payments are listed here with their status: issued, cleared by the
+                bank, stale after 3 months or void.</p>
+        </field>
+    </record>
+
+</odoo>
