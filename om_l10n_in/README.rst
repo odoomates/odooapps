@@ -10,17 +10,12 @@ works on its own. This module has no code of its own.
 Included modules
 ================
 
-* **om_l10n_in_gstr1** - India - GSTR-1 Return: B2B, B2CL, B2CS, credit
-  notes, exports, advances, nil rated, HSN summary and documents issued from
-  the posted invoices, checked, with the JSON for the GST portal and the Excel
-  of the offline tool.
-* **om_l10n_in_gstr3b** - India - GSTR-3B Return: outward supplies, reverse
-  charge, inter-state supplies to unregistered persons, ITC, exempt inward
-  supplies and tax payable, compared with GSTR-1, with the JSON for the GST
-  portal and Excel.
-* **om_l10n_in_gstr2b** - India - GSTR-2B Reconciliation: import the GSTR-2B
-  of the GST portal, match it with the vendor bills, IMS actions, ITC claim
-  period, carry forward and vendor follow-up.
+* **om_l10n_in_gst** - India - GST Returns (GSTR-1, GSTR-3B, GSTR-2B):
+  GSTR-1 (B2B, B2CL, B2CS, credit notes, exports, advances, nil rated, HSN
+  summary, documents issued) and GSTR-3B (outward supplies, ITC, tax payable,
+  compared with GSTR-1) from the books with the JSON for the GST portal and
+  Excel, and the GSTR-2B reconciliation with the vendor bills (IMS actions, ITC
+  claim period, carry forward, vendor follow-up).
 * **om_l10n_in_tds** - India - TDS and TCS Compliance: thresholds, lower
   deduction certificates, higher rate without PAN, challans, quarterly
   statements, Form 16A / 27D and 26AS reconciliation.
