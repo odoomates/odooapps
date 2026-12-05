@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_partner_property_form_msme" model="ir.ui.view">
+        <field name="name">res.partner.form.om.msme</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="account.view_partner_property_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='property_account_payable_id']" position="after">
+                <field name="om_msme_agreed_days" readonly="parent_id"
+                       invisible="not l10n_in_pan_entity_id or (not is_company and parent_id)"
+                       groups="account.group_account_invoice,account.group_account_readonly"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="l10n_in_pan_entity_view_form_msme" model="ir.ui.view">
+        <field name="name">l10n_in.pan.entity.form.om.msme</field>
+        <field name="model">l10n_in.pan.entity</field>
+        <field name="inherit_id" ref="l10n_in.l10n_in_pan_entity_view_form"/>
+        <field name="arch" type="xml">
+            <field name="msme_number" position="after">
+                <field name="om_msme_activity" invisible="not msme_type"/>
+                <field name="om_msme_registration_date" invisible="not msme_type"/>
+                <field name="om_msme_valid_from" invisible="not msme_type"/>
+                <field name="om_msme_certificate" filename="om_msme_certificate_name" invisible="not msme_type"/>
+                <field name="om_msme_certificate_name" invisible="1"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>

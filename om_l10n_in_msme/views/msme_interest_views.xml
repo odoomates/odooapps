@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_msme_interest_list" model="ir.ui.view">
+        <field name="name">om.l10n.in.msme.interest.list</field>
+        <field name="model">om.l10n.in.msme.interest</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="name"/>
+                <field name="date_to"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="amount_interest" sum="Total"/>
+                <field name="amount_to_book"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_msme_interest_form" model="ir.ui.view">
+        <field name="name">om.l10n.in.msme.interest.form</field>
+        <field name="model">om.l10n.in.msme.interest</field>
+        <field name="arch" type="xml">
+            <form string="MSME Interest">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft'"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_export_xlsx" type="object" string="Excel" invisible="not compute_date"/>
+                    <button name="action_create_entry" type="object" string="Create Journal Entry"
+                            invisible="not compute_date or not amount_to_book"
+                            confirm="A draft journal entry will book the interest not booked yet against the payables of the suppliers. Continue?"
+                            groups="account.group_account_manager"/>
+                    <button name="action_done" type="object" string="Mark as Done" invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'done'"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <field name="currency_id" invisible="1"/>
+                    <div name="button_box" class="oe_button_box">
+                        <button name="action_view_moves" type="object" class="oe_stat_button" icon="menu"
+                                invisible="not move_ids">
+                            <span class="o_stat_text">Journal Entries</span>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1" placeholder="MSME Interest"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="date_to" readonly="state != 'draft'"/>
+                            <field name="date_from" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                            <field name="compute_date"/>
+                            <field name="move_ids" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="amount_interest" class="fw-bold"/>
+                            <field name="amount_booked"/>
+                            <field name="amount_to_book"/>
+                        </group>
+                    </group>
+                    <div class="text-muted small mb-2">
+                        Interest on payments to micro and small enterprises made after the limit of section 15:
+                        three times the RBI bank rate, compounded with monthly rests, from the day after the limit
+                        (section 16 of the MSMED Act). It is not deductible for income tax (section 23). Rates:
+                        Accounting settings, RBI Bank Rates.
+                    </div>
+                    <field name="line_ids" readonly="1">
+                        <list>
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="partner_id"/>
+                            <field name="move_id"/>
+                            <field name="due_date"/>
+                            <field name="payment_date"/>
+                            <field name="days_late"/>
+                            <field name="amount" sum="Total"/>
+                            <field name="interest" sum="Total"/>
+                            <field name="booked" sum="Total" optional="show"/>
+                            <field name="to_book" sum="Total" optional="show"/>
+                        </list>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_msme_interest" model="ir.actions.act_window">
+        <field name="name">MSME Interest</field>
+        <field name="res_model">om.l10n.in.msme.interest</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Compute the interest on late payments to MSMEs</p>
+            <p>Interest of section 16 of the MSMED Act per bill paid after its limit, up to a date, with an optional
+                journal entry.</p>
+        </field>
+    </record>
+
+</odoo>
