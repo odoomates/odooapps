@@ -1,8 +1,12 @@
+from datetime import date
+from unittest.mock import patch
+
 from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests import tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+from odoo.addons.om_account_bank_statement_import.parsers import StatementFileError
 
 QIF_FILE = """!Type:Bank
 D01/02/2026
@@ -301,6 +305,32 @@ class TestStatementImport(AccountTestInvoicingCommon):
     def test_an_unknown_format_is_refused(self):
         with self.assertRaisesRegex(UserError, 'not supported'):
             self._import('nothing a bank would ever send', 'notes.txt', journal_id=self.journal.id)
+
+    def test_a_format_added_by_a_module(self):
+        """ A module adds a format and the way the accounts of its files are found; a file of that format that is
+        wrong stops the import with its own message, without trying the other formats. """
+        Wizard = type(self.env['account.statement.import'])
+
+        def parse(data, filename, options):
+            if not data.startswith(b'MYFORMAT'):
+                return None
+            if b'WRONG' in data:
+                raise StatementFileError('line 2 is wrong')
+            return [{'account_number': 'acct/7', 'transactions': [
+                {'date': date(2026, 3, 1), 'payment_ref': 'My format', 'amount': 12.5}]}]
+
+        def match_journal(wizard, statement):
+            if statement['account_number'] == 'acct/7':
+                return self.journal
+            return self.env['account.journal']
+
+        with patch.object(Wizard, '_get_parsers', lambda wizard: [parse]), \
+                patch.object(Wizard, '_match_journal', match_journal):
+            statement = self._statements_of(self._import('MYFORMAT\n', 'statement.my'))
+            self.assertEqual(statement.journal_id, self.journal)
+            self.assertEqual(statement.line_ids.mapped('amount'), [12.5])
+            with self.assertRaisesRegex(UserError, 'statement.my cannot be imported: line 2 is wrong'):
+                self._import('MYFORMAT\nWRONG\n', 'statement.my')
 
     def _import_csv_with_partners(self, rows):
         """ Import a CSV file of transactions given as (other party, its bank account, amount) """

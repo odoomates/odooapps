@@ -31,6 +31,8 @@ Features
 * The journal is found from the bank account number of the file, a file of another account or of another
   currency is refused, and the transactions already imported are left out.
 * The file stays attached to the statement, which is then reconciled as usual.
+* Other modules can add formats of their own, and the way the accounts of their files are matched to the
+  journals.
 
 Installation
 ============
