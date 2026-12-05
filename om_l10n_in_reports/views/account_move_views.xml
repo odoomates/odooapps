@@ -9,7 +9,8 @@
                 <group string="Schedule III" name="om_in_schedule3_group"
                        invisible="move_type not in ('out_invoice', 'out_refund', 'in_invoice', 'in_refund')"
                        groups="account.group_account_invoice,account.group_account_readonly">
-                    <field name="om_in_disputed"/>
+                    <!-- the dispute flag of the follow-ups: on customer invoices it is shown with the follow-up fields -->
+                    <field name="followup_disputed" invisible="move_type == 'out_invoice'"/>
                     <field name="om_in_credit_quality" invisible="move_type not in ('out_invoice', 'out_refund')"/>
                 </group>
             </group>

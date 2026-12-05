@@ -18,9 +18,11 @@ entity of the vendor (the **PAN** field of the vendor form, or Accounting,
 PAN Entity): micro and small enterprises make the MSME line of the trade
 payables. A vendor without a PAN entity is not an MSME.
 
-On an invoice or a bill (Other Info tab, Schedule III group), tick
-**Disputed** for an amount in dispute, and give the invoice its **Credit
-quality** (good, significant increase in credit risk, credit impaired) for the
+Mark an invoice or a bill **Disputed** for an amount in dispute: this is the
+dispute flag of the follow-ups (Customer Follow Up Management), shown with the
+follow-up fields on a customer invoice and in the Schedule III group of the
+Other Info tab on bills and credit notes. A disputed invoice is also left out
+of the payment reminders. Give the invoice its **Credit quality** (good, significant increase in credit risk, credit impaired) for the
 ageing schedule of the trade receivables.
 
 Open the reports

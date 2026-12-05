@@ -17,7 +17,7 @@
     'license': 'LGPL-3',
     'images': ['static/description/banner.gif'],
     'countries': ['in'],
-    'depends': ['l10n_in', 'om_dynamic_reports'],
+    'depends': ['l10n_in', 'om_dynamic_reports', 'om_account_followup'],
     'data': [
         'security/ir.access.csv',
         'views/account_map_views.xml',

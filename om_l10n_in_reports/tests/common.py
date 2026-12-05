@@ -90,12 +90,12 @@ def indian_books(env, company):
     records['sale_a'] = invoice('out_invoice', customer_a, '2025-05-10', chart.ref('p20011'), 500000.0,
                                 due='2025-06-09')
     records['sale_b'] = invoice('out_invoice', customer_b, '2025-06-01', chart.ref('p20021'), 150000.0,
-                                om_in_disputed=True, om_in_credit_quality='impaired')
+                                followup_disputed=True, om_in_credit_quality='impaired')
     records['sale_not_due'] = invoice('out_invoice', customer_a, '2026-03-20', chart.ref('p20011'), 60000.0,
                                       due='2026-04-19')
     records['bill_x'] = invoice('in_invoice', vendor_x, '2025-07-01', chart.ref('p2122'), 200000.0)
     records['bill_y'] = invoice('in_invoice', vendor_y, '2025-08-01', chart.ref('p2102'), 50000.0,
-                                om_in_disputed=True)
+                                followup_disputed=True)
     pay(records['sale_a'], '2025-09-01', 300000.0, bank)
     pay(records['bill_x'], '2025-10-01', 120000.0, bank)
     entry('2025-11-01', 'Advance from customer', [(bank, 25000.0, 0.0, None), (receivable, 0.0, 25000.0, customer_c)])

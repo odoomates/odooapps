@@ -53,8 +53,10 @@ Banks in overdraft are short-term borrowings, customers in credit advances
 received, vendors in debit advances paid (partner by partner). The MSME type
 of the PAN entity of the vendor (micro, small or medium, from Indian -
 Accounting) splits the trade payables; a vendor without a PAN entity is not an
-MSME. An invoice or a bill can be marked disputed, and an invoice
-given a credit quality, in the Schedule III group of its Other Info tab.
+MSME. An invoice or a bill marked disputed (the dispute flag of the
+follow-ups, also leaving it out of the payment reminders) goes to the disputed
+rows; an invoice is given a credit quality in the Schedule III group of its
+Other Info tab.
 
 The income and expenses of the financial year are the surplus of the period,
 those of earlier years the surplus brought forward: the Balance Sheet always

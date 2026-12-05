@@ -299,7 +299,7 @@ class OmL10nInAgeingReceivable(models.AbstractModel):
     @api.model
     def _in_row_of(self, options, line, msme, account_category):
         move = line.move_id
-        prefix = 'dis' if move.om_in_disputed else 'und'
+        prefix = 'dis' if move.followup_disputed else 'und'
         quality = move.om_in_credit_quality or 'good'
         if options.get('division') == 'div2':
             return '%s_%s' % (prefix, quality)
@@ -348,7 +348,7 @@ class OmL10nInAgeingPayable(models.AbstractModel):
         split = TRADE_PAYABLES[account_category]
         is_msme = (split[0] if msme else split[1]).endswith('msme')
         row = 'msme' if is_msme else 'others'
-        return 'dis_%s' % row if line.move_id.om_in_disputed else row
+        return 'dis_%s' % row if line.move_id.followup_disputed else row
 
     @api.model
     def _in_trade_categories(self):
