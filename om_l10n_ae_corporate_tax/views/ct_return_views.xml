@@ -1,0 +1,329 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_ct_return_list" model="ir.ui.view">
+        <field name="name">om.l10n.ae.ct.return.list</field>
+        <field name="model">om.l10n.ae.ct.return</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="due_date"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="taxable_income" sum="Total"/>
+                <field name="tax_payable" sum="Total"/>
+                <field name="fta_reference" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'filed'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ct_return_search" model="ir.ui.view">
+        <field name="name">om.l10n.ae.ct.return.search</field>
+        <field name="model">om.l10n.ae.ct.return</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="fta_reference"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filed" string="Filed" domain="[('state', '=', 'filed')]"/>
+                <group>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_ct_return_form" model="ir.ui.view">
+        <field name="name">om.l10n.ae.ct.return.form</field>
+        <field name="model">om.l10n.ae.ct.return</field>
+        <field name="arch" type="xml">
+            <form string="Corporate Tax Return">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft' or compute_date"/>
+                    <button name="action_compute" type="object" string="Compute Again"
+                            invisible="state != 'draft' or not compute_date"/>
+                    <button name="action_export_xlsx" type="object" string="Excel" invisible="not compute_date"/>
+                    <button name="action_create_provision" type="object" string="Create Provision Entry"
+                            invisible="not compute_date or provision_move_id"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_file" type="object" string="Mark as Filed" invisible="state != 'draft'"
+                            confirm="Mark the return as filed? It is locked until a manager resets it."/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'filed'"
+                            groups="account.group_account_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Tax Period">
+                            <field name="company_id" groups="base.group_multi_company" readonly="state == 'filed'"/>
+                            <field name="trn"/>
+                            <label for="date_from" string="Tax Period"/>
+                            <div class="o_row">
+                                <field name="date_from" readonly="state == 'filed'"/>
+                                <span>-</span>
+                                <field name="date_to" readonly="state == 'filed'"/>
+                            </div>
+                            <field name="due_date"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Filing">
+                            <field name="fta_reference"/>
+                            <field name="filing_date"/>
+                            <field name="compute_date"/>
+                            <field name="provision_move_id" invisible="not provision_move_id"/>
+                            <field name="xlsx_filename" invisible="1"/>
+                            <field name="xlsx_file" filename="xlsx_filename" invisible="not xlsx_file"/>
+                        </group>
+                    </group>
+                    <field name="checks_html" nolabel="1" invisible="not checks_html"/>
+                    <notebook>
+                        <page string="Tax" name="tax">
+                            <group>
+                                <group string="Taxable Income">
+                                    <field name="accounting_income"/>
+                                    <field name="adjustments_total"/>
+                                    <field name="adjusted_income"/>
+                                    <field name="losses_bf" readonly="state == 'filed'"/>
+                                    <field name="losses_used"/>
+                                    <field name="taxable_income" class="fw-bold"/>
+                                </group>
+                                <group string="Corporate Tax">
+                                    <field name="tax_before_credit"/>
+                                    <field name="foreign_tax_credit" readonly="state == 'filed'"/>
+                                    <field name="credit_used"/>
+                                    <field name="tax_payable" class="fw-bold"/>
+                                    <field name="income_tax_expense"/>
+                                    <field name="losses_cf"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Accounting Schedule" name="accounting">
+                            <group>
+                                <group>
+                                    <field name="framework"/>
+                                    <field name="audited" readonly="state == 'filed'"/>
+                                    <field name="auditor" invisible="not audited" readonly="state == 'filed'"/>
+                                </group>
+                                <group>
+                                    <field name="revenue"/>
+                                    <field name="accounting_income"/>
+                                    <field name="total_assets"/>
+                                    <field name="total_liabilities"/>
+                                    <field name="total_equity"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Adjustments" name="adjustments">
+                            <field name="line_ids" readonly="state == 'filed'">
+                                <list editable="bottom" decoration-info="is_manual">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="category_id" options="{'no_create': True}"/>
+                                    <field name="name"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="computed_amount" sum="Total" optional="show"/>
+                                    <field name="note" optional="show"/>
+                                    <field name="is_manual" optional="show"/>
+                                    <button name="action_reset_to_books" type="object" icon="fa-undo"
+                                            title="Back to the books" invisible="not is_manual"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Elections" name="elections">
+                            <group>
+                                <group string="Small Business Relief">
+                                    <field name="sbr_elected" readonly="state == 'filed'"/>
+                                    <field name="sbr_earlier_below" invisible="not sbr_elected" readonly="state == 'filed'"/>
+                                </group>
+                                <group string="Free Zone">
+                                    <field name="qfzp" readonly="state == 'filed'"/>
+                                    <field name="qfzp_non_qualifying_revenue" invisible="not qfzp" readonly="state == 'filed'"/>
+                                    <field name="qfzp_taxed_income" invisible="not qfzp" readonly="state == 'filed'"/>
+                                </group>
+                                <group string="Other Elections">
+                                    <field name="realisation_basis" readonly="state == 'filed'"/>
+                                    <field name="foreign_pe_exemption" readonly="state == 'filed'"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Interest" name="interest">
+                            <group>
+                                <group>
+                                    <field name="net_interest"/>
+                                    <field name="depreciation"/>
+                                    <field name="tax_ebitda"/>
+                                    <field name="interest_capacity"/>
+                                </group>
+                                <group>
+                                    <field name="interest_bf" readonly="state == 'filed'"/>
+                                    <field name="interest_disallowed"/>
+                                    <field name="interest_used"/>
+                                    <field name="interest_cf"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Related Parties" name="related">
+                            <field name="related_line_ids" readonly="1">
+                                <list>
+                                    <field name="partner_id"/>
+                                    <field name="kind"/>
+                                    <field name="relationship"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="income" sum="Total"/>
+                                    <field name="expense" sum="Total"/>
+                                    <button name="action_open_items" type="object" icon="fa-list" title="Journal items"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ct_return" model="ir.actions.act_window">
+        <field name="name">Corporate Tax Returns</field>
+        <field name="res_model">om.l10n.ae.ct.return</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Prepare your UAE corporate tax return</p>
+            <p>Create a return for a tax period: the accounting income and the accounting schedule come from the
+               IFRS statements, the adjustments from the accounts of the corporate tax categories. Add your own
+               adjustments, choose the elections, and print the working paper for EmaraTax.</p>
+        </field>
+    </record>
+
+    <record id="view_ct_related_line_list" model="ir.ui.view">
+        <field name="name">om.l10n.ae.ct.related.line.list</field>
+        <field name="model">om.l10n.ae.ct.related.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="return_id"/>
+                <field name="date_to"/>
+                <field name="partner_id"/>
+                <field name="kind"/>
+                <field name="relationship"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="income" sum="Total"/>
+                <field name="expense" sum="Total"/>
+                <field name="total" sum="Total"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <button name="action_open_items" type="object" icon="fa-list" title="Journal items"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ct_related_line_search" model="ir.ui.view">
+        <field name="name">om.l10n.ae.ct.related.line.search</field>
+        <field name="model">om.l10n.ae.ct.related.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="return_id"/>
+                <filter name="connected" string="Connected Persons" domain="[('kind', '=', 'connected')]"/>
+                <filter name="related" string="Related Parties" domain="[('kind', '=', 'related')]"/>
+                <group>
+                    <filter name="group_return" string="Return" context="{'group_by': 'return_id'}"/>
+                    <filter name="group_kind" string="Kind" context="{'group_by': 'kind'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ct_related_line" model="ir.actions.act_window">
+        <field name="name">Related Parties</field>
+        <field name="res_model">om.l10n.ae.ct.related.line</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="context">{'search_default_group_return': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No related party transactions yet</p>
+            <p>Mark the partners that are related parties or connected persons (Accounting tab of the partner),
+               then compute the corporate tax return: their income and expenses of the period are listed here.</p>
+        </field>
+    </record>
+
+    <record id="view_ct_category_list" model="ir.ui.view">
+        <field name="name">om.l10n.ae.ct.category.list</field>
+        <field name="model">om.l10n.ae.ct.category</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="kind"/>
+                <field name="source"/>
+                <field name="percent"/>
+                <field name="tag_id"/>
+                <field name="election" optional="show"/>
+                <field name="legal_reference" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ct_category_form" model="ir.ui.view">
+        <field name="name">om.l10n.ae.ct.category.form</field>
+        <field name="model">om.l10n.ae.ct.category</field>
+        <field name="arch" type="xml">
+            <form string="Corporate Tax Category">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="kind"/>
+                            <field name="source"/>
+                            <field name="percent" invisible="source == 'manual'"/>
+                            <field name="election"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="tag_id" invisible="source != 'tag'"/>
+                            <field name="legal_reference"/>
+                        </group>
+                    </group>
+                    <group string="Accounts" invisible="source != 'tag' or not tag_id">
+                        <field name="account_ids" widget="many2many_tags" nolabel="1" colspan="2"
+                               options="{'no_create': True}"/>
+                    </group>
+                    <field name="note" placeholder="Note"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ct_category" model="ir.actions.act_window">
+        <field name="name">Corporate Tax Categories</field>
+        <field name="res_model">om.l10n.ae.ct.category</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_partner_property_form_om_ae_ct" model="ir.ui.view">
+        <field name="name">res.partner.form.om.l10n.ae.corporate.tax</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="account.view_partner_property_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='accounting']/group" position="inside">
+                <group string="UAE Corporate Tax" name="om_ae_ct" invisible="not is_company and parent_id">
+                    <field name="om_ae_related_party"/>
+                    <field name="om_ae_relationship" invisible="not om_ae_related_party"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <menuitem id="menu_ct_return" action="action_ct_return" parent="om_l10n_ae_reports.menu_ae_reporting"
+              sequence="20" groups="account.group_account_readonly,account.group_account_user,account.group_account_manager"/>
+    <menuitem id="menu_ct_related_line" action="action_ct_related_line" parent="om_l10n_ae_reports.menu_ae_reporting"
+              sequence="21" groups="account.group_account_readonly,account.group_account_user,account.group_account_manager"/>
+    <menuitem id="menu_ct_category" action="action_ct_category" parent="om_l10n_ae_reports.menu_ae_configuration"
+              sequence="2" groups="account.group_account_manager"/>
+
+</odoo>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_ct_return" model="ir.actions.report">
+        <field name="name">Corporate Tax Working Paper</field>
+        <field name="model">om.l10n.ae.ct.return</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_ae_corporate_tax.report_ct_return</field>
+        <field name="print_report_name">'%s' % object.name</field>
+        <field name="binding_model_id" ref="model_om_l10n_ae_ct_return"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_ct_return">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <t t-set="data" t-value="doc._om_file_data()"/>
+                    <div class="page">
+                        <h3 t-out="data['name']"/>
+                        <table class="table table-sm table-borderless mb-3" style="width: 60%;">
+                            <tr><td>Taxable person</td><td t-out="data['company']"/></tr>
+                            <tr><td>TRN</td><td t-out="data['trn']"/></tr>
+                            <tr><td>Tax period</td><td t-out="data['period']"/></tr>
+                            <tr><td>Due date</td><td t-out="data['due_date']"/></tr>
+                            <tr><td>Status</td><td><span t-field="doc.state"/></td></tr>
+                        </table>
+                        <t t-foreach="data['sections']" t-as="section">
+                            <h5 class="mt-3" t-out="section[0]"/>
+                            <table class="table table-sm">
+                                <tr t-foreach="section[1]" t-as="row">
+                                    <td t-out="row[0]"/>
+                                    <td class="text-end">
+                                        <t t-if="isinstance(row[1], float)" t-out="row[1]"
+                                           t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"/>
+                                        <t t-else="" t-out="row[1]"/>
+                                    </td>
+                                </tr>
+                            </table>
+                        </t>
+                        <t t-if="data['related']">
+                            <h5 class="mt-3">Related parties and connected persons</h5>
+                            <table class="table table-sm">
+                                <thead><tr><th>Partner</th><th>Kind</th><th>Relationship</th>
+                                    <th class="text-end">Income</th><th class="text-end">Expenses</th></tr></thead>
+                                <tr t-foreach="data['related']" t-as="line">
+                                    <td t-out="line[0]"/><td t-out="line[1]"/><td t-out="line[2]"/>
+                                    <td class="text-end"><span t-out="line[3]" t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"/></td>
+                                    <td class="text-end"><span t-out="line[4]" t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"/></td>
+                                </tr>
+                            </table>
+                        </t>
+                        <t t-if="data['notes']">
+                            <h5 class="mt-3">Checks</h5>
+                            <ul><li t-foreach="data['notes']" t-as="note" t-out="note"/></ul>
+                        </t>
+                        <p class="text-muted small mt-4">A working paper for the return filed on EmaraTax: check
+                            the figures and the elections with your tax adviser.</p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <!-- account tags: put them on the accounts of a category (or choose the accounts on the category) -->
+    <record id="tag_entertainment" model="account.account.tag">
+        <field name="name">CT: Client entertainment</field>
+        <field name="applicability">accounts</field>
+        <field name="country_id" ref="base.ae"/>
+    </record>
+    <record id="tag_fines" model="account.account.tag">
+        <field name="name">CT: Fines and penalties</field>
+        <field name="applicability">accounts</field>
+        <field name="country_id" ref="base.ae"/>
+    </record>
+    <record id="tag_donations" model="account.account.tag">
+        <field name="name">CT: Donations to non-qualifying entities</field>
+        <field name="applicability">accounts</field>
+        <field name="country_id" ref="base.ae"/>
+    </record>
+    <record id="tag_bribes" model="account.account.tag">
+        <field name="name">CT: Bribes</field>
+        <field name="applicability">accounts</field>
+        <field name="country_id" ref="base.ae"/>
+    </record>
+    <record id="tag_other_non_deductible" model="account.account.tag">
+        <field name="name">CT: Other non-deductible expenses</field>
+        <field name="applicability">accounts</field>
+        <field name="country_id" ref="base.ae"/>
+    </record>
+    <record id="tag_dividends_uae" model="account.account.tag">
+        <field name="name">CT: Dividends from UAE companies</field>
+        <field name="applicability">accounts</field>
+        <field name="country_id" ref="base.ae"/>
+    </record>
+    <record id="tag_participation" model="account.account.tag">
+        <field name="name">CT: Participation exemption</field>
+        <field name="applicability">accounts</field>
+        <field name="country_id" ref="base.ae"/>
+    </record>
+    <record id="tag_foreign_pe" model="account.account.tag">
+        <field name="name">CT: Foreign permanent establishment</field>
+        <field name="applicability">accounts</field>
+        <field name="country_id" ref="base.ae"/>
+    </record>
+    <record id="tag_unrealised" model="account.account.tag">
+        <field name="name">CT: Unrealised gains and losses</field>
+        <field name="applicability">accounts</field>
+        <field name="country_id" ref="base.ae"/>
+    </record>
+
+    <record id="category_corporate_tax" model="om.l10n.ae.ct.category">
+        <field name="name">Corporate tax expense</field>
+        <field name="sequence">10</field>
+        <field name="kind">add</field>
+        <field name="source">income_tax</field>
+        <field name="legal_reference">Corporate Tax Law, Art. 33</field>
+        <field name="note">The corporate tax booked as an expense is not deductible: the income tax expense of the Statement of Profit or Loss is added back.</field>
+    </record>
+    <record id="category_entertainment" model="om.l10n.ae.ct.category">
+        <field name="name">Client entertainment (50 % not deductible)</field>
+        <field name="sequence">20</field>
+        <field name="kind">add</field>
+        <field name="percent">50</field>
+        <field name="tag_id" ref="tag_entertainment"/>
+        <field name="legal_reference">Corporate Tax Law, Art. 32</field>
+    </record>
+    <record id="category_fines" model="om.l10n.ae.ct.category">
+        <field name="name">Fines and penalties</field>
+        <field name="sequence">30</field>
+        <field name="kind">add</field>
+        <field name="tag_id" ref="tag_fines"/>
+        <field name="legal_reference">Corporate Tax Law, Art. 33</field>
+        <field name="note">Not the amounts paid as compensation for damages or breach of contract.</field>
+    </record>
+    <record id="category_donations" model="om.l10n.ae.ct.category">
+        <field name="name">Donations to non-qualifying public benefit entities</field>
+        <field name="sequence">40</field>
+        <field name="kind">add</field>
+        <field name="tag_id" ref="tag_donations"/>
+        <field name="legal_reference">Corporate Tax Law, Art. 33</field>
+    </record>
+    <record id="category_bribes" model="om.l10n.ae.ct.category">
+        <field name="name">Bribes and illicit payments</field>
+        <field name="sequence">50</field>
+        <field name="kind">add</field>
+        <field name="tag_id" ref="tag_bribes"/>
+        <field name="legal_reference">Corporate Tax Law, Art. 33</field>
+    </record>
+    <record id="category_other_non_deductible" model="om.l10n.ae.ct.category">
+        <field name="name">Other non-deductible expenses</field>
+        <field name="sequence">60</field>
+        <field name="kind">add</field>
+        <field name="tag_id" ref="tag_other_non_deductible"/>
+    </record>
+    <record id="category_dividends_uae" model="om.l10n.ae.ct.category">
+        <field name="name">Dividends from UAE companies (exempt)</field>
+        <field name="sequence">70</field>
+        <field name="kind">deduct</field>
+        <field name="tag_id" ref="tag_dividends_uae"/>
+        <field name="legal_reference">Corporate Tax Law, Art. 22</field>
+    </record>
+    <record id="category_participation" model="om.l10n.ae.ct.category">
+        <field name="name">Participation exemption (dividends and gains)</field>
+        <field name="sequence">80</field>
+        <field name="kind">deduct</field>
+        <field name="tag_id" ref="tag_participation"/>
+        <field name="legal_reference">Corporate Tax Law, Art. 23</field>
+    </record>
+    <record id="category_foreign_pe" model="om.l10n.ae.ct.category">
+        <field name="name">Income of a foreign permanent establishment (exempt)</field>
+        <field name="sequence">90</field>
+        <field name="kind">deduct</field>
+        <field name="tag_id" ref="tag_foreign_pe"/>
+        <field name="election">foreign_pe</field>
+        <field name="legal_reference">Corporate Tax Law, Art. 24</field>
+    </record>
+    <record id="category_unrealised" model="om.l10n.ae.ct.category">
+        <field name="name">Unrealised gains and losses (realisation basis)</field>
+        <field name="sequence">100</field>
+        <field name="kind">other</field>
+        <field name="tag_id" ref="tag_unrealised"/>
+        <field name="election">realisation</field>
+        <field name="legal_reference">Corporate Tax Law, Art. 20</field>
+        <field name="note">Unrealised gains are deducted and unrealised losses added back until they are realised.</field>
+    </record>
+    <record id="category_transfer_pricing" model="om.l10n.ae.ct.category">
+        <field name="name">Arm's length adjustments (related parties)</field>
+        <field name="sequence">110</field>
+        <field name="kind">other</field>
+        <field name="source">manual</field>
+        <field name="legal_reference">Corporate Tax Law, Art. 34</field>
+    </record>
+
+</odoo>
