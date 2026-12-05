@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_vat_return" model="ir.actions.report">
+        <field name="name">VAT 201 Return</field>
+        <field name="model">om.l10n.ae.vat.return</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_ae_vat.report_vat_return</field>
+        <field name="print_report_name">'%s' % object.name</field>
+        <field name="binding_model_id" ref="model_om_l10n_ae_vat_return"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_vat_return">
+        <t t-call="web.html_container" data_report_dpi="110">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.internal_layout">
+                    <div class="page o_om_report">
+                        <t t-call="accounting_pdf_reports.report_style"/>
+                        <h2><span t-out="doc.name"/></h2>
+                        <div id="informations" class="row mb-4">
+                            <div class="col">
+                                <strong>Company</strong>
+                                <div t-out="doc.company_id.name"/>
+                            </div>
+                            <div class="col">
+                                <strong>TRN</strong>
+                                <div t-out="doc.trn or ''"/>
+                            </div>
+                            <div class="col">
+                                <strong>Tax Period</strong>
+                                <div><span t-field="doc.date_from"/> - <span t-field="doc.date_to"/></div>
+                            </div>
+                            <div class="col">
+                                <strong>Due Date</strong>
+                                <div t-field="doc.due_date"/>
+                            </div>
+                            <div class="col">
+                                <strong>Status</strong>
+                                <div><span t-field="doc.state"/> <t t-if="doc.fta_reference">(<span t-out="doc.fta_reference"/>)</t></div>
+                            </div>
+                        </div>
+                        <table class="table table-sm table-reports">
+                            <thead>
+                                <tr>
+                                    <th>Box</th>
+                                    <th>Description</th>
+                                    <th class="text-end">Amount (<span t-out="doc.currency_id.name"/>)</th>
+                                    <th class="text-end">VAT Amount (<span t-out="doc.currency_id.name"/>)</th>
+                                    <th class="text-end">Adjustment</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="doc.line_ids" t-as="line"
+                                    t-att-class="'fw-bold' if line.display_type or line.box in ('8', '11', '14') else None">
+                                    <td><span t-out="line.box"/></td>
+                                    <td t-att-style="'padding-left: %spx' % (4 + 12 * (line.level or 0))"><span t-out="line.name"/></td>
+                                    <td class="text-end text-nowrap"><span t-if="line.has_base" t-field="line.base" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    <td class="text-end text-nowrap"><span t-if="line.has_vat" t-field="line.vat" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    <td class="text-end text-nowrap"><span t-if="line.has_adjustment" t-field="line.adjustment" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <h4>Additional Reporting</h4>
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr t-if="doc.payable &lt; 0">
+                                    <td>15. Refund of the excess recoverable tax requested</td>
+                                    <td class="text-end"><t t-if="doc.refund_request">Yes</t><t t-else="">No</t></td>
+                                </tr>
+                                <tr>
+                                    <td>Profit margin scheme used in the period</td>
+                                    <td class="text-end"><t t-if="doc.profit_margin_scheme">Yes</t><t t-else="">No</t></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>
