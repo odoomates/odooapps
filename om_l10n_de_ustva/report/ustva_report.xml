@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_ustva" model="ir.actions.report">
+        <field name="name">VAT Advance Return (UStVA)</field>
+        <field name="model">om.l10n.de.ustva</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_de_ustva.report_ustva</field>
+        <field name="print_report_name">'%s - %s' % (object.name, object.company_id.name)</field>
+        <field name="binding_model_id" ref="model_om_l10n_de_ustva"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_svz" model="ir.actions.report">
+        <field name="name">Special Advance Payment</field>
+        <field name="model">om.l10n.de.ustva.svz</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_de_ustva.report_svz</field>
+        <field name="print_report_name">'%s - %s' % (object.name, object.company_id.name)</field>
+        <field name="binding_model_id" ref="model_om_l10n_de_ustva_svz"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_ustva_document">
+        <t t-call="web.external_layout">
+            <t t-call="accounting_pdf_reports.report_style"/>
+            <div class="page o_om_report">
+                <h2><span t-field="o.name"/>: VAT advance return <t t-out="o.date_from.year"/></h2>
+                <div class="row" id="informations">
+                    <div class="col">
+                        <strong>Company</strong>
+                        <span t-field="o.company_id.name"/>
+                    </div>
+                    <div class="col">
+                        <strong>Tax Number</strong>
+                        <span t-out="o.tax_number or ''"/>
+                    </div>
+                    <div class="col">
+                        <strong>Period</strong>
+                        <span t-field="o.date_from"/> - <span t-field="o.date_to"/>
+                    </div>
+                    <div class="col">
+                        <strong>Due Date</strong>
+                        <span t-field="o.date_due"/>
+                    </div>
+                    <div class="col">
+                        <strong>Status</strong>
+                        <span t-field="o.state"/>
+                    </div>
+                </div>
+                <h3>Kennzahlen to enter by hand</h3>
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th class="text-end">Kz</th>
+                            <th>Description</th>
+                            <th class="text-end">Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="o._de_kennzahlen()" t-as="entry">
+                            <td class="text-end" t-out="entry[0]"/>
+                            <td t-out="entry[1]"/>
+                            <td class="text-end" t-out="entry[2]"/>
+                        </tr>
+                    </tbody>
+                </table>
+                <h3>The return, row by row</h3>
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Row</th>
+                            <th>Description</th>
+                            <th class="text-end">Kz</th>
+                            <th class="text-end">Base (EUR)</th>
+                            <th class="text-end">Kz</th>
+                            <th class="text-end">Tax (EUR)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="o._de_form_sections()" t-as="section">
+                            <tr><td/><td colspan="5"><strong t-out="section[0]"/></td></tr>
+                            <tr t-foreach="section[1]" t-as="line" t-att-class="'o_om_total' if line['total'] else None">
+                                <td t-out="line['row']"/>
+                                <td t-out="line['name']"/>
+                                <td class="text-end" t-out="line['kz_base'] or ''"/>
+                                <td class="text-end"><t t-if="line['base'] is not None" t-out="o._de_amount(line['base'], False)"/></td>
+                                <td class="text-end" t-out="line['kz_tax'] or ''"/>
+                                <td class="text-end"><t t-if="line['tax'] is not None" t-out="o._de_amount(line['tax'])"/></td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+                <p class="text-muted">
+                    Rows and Kennzahlen (Kz) of the form USt 1 A 2026. Bases in whole euros, tax with cents. A help
+                    to type the return in by hand: nothing is sent from Odoo. Kennzahlen without amount are left
+                    empty in the form.
+                </p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_ustva">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="om_l10n_de_ustva.report_ustva_document" t-lang="o.env.lang"/>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_svz_document">
+        <t t-call="web.external_layout">
+            <t t-call="accounting_pdf_reports.report_style"/>
+            <div class="page o_om_report">
+                <h2><span t-field="o.name"/></h2>
+                <div class="row" id="informations">
+                    <div class="col">
+                        <strong>Company</strong>
+                        <span t-field="o.company_id.name"/>
+                    </div>
+                    <div class="col">
+                        <strong>Tax Number</strong>
+                        <span t-out="o.tax_number or ''"/>
+                    </div>
+                    <div class="col">
+                        <strong>Status</strong>
+                        <span t-field="o.state"/>
+                    </div>
+                </div>
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>Row</th><th>Description</th><th class="text-end">Kz</th><th class="text-end">EUR</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>8</td>
+                            <td>Total of the remaining advance payments plus the special advance payment of the previous year</td>
+                            <td/>
+                            <td class="text-end" t-out="'{:,.0f}'.format(o.previous_total).replace(',', '.')"/>
+                        </tr>
+                        <tr class="o_om_total">
+                            <td>9</td>
+                            <td>Of which 1/11 = special advance payment <t t-out="o.year"/></td>
+                            <td class="text-end">38</td>
+                            <td class="text-end" t-out="'{:,.0f}'.format(o.amount).replace(',', '.')"/>
+                        </tr>
+                        <tr t-if="o.offset_requested"><td>10</td><td>Offset requested / refund assigned</td><td class="text-end">29</td><td class="text-end">1</td></tr>
+                        <tr t-if="o.no_direct_debit"><td>11</td><td>No SEPA direct debit for the special advance payment</td><td class="text-end">26</td><td class="text-end">1</td></tr>
+                    </tbody>
+                </table>
+                <p class="text-muted">Rows and Kennzahlen of the form USt 1 H 2026. Due by 10 February. Nothing is sent from Odoo.</p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_svz">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="om_l10n_de_ustva.report_svz_document" t-lang="o.env.lang"/>
+            </t>
+        </t>
+    </template>
+
+</odoo>

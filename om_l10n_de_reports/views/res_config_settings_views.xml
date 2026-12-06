@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_om_l10n_de_reports" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.l10n.de.reports</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block id="account_reports_settings" position="after">
+                <block title="German Financial Statements (HGB)" id="om_l10n_de_settings"
+                       invisible="country_code != 'DE'" groups="account.group_account_user">
+                    <setting id="om_de_company_size_setting" company_dependent="1"
+                             help="Size class of § 267 / § 267a HGB: how detailed the Bilanz and the GuV are shown by default.">
+                        <field name="om_de_company_size"/>
+                    </setting>
+                    <setting id="om_de_pl_method_setting" company_dependent="1"
+                             help="Method of the income statement by default: nature of expense (§ 275 (2) HGB) or cost of sales (§ 275 (3) HGB).">
+                        <field name="om_de_pl_method" widget="radio"/>
+                        <div class="mt-2" invisible="om_de_pl_method != 'cost_of_sales'">
+                            <button name="%(om_l10n_de_reports.action_cost_function)d" type="action"
+                                    string="Cost of Sales Mapping" class="btn-link" icon="oi-arrow-right"/>
+                        </div>
+                    </setting>
+                </block>
+            </block>
+        </field>
+    </record>
+</odoo>

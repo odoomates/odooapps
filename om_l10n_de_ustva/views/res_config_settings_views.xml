@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.l10n.de.ustva</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="om_account_tax_return.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <setting id="om_tax_return_period" position="after">
+                <setting id="om_de_ustva_extension" company_dependent="1" invisible="country_code != 'DE'"
+                         help="Germany: the VAT advance returns are due one month later; monthly filers pay a special advance payment, deducted in the December return (§§ 46 to 48 UStDV).">
+                    <field name="om_de_ustva_extension"/>
+                    <div class="mt8">
+                        <button name="%(om_l10n_de_ustva.action_ustva)d" icon="east" type="action"
+                                string="VAT Advance Returns (UStVA)" class="btn-link"/>
+                    </div>
+                </setting>
+            </setting>
+        </field>
+    </record>
+</odoo>

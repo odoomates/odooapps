@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_datev" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.om_l10n_de_datev</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block id="account_reports_settings" position="after">
+                <block title="DATEV" id="om_datev_settings" groups="account.group_account_manager"
+                       invisible="country_code != 'DE'">
+                    <setting id="om_datev_numbers" company_dependent="1" string="DATEV Client"
+                             help="Numbers of the tax adviser and of this company in DATEV">
+                        <div class="content-group">
+                            <div class="row mt-2">
+                                <label for="om_datev_consultant_number" class="col-lg-5 o_light_label"/>
+                                <field name="om_datev_consultant_number" options="{'format': false}"/>
+                            </div>
+                            <div class="row">
+                                <label for="om_datev_client_number" class="col-lg-5 o_light_label"/>
+                                <field name="om_datev_client_number" options="{'format': false}"/>
+                            </div>
+                            <div class="row">
+                                <label for="om_datev_account_length" class="col-lg-5 o_light_label"/>
+                                <field name="om_datev_account_length"/>
+                            </div>
+                        </div>
+                    </setting>
+                    <setting id="om_datev_personal_accounts" company_dependent="1"
+                             help="One DATEV account per customer and vendor, for the open item list in DATEV">
+                        <field name="om_datev_personal_accounts"/>
+                    </setting>
+                    <setting id="om_datev_lock_batch" company_dependent="1"
+                             help="DATEV locks the bookings of a locked period after the import (Festschreibung)">
+                        <field name="om_datev_lock_batch"/>
+                    </setting>
+                    <setting id="om_datev_auto_accounts" company_dependent="1" string="DATEV Automatic Accounts"
+                             help="Accounts that compute their tax by themselves in DATEV (Automatikkonten)">
+                        <field name="om_datev_auto_account_ids" widget="many2many_tags"
+                               options="{'no_create': True}"/>
+                    </setting>
+                </block>
+            </block>
+        </field>
+    </record>
+</odoo>

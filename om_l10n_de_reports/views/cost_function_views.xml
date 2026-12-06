@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_cost_function_list" model="ir.ui.view">
+        <field name="name">om.l10n.de.cost.function.list</field>
+        <field name="model">om.l10n.de.cost.function</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="account_id"/>
+                <field name="function"/>
+                <field name="percent"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_cost_function_search" model="ir.ui.view">
+        <field name="name">om.l10n.de.cost.function.search</field>
+        <field name="model">om.l10n.de.cost.function</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="account_id"/>
+                <field name="function"/>
+                <group>
+                    <filter name="group_function" string="Function" context="{'group_by': 'function'}"/>
+                    <filter name="group_account" string="Account" context="{'group_by': 'account_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_cost_function" model="ir.actions.act_window">
+        <field name="name">Cost of Sales Mapping (Germany)</field>
+        <field name="res_model">om.l10n.de.cost.function</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Spread expense accounts over the functions of the cost of sales method</p>
+            <p>The income statement by the cost of sales method (§ 275 (3) HGB) shows the operating expenses as
+                cost of sales, selling expenses, general administrative expenses and other operating expenses.
+                Without a mapping, an account goes by its HGB item: materials to the cost of sales, advertising,
+                travel and delivery costs to selling, the others to administration.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_cost_function" name="Cost of Sales Mapping (Germany)" parent="account.account_account_menu"
+              action="action_cost_function" sequence="28" groups="account.group_account_manager"/>
+
+</odoo>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_property_form_datev" model="ir.ui.view">
+        <field name="name">res.partner.property.form.inherit.om_l10n_de_datev</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="account.view_partner_property_form"/>
+        <field name="arch" type="xml">
+            <field name="property_account_payable_id" position="after">
+                <field name="om_datev_customer_account" options="{'format': false}"
+                       invisible="parent_id and not is_company"
+                       groups="account.group_account_user,account.group_account_manager"/>
+                <field name="om_datev_vendor_account" options="{'format': false}"
+                       invisible="parent_id and not is_company"
+                       groups="account.group_account_user,account.group_account_manager"/>
+            </field>
+        </field>
+    </record>
+</odoo>
