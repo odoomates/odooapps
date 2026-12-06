@@ -9,6 +9,7 @@ from odoo.tools.sql import escape_like_value
 from odoo.addons.base.models.res_partner_bank import sanitize_account_number
 
 from ..parsers import StatementFileError, camt, csv_file, mt940, ofx, qif
+from ..parsers.bank_table import Reading
 
 _logger = logging.getLogger(__name__)
 
@@ -47,8 +48,41 @@ class AccountStatementImport(models.TransientModel):
         overrides this method. """
         return [camt.parse, ofx.parse, mt940.parse, qif.parse, csv_file.parse]
 
+    def _om_bank_table_readers(self):
+        """ :return: the readers of the statements the banks of a country give as a table (Excel, CSV) without a
+        file map: instances of ``parsers.bank_table.BankTableReader``, added by the country modules. """
+        return []
+
+    def _om_read_bank_tables(self, data, filename):
+        """ :return: the statements of the file read by the reader of the country of its bank, or None when no
+        reader takes it. When several readers take the file, the one that recognised its bank wins, else the one
+        that saw the IBAN or the currency of its country, else the first one. """
+        readings = []
+        for reader in self._om_bank_table_readers():
+            try:
+                reading = reader.read(data, filename)
+            except StatementFileError as error:
+                reading = Reading(reader, 1, error=error)
+            except Exception as error:  # noqa: BLE001 the other readers and formats are still tried
+                _logger.info("%s is not read by %s: %s", filename, type(reader).__name__, error)
+                continue
+            if reading:
+                readings.append(reading)
+        if not readings:
+            return None
+        best = max(readings, key=lambda reading: reading.confidence)
+        if best.error:
+            raise UserError(_('The file %(file)s cannot be imported: %(error)s', file=filename, error=best.error))
+        return best.statements
+
     def _parse_file(self, data, filename):
         """ :return: the statements of the file, read by the first parser that recognises it """
+        if not self.map_id:
+            # the statements of the banks known by the country modules; a file map chosen in the wizard, or set on
+            # the journal, reads the file as before
+            statements = self._om_read_bank_tables(data, filename)
+            if statements:
+                return statements
         options = {
             'map': self.map_id._get_map_options() if self.map_id else None,
             'date_format': self.date_format or None,
@@ -108,11 +142,22 @@ class AccountStatementImport(models.TransientModel):
         account_number = (statement.get('account_number') or '').replace(' ', '')
         if not account_number:
             return self.env['account.journal']
-        return self.env['account.journal'].search([
+        journal = self.env['account.journal'].search([
             ('type', 'in', ('bank', 'cash', 'credit')),
             ('company_id', 'in', self.env.companies.ids),
             ('bank_account_id.sanitized_account_number', '=', sanitize_account_number(account_number)),
         ], limit=1)
+        if journal:
+            return journal
+        # the statements of a bank table reader: an IBAN against an account number, masked numbers...
+        for reader in self._om_bank_table_readers():
+            if statement.get(reader.statement_key):
+                return reader.match_journal(statement, self.env['account.journal'].search([
+                    ('type', 'in', ('bank', 'cash', 'credit')),
+                    ('company_id', 'in', self.env.companies.ids),
+                    ('bank_account_id', '!=', False),
+                ]))
+        return journal
 
     def _check_currency(self, statement, journal, filename):
         currency_code = (statement.get('currency_code') or '').upper()

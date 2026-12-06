@@ -70,6 +70,16 @@ Click Import Statement on the card of the bank journal on the accounting dashboa
 bank statements, drop the files and import them. The journal can be left empty: it is found from the
 account number of the file.
 
+Bank statements of a country
+============================
+
+The statements the banks of a country give as a table (Excel or CSV with a
+few rows about the account above the transactions) can be read without a file
+map by a reader of a country module: the reader engine is in
+``parsers/bank_table.py`` (``BankTableReader``), and a country module registers
+its reader with ``account.statement.import._om_bank_table_readers()``. Without
+such a module, the import works as before.
+
 Credits
 =======
 
