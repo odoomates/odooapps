@@ -1,0 +1,73 @@
+// Layout of the Inventory Valuation screen of the account module (Review > Inventory): the screen comes
+// without styles of its own, so the amounts would not line up under their Debit and Credit headers.
+.o_action.account_report {
+    .o_content {
+        padding: 1rem 1.5rem;
+    }
+
+    .fit-content {
+        max-width: 1100px;
+        margin: 0 auto;
+        background-color: $o-view-background-color;
+        border: 1px solid $border-color;
+        border-radius: $border-radius;
+        padding: .5rem 1rem;
+    }
+
+    table {
+        margin-bottom: 0;
+
+        th, td {
+            vertical-align: middle;
+            padding: .4rem .75rem;
+        }
+
+        thead th {
+            color: $text-muted;
+            font-weight: $font-weight-bold;
+            border-bottom: 1px solid $border-color;
+        }
+
+        .numeric-header,
+        td.numeric {
+            text-align: end;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        tr.empty td {
+            height: .5rem;
+            padding: 0;
+        }
+    }
+
+    .line_name .wrapper {
+        display: flex;
+        align-items: center;
+        gap: .25rem;
+    }
+
+    .btn_foldable {
+        padding: 0;
+        border: 0;
+        width: 1.25rem;
+        line-height: 1;
+        box-shadow: none;
+    }
+
+    // the sections: bold, the accounts below them indented and the totals with a line above
+    tr.line_level_0 td {
+        font-weight: $font-weight-bold;
+    }
+
+    @for $level from 1 through 6 {
+        tr.line_level_#{$level} .line_name .wrapper {
+            padding-inline-start: 1.25rem * $level * .5 + 1.25rem;
+        }
+    }
+
+    tr.total td {
+        border-top: 1px solid $border-color;
+        font-weight: $font-weight-bold;
+    }
+}

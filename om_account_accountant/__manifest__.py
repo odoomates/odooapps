@@ -59,6 +59,7 @@
     'assets': {
         'web.assets_backend': [
             'om_account_accountant/static/src/attachment_preview/*',
+            'om_account_accountant/static/src/stock_valuation/*',
         ],
     },
     'application': True,
