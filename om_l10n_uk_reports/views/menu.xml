@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- the reports go in the United Kingdom menu of Accounting > Reporting that the UK localization creates -->
+    <record id="action_balance_sheet" model="ir.actions.client">
+        <field name="name">Balance Sheet (Format 1)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.uk.balance.sheet', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_balance_sheet" name="Balance Sheet (Format 1)" parent="l10n_uk.account_reports_uk_statements_menu"
+              action="action_balance_sheet" sequence="1"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_profit_loss" model="ir.actions.client">
+        <field name="name">Profit and Loss Account (Format 1)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.uk.profit.loss', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_profit_loss" name="Profit and Loss Account (Format 1)" parent="l10n_uk.account_reports_uk_statements_menu"
+              action="action_profit_loss" sequence="2"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_profit_loss_nature" model="ir.actions.client">
+        <field name="name">Profit and Loss Account (Format 2)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.uk.profit.loss.nature', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_profit_loss_nature" name="Profit and Loss Account (Format 2)" parent="l10n_uk.account_reports_uk_statements_menu"
+              action="action_profit_loss_nature" sequence="3"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_micro_balance_sheet" model="ir.actions.client">
+        <field name="name">Micro-entity Balance Sheet</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.uk.micro.balance.sheet', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_micro_balance_sheet" name="Micro-entity Balance Sheet" parent="l10n_uk.account_reports_uk_statements_menu"
+              action="action_micro_balance_sheet" sequence="4"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_micro_profit_loss" model="ir.actions.client">
+        <field name="name">Micro-entity Profit and Loss Account</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.uk.micro.profit.loss', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_micro_profit_loss" name="Micro-entity Profit and Loss Account" parent="l10n_uk.account_reports_uk_statements_menu"
+              action="action_micro_profit_loss" sequence="5"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <menuitem id="menu_account_map" action="action_account_map" parent="account.account_account_menu"
+              sequence="26" groups="account.group_account_manager"/>
+
+</odoo>
