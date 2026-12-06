@@ -8,8 +8,8 @@ the online banking, to the formats of the Odoo Mates Bank Statement Import
 map has to be made: the file is read as it comes.
 
 The table is read by the bank table reader of the statement import with the
-reader of the GCC banks (``om_l10n_gcc``); this module adds the UAE banks and
-the narrations of their transfers and cheques.
+reader of the GCC banks (``om_l10n_gcc_bank_statement``); this module adds the
+UAE banks and the narrations of their transfers and cheques.
 
 Features
 ========
