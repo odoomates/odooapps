@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- adjustments of the UAE VAT 201 return: core external values of the VAT201 tax report -->
+    <record id="view_external_value_list" model="ir.ui.view">
+        <field name="name">account.report.external.value.list.om.ae.vat</field>
+        <field name="model">account.report.external.value</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="VAT 201 Adjustments" editable="bottom">
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="date"/>
+                <field name="target_report_expression_id" string="Box"
+                       domain="[('report_line_id.report_id', '=', context.get('om_ae_report_id')), ('engine', '=', 'external')]"
+                       options="{'no_create': True, 'no_open': True}"/>
+                <field name="target_report_line_id" optional="hide"/>
+                <field name="om_ae_reason" string="Reason"/>
+                <field name="name" string="Description"/>
+                <field name="value" string="Amount" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_external_value_search" model="ir.ui.view">
+        <field name="name">account.report.external.value.search.om.ae.vat</field>
+        <field name="model">account.report.external.value</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="target_report_line_id"/>
+                <field name="date"/>
+                <group>
+                    <filter name="group_line" string="Box" context="{'group_by': 'target_report_line_id'}"/>
+                    <filter name="group_date" string="Date" context="{'group_by': 'date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_vat_adjustments" model="ir.actions.act_window">
+        <field name="name">VAT 201 Adjustments</field>
+        <field name="res_model">account.report.external.value</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_external_value_list"/>
+        <field name="search_view_id" ref="view_external_value_search"/>
+        <field name="domain" eval="[('target_report_expression_id.report_line_id.report_id', '=', ref('l10n_ae.tax_report')), ('target_report_expression_id.engine', '=', 'external')]"/>
+        <field name="context" eval="{'om_ae_report_id': ref('l10n_ae.tax_report')}"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No adjustment yet</p>
+            <p>Adjustments of boxes 1 (per emirate), 7 and 9 of the VAT 201 return, dated in the tax period they
+                belong to. Each has its reason and a description.</p>
+        </field>
+    </record>
+
+</odoo>

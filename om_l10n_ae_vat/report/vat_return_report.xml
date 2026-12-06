@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_vat_return" model="ir.actions.report">
+        <field name="name">VAT 201 Return</field>
+        <field name="model">om.l10n.ae.vat.return</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_ae_vat.report_vat_return</field>
+        <field name="print_report_name">'%s' % object.name</field>
+        <field name="binding_model_id" ref="model_om_l10n_ae_vat_return"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- the working paper of the tax return frame: the boxes, the additional reporting and the adjustments -->
+    <template id="report_vat_return">
+        <t t-call="web.html_container" data_report_dpi="110">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.internal_layout">
+                    <t t-set="company" t-value="o.company_id"/>
+                    <t t-call="om_account_tax_return.report_tax_return_document"/>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>
