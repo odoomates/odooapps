@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_cis_return" model="ir.actions.report">
+        <field name="name">CIS Return</field>
+        <field name="model">om.l10n.uk.cis.return</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_uk_cis.report_cis_return</field>
+        <field name="print_report_name">'%s - %s' % (object.name, object.company_id.name)</field>
+        <field name="binding_model_id" ref="model_om_l10n_uk_cis_return"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_cis_statement" model="ir.actions.report">
+        <field name="name">CIS Payment and Deduction Statement</field>
+        <field name="model">om.l10n.uk.cis.return.line</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_uk_cis.report_cis_statement</field>
+        <field name="print_report_name">'CIS Statement %s - %s' % (object.date_to.strftime('%Y-%m'), object.partner_id.name)</field>
+    </record>
+
+    <template id="report_cis_return">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.internal_layout">
+                    <t t-set="company" t-value="o.company_id"/>
+                    <div class="page">
+                        <h3><t t-out="o.name"/><t t-if="o.nil_return"> (nil return)</t></h3>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <div><strong>Contractor: </strong><t t-out="company.name"/></div>
+                                <div><strong>Employer reference: </strong><t t-out="company.om_cis_employer_ref or ''"/></div>
+                                <div><strong>Accounts Office reference: </strong><t t-out="company.om_cis_accounts_office_ref or ''"/></div>
+                                <div><strong>UTR: </strong><t t-out="(company.partner_id.additional_identifiers or {}).get('GB_UTR', '')"/></div>
+                            </div>
+                            <div class="col-6">
+                                <div><strong>Tax month: </strong><span t-field="o.date_from"/> to <span t-field="o.date_to"/></div>
+                                <div><strong>Due: </strong><span t-field="o.due_date"/></div>
+                                <div><strong>Status: </strong><span t-field="o.state"/></div>
+                                <div t-if="o.filing_reference"><strong>Submission reference: </strong><t t-out="o.filing_reference"/></div>
+                            </div>
+                        </div>
+                        <table class="table table-sm o_main_table" t-if="o.line_ids">
+                            <thead>
+                                <tr>
+                                    <th>Subcontractor</th>
+                                    <th>UTR</th>
+                                    <th>Verification number</th>
+                                    <th class="text-end">Total payments (excl. VAT)</th>
+                                    <th class="text-end">Cost of materials</th>
+                                    <th class="text-end">Amount deducted</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.line_ids" t-as="line">
+                                    <td><t t-out="line.partner_id.name"/></td>
+                                    <td><t t-out="(line.partner_id.additional_identifiers or {}).get('GB_UTR', '')"/></td>
+                                    <td><t t-out="line.verification_number or ''"/></td>
+                                    <td class="text-end"><t t-out="line.gross_pounds"/></td>
+                                    <td class="text-end"><t t-out="line.materials_pounds"/></td>
+                                    <td class="text-end"><span t-field="line.deduction"/></td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr class="fw-bold">
+                                    <td colspan="3">Total</td>
+                                    <td class="text-end"><t t-out="sum(o.line_ids.mapped('gross_pounds'))"/></td>
+                                    <td class="text-end"><t t-out="sum(o.line_ids.mapped('materials_pounds'))"/></td>
+                                    <td class="text-end"><span t-field="o.total_deduction"/></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                        <p t-else="">No payment to subcontractors in the tax month.</p>
+                        <p t-if="o.check_message" class="small text-muted" style="white-space: pre-line;"><t t-out="o.check_message"/></p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_cis_statement">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="line">
+                <t t-call="web.external_layout">
+                    <t t-set="o" t-value="line.return_id"/>
+                    <t t-set="company" t-value="o.company_id"/>
+                    <t t-set="address">
+                        <div t-field="line.partner_id" t-options="{'widget': 'contact', 'fields': ['address', 'name'], 'no_marker': True}"/>
+                    </t>
+                    <div class="page">
+                        <h3>CIS Payment and Deduction Statement</h3>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <div><strong>Contractor: </strong><t t-out="company.name"/></div>
+                                <div><strong>Employer reference: </strong><t t-out="company.om_cis_employer_ref or ''"/></div>
+                                <div><strong>Tax month ending: </strong><span t-field="o.date_to"/></div>
+                            </div>
+                            <div class="col-6">
+                                <div><strong>Subcontractor: </strong><t t-out="line.partner_id.name"/></div>
+                                <div><strong>UTR: </strong><t t-out="(line.partner_id.additional_identifiers or {}).get('GB_UTR', '')"/></div>
+                                <div t-if="line.cis_status == 'unmatched'"><strong>Verification number: </strong><t t-out="line.verification_number or ''"/></div>
+                            </div>
+                        </div>
+                        <table class="table table-sm o_main_table">
+                            <tbody>
+                                <tr><td>Gross amount paid (excl. VAT)</td><td class="text-end"><span t-field="line.gross"/></td></tr>
+                                <tr><td>Less cost of materials</td><td class="text-end"><span t-field="line.materials"/></td></tr>
+                                <tr><td>Amount liable to deduction</td><td class="text-end"><span t-field="line.labour"/></td></tr>
+                                <tr><td>Amount deducted</td><td class="text-end"><span t-field="line.deduction"/></td></tr>
+                                <tr class="fw-bold"><td>Amount payable</td><td class="text-end"><span t-field="line.net_paid"/></td></tr>
+                            </tbody>
+                        </table>
+                        <p class="small">Keep this statement: it shows the CIS deducted from your payments, to be set
+                            against your tax and National Insurance.</p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

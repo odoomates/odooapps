@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_cis_return_form" model="ir.ui.view">
+        <field name="name">om.l10n.uk.cis.return.form</field>
+        <field name="model">om.l10n.uk.cis.return</field>
+        <field name="arch" type="xml">
+            <form string="CIS Return">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_run_checks" type="object" string="Run Checks"
+                            invisible="state != 'draft' or not compute_date"/>
+                    <button name="action_export_csv" type="object" string="CIS300 File (CSV)"
+                            invisible="not compute_date"/>
+                    <button name="action_print" type="object" string="Print" invisible="not compute_date"/>
+                    <button name="action_send_statements" type="object" string="Send Statements"
+                            invisible="not compute_date or nil_return"/>
+                    <button name="action_file" type="object" string="Mark as Filed"
+                            invisible="state != 'draft' or not compute_date"
+                            confirm="File the return on the HMRC online service first. Mark it as filed?"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'filed'"
+                            groups="account.group_account_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="date_from" readonly="state != 'draft'"/>
+                            <field name="date_to" readonly="1" force_save="1"/>
+                            <field name="due_date"/>
+                            <field name="nil_return" invisible="not compute_date"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="compute_date"/>
+                            <field name="filing_reference" readonly="state != 'draft'"/>
+                            <field name="filing_date" invisible="not filing_date"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-danger" role="alert" invisible="not check_errors">
+                        <field name="check_message" nolabel="1"/>
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="check_errors or not check_message">
+                        <field name="check_message" nolabel="1"/>
+                    </div>
+                    <notebook>
+                        <page string="Subcontractors" name="lines">
+                            <field name="line_ids" readonly="1">
+                                <list>
+                                    <field name="partner_id"/>
+                                    <field name="cis_status"/>
+                                    <field name="verification_number" optional="show"/>
+                                    <field name="labour" optional="hide" sum="Labour"/>
+                                    <field name="materials" sum="Materials"/>
+                                    <field name="gross" sum="Total"/>
+                                    <field name="deduction" sum="Deductions"/>
+                                    <field name="net_paid" optional="show" sum="Paid"/>
+                                    <field name="unallocated" optional="hide"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <button name="action_print_statement" type="object" string="Statement"
+                                            icon="fa-print"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="currency_id" invisible="1"/>
+                                <field name="total_gross"/>
+                                <field name="total_materials"/>
+                                <field name="total_deduction" class="oe_subtotal_footer_separator"/>
+                            </group>
+                        </page>
+                        <page string="Declarations" name="declarations">
+                            <group>
+                                <field name="declaration_employment" readonly="state != 'draft'"
+                                       invisible="nil_return"/>
+                                <field name="declaration_verification" readonly="state != 'draft'"
+                                       invisible="nil_return"/>
+                                <field name="declaration_inactivity" readonly="state != 'draft'"
+                                       invisible="not nil_return"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_cis_return_list" model="ir.ui.view">
+        <field name="name">om.l10n.uk.cis.return.list</field>
+        <field name="model">om.l10n.uk.cis.return</field>
+        <field name="arch" type="xml">
+            <list string="CIS Returns" decoration-muted="state == 'filed'">
+                <field name="name"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="due_date"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="nil_return" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="total_gross" sum="Total"/>
+                <field name="total_materials" optional="hide"/>
+                <field name="total_deduction" sum="Deductions"/>
+                <field name="state" widget="badge" decoration-success="state == 'filed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_cis_return_search" model="ir.ui.view">
+        <field name="name">om.l10n.uk.cis.return.search</field>
+        <field name="model">om.l10n.uk.cis.return</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="line_ids" string="Subcontractor" filter_domain="[('line_ids.partner_id', 'ilike', self)]"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filed" string="Filed" domain="[('state', '=', 'filed')]"/>
+                <separator/>
+                <filter name="date_to" string="Tax Month" date="date_to"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_cis_return" model="ir.actions.act_window">
+        <field name="name">CIS Returns</field>
+        <field name="res_model">om.l10n.uk.cis.return</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create the CIS return of a tax month</p>
+            <p>The payments of the tax month (6th to 5th) to the CIS subcontractors give the labour, the materials and
+                the deductions of the CIS300 return, filed on the HMRC online service.</p>
+        </field>
+    </record>
+
+</odoo>
