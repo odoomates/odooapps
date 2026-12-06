@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Third Schedule to the Income Tax Ordinance, 2001 (amended up to 30 June 2026) -->
+
+    <record id="asset_class_building" model="om.l10n.pk.asset.class">
+        <field name="sequence">10</field>
+        <field name="code">Part I, I</field>
+        <field name="name">Buildings (all types)</field>
+        <field name="method">wdv</field>
+        <field name="rate">10</field>
+        <field name="allowance_type">none</field>
+        <field name="immovable" eval="True"/>
+        <field name="note">The cost of the land is not part of the cost (section 22(13)(b)).</field>
+    </record>
+
+    <record id="asset_class_plant" model="om.l10n.pk.asset.class">
+        <field name="sequence">20</field>
+        <field name="code">Part I, II</field>
+        <field name="name">Machinery and plant</field>
+        <field name="method">wdv</field>
+        <field name="rate">15</field>
+        <field name="allowance_type">initial</field>
+        <field name="note">Initial allowance of 25% on plant and machinery placed into service in Pakistan for the first time (section 23).</field>
+    </record>
+
+    <record id="asset_class_furniture" model="om.l10n.pk.asset.class">
+        <field name="sequence">30</field>
+        <field name="code">Part I, II</field>
+        <field name="name">Furniture (including fittings)</field>
+        <field name="method">wdv</field>
+        <field name="rate">15</field>
+        <field name="allowance_type">none</field>
+        <field name="note">Furniture gets no initial allowance (section 23(5)).</field>
+    </record>
+
+    <record id="asset_class_vehicle" model="om.l10n.pk.asset.class">
+        <field name="sequence">40</field>
+        <field name="code">Part I, II</field>
+        <field name="name">Motor vehicles not plying for hire</field>
+        <field name="method">wdv</field>
+        <field name="rate">15</field>
+        <field name="allowance_type">none</field>
+        <field name="cost_cap">7500000</field>
+        <field name="note">The cost of a passenger transport vehicle not plying for hire is capped at 7.5 million rupees (section 22(13)(a)); no initial allowance for a road transport vehicle not plying for hire.</field>
+    </record>
+
+    <record id="asset_class_vehicle_hire" model="om.l10n.pk.asset.class">
+        <field name="sequence">50</field>
+        <field name="code">Part I, II</field>
+        <field name="name">Motor vehicles plying for hire</field>
+        <field name="method">wdv</field>
+        <field name="rate">15</field>
+        <field name="allowance_type">initial</field>
+        <field name="unconfirmed" eval="True"/>
+    </record>
+
+    <record id="asset_class_ships_books" model="om.l10n.pk.asset.class">
+        <field name="sequence">60</field>
+        <field name="code">Part I, II</field>
+        <field name="name">Ships, technical or professional books</field>
+        <field name="method">wdv</field>
+        <field name="rate">15</field>
+        <field name="allowance_type">none</field>
+    </record>
+
+    <record id="asset_class_computer" model="om.l10n.pk.asset.class">
+        <field name="sequence">70</field>
+        <field name="code">Part I, III</field>
+        <field name="name">Computer hardware including printer, monitor and allied items</field>
+        <field name="method">wdv</field>
+        <field name="rate">30</field>
+        <field name="allowance_type">initial</field>
+        <field name="unconfirmed" eval="True"/>
+        <field name="note">Initial allowance: check that the hardware is plant and machinery for section 23.</field>
+    </record>
+
+    <record id="asset_class_it_machinery" model="om.l10n.pk.asset.class">
+        <field name="sequence">80</field>
+        <field name="code">Part I, III</field>
+        <field name="name">Machinery and equipment used in the manufacture of IT products</field>
+        <field name="method">wdv</field>
+        <field name="rate">30</field>
+        <field name="allowance_type">initial</field>
+    </record>
+
+    <record id="asset_class_aircraft" model="om.l10n.pk.asset.class">
+        <field name="sequence">90</field>
+        <field name="code">Part I, III</field>
+        <field name="name">Aircraft and aero engines</field>
+        <field name="method">wdv</field>
+        <field name="rate">30</field>
+        <field name="allowance_type">none</field>
+        <field name="unconfirmed" eval="True"/>
+    </record>
+
+    <record id="asset_class_offshore" model="om.l10n.pk.asset.class">
+        <field name="sequence">100</field>
+        <field name="code">Part I, IV(b)</field>
+        <field name="name">Offshore platforms and production installations (mineral oil concerns)</field>
+        <field name="method">wdv</field>
+        <field name="rate">20</field>
+        <field name="allowance_type">none</field>
+    </record>
+
+    <record id="asset_class_ramp" model="om.l10n.pk.asset.class">
+        <field name="sequence">110</field>
+        <field name="code">Part I, V</field>
+        <field name="name">Ramps for access of persons with disabilities (up to Rs. 250,000 each)</field>
+        <field name="method">wdv</field>
+        <field name="rate">100</field>
+        <field name="allowance_type">none</field>
+    </record>
+
+    <record id="asset_class_intangible" model="om.l10n.pk.asset.class">
+        <field name="sequence">120</field>
+        <field name="code">Section 24</field>
+        <field name="name">Intangibles</field>
+        <field name="method">intangible</field>
+        <field name="rate">0</field>
+        <field name="allowance_type">none</field>
+        <field name="useful_life">15</field>
+        <field name="note">Cost over the normal useful life in whole years; fifteen years when it cannot be ascertained (section 24(4)).</field>
+    </record>
+
+    <record id="asset_class_precommencement" model="om.l10n.pk.asset.class">
+        <field name="sequence">130</field>
+        <field name="code">Part III</field>
+        <field name="name">Pre-commencement expenditure</field>
+        <field name="method">precommencement</field>
+        <field name="rate">20</field>
+        <field name="allowance_type">none</field>
+    </record>
+
+</odoo>
