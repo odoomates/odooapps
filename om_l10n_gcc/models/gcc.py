@@ -1,5 +1,6 @@
-"""The facts shared by the six GCC countries: currencies, IBANs, tax numbers, the due dates of the VAT returns,
-and the boxes of the VAT returns of the Community tax reports by their place in the GCC VAT Framework Agreement.
+"""The facts shared by the six GCC countries: tax numbers, the due dates of the VAT returns, and the boxes of the
+VAT returns of the Community tax reports by their place in the GCC VAT Framework Agreement. The currencies and the
+IBANs are in ``om_l10n_gcc_bank_statement`` (``parsers/gcc_iban.py``).
 
 Nothing here reads the database. The values marked UNCONFIRMED are not taken from an official source: they only
 give warnings, never block a document.
@@ -12,50 +13,8 @@ from odoo.tools.translate import LazyTranslate
 
 _lt = LazyTranslate(__name__)
 
-# the fiscal countries (lower case codes) and their currencies
+# the fiscal countries (lower case codes)
 COUNTRIES = ('ae', 'sa', 'om', 'bh', 'qa', 'kw')
-CURRENCIES = {'ae': 'AED', 'sa': 'SAR', 'om': 'OMR', 'bh': 'BHD', 'qa': 'QAR', 'kw': 'KWD'}
-
-# IBAN of each country: (length, length of the bank code after the check digits, the bank code is letters)
-IBANS = {
-    'AE': (23, 3, False),
-    'SA': (24, 2, False),
-    'OM': (23, 3, False),
-    'BH': (22, 4, True),
-    'QA': (29, 4, True),
-    'KW': (30, 4, True),
-}
-
-
-def clean_iban(value):
-    """``value`` without spaces nor dashes, in upper case."""
-    return re.sub(r'[\s\-]', '', value or '').upper()
-
-
-def iban_checksum_ok(iban):
-    """Whether the check digits of ``iban`` are right (ISO 13616, modulo 97)."""
-    if len(iban) < 5 or not iban.isalnum():
-        return False
-    moved = iban[4:] + iban[:4]
-    digits = ''.join(str(int(char, 36)) for char in moved)
-    return int(digits) % 97 == 1
-
-
-def iban_parts(value):
-    """:return: {'country', 'bank_code', 'account'} of a GCC IBAN, or None when ``value`` is not one: wrong
-    length, bank code or check digits."""
-    iban = clean_iban(value)
-    spec = IBANS.get(iban[:2])
-    if not spec:
-        return None
-    length, bank_length, letters = spec
-    if len(iban) != length or not iban[2:4].isdigit() or not iban_checksum_ok(iban):
-        return None
-    bank_code = iban[4:4 + bank_length]
-    if (letters and not bank_code.isalpha()) or (not letters and not bank_code.isdigit()):
-        return None
-    return {'country': iban[:2], 'bank_code': bank_code, 'account': iban[4 + bank_length:]}
-
 
 # tax registration numbers: (regular expression, confirmed). Countries without VAT have none.
 TAX_NUMBERS = {

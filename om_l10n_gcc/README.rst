@@ -4,8 +4,11 @@ GCC - Accounting Base
 
 The base shared by the Odoo Mates accounting modules of the GCC countries
 (United Arab Emirates, Saudi Arabia, Oman, Bahrain, Qatar, Kuwait) on Odoo 20
-Community Edition. It installs IFRS Financial Statements, Tax Returns, Bank
-Statement Import and the Community GCC invoices (``l10n_gcc_invoice``).
+Community Edition. It installs IFRS Financial Statements, Tax Returns and the
+Community GCC invoices (``l10n_gcc_invoice``). The GCC IBANs and the reading of
+the bank statements are in GCC - Bank Statement Import Base
+(``om_l10n_gcc_bank_statement``), installed by the bank statement modules of
+the countries.
 
 Features
 ========
@@ -24,9 +27,6 @@ Features
 * **Due dates** of the VAT returns: the UAE the 28th day after the period,
   Saudi Arabia and Bahrain the last day of the next month, Oman the 30th day
   after the period.
-* **IBANs** of the six countries: length, bank code and check digits.
-* **Bank statements** written in English or Arabic: the base of the readers of
-  the GCC banks (columns, balance rows, Arabic digits, currencies).
 
 Points not confirmed by an official source, which only give warnings: the
 formats of the UAE, Bahrain and Oman tax numbers and the due date in Oman.

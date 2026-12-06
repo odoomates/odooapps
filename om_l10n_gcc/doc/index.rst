@@ -9,7 +9,9 @@ User guide of ``om_l10n_gcc`` for Odoo 20.
 
 It is the common base of the accounting modules of the GCC countries. It is installed by them, or by itself on a
 database with a company in the United Arab Emirates, Saudi Arabia, Oman, Bahrain, Qatar or Kuwait. It installs
-IFRS Financial Statements, Tax Returns, Bank Statement Import and the Community GCC invoices in English and Arabic.
+IFRS Financial Statements, Tax Returns and the Community GCC invoices in English and Arabic. The GCC IBANs and the
+reading of the bank statements are in GCC - Bank Statement Import Base (``om_l10n_gcc_bank_statement``), installed
+by the bank statement modules of the countries.
 
 2. IFRS statements in English and Arabic
 ========================================
@@ -47,9 +49,9 @@ These are warnings: mark them as reviewed when they are right.
 4. For a country module
 =======================
 
-* ``models/gcc.py``: currencies, IBANs (``iban_parts``), tax numbers (``tax_number_problem``), due dates
-  (``due_date``), the GCC categories of the boxes (``CATEGORIES``, ``BOXES``).
+* ``models/gcc.py``: tax numbers (``tax_number_problem``), due dates (``due_date``), the GCC categories of the
+  boxes (``CATEGORIES``, ``BOXES``).
 * ``models/ifrs_gcc.py``: ``GccLayout``, the IFRS layout to subclass with the accounts of the chart.
 * ``om.tax.return.mixin._om_gcc_boxes()``: add the boxes of the country return.
-* ``parsers/gcc_bank.py``: ``GccBankReader``, the bank statement reader to subclass with the banks of the country
-  and to register with ``account.statement.import._om_bank_table_readers()``.
+* The bank statement reader ``GccBankReader`` and the currencies and IBANs (``iban_parts``) are in
+  ``om_l10n_gcc_bank_statement``: a bank statement module depends on it, not on this module.
