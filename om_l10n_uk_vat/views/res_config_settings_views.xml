@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.l10n.uk.vat</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="om_account_tax_return.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <setting id="om_tax_return_period" position="after">
+                <setting id="om_uk_vat_flat_rate" company_dependent="1" invisible="country_code not in ('GB', 'XI')"
+                         help="UK: box 1 is a flat percentage of the VAT-inclusive turnover; only the VAT on capital goods of 2,000 GBP or more is reclaimed (VAT Notice 733).">
+                    <field name="om_uk_vat_flat_rate"/>
+                    <div class="mt8" invisible="not om_uk_vat_flat_rate">
+                        <label for="om_uk_vat_flat_rate_percent" class="o_light_label"/>
+                        <field name="om_uk_vat_flat_rate_percent" class="oe_inline"/> %
+                    </div>
+                    <div class="mt8">
+                        <button name="%(om_l10n_uk_vat.action_vat_return)d" icon="east" type="action"
+                                string="UK VAT Returns" class="btn-link"/>
+                    </div>
+                </setting>
+            </setting>
+        </field>
+    </record>
+</odoo>
