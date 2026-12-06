@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_account_map_list" model="ir.ui.view">
+        <field name="name">om.ifrs.account.map.list</field>
+        <field name="model">om.ifrs.account.map</field>
+        <field name="arch" type="xml">
+            <list string="IFRS Statement Mapping" editable="bottom">
+                <header>
+                    <button name="action_add_unmapped" type="object" string="Add Unmapped Accounts"
+                            class="btn-secondary" display="always"
+                            help="Add a line for each account that only its type places in the statements."/>
+                </header>
+                <field name="account_id" options="{'no_create': True}"/>
+                <field name="code_prefix"/>
+                <field name="category"/>
+                <field name="function" optional="show"/>
+                <field name="note" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_account_map_search" model="ir.ui.view">
+        <field name="name">om.ifrs.account.map.search</field>
+        <field name="model">om.ifrs.account.map</field>
+        <field name="arch" type="xml">
+            <search string="IFRS Statement Mapping">
+                <field name="account_id"/>
+                <field name="code_prefix"/>
+                <field name="category"/>
+                <filter name="to_check" string="To Check" domain="[('note', '!=', False)]"/>
+                <group>
+                    <filter name="group_category" string="Statement Line" context="{'group_by': 'category'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_account_map" model="ir.actions.act_window">
+        <field name="name">IFRS Statement Mapping</field>
+        <field name="res_model">om.ifrs.account.map</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Map your accounts to the IFRS statements</p>
+            <p>Every account is placed by its type already, and by the chart of accounts when a country module
+               knows it. Map here the accounts the type does not place well, one by one or by code prefix, and the
+               function of an expense for the Statement of Profit or Loss by function. "Add Unmapped Accounts"
+               lists the accounts that only their type places today.</p>
+        </field>
+    </record>
+
+</odoo>
