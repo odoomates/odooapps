@@ -20,7 +20,8 @@ class TestDeferred(TransactionCase):
             'name': 'Deferred Income', 'code': 'OMDEF2',
             'account_type': 'liability_current',
         })
-        journal = cls.env['account.journal'].search([('type', '=', 'general')], limit=1)
+        journal = cls.env['account.journal'].search([
+            ('type', '=', 'general'), ('company_id', '=', company.id)], limit=1)
         company.write({
             'om_deferred_expense_journal_id': journal.id,
             'om_deferred_revenue_journal_id': journal.id,
@@ -36,8 +37,8 @@ class TestDeferred(TransactionCase):
 
     @classmethod
     def _account(cls, account_type):
-        return cls.env['account.account'].search(
-            [('account_type', '=', account_type)], limit=1)
+        return cls.env['account.account'].search([
+            ('account_type', '=', account_type), ('company_id', '=', cls.env.company.id)], limit=1)
 
     def _bill(self, amount=1200.0, start='2026-01-01', end='2026-12-31', date='2026-01-01'):
         move = self.env['account.move'].create({

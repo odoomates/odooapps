@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_property_form_inherit_om_ae_einvoice" model="ir.ui.view">
+        <field name="name">res.partner.form.inherit.om.ae.einvoice</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="account_edi_ubl_cii.view_partner_property_form"/>
+        <field name="arch" type="xml">
+            <group name="electronic_invoicing" position="after">
+                <group string="UAE E-Invoicing" name="om_ae_einvoice" invisible="country_code != 'AE'">
+                    <field name="country_code" invisible="1"/>
+                    <field name="om_ae_trade_licence"/>
+                    <field name="om_ae_issuing_authority"/>
+                    <field name="om_ae_cabinet_decision"/>
+                    <field name="om_ae_emirates_id" placeholder="784-1990-1234567-1"/>
+                    <field name="om_ae_passport_number"/>
+                    <field name="om_ae_passport_country_id" options="{'no_create': True}"/>
+                    <div colspan="2" class="text-muted">
+                        One registration is written in the e-invoice, in this order: trade licence, Cabinet Decision,
+                        Emirates ID, passport. The TRN goes in the VAT field of the partner.
+                    </div>
+                </group>
+            </group>
+        </field>
+    </record>
+</odoo>

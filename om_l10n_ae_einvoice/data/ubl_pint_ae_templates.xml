@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Nodes of PINT AE that the generic UBL 2.1 templates do not write. -->
+
+    <template id="ubl_pint_ae_InvoiceType" inherit_id="account_edi_ubl_cii.ubl_21_InvoiceType" primary="True">
+        <xpath expr="//*[local-name()='ProfileID']" position="after">
+            <t xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+                <cbc:ProfileExecutionID t-out="vals.get('profile_execution_id')"/>
+            </t>
+        </xpath>
+        <xpath expr="//*[local-name()='AccountingCustomerParty']" position="after">
+            <t t-call="om_l10n_ae_einvoice.ubl_pint_ae_OtherParties"/>
+        </xpath>
+        <xpath expr="//*[local-name()='TaxTotal']" position="before">
+            <t t-call="om_l10n_ae_einvoice.ubl_pint_ae_TaxExchangeRate"/>
+        </xpath>
+    </template>
+
+    <template id="ubl_pint_ae_CreditNoteType" inherit_id="account_edi_ubl_cii.ubl_21_CreditNoteType" primary="True">
+        <xpath expr="//*[local-name()='ProfileID']" position="after">
+            <t xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+                <cbc:ProfileExecutionID t-out="vals.get('profile_execution_id')"/>
+            </t>
+        </xpath>
+        <xpath expr="//*[local-name()='AccountingCustomerParty']" position="after">
+            <t t-call="om_l10n_ae_einvoice.ubl_pint_ae_OtherParties"/>
+        </xpath>
+        <xpath expr="//*[local-name()='TaxTotal']" position="before">
+            <t t-call="om_l10n_ae_einvoice.ubl_pint_ae_TaxExchangeRate"/>
+        </xpath>
+    </template>
+
+    <!-- BTAE-01 beneficiary ID and BTAE-14 principal ID. -->
+    <template id="ubl_pint_ae_OtherParties">
+        <t xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+           xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+            <cac:BuyerCustomerParty t-if="vals.get('buyer_customer_party_id')">
+                <cac:Party>
+                    <cac:PartyIdentification>
+                        <cbc:ID t-out="vals['buyer_customer_party_id']"/>
+                    </cac:PartyIdentification>
+                </cac:Party>
+            </cac:BuyerCustomerParty>
+            <cac:SellerSupplierParty t-if="vals.get('seller_supplier_party_id')">
+                <cac:Party>
+                    <cac:PartyIdentification>
+                        <cbc:ID t-out="vals['seller_supplier_party_id']"/>
+                    </cac:PartyIdentification>
+                </cac:Party>
+            </cac:SellerSupplierParty>
+        </t>
+    </template>
+
+    <!-- BTAE-04 exchange rate to AED. -->
+    <template id="ubl_pint_ae_TaxExchangeRate">
+        <t xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2">
+            <cac:TaxExchangeRate t-if="vals.get('tax_exchange_rate_vals')">
+                <t t-call="{{ExchangeRateType_template}}">
+                    <t t-set="vals" t-value="vals['tax_exchange_rate_vals']"/>
+                </t>
+            </cac:TaxExchangeRate>
+        </t>
+    </template>
+
+    <template id="ubl_pint_ae_InvoiceLineType" inherit_id="account_edi_ubl_cii.ubl_20_InvoiceLineType" primary="True">
+        <xpath expr="//*[local-name()='BaseQuantity']" position="after">
+            <t t-call="om_l10n_ae_einvoice.ubl_pint_ae_GrossPrice"/>
+        </xpath>
+        <xpath expr="//*[local-name()='Price']" position="after">
+            <t t-call="om_l10n_ae_einvoice.ubl_pint_ae_ItemPriceExtension"/>
+        </xpath>
+    </template>
+
+    <template id="ubl_pint_ae_CreditNoteLineType" inherit_id="account_edi_ubl_cii.ubl_21_CreditNoteLineType" primary="True">
+        <xpath expr="//*[local-name()='BaseQuantity']" position="after">
+            <t t-call="om_l10n_ae_einvoice.ubl_pint_ae_GrossPrice"/>
+        </xpath>
+        <xpath expr="//*[local-name()='Price']" position="after">
+            <t t-call="om_l10n_ae_einvoice.ubl_pint_ae_ItemPriceExtension"/>
+        </xpath>
+    </template>
+
+    <!-- IBR-126-AE: gross price, equal to the net price (the line discount is a line allowance). -->
+    <template id="ubl_pint_ae_GrossPrice">
+        <t xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+           xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+            <cac:AllowanceCharge t-if="price_vals.get('om_ae_gross_price')">
+                <cbc:ChargeIndicator t-out="'false'"/>
+                <cbc:Amount t-att-currencyID="price_vals['currency'].name" t-out="'0.0'"/>
+                <cbc:BaseAmount t-att-currencyID="price_vals['currency'].name" t-out="price_vals.get('price_amount')"/>
+            </cac:AllowanceCharge>
+        </t>
+    </template>
+
+    <!-- BTAE-10 line amount with VAT and BTAE-08 line VAT, in AED. -->
+    <template id="ubl_pint_ae_ItemPriceExtension">
+        <t xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+           xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+            <cac:ItemPriceExtension t-if="vals.get('item_price_extension_vals')">
+                <t t-set="extension_vals" t-value="vals['item_price_extension_vals']"/>
+                <cbc:Amount t-att-currencyID="extension_vals['currency'].name"
+                            t-out="format_float(extension_vals['amount'], extension_vals['currency_dp'])"/>
+                <cac:TaxTotal t-if="extension_vals.get('tax_amount') is not None">
+                    <cbc:TaxAmount t-att-currencyID="extension_vals['currency'].name"
+                                   t-out="format_float(extension_vals['tax_amount'], extension_vals['currency_dp'])"/>
+                </cac:TaxTotal>
+            </cac:ItemPriceExtension>
+        </t>
+    </template>
+
+    <!-- BTAE-22 incoterms. -->
+    <template id="ubl_pint_ae_DeliveryType" inherit_id="account_edi_ubl_cii.ubl_20_DeliveryType" primary="True">
+        <xpath expr="//*[local-name()='DeliveryParty']" position="after">
+            <t xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+               xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+                <cac:DeliveryTerms t-if="vals.get('delivery_terms_id')">
+                    <cbc:ID t-att-schemeID="vals.get('delivery_terms_scheme')" t-out="vals['delivery_terms_id']"/>
+                </cac:DeliveryTerms>
+            </t>
+        </xpath>
+    </template>
+</odoo>
