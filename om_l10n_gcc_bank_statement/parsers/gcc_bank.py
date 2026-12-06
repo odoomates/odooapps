@@ -10,7 +10,7 @@ import re
 
 from odoo.addons.om_account_bank_statement_import.parsers.bank_table import BankTableReader
 
-from ..models import gcc
+from . import gcc_iban
 
 ARABIC_DIGITS = {ord(digit): str(number) for number, digit in enumerate('٠١٢٣٤٥٦٧٨٩')}
 ARABIC_DIGITS.update({ord(digit): str(number) for number, digit in enumerate('۰۱۲۳۴۵۶۷۸۹')})
@@ -108,10 +108,10 @@ class GccBankReader(BankTableReader):
     currency_marks = CURRENCY_MARKS
 
     def __init__(self):
-        spec = gcc.IBANS.get(self.country)
+        spec = gcc_iban.IBANS.get(self.country)
         if spec:
             self.iban_length, self.iban_bank_length = spec[0], spec[1]
-        currency = gcc.CURRENCIES.get(self.country.lower())
+        currency = gcc_iban.CURRENCIES.get(self.country.lower())
         if currency and not self.currencies:
             self.currencies = (currency,)
         suffixes = [key(currency) for currency in self.currencies]
@@ -126,5 +126,5 @@ class GccBankReader(BankTableReader):
 
     def iban_parts(self, iban):
         """{'country', 'bank_code', 'account'} of an IBAN of the country, or None."""
-        parts = gcc.iban_parts(iban)
+        parts = gcc_iban.iban_parts(iban)
         return parts if parts and parts['country'] == self.country else None

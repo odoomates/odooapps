@@ -16,15 +16,15 @@ imported are skipped, and the other party, the reference and the cheque number o
 remittances) and cheques are read from the narration.
 
 Installed by itself with the bank statement import on a database with a UAE company. Built on the bank table
-reader of the statement import and the GCC - Accounting Base module: this module adds the UAE banks and the
-narration of their transfers and cheques.
+reader of the statement import and the GCC - Bank Statement Import Base module: this module adds the UAE banks and
+the narration of their transfers and cheques.
     """,
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'license': 'LGPL-3',
     'support': 'odoomates@gmail.com',
     'countries': ['ae'],
-    'depends': ['om_account_bank_statement_import', 'l10n_ae', 'om_l10n_gcc'],
+    'depends': ['om_account_bank_statement_import', 'l10n_ae', 'om_l10n_gcc_bank_statement'],
     'data': [
         'views/account_statement_import_views.xml',
     ],
