@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_batch_payment_form_bacs" model="ir.ui.view">
+        <field name="name">account.batch.payment.form.bacs</field>
+        <field name="model">account.batch.payment</field>
+        <field name="inherit_id" ref="om_account_batch_payment.view_batch_payment_form"/>
+        <field name="arch" type="xml">
+            <button name="action_download_file" position="after">
+                <button name="action_download_file" type="object" string="Download Bacs File" class="btn-primary"
+                        invisible="state == 'draft' or layout_id or payment_method_code != 'om_bacs_ct'"/>
+                <button name="action_generate_file" type="object" string="Regenerate Bacs File"
+                        invisible="state != 'sent' or layout_id or payment_method_code != 'om_bacs_ct'"/>
+            </button>
+            <field name="layout_id" position="after">
+                <field name="payment_method_code" invisible="1"/>
+                <field name="om_bacs_serial" invisible="not om_bacs_serial"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>
