@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_tax_form" model="ir.ui.view">
+        <field name="name">account.tax.form.om_l10n_pk_sales_tax</field>
+        <field name="model">account.tax</field>
+        <field name="inherit_id" ref="account.view_tax_form"/>
+        <field name="arch" type="xml">
+            <field name="tax_group_id" position="after">
+                <field name="om_pk_st_box" invisible="country_code != 'PK'"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- the mapping of the taxes to the boxes of the sales tax return -->
+    <record id="view_tax_mapping_list" model="ir.ui.view">
+        <field name="name">account.tax.list.om_l10n_pk_sales_tax.mapping</field>
+        <field name="model">account.tax</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="Sales Tax Mapping" editable="bottom" create="false" delete="false">
+                <field name="sequence" widget="handle"/>
+                <field name="name" readonly="1"/>
+                <field name="description" readonly="1" optional="show"/>
+                <field name="type_tax_use" readonly="1"/>
+                <field name="amount_type" readonly="1" optional="hide"/>
+                <field name="amount" readonly="1"/>
+                <field name="l10n_pk_is_further_tax" readonly="1" optional="show"/>
+                <field name="is_withholding_tax" readonly="1" optional="show"/>
+                <field name="om_pk_st_box"/>
+                <field name="company_id" groups="base.group_multi_company" readonly="1" optional="show"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_tax_mapping_search" model="ir.ui.view">
+        <field name="name">account.tax.search.om_l10n_pk_sales_tax.mapping</field>
+        <field name="model">account.tax</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="om_pk_st_box"/>
+                <filter name="sale" string="Sales" domain="[('type_tax_use', '=', 'sale')]"/>
+                <filter name="purchase" string="Purchases" domain="[('type_tax_use', '=', 'purchase')]"/>
+                <separator/>
+                <filter name="unmapped" string="In No Box" domain="[('om_pk_st_box', '=', False)]"/>
+                <separator/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_box" string="Box" context="{'group_by': 'om_pk_st_box'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_tax_mapping" model="ir.actions.act_window">
+        <field name="name">Sales Tax Mapping</field>
+        <field name="res_model">account.tax</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_tax_mapping_list"/>
+        <field name="search_view_id" ref="view_tax_mapping_search"/>
+        <field name="domain">[('country_id.code', '=', 'PK'), ('type_tax_use', 'in', ('sale', 'purchase'))]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Pakistani taxes</p>
+            <p>The taxes of the Pakistani chart of accounts and the box of the sales tax return each one goes to.</p>
+        </field>
+    </record>
+
+</odoo>

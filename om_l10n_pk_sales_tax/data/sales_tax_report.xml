@@ -1,0 +1,406 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo auto_sequence="1">
+
+    <!-- The monthly sales tax return (Sales Tax Act, 1990): the taxes of the Pakistani chart of accounts have no
+         tax grids, so each box reads the journal items of the taxes set to it (field om_pk_st_box). -->
+    <record id="sales_tax_report" model="account.report">
+        <field name="name">Sales Tax Return (Pakistan)</field>
+        <field name="root_report_id" ref="account.generic_tax_report"/>
+        <field name="country_id" ref="base.pk"/>
+        <field name="availability_condition">country</field>
+        <field name="column_ids">
+            <record id="sales_tax_report_base" model="account.report.column">
+                <field name="name">Value</field>
+                <field name="expression_label">base</field>
+            </record>
+            <record id="sales_tax_report_tax" model="account.report.column">
+                <field name="name">Sales Tax</field>
+                <field name="expression_label">tax</field>
+            </record>
+        </field>
+        <field name="line_ids">
+            <record id="sales_tax_line_a" model="account.report.line">
+                <field name="name">Sales</field>
+                <field name="code">PKST_A</field>
+                <field name="hierarchy_level">0</field>
+                <field name="children_ids">
+                    <record id="sales_tax_line_1" model="account.report.line">
+                        <field name="name">Sales at the standard rate</field>
+                        <field name="code">PKST_1</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_1_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_pk_st_box', '=', 'out_standard')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                            <record id="sales_tax_line_1_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_pk_st_box', '=', 'out_standard')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_2" model="account.report.line">
+                        <field name="name">Sales at reduced rates</field>
+                        <field name="code">PKST_2</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_2_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_pk_st_box', '=', 'out_reduced')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                            <record id="sales_tax_line_2_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_pk_st_box', '=', 'out_reduced')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_3" model="account.report.line">
+                        <field name="name">Sales at other rates (SRO)</field>
+                        <field name="code">PKST_3</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_3_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_pk_st_box', '=', 'out_other')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                            <record id="sales_tax_line_3_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_pk_st_box', '=', 'out_other')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_4" model="account.report.line">
+                        <field name="name">Sales at retail price (Third Schedule)</field>
+                        <field name="code">PKST_4</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_4_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_pk_st_box', '=', 'out_retail')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                            <record id="sales_tax_line_4_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_pk_st_box', '=', 'out_retail')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_5" model="account.report.line">
+                        <field name="name">Zero-rated sales</field>
+                        <field name="code">PKST_5</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_5_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_pk_st_box', '=', 'out_zero')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_6" model="account.report.line">
+                        <field name="name">Exempt sales</field>
+                        <field name="code">PKST_6</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_6_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_pk_st_box', '=', 'out_exempt')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_7" model="account.report.line">
+                        <field name="name">Further tax</field>
+                        <field name="code">PKST_7</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_7_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_pk_st_box', '=', 'out_further')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                            <record id="sales_tax_line_7_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_pk_st_box', '=', 'out_further')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_8" model="account.report.line">
+                        <field name="name">Extra tax</field>
+                        <field name="code">PKST_8</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_8_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_pk_st_box', '=', 'out_extra')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                            <record id="sales_tax_line_8_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_pk_st_box', '=', 'out_extra')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_9" model="account.report.line">
+                        <field name="name">Output tax</field>
+                        <field name="code">PKST_9</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_9_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">PKST_1.base + PKST_2.base + PKST_3.base + PKST_4.base + PKST_5.base + PKST_6.base</field>
+                            </record>
+                            <record id="sales_tax_line_9_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">PKST_1.tax + PKST_2.tax + PKST_3.tax + PKST_4.tax + PKST_7.tax + PKST_8.tax</field>
+                            </record>
+                        </field>
+                    </record>
+                </field>
+            </record>
+            <record id="sales_tax_line_b" model="account.report.line">
+                <field name="name">Purchases</field>
+                <field name="code">PKST_B</field>
+                <field name="hierarchy_level">0</field>
+                <field name="children_ids">
+                    <record id="sales_tax_line_10" model="account.report.line">
+                        <field name="name">Purchases with input tax</field>
+                        <field name="code">PKST_10</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_10_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_pk_st_box', '=', 'in_standard')]"/>
+                                <field name="subformula">sum</field>
+                            </record>
+                            <record id="sales_tax_line_10_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_pk_st_box', '=', 'in_standard')]"/>
+                                <field name="subformula">sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_11" model="account.report.line">
+                        <field name="name">Purchases at retail price (Third Schedule)</field>
+                        <field name="code">PKST_11</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_11_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_pk_st_box', '=', 'in_retail')]"/>
+                                <field name="subformula">sum</field>
+                            </record>
+                            <record id="sales_tax_line_11_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_pk_st_box', '=', 'in_retail')]"/>
+                                <field name="subformula">sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_12" model="account.report.line">
+                        <field name="name">Zero-rated and exempt purchases</field>
+                        <field name="code">PKST_12</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_12_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_pk_st_box', '=', 'in_exempt')]"/>
+                                <field name="subformula">sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_13" model="account.report.line">
+                        <field name="name">Input tax on capital goods (outside the 90% limit)</field>
+                        <field name="code">PKST_13</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_13_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_pk_st_box', '=', 'in_capital')]"/>
+                                <field name="subformula">sum</field>
+                            </record>
+                            <record id="sales_tax_line_13_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_pk_st_box', '=', 'in_capital')]"/>
+                                <field name="subformula">sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_14" model="account.report.line">
+                        <field name="name">Input tax subject to the 90% limit</field>
+                        <field name="code">PKST_14</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_14_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">PKST_10.tax + PKST_11.tax</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_15" model="account.report.line">
+                        <field name="name">Input tax above 90% of the output tax (not adjustable in the period)</field>
+                        <field name="code">PKST_15</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_15_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">PKST_14.tax - 0.9 * PKST_9.tax</field>
+                                <field name="subformula">if_above(0)</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_16" model="account.report.line">
+                        <field name="name">Admissible input tax</field>
+                        <field name="code">PKST_16</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_16_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">PKST_14.tax - PKST_15.tax + PKST_13.tax</field>
+                            </record>
+                        </field>
+                    </record>
+                </field>
+            </record>
+            <record id="sales_tax_line_c" model="account.report.line">
+                <field name="name">Sales tax withheld</field>
+                <field name="code">PKST_C</field>
+                <field name="hierarchy_level">0</field>
+                <field name="children_ids">
+                    <record id="sales_tax_line_17" model="account.report.line">
+                        <field name="name">Sales tax withheld by buyers</field>
+                        <field name="code">PKST_17</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_17_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_pk_st_box', '=', 'swht_customer')]"/>
+                                <field name="subformula">sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_18" model="account.report.line">
+                        <field name="name">Sales tax withheld as withholding agent</field>
+                        <field name="code">PKST_18</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_18_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_pk_st_box', '=', 'wh_agent')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                        </field>
+                    </record>
+                </field>
+            </record>
+            <record id="sales_tax_line_d" model="account.report.line">
+                <field name="name">Tax payable</field>
+                <field name="code">PKST_D</field>
+                <field name="hierarchy_level">0</field>
+                <field name="children_ids">
+                    <record id="sales_tax_line_19" model="account.report.line">
+                        <field name="name">Balance brought forward from the previous period</field>
+                        <field name="code">PKST_19</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_19_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">external</field>
+                                <field name="formula">sum</field>
+                                <field name="subformula">editable;rounding=2</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_20" model="account.report.line">
+                        <field name="name">Balance of the period</field>
+                        <field name="code">PKST_20</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_20_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">PKST_9.tax - PKST_16.tax - PKST_17.tax - PKST_19.tax</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_21" model="account.report.line">
+                        <field name="name">Balance carried forward to the next period</field>
+                        <field name="code">PKST_21</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_21_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">0 - PKST_20.tax</field>
+                                <field name="subformula">if_above(0)</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_22" model="account.report.line">
+                        <field name="name">Sales tax payable on own supplies</field>
+                        <field name="code">PKST_22</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_22_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">PKST_20.tax</field>
+                                <field name="subformula">if_above(0)</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="sales_tax_line_23" model="account.report.line">
+                        <field name="name">Sales tax payable</field>
+                        <field name="code">PKST_23</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="sales_tax_line_23_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">PKST_22.tax + PKST_18.tax</field>
+                            </record>
+                        </field>
+                    </record>
+                </field>
+            </record>
+        </field>
+    </record>
+
+</odoo>
