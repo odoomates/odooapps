@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_svz_list" model="ir.ui.view">
+        <field name="name">om.l10n.de.ustva.svz.list</field>
+        <field name="model">om.l10n.de.ustva.svz</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="year"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="previous_total"/>
+                <field name="amount"/>
+                <field name="state" widget="badge" decoration-success="state == 'sent'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_svz_form" model="ir.ui.view">
+        <field name="name">om.l10n.de.ustva.svz.form</field>
+        <field name="model">om.l10n.de.ustva.svz</field>
+        <field name="arch" type="xml">
+            <form string="Special Advance Payment">
+                <header>
+                    <button name="action_compute" type="object" string="Compute from Last Year's Returns"
+                            invisible="state != 'draft'" class="btn-primary"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_print" type="object" string="Print for Manual Entry"/>
+                    <button name="action_send" type="object" string="Mark as Sent" invisible="state != 'draft'"
+                            groups="account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'sent'"
+                            groups="account.group_account_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state == 'sent'"/>
+                            <field name="tax_number"/>
+                            <field name="year" readonly="state == 'sent'" options="{'format': false}"/>
+                            <field name="send_date"/>
+                        </group>
+                        <group>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="previous_total" readonly="state == 'sent'"/>
+                            <field name="amount" readonly="state == 'sent'" class="fw-bold"/>
+                            <field name="offset_requested" readonly="state == 'sent'"/>
+                            <field name="no_direct_debit" readonly="state == 'sent'"/>
+                        </group>
+                    </group>
+                    <p class="text-muted">Monthly filers with the permanent extension register and pay one eleventh of
+                        the advance payments of the previous year by 10 February (form USt 1 H). The amount is deducted
+                        again in the December return (Kz 39). Quarterly filers pay no special advance payment.</p>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_svz" model="ir.actions.act_window">
+        <field name="name">Special Advance Payments</field>
+        <field name="res_model">om.l10n.de.ustva.svz</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>
