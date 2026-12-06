@@ -1,6 +1,6 @@
 {
     'name': 'India - Schedule III Financial Statements',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Balance Sheet, Statement of Profit and Loss and Cash Flow Statement in the form of Schedule III '
                'of the Companies Act 2013 (Division I and II), trade receivables and payables ageing, in rupees, '

@@ -1,6 +1,6 @@
 {
     'name': 'India - GST Returns (GSTR-1, GSTR-3B, GSTR-2B)',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Indian GST returns from the books: GSTR-1 and GSTR-3B with the JSON for the GST portal and Excel, '
                'and the GSTR-2B reconciliation with the vendor bills, IMS actions and ITC claim period',

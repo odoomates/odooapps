@@ -1,6 +1,6 @@
 {
     'name': 'UAE - VAT 201 Return',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'UAE VAT 201 return from the VAT201 tax report of the UAE localization: boxes 1 to 14 with '
                'adjustments, tax period stagger, checks before filing, filed returns locked with the tax closing, '

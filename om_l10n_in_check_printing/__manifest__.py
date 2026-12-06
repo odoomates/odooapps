@@ -1,6 +1,6 @@
 {
     'name': 'India - CTS-2010 Cheque Printing',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'CTS-2010 cheque layouts for Indian banks, amount in words in lakh and crore, A/c Payee crossing, '
                'cheque register and Positive Pay file',

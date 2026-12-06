@@ -1,6 +1,6 @@
 {
     'name': 'India - MSME Payments and Section 43B(h)',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Indian MSME suppliers: Udyam data, 45-day payment limit, overdue warnings, section 43B(h) '
                'disallowance, interest on late payment and MSME Form 1',

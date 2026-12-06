@@ -1,6 +1,6 @@
 {
     'name': 'India - TDS and TCS Compliance',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'TDS / TCS thresholds, lower deduction certificates, higher rate without PAN, challans, '
                'quarterly statements 26Q / 27Q / 27EQ and 140 / 144 / 143, Form 16A / 27D, 26AS reconciliation',

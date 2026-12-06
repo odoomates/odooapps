@@ -1,6 +1,6 @@
 {
     'name': 'UAE - IFRS Financial Statements',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Statement of Financial Position, Profit or Loss and OCI (by nature or by function), Cash Flows '
                'and Changes in Equity under IFRS for UAE companies, in AED, thousands or millions, with '

@@ -1,6 +1,6 @@
 {
     'name': 'India - Accounting',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Accounting/Localizations',
     'summary': 'All the Indian modules of Odoo Mates in one install: GSTR-1, GSTR-3B, GSTR-2B reconciliation, TDS '
                'and TCS, Schedule III statements, income-tax depreciation, MSME, bank statements and CTS-2010 cheques',

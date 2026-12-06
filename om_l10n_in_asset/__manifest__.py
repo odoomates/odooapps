@@ -1,6 +1,6 @@
 {
     'name': 'India - Income-tax Depreciation (Block of Assets)',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Income-tax Act depreciation by block of assets next to the Companies Act depreciation of Odoo Mates '
                'assets: WDV rates, half rate under 180 days, sales, short-term capital gain, additional '

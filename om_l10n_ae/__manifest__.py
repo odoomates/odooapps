@@ -1,6 +1,6 @@
 {
     'name': 'UAE - Accounting',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'All the UAE modules of Odoo Mates in one install: IFRS financial statements, VAT 201 return, '
                'corporate tax return, UAE bank statements, with the PINT AE e-invoicing of Odoo Community',

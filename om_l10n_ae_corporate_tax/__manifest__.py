@@ -1,6 +1,6 @@
 {
     'name': 'UAE - Corporate Tax Return',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'UAE corporate tax return working paper: accounting income from the IFRS statements, '
                'non-deductible expenses and exempt income from tagged accounts, Small Business Relief, free zone, '
