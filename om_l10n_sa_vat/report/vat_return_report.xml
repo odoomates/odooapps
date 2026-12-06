@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_vat_return" model="ir.actions.report">
+        <field name="name">VAT Return</field>
+        <field name="model">om.l10n.sa.vat.return</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_sa_vat.report_vat_return</field>
+        <field name="print_report_name">'%s - %s' % (object.name, object.company_id.name)</field>
+        <field name="binding_model_id" ref="model_om_l10n_sa_vat_return"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- the working paper of the tax return frame (the boxes in the order of the ZATCA form and the adjustments),
+         then the corrections of earlier periods of box 14 -->
+    <template id="report_vat_return">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.internal_layout">
+                    <t t-set="company" t-value="o.company_id"/>
+                    <t t-call="om_account_tax_return.report_tax_return_document"/>
+                    <div t-if="o.correction_ids" class="o_om_report">
+                        <h4>Corrections of Earlier Periods (Box 14)</h4>
+                        <table class="table table-sm table-reports">
+                            <thead>
+                                <tr>
+                                    <th>Period of the Error</th>
+                                    <th>Box</th>
+                                    <th>Note</th>
+                                    <th class="text-end">VAT Difference</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.correction_ids" t-as="correction">
+                                    <td><span t-out="correction.period_date" t-options="{'widget': 'date'}"/></td>
+                                    <td><span t-out="correction.box"/></td>
+                                    <td><span t-out="correction.note"/></td>
+                                    <td class="text-end text-nowrap"><span t-out="correction.vat_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

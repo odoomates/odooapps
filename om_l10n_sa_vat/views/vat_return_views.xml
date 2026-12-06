@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_vat_return_list" model="ir.ui.view">
+        <field name="name">om.l10n.sa.vat.return.list</field>
+        <field name="model">om.l10n.sa.vat.return</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="vat" optional="show"/>
+                <field name="period_type" optional="show"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="date_due"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="net_vat" sum="Total"/>
+                <field name="reference" optional="show"/>
+                <field name="filing_date" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'filed'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_vat_return_search" model="ir.ui.view">
+        <field name="name">om.l10n.sa.vat.return.search</field>
+        <field name="model">om.l10n.sa.vat.return</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="reference"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filed" string="Filed" domain="[('state', '=', 'filed')]"/>
+                <group>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_vat_return_form" model="ir.ui.view">
+        <field name="name">om.l10n.sa.vat.return.form</field>
+        <field name="model">om.l10n.sa.vat.return</field>
+        <field name="arch" type="xml">
+            <form string="VAT Return">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft' or compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_compute" type="object" string="Compute Again"
+                            invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"
+                            help="Figures changed by hand are kept; the computed figures are refreshed next to them."/>
+                    <button name="action_run_checks" type="object" string="Run Checks"
+                            invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_export_xlsx" type="object" string="Create Excel"
+                            invisible="not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_print" type="object" string="Print" invisible="not compute_date"/>
+                    <button name="action_file" type="object" string="Mark as Filed" class="btn-primary"
+                            invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_close_taxes" type="object" string="Tax Closing"
+                            invisible="state != 'filed'"
+                            groups="account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'filed'"
+                            groups="account.group_account_manager"
+                            confirm="The return will be open to changes again. Continue?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_checks" type="object" class="oe_stat_button" icon="checklist"
+                                invisible="not check_count">
+                            <field name="check_count" widget="statinfo" string="Checks"/>
+                        </button>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not error_count or state != 'draft'">
+                        <field name="error_count" class="oe_inline"/> checks of the period are still open.
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state == 'filed' or compute_date"/>
+                            <field name="vat"/>
+                            <field name="period_type" readonly="state == 'filed' or compute_date"/>
+                            <label for="date_from"/>
+                            <div class="o_row">
+                                <field name="date_from" readonly="state == 'filed' or compute_date"/>
+                                <span>-</span>
+                                <field name="date_to"/>
+                            </div>
+                            <field name="date_due"/>
+                        </group>
+                        <group>
+                            <field name="reference" readonly="state == 'filed'"/>
+                            <field name="filing_date" readonly="state == 'filed'"/>
+                            <field name="refund_requested" readonly="state == 'filed'"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="net_vat" invisible="not compute_date"/>
+                            <field name="compute_date" invisible="not compute_date"/>
+                            <field name="xlsx_filename" invisible="1"/>
+                            <field name="xlsx_file" filename="xlsx_filename" invisible="not xlsx_file"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="VAT on Sales" name="sales">
+                            <field name="sale_line_ids" readonly="state == 'filed'">
+                                <list editable="bottom" create="0" delete="0" decoration-info="is_manual"
+                                      decoration-bf="kind == 'total_sale'">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="kind" column_invisible="True"/>
+                                    <field name="is_input" column_invisible="True"/>
+                                    <field name="name" readonly="1"/>
+                                    <field name="base" readonly="not is_input"/>
+                                    <field name="adjustment" readonly="not is_input"/>
+                                    <field name="tax" readonly="not is_input"/>
+                                    <field name="difference" optional="hide"/>
+                                    <field name="note" optional="show"/>
+                                    <field name="is_manual" optional="hide"/>
+                                    <button name="action_open_items" type="object" icon="list" title="Journal items"
+                                            invisible="not is_input"/>
+                                    <button name="action_reset_to_computed" type="object" icon="undo"
+                                            title="Back to the computed figures"
+                                            invisible="not is_manual or parent.state == 'filed'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="VAT on Purchases" name="purchases">
+                            <field name="purchase_line_ids" readonly="state == 'filed'">
+                                <list editable="bottom" create="0" delete="0" decoration-info="is_manual"
+                                      decoration-bf="kind == 'total_purchase'">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="kind" column_invisible="True"/>
+                                    <field name="is_input" column_invisible="True"/>
+                                    <field name="name" readonly="1"/>
+                                    <field name="base" readonly="not is_input"/>
+                                    <field name="adjustment" readonly="not is_input"/>
+                                    <field name="tax" readonly="not is_input"/>
+                                    <field name="difference" optional="hide"/>
+                                    <field name="note" optional="show"/>
+                                    <field name="is_manual" optional="hide"/>
+                                    <button name="action_open_items" type="object" icon="list" title="Journal items"
+                                            invisible="not is_input"/>
+                                    <button name="action_reset_to_computed" type="object" icon="undo"
+                                            title="Back to the computed figures"
+                                            invisible="not is_manual or parent.state == 'filed'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Net VAT" name="net">
+                            <field name="vat_line_ids" readonly="state == 'filed'">
+                                <list editable="bottom" create="0" delete="0" decoration-info="is_manual"
+                                      decoration-bf="box in ('13', '16')">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="box" column_invisible="True"/>
+                                    <field name="name" readonly="1"/>
+                                    <field name="tax" readonly="box not in ('14', '15')"/>
+                                    <field name="computed_tax" optional="show"/>
+                                    <field name="note" optional="show"/>
+                                    <field name="is_manual" optional="hide"/>
+                                    <button name="action_reset_to_computed" type="object" icon="undo"
+                                            title="Back to the computed figures"
+                                            invisible="not is_manual or parent.state == 'filed'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Adjustments" name="adjustments">
+                            <p class="text-muted">Credit and debit notes of an invoice of a filed period go to the
+                                Adjustment column by themselves. Enter here the other adjustments, with their reason:
+                                bad debt relief, the annual input VAT apportionment, capital assets, input VAT that is
+                                not deductible.</p>
+                            <field name="adjustment_ids" readonly="state == 'filed'">
+                                <list editable="bottom">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="return_id" column_invisible="True"/>
+                                    <field name="line_id" options="{'no_create': True, 'no_open': True}"
+                                           domain="[('return_id', '=', parent.id), ('kind', 'in', ('sale', 'purchase'))]"/>
+                                    <field name="reason"/>
+                                    <field name="adjustment" sum="Total"/>
+                                    <field name="tax" sum="Total"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Corrections (Box 14)" name="corrections">
+                            <p class="text-muted">Errors of earlier periods with a VAT difference below SAR 15,000.
+                                From SAR 15,000 the return of that period is amended within 20 days.</p>
+                            <field name="correction_ids" readonly="state == 'filed'">
+                                <list editable="bottom">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="period_date"/>
+                                    <field name="box"/>
+                                    <field name="vat_amount" sum="Total"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_vat_return" model="ir.actions.act_window">
+        <field name="name">VAT Returns</field>
+        <field name="res_model">om.l10n.sa.vat.return</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Prepare your first VAT return</p>
+            <p>Choose the period, compute the boxes from the posted journal items, review the checks and file the
+                figures on the ZATCA portal.</p>
+        </field>
+    </record>
+
+    <record id="view_vat_check_list" model="ir.ui.view">
+        <field name="name">om.l10n.sa.vat.check.list</field>
+        <field name="model">om.l10n.sa.vat.check</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-danger="severity == 'error' and not reviewed"
+                  decoration-warning="severity == 'warning' and not reviewed" decoration-muted="reviewed">
+                <field name="return_id" optional="show"/>
+                <field name="severity" widget="badge" decoration-danger="severity == 'error'"
+                       decoration-warning="severity == 'warning'" decoration-info="severity == 'info'"/>
+                <field name="code"/>
+                <field name="date"/>
+                <field name="move_id"/>
+                <field name="partner_id" optional="show"/>
+                <field name="message"/>
+                <field name="reviewed" widget="boolean_toggle"/>
+                <button name="action_open" type="object" icon="open_in_new" title="Open the document"
+                        invisible="not move_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_vat_check_search" model="ir.ui.view">
+        <field name="name">om.l10n.sa.vat.check.search</field>
+        <field name="model">om.l10n.sa.vat.check</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="return_id"/>
+                <field name="move_id"/>
+                <field name="partner_id"/>
+                <filter name="open" string="Open" domain="[('reviewed', '=', False)]"/>
+                <filter name="errors" string="To Fix" domain="[('severity', '=', 'error')]"/>
+                <group>
+                    <filter name="group_check" string="Check" context="{'group_by': 'code'}"/>
+                    <filter name="group_return" string="Return" context="{'group_by': 'return_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_vat_check" model="ir.actions.act_window">
+        <field name="name">VAT Checks</field>
+        <field name="res_model">om.l10n.sa.vat.check</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No check to review</p>
+            <p>Run the checks from a VAT return: documents with a missing VAT number, notes without their original
+                invoice, exports without a foreign address and more are listed here.</p>
+        </field>
+    </record>
+
+</odoo>
