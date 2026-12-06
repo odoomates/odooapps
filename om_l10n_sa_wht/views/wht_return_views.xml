@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_wht_return_list" model="ir.ui.view">
+        <field name="name">om.l10n.sa.wht.return.list</field>
+        <field name="model">om.l10n.sa.wht.return</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="date_from"/>
+                <field name="date_due"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="base_total" sum="Total"/>
+                <field name="tax_total" sum="Total"/>
+                <field name="payment_date" optional="show"/>
+                <field name="zatca_reference" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'filed'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_wht_return_search" model="ir.ui.view">
+        <field name="name">om.l10n.sa.wht.return.search</field>
+        <field name="model">om.l10n.sa.wht.return</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="zatca_reference"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filed" string="Filed" domain="[('state', '=', 'filed')]"/>
+                <group>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_wht_return_form" model="ir.ui.view">
+        <field name="name">om.l10n.sa.wht.return.form</field>
+        <field name="model">om.l10n.sa.wht.return</field>
+        <field name="arch" type="xml">
+            <form string="WHT Return">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft' or compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_compute" type="object" string="Compute Again"
+                            invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"
+                            help="Figures changed by hand are kept; the figures of the books are refreshed next to them."/>
+                    <button name="action_create_certificates" type="object" string="Certificates per Payee"
+                            invisible="not compute_date or not line_ids"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_create_certificates_per_payment" type="object" string="Certificates per Payment"
+                            invisible="not compute_date or not line_ids"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_file" type="object" string="Mark as Filed" class="btn-primary"
+                            invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'filed'"
+                            groups="account.group_account_manager"
+                            confirm="The return will be open to changes again. Continue?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_checks" type="object" class="oe_stat_button" icon="checklist"
+                                invisible="not check_count">
+                            <field name="check_count" widget="statinfo" string="Checks"/>
+                        </button>
+                        <button name="action_open_certificates" type="object" class="oe_stat_button" icon="article"
+                                invisible="not certificate_count">
+                            <field name="certificate_count" widget="statinfo" string="Certificates"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="not compute_date or line_ids">
+                        Nothing was withheld this month: no return is needed for it.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state == 'filed' or compute_date"/>
+                            <field name="date_from" readonly="state == 'filed' or compute_date"/>
+                            <field name="date_to"/>
+                            <field name="date_due"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="base_total"/>
+                            <field name="tax_total"/>
+                        </group>
+                        <group>
+                            <field name="zatca_reference" readonly="state == 'filed'"/>
+                            <field name="filing_date" readonly="state == 'filed'"/>
+                            <field name="payment_move_id"/>
+                            <field name="payment_date" invisible="not payment_move_id"/>
+                            <field name="paid_amount" invisible="not payment_move_id"/>
+                            <field name="days_late" invisible="not days_late"/>
+                            <field name="fine_estimate" invisible="not fine_estimate" decoration-danger="fine_estimate"/>
+                            <field name="compute_date" invisible="not compute_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Payees" name="payees">
+                            <field name="line_ids" readonly="state == 'filed'">
+                                <list editable="bottom" decoration-info="is_manual">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="category"/>
+                                    <field name="partner_id"/>
+                                    <field name="country_id" optional="show"/>
+                                    <field name="payment_date" optional="show"/>
+                                    <field name="base_amount" sum="Total"/>
+                                    <field name="rate" optional="show"/>
+                                    <field name="tax_amount" sum="Total"/>
+                                    <field name="computed_tax" optional="hide"/>
+                                    <field name="note" optional="show"/>
+                                    <field name="is_manual" optional="hide"/>
+                                    <button name="action_open_items" type="object" icon="list" title="Journal items"/>
+                                    <button name="action_reset_to_books" type="object" icon="undo"
+                                            title="Back to the books" invisible="not is_manual or parent.state == 'filed'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Checks" name="checks" invisible="not check_count">
+                            <field name="check_ids" readonly="1">
+                                <list decoration-danger="severity == 'error'" decoration-warning="severity == 'warning'">
+                                    <field name="severity" widget="badge" decoration-danger="severity == 'error'"
+                                           decoration-warning="severity == 'warning'" decoration-info="severity == 'info'"/>
+                                    <field name="check"/>
+                                    <field name="partner_id"/>
+                                    <field name="move_id"/>
+                                    <field name="message"/>
+                                    <button name="action_open" type="object" icon="open_in_new" title="Open"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_wht_return" model="ir.actions.act_window">
+        <field name="name">Monthly WHT Returns</field>
+        <field name="res_model">om.l10n.sa.wht.return</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Prepare your first monthly WHT return</p>
+            <p>The tax withheld on the payments of a month to non-resident payees, by payee and category, from the
+                withholding taxes of the Saudi localization. Due within the first 10 days of the next month.</p>
+        </field>
+    </record>
+
+</odoo>

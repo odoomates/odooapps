@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_wht_certificate_list" model="ir.ui.view">
+        <field name="name">om.l10n.sa.wht.certificate.list</field>
+        <field name="model">om.l10n.sa.wht.certificate</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="date"/>
+                <field name="partner_id"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="payment_move_id" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="base_total" sum="Total"/>
+                <field name="tax_total" sum="Total"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_wht_certificate_search" model="ir.ui.view">
+        <field name="name">om.l10n.sa.wht.certificate.search</field>
+        <field name="model">om.l10n.sa.wht.certificate</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="return_id"/>
+                <group>
+                    <filter name="group_partner" string="Payee" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_wht_certificate_form" model="ir.ui.view">
+        <field name="name">om.l10n.sa.wht.certificate.form</field>
+        <field name="model">om.l10n.sa.wht.certificate</field>
+        <field name="arch" type="xml">
+            <form string="WHT Certificate">
+                <header>
+                    <button name="action_print" type="object" string="Print" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="date"/>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="return_id"/>
+                            <field name="payment_move_id"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="base_total"/>
+                            <field name="tax_total"/>
+                        </group>
+                    </group>
+                    <field name="line_ids">
+                        <list editable="bottom">
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="category"/>
+                            <field name="payment_date"/>
+                            <field name="base_amount" sum="Total"/>
+                            <field name="rate"/>
+                            <field name="tax_amount" sum="Total"/>
+                        </list>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_wht_certificate" model="ir.actions.act_window">
+        <field name="name">WHT Certificates</field>
+        <field name="res_model">om.l10n.sa.wht.certificate</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No certificate yet</p>
+            <p>Create the certificates of the tax withheld from a monthly WHT return, per payee or per payment, and
+                send them to the non-resident payees.</p>
+        </field>
+    </record>
+
+</odoo>
