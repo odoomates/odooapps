@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="mtd_collect" name="HMRC MTD: collecting browser data">
+        <html>
+            <head>
+                <meta charset="utf-8"/>
+                <title>HMRC - Making Tax Digital</title>
+                <script type="text/javascript" src="/om_l10n_uk_mtd/static/src/collect.js"/>
+            </head>
+            <body style="font-family: sans-serif; padding: 40px;">
+                <p>Contacting HMRC...</p>
+                <form id="om_mtd_form" method="post" action="/om_l10n_uk_mtd/run">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="op" t-att-value="op"/>
+                    <input type="hidden" name="res_id" t-att-value="res_id"/>
+                    <input type="hidden" name="connection_id" t-att-value="connection_id"/>
+                    <input type="hidden" name="client_info" value="{}"/>
+                    <noscript>JavaScript is needed: HMRC asks for data that only the browser gives.</noscript>
+                </form>
+            </body>
+        </html>
+    </template>
+
+    <template id="mtd_message" name="HMRC MTD: message">
+        <html>
+            <head>
+                <meta charset="utf-8"/>
+                <title>HMRC - Making Tax Digital</title>
+            </head>
+            <body style="font-family: sans-serif; padding: 40px; max-width: 720px;">
+                <h3>HMRC - Making Tax Digital</h3>
+                <p style="white-space: pre-wrap;" t-out="message"/>
+                <p><a t-att-href="back">Back to Odoo</a></p>
+            </body>
+        </html>
+    </template>
+
+</odoo>

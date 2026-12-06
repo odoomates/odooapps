@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_obligation_list" model="ir.ui.view">
+        <field name="name">om.l10n.uk.mtd.obligation.list</field>
+        <field name="model">om.l10n.uk.mtd.obligation</field>
+        <field name="arch" type="xml">
+            <list string="VAT Obligations" create="false" edit="false" decoration-muted="status == 'F'"
+                  decoration-danger="status == 'O' and due_date and due_date &lt; current_date">
+                <header>
+                    <button name="action_retrieve_from_hmrc" type="object" string="Retrieve from HMRC"
+                            class="btn-primary" display="always" groups="account.group_account_manager"/>
+                </header>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="period_key"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="due_date"/>
+                <field name="status" widget="badge" decoration-warning="status == 'O'"
+                       decoration-success="status == 'F'"/>
+                <field name="received_date" optional="show"/>
+                <field name="vat_return_id"/>
+                <button name="action_create_return" type="object" string="VAT Return" icon="fa-file-text-o"
+                        groups="account.group_account_manager"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_obligation_search" model="ir.ui.view">
+        <field name="name">om.l10n.uk.mtd.obligation.search</field>
+        <field name="model">om.l10n.uk.mtd.obligation</field>
+        <field name="arch" type="xml">
+            <search string="VAT Obligations">
+                <field name="period_key"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <filter name="open" string="Open" domain="[('status', '=', 'O')]"/>
+                <filter name="fulfilled" string="Fulfilled" domain="[('status', '=', 'F')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_obligation" model="ir.actions.act_window">
+        <field name="name">VAT Obligations</field>
+        <field name="res_model">om.l10n.uk.mtd.obligation</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No VAT obligation retrieved yet</p>
+            <p>Connect the company to HMRC in the settings, then retrieve the obligations: each period HMRC expects a
+               return for, with its period key and due date.</p>
+        </field>
+    </record>
+
+</odoo>

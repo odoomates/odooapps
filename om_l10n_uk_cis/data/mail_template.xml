@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <record id="mail_template_cis_statement" model="mail.template">
+            <field name="name">CIS: Payment and Deduction Statement</field>
+            <field name="model_id" ref="model_om_l10n_uk_cis_return_line"/>
+            <field name="subject">CIS statement {{ object.date_to.strftime('%m/%Y') }} - {{ object.company_id.name }}</field>
+            <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="report_template_ids" eval="[Command.link(ref('action_report_cis_statement'))]"/>
+            <field name="body_html" type="html">
+<div>
+    <p>Dear <t t-out="object.partner_id.name or ''"/>,</p>
+    <p>Please find attached the statement of the payments made to you and the CIS deducted for the tax month ending
+        <t t-out="format_date(object.date_to) or ''"/>.</p>
+    <p>Regards,<br/><t t-out="object.company_id.name or ''"/></p>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+    </data>
+</odoo>

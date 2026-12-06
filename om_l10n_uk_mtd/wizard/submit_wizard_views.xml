@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_submit_wizard_form" model="ir.ui.view">
+        <field name="name">om.l10n.uk.mtd.submit.wizard.form</field>
+        <field name="model">om.l10n.uk.mtd.submit.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Submit to HMRC">
+                <group>
+                    <group>
+                        <field name="return_id"/>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                        <field name="period_key" required="1"/>
+                    </group>
+                    <group>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="repayment" invisible="1"/>
+                        <field name="net_vat" string="Box 5 (negative: repayment due to you)"/>
+                    </group>
+                </group>
+                <div class="alert alert-warning" role="alert">
+                    <field name="declaration" nolabel="1"/>
+                </div>
+                <field name="accepted"/>
+                <label for="accepted"/>
+                <footer>
+                    <button name="action_submit" type="object" string="Submit" class="btn-primary"
+                            invisible="not accepted"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.l10n.uk.cis</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block id="account_vendor_bills" position="inside">
+                <setting id="om_uk_cis" string="Construction Industry Scheme" company_dependent="1"
+                         invisible="country_code not in ('GB', 'XI')"
+                         help="UK: deduct CIS from the labour paid to subcontractors and file the monthly return, or record the CIS deducted by your contractors.">
+                    <div class="content-group">
+                        <div class="row mt8">
+                            <label for="om_cis_contractor" class="col-lg-5 o_light_label"/>
+                            <field name="om_cis_contractor"/>
+                        </div>
+                        <div class="row" invisible="not om_cis_contractor">
+                            <label for="om_cis_employer_ref" class="col-lg-5 o_light_label"/>
+                            <field name="om_cis_employer_ref" placeholder="123/AB456"/>
+                        </div>
+                        <div class="row" invisible="not om_cis_contractor">
+                            <label for="om_cis_accounts_office_ref" class="col-lg-5 o_light_label"/>
+                            <field name="om_cis_accounts_office_ref" placeholder="123PA00012345"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_cis_subcontractor" class="col-lg-5 o_light_label"/>
+                            <field name="om_cis_subcontractor"/>
+                        </div>
+                        <div class="mt8" invisible="not om_cis_contractor">
+                            <button name="%(om_l10n_uk_cis.action_cis_return)d" icon="east" type="action"
+                                    string="CIS Returns" class="btn-link"/>
+                        </div>
+                    </div>
+                </setting>
+            </block>
+        </field>
+    </record>
+
+</odoo>

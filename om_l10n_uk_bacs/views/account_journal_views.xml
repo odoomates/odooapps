@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_account_journal_form_bacs" model="ir.ui.view">
+        <field name="name">account.journal.form.bacs</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="account.view_account_journal_form"/>
+        <field name="arch" type="xml">
+            <group name="outgoing_payment" position="after">
+                <group name="om_bacs" string="Bacs Direct Credit" invisible="not om_bacs_enabled">
+                    <group>
+                        <field name="om_bacs_enabled" invisible="1"/>
+                        <field name="om_bacs_sun" placeholder="123456"/>
+                        <field name="om_bacs_work"/>
+                    </group>
+                    <group>
+                        <field name="om_bacs_user_name" placeholder="Company name"/>
+                    </group>
+                </group>
+            </group>
+        </field>
+    </record>
+
+</odoo>

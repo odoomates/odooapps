@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_partner_property_form" model="ir.ui.view">
+        <field name="name">res.partner.form.om.l10n.uk.cis</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="account.view_partner_property_form"/>
+        <field name="arch" type="xml">
+            <group id="invoice_send_settings" position="after">
+                <group string="Construction Industry Scheme" name="om_cis"
+                       invisible="'GB' not in (fiscal_country_codes or '')"
+                       groups="account.group_account_invoice,account.group_account_readonly">
+                    <field name="om_cis_status"/>
+                    <field name="om_cis_verification_number" invisible="not om_cis_status" placeholder="V1234567890"/>
+                    <field name="om_cis_verification_date" invisible="not om_cis_status"/>
+                </group>
+            </group>
+        </field>
+    </record>
+
+    <record id="view_partner_cis_list" model="ir.ui.view">
+        <field name="name">res.partner.list.om.l10n.uk.cis</field>
+        <field name="model">res.partner</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <list string="CIS Subcontractors">
+                <field name="name"/>
+                <field name="email" optional="show"/>
+                <field name="om_cis_status"/>
+                <field name="om_cis_verification_number"/>
+                <field name="om_cis_verification_date"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_cis_subcontractors" model="ir.actions.act_window">
+        <field name="name">CIS Subcontractors</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('om_cis_status', '!=', False)]</field>
+        <field name="context">{'res_partner_search_mode': 'supplier', 'default_is_company': True}</field>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'list', 'view_id': ref('view_partner_cis_list')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No CIS subcontractor yet</p>
+            <p>Set the CIS status of a vendor (gross, net or unmatched) once HMRC has verified it, in the Invoicing
+                tab of the vendor.</p>
+        </field>
+    </record>
+
+</odoo>
