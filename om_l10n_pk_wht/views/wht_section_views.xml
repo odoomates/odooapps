@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_wht_section_list" model="ir.ui.view">
+        <field name="name">om.l10n.pk.wht.section.list</field>
+        <field name="model">om.l10n.pk.wht.section</field>
+        <field name="arch" type="xml">
+            <list string="Withholding Sections">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="payment_code"/>
+                <field name="rate_atl"/>
+                <field name="rate_non_atl"/>
+                <field name="reference" optional="hide"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_wht_section_form" model="ir.ui.view">
+        <field name="name">om.l10n.pk.wht.section.form</field>
+        <field name="model">om.l10n.pk.wht.section</field>
+        <field name="arch" type="xml">
+            <form string="Withholding Section">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="name"/>
+                            <field name="payment_code"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="rate_atl"/>
+                            <field name="rate_non_atl"/>
+                            <field name="reference"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Notes"/>
+                    <separator string="Taxes"/>
+                    <field name="tax_ids" context="{'active_test': False}" readonly="1">
+                        <list>
+                            <field name="name"/>
+                            <field name="amount"/>
+                            <field name="om_pk_wht_kind"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </list>
+                    </field>
+                    <p class="text-muted">
+                        The rates are the rates of the Withholding Income Tax Rate Card of the FBR. Changing a rate
+                        here does not change the taxes: edit their amount too.
+                    </p>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_wht_section_search" model="ir.ui.view">
+        <field name="name">om.l10n.pk.wht.section.search</field>
+        <field name="model">om.l10n.pk.wht.section</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('code', 'ilike', self), ('payment_code', 'ilike', self)]"/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_wht_section" model="ir.actions.act_window">
+        <field name="name">Withholding Sections</field>
+        <field name="res_model">om.l10n.pk.wht.section</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_tax_form" model="ir.ui.view">
+        <field name="name">account.tax.form.om_l10n_pk_wht</field>
+        <field name="model">account.tax</field>
+        <field name="inherit_id" ref="account.view_tax_form"/>
+        <field name="arch" type="xml">
+            <field name="tax_group_id" position="after">
+                <field name="om_pk_wht_section_id" invisible="country_code != 'PK' or not is_withholding_tax"/>
+                <field name="om_pk_wht_kind" invisible="not om_pk_wht_section_id"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>
