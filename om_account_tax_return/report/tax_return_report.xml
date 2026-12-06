@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_tax_return" model="ir.actions.report">
+        <field name="name">Tax Return</field>
+        <field name="model">om.tax.return</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_account_tax_return.report_tax_return</field>
+        <field name="print_report_name">'%s - %s' % (object.name, object.company_id.name)</field>
+        <field name="binding_model_id" ref="model_om_tax_return"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- the working paper of a return: any model built on om.tax.return.mixin can t-call it -->
+    <template id="report_tax_return_document">
+        <t t-set="data" t-value="o._om_export_data()"/>
+        <t t-set="labels" t-value="data['labels']"/>
+        <div class="page o_om_report">
+            <t t-call="accounting_pdf_reports.report_style"/>
+            <h2><span t-out="data['title']"/></h2>
+            <div id="informations" class="row mb-4">
+                <div class="col">
+                    <strong t-out="labels['company']"/>
+                    <div><span t-out="data['company']"/></div>
+                </div>
+                <div class="col">
+                    <strong t-out="labels['vat']"/>
+                    <div><span t-out="data['vat']"/></div>
+                </div>
+                <div class="col">
+                    <strong t-out="labels['period']"/>
+                    <div><span t-out="o.date_from" t-options="{'widget': 'date'}"/> - <span t-out="o.date_to" t-options="{'widget': 'date'}"/></div>
+                </div>
+                <div class="col">
+                    <strong t-out="labels['due']"/>
+                    <div><span t-out="o.date_due" t-options="{'widget': 'date'}"/></div>
+                </div>
+                <div class="col">
+                    <strong t-out="labels['status']"/>
+                    <div>
+                        <span t-out="data['state']"/>
+                        <t t-if="data['reference']"> (<span t-out="data['reference']"/>)</t>
+                    </div>
+                </div>
+            </div>
+            <table class="table table-sm table-reports">
+                <thead>
+                    <tr>
+                        <th t-out="labels['box']"/>
+                        <th t-out="labels['description']"/>
+                        <th t-foreach="data['columns']" t-as="column" class="text-end">
+                            <span t-out="labels['columns'][column]"/> (<span t-out="data['currency']"/>)
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="data['boxes']" t-as="box" t-att-class="'fw-bold' if box['section'] else None">
+                        <td><span t-out="box['box']"/></td>
+                        <td t-att-style="'padding-left: %spx' % (box['level'] * 12)">
+                            <span t-out="box['name']"/>
+                            <t t-if="box['manual']"> *</t>
+                        </td>
+                        <td t-foreach="data['columns']" t-as="column" class="text-end text-nowrap">
+                            <span t-if="box[column] is not None" t-out="box[column]"
+                                  t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <t t-if="data['adjustments']">
+                <h4 t-out="labels['sheet_adjustments']"/>
+                <table class="table table-sm table-reports">
+                    <thead>
+                        <tr>
+                            <th t-out="labels['box']"/>
+                            <th t-out="labels['reason']"/>
+                            <th t-foreach="data['columns']" t-as="column" class="text-end">
+                                <span t-out="labels['columns'][column]"/>
+                            </th>
+                            <th t-out="labels['note']"/>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="data['adjustments']" t-as="adjustment">
+                            <td><span t-out="adjustment['box']"/></td>
+                            <td><span t-out="adjustment['reason']"/></td>
+                            <td t-foreach="data['columns']" t-as="column" class="text-end text-nowrap">
+                                <span t-out="adjustment[column]"
+                                      t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                            </td>
+                            <td><span t-out="adjustment['note']"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </t>
+            <p t-if="any(box['manual'] for box in data['boxes'])" class="text-muted small">
+                * <span t-out="labels['edited']"/>
+            </p>
+        </div>
+    </template>
+
+    <template id="report_tax_return">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.internal_layout">
+                    <t t-set="company" t-value="o.company_id"/>
+                    <t t-call="om_account_tax_return.report_tax_return_document"/>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>
