@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.account.tax.return</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block id="invoicing_settings" position="after">
+                <block title="Tax Returns" id="om_tax_return_settings">
+                    <setting id="om_tax_return_period" string="Tax Periods" company_dependent="1"
+                             help="The length of the tax periods and a month in which one of them starts.">
+                        <div class="row mt8">
+                            <label for="om_tax_return_period" class="col-lg-5 o_light_label" string="Length"/>
+                            <field name="om_tax_return_period"/>
+                        </div>
+                        <div class="row" invisible="om_tax_return_period == 'monthly'">
+                            <label for="om_tax_return_first_month" class="col-lg-5 o_light_label" string="Starts in"/>
+                            <field name="om_tax_return_first_month"/>
+                        </div>
+                    </setting>
+                </block>
+            </block>
+        </field>
+    </record>
+</odoo>

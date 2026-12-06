@@ -45,6 +45,10 @@ A module adds a format by overriding ``account.statement.import._get_parsers()``
 its files is found by overriding ``account.statement.import._match_journal()``; its parser may also add its own
 keys to the statements, for its own overrides of the import.
 
+The statements the banks of a country give as a table (Excel or CSV with a few rows about the account above the
+transactions) are read without a file map by a reader of ``bank_table.py``: a country module subclasses
+``BankTableReader`` and adds an instance to ``account.statement.import._om_bank_table_readers()``.
+
 The foreign amount is kept only with its currency, when that currency differs from the one of the journal;
 its sign follows the one of ``amount``.
 """
@@ -54,6 +58,7 @@ class StatementFileError(ValueError):
     """ The file is of the format of the parser, but wrong: the other formats are not tried. """
 
 
+from . import bank_table  # noqa: E402
 from . import camt  # noqa: E402
 from . import csv_file  # noqa: E402
 from . import mt940  # noqa: E402

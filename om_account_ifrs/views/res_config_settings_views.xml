@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.account.ifrs</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block id="invoicing_settings" position="after">
+                <block title="IFRS Financial Statements" id="om_ifrs_statements_settings">
+                    <setting id="om_ifrs_framework" string="Financial Reporting Framework" company_dependent="1"
+                             help="IFRS, or IFRS for SMEs: printed in the title of the statements.">
+                        <field name="om_ifrs_framework" widget="radio"/>
+                    </setting>
+                    <setting id="om_ifrs_expense_method" string="Expenses Presented" company_dependent="1"
+                             help="How the Statement of Profit or Loss presents the expenses when it opens.">
+                        <field name="om_ifrs_expense_method" widget="radio"/>
+                    </setting>
+                    <setting id="om_ifrs_labels" string="Statement Labels" company_dependent="1"
+                             help="In the language of the user, or in English and a second language side by side.">
+                        <field name="om_ifrs_labels" widget="radio"/>
+                    </setting>
+                    <setting id="om_ifrs_mapping" string="Mapping" company_dependent="1"
+                             help="The statement lines of the accounts. The unit of the amounts is the Amounts in setting of the Accounting Reports.">
+                        <div class="mt8">
+                            <button name="%(om_account_ifrs.action_account_map)d" icon="east" type="action"
+                                    string="IFRS Statement Mapping" class="btn-link"
+                                    groups="account.group_account_manager"/>
+                        </div>
+                    </setting>
+                </block>
+            </block>
+        </field>
+    </record>
+</odoo>
