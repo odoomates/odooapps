@@ -1,6 +1,6 @@
 {
     'name': 'GCC - Accounting Base',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Common base of the GCC accounting modules: IFRS statements in English and Arabic, VAT return '
                'boxes, checks and due dates for UAE, Saudi Arabia, Oman, Bahrain, Qatar and Kuwait',

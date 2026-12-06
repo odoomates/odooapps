@@ -1,6 +1,6 @@
 {
     'name': 'UAE - Bank Statement Import',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Import the Excel and CSV statements of Emirates NBD, ADCB, FAB, Mashreq, DIB, RAKBANK and other '
                'UAE banks',
