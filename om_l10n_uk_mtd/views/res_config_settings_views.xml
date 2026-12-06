@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_uk_mtd" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.l10n.uk.mtd</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="om_l10n_uk_vat.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <setting id="om_uk_vat_flat_rate" position="after">
+                <setting id="om_uk_mtd_connection" string="Making Tax Digital" company_dependent="1"
+                         groups="account.group_account_manager"
+                         help="Submit the VAT returns to HMRC with your own HMRC application (client ID and secret from the HMRC Developer Hub).">
+                    <div class="mt8">
+                        <button name="action_open_mtd_connection" icon="east" type="object" string="HMRC Connection"
+                                class="btn-link"/>
+                    </div>
+                </setting>
+            </setting>
+        </field>
+    </record>
+</odoo>

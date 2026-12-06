@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_liability_list" model="ir.ui.view">
+        <field name="name">om.l10n.uk.mtd.liability.list</field>
+        <field name="model">om.l10n.uk.mtd.liability</field>
+        <field name="arch" type="xml">
+            <list string="HMRC Liabilities and Payments" create="false" edit="false">
+                <header>
+                    <button name="action_retrieve_from_hmrc" type="object" string="Retrieve from HMRC"
+                            class="btn-primary" display="always" groups="account.group_account_manager"/>
+                </header>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="kind"/>
+                <field name="charge_type"/>
+                <field name="period_from"/>
+                <field name="period_to"/>
+                <field name="date"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="original_amount" sum="Total"/>
+                <field name="outstanding_amount" sum="Total"/>
+                <field name="retrieved_on" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_liability_search" model="ir.ui.view">
+        <field name="name">om.l10n.uk.mtd.liability.search</field>
+        <field name="model">om.l10n.uk.mtd.liability</field>
+        <field name="arch" type="xml">
+            <search string="HMRC Liabilities and Payments">
+                <field name="charge_type"/>
+                <filter name="liabilities" string="Liabilities" domain="[('kind', '=', 'liability')]"/>
+                <filter name="payments" string="Payments" domain="[('kind', '=', 'payment')]"/>
+                <group>
+                    <filter name="group_kind" string="Kind" context="{'group_by': 'kind'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_liability" model="ir.actions.act_window">
+        <field name="name">HMRC Liabilities and Payments</field>
+        <field name="res_model">om.l10n.uk.mtd.liability</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_group_kind': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing retrieved from HMRC yet</p>
+            <p>Retrieve the liabilities and payments of the last twelve months from the HMRC connection.</p>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_vat_return_form_mtd" model="ir.ui.view">
+        <field name="name">om.l10n.uk.vat.return.form.mtd</field>
+        <field name="model">om.l10n.uk.vat.return</field>
+        <field name="inherit_id" ref="om_l10n_uk_vat.view_vat_return_form"/>
+        <field name="arch" type="xml">
+            <button name="action_file" position="before">
+                <button name="action_mtd_submit" type="object" string="Submit to HMRC" class="btn-primary"
+                        invisible="state != 'draft' or not compute_date" groups="account.group_account_manager"/>
+            </button>
+            <button name="action_draft" position="before">
+                <button name="action_mtd_view" type="object" string="View at HMRC"
+                        invisible="not mtd_submitted or not period_key" groups="account.group_account_manager"/>
+            </button>
+            <field name="filing_date" position="after">
+                <field name="mtd_submitted" invisible="1"/>
+                <field name="mtd_processing_date" invisible="not mtd_submitted"/>
+                <field name="mtd_charge_ref" invisible="not mtd_charge_ref"/>
+                <field name="mtd_payment_indicator" invisible="not mtd_payment_indicator"/>
+                <field name="mtd_declaration_user_id" invisible="not mtd_submitted"/>
+                <field name="mtd_declaration_date" invisible="not mtd_submitted"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>

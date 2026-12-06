@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_connection_form" model="ir.ui.view">
+        <field name="name">om.l10n.uk.mtd.connection.form</field>
+        <field name="model">om.l10n.uk.mtd.connection</field>
+        <field name="arch" type="xml">
+            <form string="HMRC Connection">
+                <header>
+                    <button name="action_connect" type="object" string="Connect to HMRC" class="btn-primary"
+                            invisible="state == 'connected'"/>
+                    <button name="action_connect" type="object" string="Connect Again"
+                            invisible="state != 'connected'"/>
+                    <button name="action_retrieve_obligations" type="object" string="Retrieve Obligations"
+                            invisible="state != 'connected'"/>
+                    <button name="action_retrieve_liabilities" type="object" string="Retrieve Liabilities and Payments"
+                            invisible="state != 'connected'"/>
+                    <button name="action_test_headers" type="object" string="Check Fraud Prevention Headers"
+                            invisible="state != 'connected' or environment != 'sandbox'"/>
+                    <button name="action_disconnect" type="object" string="Disconnect"
+                            invisible="state != 'connected'"
+                            confirm="The HMRC tokens are deleted: a user will have to grant access again."/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <div class="alert alert-info" role="status">
+                        Register your own application on the HMRC Developer Hub (developer.service.hmrc.gov.uk), subscribe it
+                        to the VAT (MTD) API, add the redirect URI below to it and enter its client ID and secret here.
+                        Odoo Mates does not hold or ship any HMRC credentials.
+                    </div>
+                    <group>
+                        <group string="Your HMRC application">
+                            <field name="company_id" groups="base.group_multi_company" readonly="id"/>
+                            <field name="environment" widget="radio"/>
+                            <field name="client_id"/>
+                            <field name="client_secret" password="True"
+                                   placeholder="Stored encrypted, not shown again"/>
+                            <field name="client_secret_set" invisible="1"/>
+                            <field name="redirect_uri" widget="CopyClipboardChar"/>
+                        </group>
+                        <group string="Access">
+                            <field name="connected_on" invisible="state != 'connected'"/>
+                            <field name="connected_by" invisible="state != 'connected'"/>
+                            <field name="token_expiry" invisible="state != 'connected'"/>
+                            <field name="vendor_public_ip" placeholder="Found from the web base URL"/>
+                        </group>
+                    </group>
+                    <group string="Last header check" invisible="not header_check">
+                        <field name="header_check" nolabel="1" colspan="2"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_connection_list" model="ir.ui.view">
+        <field name="name">om.l10n.uk.mtd.connection.list</field>
+        <field name="model">om.l10n.uk.mtd.connection</field>
+        <field name="arch" type="xml">
+            <list string="HMRC Connections">
+                <field name="company_id"/>
+                <field name="environment"/>
+                <field name="state"/>
+                <field name="token_expiry" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_connection" model="ir.actions.act_window">
+        <field name="name">HMRC Connections</field>
+        <field name="res_model">om.l10n.uk.mtd.connection</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>
