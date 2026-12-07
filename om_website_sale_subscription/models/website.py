@@ -6,7 +6,7 @@ class Website(models.Model):
 
     subscription_payment_mode = fields.Selection([
         ('token', 'Hide providers that cannot save it'),
-        ('any', 'Allow them, invoices are sent by email'),
+        ('any', 'Optional, invoices are sent by email when not saved'),
     ], string='Subscriptions without Saved Payment', default='token', required=True,
         help='Subscriptions bought online pay their next invoices with the payment method saved at checkout.')
     subscription_invoice_at_payment = fields.Boolean(
