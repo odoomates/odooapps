@@ -33,7 +33,7 @@
                         <th>Subscription #</th>
                         <th>Plan</th>
                         <th class="text-end">Next Invoice</th>
-                        <th class="text-end">Recurring Total</th>
+                        <th class="text-end">Recurring Total (Tax Incl.)</th>
                         <th class="text-center">Status</th>
                     </tr>
                 </thead>
@@ -44,7 +44,7 @@
                         <td class="text-end">
                             <span t-if="sub.subscription_state in ('progress', 'paused')" t-field="sub.subscription_next_invoice_date"/>
                         </td>
-                        <td class="text-end"><span t-field="sub.subscription_recurring_total"/></td>
+                        <td class="text-end"><span t-field="sub.subscription_recurring_total_incl"/></td>
                         <td class="text-center">
                             <t t-call="om_sale_subscription.subscription_state_badge" state="sub.subscription_state"/>
                         </td>
@@ -91,7 +91,10 @@
                                     <div t-if="subscription.subscription_state in ('progress', 'paused')">
                                         <strong>Next Invoice:</strong> <span t-field="subscription.subscription_next_invoice_date"/>
                                     </div>
-                                    <div><strong>Recurring Total:</strong> <span t-field="subscription.subscription_recurring_total"/></div>
+                                    <div><strong>Recurring Total:</strong> <span t-field="subscription.subscription_recurring_total_incl"/>
+                                        <small class="text-muted">taxes included
+                                            (<span t-field="subscription.subscription_recurring_total"/> untaxed)</small>
+                                    </div>
                                     <div t-if="subscription.subscription_close_reason_id">
                                         <strong>Close Reason:</strong> <span t-field="subscription.subscription_close_reason_id"/>
                                     </div>

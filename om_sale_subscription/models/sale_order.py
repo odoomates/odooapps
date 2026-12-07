@@ -49,6 +49,9 @@ class SaleOrder(models.Model):
     subscription_recurring_total = fields.Monetary(
         string='Recurring Total', compute='_compute_subscription_recurring', store=True,
         help='Untaxed amount invoiced every period.')
+    subscription_recurring_total_incl = fields.Monetary(
+        string='Recurring Total (Tax Incl.)', compute='_compute_subscription_recurring_total_incl',
+        help='Amount invoiced every period, taxes included: what the customer pays.')
     subscription_mrr = fields.Monetary(
         string='Monthly Recurring Revenue', compute='_compute_subscription_recurring', store=True)
     subscription_arr = fields.Monetary(
@@ -123,6 +126,12 @@ class SaleOrder(models.Model):
             order.subscription_recurring_total = total
             order.subscription_mrr = mrr
             order.subscription_arr = mrr * 12
+
+    @api.depends('order_line.price_total', 'order_line.subscription_recurring', 'is_subscription')
+    def _compute_subscription_recurring_total_incl(self):
+        for order in self:
+            order.subscription_recurring_total_incl = order.is_subscription and sum(
+                order.order_line.filtered('subscription_recurring').mapped('price_total'))
 
     @api.onchange('subscription_plan_id')
     def _onchange_subscription_plan_id(self):
