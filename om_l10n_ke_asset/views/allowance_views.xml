@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_allowance_class_list" model="ir.ui.view">
+        <field name="name">om.l10n.ke.allowance.class.list</field>
+        <field name="model">om.l10n.ke.allowance.class</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="first_year_rate"/>
+                <field name="rate"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="note" optional="hide"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_allowance_class" model="ir.actions.act_window">
+        <field name="name">Capital Allowance Classes</field>
+        <field name="res_model">om.l10n.ke.allowance.class</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="view_allowance_register_list" model="ir.ui.view">
+        <field name="name">om.l10n.ke.allowance.register.list</field>
+        <field name="model">om.l10n.ke.allowance.register</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="total_deduction"/>
+                <field name="total_book_depreciation"/>
+                <field name="total_difference"/>
+                <field name="state" widget="badge" decoration-success="state == 'locked'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_allowance_register_form" model="ir.ui.view">
+        <field name="name">om.l10n.ke.allowance.register.form</field>
+        <field name="model">om.l10n.ke.allowance.register</field>
+        <field name="arch" type="xml">
+            <form string="Capital Allowances">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft'" groups="account.group_account_manager"/>
+                    <button name="action_lock" type="object" string="Lock" invisible="state != 'draft' or not computed_on"
+                            groups="account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'locked'"
+                            groups="account.group_account_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="computed_on"/>
+                            <field name="company_id" invisible="1"/>
+                            <label for="date_from"/>
+                            <div class="o_row">
+                                <field name="date_from" readonly="computed_on"/>
+                                <span>-</span>
+                                <field name="date_to"/>
+                            </div>
+                            <field name="computed_on"/>
+                        </group>
+                        <group>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="total_allowance"/>
+                            <field name="total_balancing_deduction"/>
+                            <field name="total_balancing_charge"/>
+                            <field name="total_deduction"/>
+                            <field name="total_book_depreciation"/>
+                            <field name="total_difference"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Assets" name="assets">
+                            <field name="line_ids" readonly="1">
+                                <list>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="asset_id"/>
+                                    <field name="class_id" optional="show"/>
+                                    <field name="first_use_date" optional="hide"/>
+                                    <field name="year_of_use" optional="show"/>
+                                    <field name="rate" optional="show"/>
+                                    <field name="cost" sum="Total"/>
+                                    <field name="residue_start" sum="Total"/>
+                                    <field name="allowance" sum="Total"/>
+                                    <field name="disposal_date" optional="hide"/>
+                                    <field name="consideration" optional="hide" sum="Total"/>
+                                    <field name="balancing_deduction" optional="show" sum="Total"/>
+                                    <field name="balancing_charge" optional="show" sum="Total"/>
+                                    <field name="residue_end" sum="Total"/>
+                                    <field name="book_depreciation" sum="Total"/>
+                                    <field name="difference" sum="Total"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">
+                                Each asset gets the rate of its class on its cost each year of income from the year it
+                                is first used (the first year rate in that year), until the cost is allowed. In the year
+                                of disposal, the residue less the consideration is a balancing deduction or charge.
+                                Nothing is booked in the ledger.
+                            </p>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_allowance_register" model="ir.actions.act_window">
+        <field name="name">Capital Allowances (Kenya)</field>
+        <field name="res_model">om.l10n.ke.allowance.register</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Compute the capital allowances of a year of income</p>
+            <p>Give each asset category its class of the Second Schedule, then create the register of the year and
+                compute it: the allowances, balancing deductions and charges asset by asset, next to the book
+                depreciation.</p>
+        </field>
+    </record>
+
+    <record id="view_account_asset_category_form_ke" model="ir.ui.view">
+        <field name="name">account.asset.category.form.ke</field>
+        <field name="model">account.asset.category</field>
+        <field name="inherit_id" ref="om_account_asset.view_account_asset_category_form"/>
+        <field name="arch" type="xml">
+            <field name="open_asset" position="before">
+                <field name="om_ke_class_id" string="Capital Allowance Class" invisible="type != 'purchase'"
+                       options="{'no_create': True}"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_account_asset_asset_form_ke" model="ir.ui.view">
+        <field name="name">account.asset.asset.form.ke</field>
+        <field name="model">account.asset.asset</field>
+        <field name="inherit_id" ref="om_account_asset.view_account_asset_asset_form"/>
+        <field name="arch" type="xml">
+            <page name="bills" position="before">
+                <page string="Capital Allowances" name="om_ke_allowances" invisible="type != 'purchase'">
+                    <group>
+                        <group>
+                            <field name="om_ke_class_id" string="Capital Allowance Class" options="{'no_create': True}"/>
+                            <field name="om_ke_first_use_date" string="First Used On" required="om_ke_class_id"/>
+                        </group>
+                    </group>
+                    <div class="text-muted">
+                        The capital allowances are computed asset by asset in Accounting &gt; Reporting &gt; Capital
+                        Allowances (Kenya); they are not booked in the ledger.
+                    </div>
+                </page>
+            </page>
+        </field>
+    </record>
+
+</odoo>
