@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_pph_return_list" model="ir.ui.view">
+        <field name="name">om.l10n.id.pph.return.list</field>
+        <field name="model">om.l10n.id.pph.return</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="vat" optional="hide"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="date_due"/>
+                <field name="payment_due" optional="show"/>
+                <field name="tax_payable" sum="Total"/>
+                <field name="payment_reference" optional="show"/>
+                <field name="reference" optional="show"/>
+                <field name="filing_date" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'filed'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_pph_return_search" model="ir.ui.view">
+        <field name="name">om.l10n.id.pph.return.search</field>
+        <field name="model">om.l10n.id.pph.return</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="payment_reference"/>
+                <field name="reference"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filed" string="Filed" domain="[('state', '=', 'filed')]"/>
+                <group>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_pph_return_form" model="ir.ui.view">
+        <field name="name">om.l10n.id.pph.return.form</field>
+        <field name="model">om.l10n.id.pph.return</field>
+        <field name="arch" type="xml">
+            <form string="SPT Masa PPh">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft' or compute_date"
+                            groups="account.group_account_invoice,account.group_account_user,account.group_account_manager"/>
+                    <button name="action_compute" type="object" string="Compute Again"
+                            invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_invoice,account.group_account_user,account.group_account_manager"
+                            help="The figures of the books are read again; the adjustments and the figures changed by hand stay."/>
+                    <button name="action_run_checks" type="object" string="Run Checks"
+                            invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_invoice,account.group_account_user,account.group_account_manager"/>
+                    <button name="action_export_xlsx" type="object" string="Excel" invisible="not compute_date"
+                            groups="account.group_account_invoice,account.group_account_user,account.group_account_manager"/>
+                    <button name="action_print_pdf" type="object" string="Print" invisible="not compute_date"/>
+                    <button name="action_export_slips" type="object" string="BPPU / BPNR XML"
+                            invisible="not compute_date"
+                            groups="account.group_account_invoice,account.group_account_user,account.group_account_manager"/>
+                    <button name="action_file" type="object" string="Mark as Filed" class="btn-primary"
+                            invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_invoice,account.group_account_user,account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'filed'"
+                            groups="account.group_account_manager"
+                            confirm="The return will be open to changes again. Continue?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_bupot" type="object" class="oe_stat_button" icon="fa-file-text-o">
+                            <field name="bupot_count" widget="statinfo" string="Bukti Potong"/>
+                        </button>
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="not error_count or state != 'draft'">
+                        <field name="error_count" class="oe_inline"/> checks to fix before filing: see the Checks tab.
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="error_count or not warning_count or state != 'draft'">
+                        <field name="warning_count" class="oe_inline"/> checks to look at: see the Checks tab.
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="compute_date"/>
+                            <field name="company_id" invisible="1"/>
+                            <field name="vat"/>
+                            <field name="period_type" invisible="1"/>
+                            <label for="date_from"/>
+                            <div class="o_row">
+                                <field name="date_from" readonly="compute_date"/>
+                                <span>-</span>
+                                <field name="date_to"/>
+                            </div>
+                            <field name="date_due"/>
+                        </group>
+                        <group>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="tax_payable"/>
+                            <field name="payment_due"/>
+                            <field name="payment_reference"/>
+                            <field name="reference" readonly="state == 'filed'"/>
+                            <field name="filing_date" readonly="state == 'filed'"/>
+                            <field name="filed_on" invisible="not filed_on"/>
+                            <field name="compute_date"/>
+                            <field name="xlsx_filename" invisible="1"/>
+                            <field name="xlsx_file" filename="xlsx_filename" invisible="not xlsx_file"/>
+                            <field name="bppu_filename" invisible="1"/>
+                            <field name="bppu_file" filename="bppu_filename" invisible="not bppu_file"/>
+                            <field name="bpnr_filename" invisible="1"/>
+                            <field name="bpnr_file" filename="bpnr_filename" invisible="not bpnr_file"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Boxes" name="boxes">
+                            <field name="line_ids" readonly="state == 'filed'">
+                                <list editable="bottom" create="false" delete="false"
+                                      decoration-bf="not is_input" decoration-warning="is_manual">
+                                    <field name="display_type" column_invisible="True"/>
+                                    <field name="is_input" column_invisible="True"/>
+                                    <field name="has_base" column_invisible="True"/>
+                                    <field name="has_tax" column_invisible="True"/>
+                                    <field name="can_drill" column_invisible="True"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="box" readonly="1" width="60px"/>
+                                    <field name="name" readonly="1"/>
+                                    <field name="base" invisible="not has_base" readonly="not is_input"/>
+                                    <field name="tax" invisible="not has_tax" readonly="not is_input"/>
+                                    <field name="difference" invisible="not is_manual" optional="show"/>
+                                    <field name="is_manual" optional="show" readonly="1" invisible="not is_manual"/>
+                                    <field name="note" optional="show" invisible="not is_input"/>
+                                    <button name="action_open_items" type="object" icon="list" title="Journal Items"
+                                            invisible="not can_drill"/>
+                                    <button name="action_reset_to_computed" type="object" icon="undo"
+                                            title="Back to the computed figures" invisible="not is_manual"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">
+                                Each article adds up the bukti potong of the month, in whole rupiah: Compute builds
+                                the slips of the vendor payments with PPh first. Slips under an exemption (SKB) or a
+                                government borne facility (DTP) count in the tax base with no tax.
+                            </p>
+                        </page>
+                        <page string="Adjustments" name="adjustments">
+                            <field name="adjustment_ids" readonly="state == 'filed' or not compute_date"
+                                   context="{'default_return_id': id}">
+                                <list editable="bottom">
+                                    <field name="return_id" column_invisible="True"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="line_id" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="reason"/>
+                                    <field name="base"/>
+                                    <field name="tax"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">
+                                Corrections of the boxes that come from the bukti potong.
+                            </p>
+                        </page>
+                        <page string="Checks" name="checks">
+                            <field name="check_ids" readonly="1">
+                                <list decoration-danger="severity == 'error' and not reviewed"
+                                      decoration-warning="severity == 'warning' and not reviewed"
+                                      decoration-muted="reviewed">
+                                    <field name="severity"/>
+                                    <field name="message"/>
+                                    <field name="move_id" optional="show"/>
+                                    <field name="partner_id" optional="show"/>
+                                    <field name="reviewed"/>
+                                    <button name="action_open" type="object" icon="open_in_new" title="Open"/>
+                                    <button name="action_mark_reviewed" type="object" icon="check"
+                                            title="Mark as Reviewed" invisible="reviewed"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_pph_return" model="ir.actions.act_window">
+        <field name="name">SPT Masa PPh</field>
+        <field name="res_model">om.l10n.id.pph.return</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Prepare your first SPT Masa PPh</p>
+            <p>Choose the month and compute: the bukti potong of the vendor payments with PPh are built and added up
+                per article. Export the BPPU and BPNR XML files for Coretax, pay the tax by the 15th and file the
+                return by the 20th of the next month.</p>
+        </field>
+    </record>
+
+    <record id="view_pph_check_list" model="ir.ui.view">
+        <field name="name">om.l10n.id.pph.check.list</field>
+        <field name="model">om.l10n.id.pph.check</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-danger="severity == 'error'"
+                  decoration-warning="severity == 'warning'" decoration-muted="severity == 'info'">
+                <field name="return_id"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="severity" widget="badge" decoration-danger="severity == 'error'"
+                       decoration-warning="severity == 'warning'" decoration-info="severity == 'info'"/>
+                <field name="message"/>
+                <field name="move_id" optional="show"/>
+                <field name="partner_id" optional="show"/>
+                <field name="reviewed" optional="show"/>
+                <button name="action_open" type="object" icon="open_in_new" title="Open"
+                        invisible="not move_id and not partner_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_pph_check_search" model="ir.ui.view">
+        <field name="name">om.l10n.id.pph.check.search</field>
+        <field name="model">om.l10n.id.pph.check</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="message"/>
+                <field name="return_id"/>
+                <field name="partner_id"/>
+                <field name="move_id"/>
+                <filter name="draft_returns" string="Draft Returns" domain="[('return_state', '=', 'draft')]"/>
+                <separator/>
+                <filter name="errors" string="Errors" domain="[('severity', '=', 'error')]"/>
+                <filter name="warnings" string="To Check" domain="[('severity', '=', 'warning')]"/>
+                <group>
+                    <filter name="group_return" string="Return" context="{'group_by': 'return_id'}"/>
+                    <filter name="group_severity" string="Level" context="{'group_by': 'severity'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_pph_check" model="ir.actions.act_window">
+        <field name="name">SPT Masa PPh Checks</field>
+        <field name="res_model">om.l10n.id.pph.check</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_draft_returns': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to check</p>
+            <p>The checks of the draft PPh returns show here: slips of the month to look at before filing.</p>
+        </field>
+    </record>
+
+</odoo>

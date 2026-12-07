@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.om_l10n_id_asset</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block id="default_accounts" position="after">
+                <block title="Indonesia: Fiscal Depreciation" id="om_id_asset_settings"
+                       invisible="country_code != 'ID'">
+                    <setting string="Deferred tax on depreciation" company_dependent="1"
+                             help="Rate and accounts of the deferred tax on the difference between the book value and the fiscal value of the assets.">
+                        <div class="content-group">
+                            <div class="row mt8">
+                                <label for="om_id_deferred_tax_rate" string="Rate (%)" class="col-lg-4 o_light_label"/>
+                                <field name="om_id_deferred_tax_rate"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="om_id_deferred_tax_journal_id" string="Journal" class="col-lg-4 o_light_label"/>
+                                <field name="om_id_deferred_tax_journal_id"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="om_id_deferred_tax_asset_account_id" string="Asset" class="col-lg-4 o_light_label"/>
+                                <field name="om_id_deferred_tax_asset_account_id"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="om_id_deferred_tax_liability_account_id" string="Liability" class="col-lg-4 o_light_label"/>
+                                <field name="om_id_deferred_tax_liability_account_id"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="om_id_deferred_tax_expense_account_id" string="Expense" class="col-lg-4 o_light_label"/>
+                                <field name="om_id_deferred_tax_expense_account_id"/>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </block>
+        </field>
+    </record>
+
+</odoo>

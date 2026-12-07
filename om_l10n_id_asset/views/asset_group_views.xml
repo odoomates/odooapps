@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_om_l10n_id_asset_group_list" model="ir.ui.view">
+        <field name="name">om.l10n.id.asset.group.list</field>
+        <field name="model">om.l10n.id.asset.group</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code" optional="hide"/>
+                <field name="kind"/>
+                <field name="useful_life"/>
+                <field name="straight_line_rate"/>
+                <field name="declining_rate" readonly="kind == 'building'"/>
+                <field name="xml_label"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_om_l10n_id_asset_group" model="ir.actions.act_window">
+        <field name="name">Fiscal Asset Groups (Indonesia)</field>
+        <field name="res_model">om.l10n.id.asset.group</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No fiscal asset group</p>
+            <p>Groups of the Indonesian income tax depreciation (PMK 72/2023): Kelompok 1 to 4 and buildings.</p>
+        </field>
+    </record>
+
+    <record id="view_om_l10n_id_asset_code_list" model="ir.ui.view">
+        <field name="name">om.l10n.id.asset.code.list</field>
+        <field name="model">om.l10n.id.asset.code</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="name_id"/>
+                <field name="kind"/>
+                <field name="building"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_om_l10n_id_asset_code_search" model="ir.ui.view">
+        <field name="name">om.l10n.id.asset.code.search</field>
+        <field name="model">om.l10n.id.asset.code</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="name_id"/>
+                <filter string="Depreciation" name="tangible" domain="[('kind', '=', 'tangible')]"/>
+                <filter string="Amortization" name="intangible" domain="[('kind', '=', 'intangible')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_l10n_id_asset_code" model="ir.actions.act_window">
+        <field name="name">Coretax Asset Codes</field>
+        <field name="res_model">om.l10n.id.asset.code</field>
+        <field name="view_mode">list</field>
+    </record>
+
+</odoo>

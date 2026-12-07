@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- the PPh withheld by customers: follow up the slips they issue, needed to credit the prepaid tax -->
+    <record id="view_withholding_line_received_list" model="ir.ui.view">
+        <field name="name">account.payment.withholding.line.list.om_l10n_id_pph</field>
+        <field name="model">account.payment.withholding.line</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="false" delete="false" decoration-muted="om_id_slip_received">
+                <field name="comodel_currency_id" column_invisible="True"/>
+                <field name="om_id_payment_date" readonly="1"/>
+                <field name="payment_id" readonly="1"/>
+                <field name="om_id_partner_id" readonly="1"/>
+                <field name="tax_id" readonly="1"/>
+                <field name="base_amount" readonly="1" sum="Total"/>
+                <field name="amount" readonly="1" sum="Total"/>
+                <field name="name" string="Slip Number"/>
+                <field name="om_id_slip_received"/>
+                <field name="om_id_slip_date"/>
+                <field name="company_id" groups="base.group_multi_company" readonly="1" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_withholding_line_received_search" model="ir.ui.view">
+        <field name="name">account.payment.withholding.line.search.om_l10n_id_pph</field>
+        <field name="model">account.payment.withholding.line</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="payment_id"/>
+                <field name="om_id_partner_id"/>
+                <field name="name"/>
+                <filter name="missing" string="Slip Missing" domain="[('om_id_slip_received', '=', False)]"/>
+                <filter name="received" string="Slip Received" domain="[('om_id_slip_received', '=', True)]"/>
+                <group>
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'om_id_partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_withholding_line_received" model="ir.actions.act_window">
+        <field name="name">PPh Slips from Customers</field>
+        <field name="res_model">account.payment.withholding.line</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_withholding_line_received_list"/>
+        <field name="search_view_id" ref="view_withholding_line_received_search"/>
+        <field name="domain">[('tax_id.type_tax_use', '=', 'sale'), ('tax_id.om_id_kop_id', '!=', False), ('payment_id.state', 'in', ('paid', 'reconciled'))]</field>
+        <field name="context">{'search_default_missing': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No PPh withheld by customers</p>
+            <p>The PPh 23 and PPh 22 your customers withheld on their payments. Tick the slips received from them
+                (checked in Coretax): the tax is credited in your annual return only with the slip.</p>
+        </field>
+    </record>
+
+</odoo>

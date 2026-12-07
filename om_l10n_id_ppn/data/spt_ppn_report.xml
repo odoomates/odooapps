@@ -1,0 +1,321 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo auto_sequence="1">
+
+    <!-- The monthly VAT return of Indonesia (SPT Masa PPN): the taxes of the Indonesian chart of accounts have no tax
+         grids, so each box reads the journal items of the taxes set to it (field om_id_ppn_box), split by the
+         transaction code of the invoice (deliveries to VAT collectors, codes 02 and 03) and by the input VAT credited
+         on the vendor bill. The sections follow the plan of the return (deliveries, input VAT, VAT payable); the
+         numbering of the Coretax form is not reproduced (UNCONFIRMED). -->
+    <record id="spt_ppn_report" model="account.report">
+        <field name="name">SPT Masa PPN (Indonesia)</field>
+        <field name="root_report_id" ref="account.generic_tax_report"/>
+        <field name="country_id" ref="base.id"/>
+        <field name="availability_condition">country</field>
+        <field name="column_ids">
+            <record id="spt_ppn_report_base" model="account.report.column">
+                <field name="name">Tax Base (DPP)</field>
+                <field name="expression_label">base</field>
+            </record>
+            <record id="spt_ppn_report_tax" model="account.report.column">
+                <field name="name">VAT / PPnBM</field>
+                <field name="expression_label">tax</field>
+            </record>
+        </field>
+        <field name="line_ids">
+            <record id="spt_ppn_line_i" model="account.report.line">
+                <field name="name">Deliveries of goods and services</field>
+                <field name="code">IDPPN_I</field>
+                <field name="hierarchy_level">0</field>
+                <field name="children_ids">
+                    <record id="spt_ppn_line_a1" model="account.report.line">
+                        <field name="name">Exports of goods, intangible goods and services</field>
+                        <field name="code">IDPPN_A1</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_a1_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_id_ppn_box', '=', 'out_export')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="spt_ppn_line_a2" model="account.report.line">
+                        <field name="name">Domestic deliveries, VAT collected by the company</field>
+                        <field name="code">IDPPN_A2</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_a2_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_id_ppn_box', '=', 'out_taxable'), ('move_id.l10n_id_kode_transaksi', 'not in', ('02', '03'))]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                            <record id="spt_ppn_line_a2_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_id_ppn_box', '=', 'out_taxable'), ('move_id.l10n_id_kode_transaksi', 'not in', ('02', '03'))]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="spt_ppn_line_a3" model="account.report.line">
+                        <field name="name">Deliveries to VAT collectors (codes 02 and 03)</field>
+                        <field name="code">IDPPN_A3</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_a3_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_id_ppn_box', '=', 'out_taxable'), ('move_id.l10n_id_kode_transaksi', 'in', ('02', '03'))]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                            <record id="spt_ppn_line_a3_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_id_ppn_box', '=', 'out_taxable'), ('move_id.l10n_id_kode_transaksi', 'in', ('02', '03'))]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="spt_ppn_line_a4" model="account.report.line">
+                        <field name="name">VAT collected by the VAT collectors</field>
+                        <field name="code">IDPPN_A4</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_a4_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_id_ppn_box', '=', 'out_by_collector')]"/>
+                                <field name="subformula">sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="spt_ppn_line_a5" model="account.report.line">
+                        <field name="name">Deliveries with VAT not collected (code 07)</field>
+                        <field name="code">IDPPN_A5</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_a5_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_id_ppn_box', '=', 'out_not_collected')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                            <record id="spt_ppn_line_a5_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_id_ppn_box', '=', 'out_not_collected')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="spt_ppn_line_a6" model="account.report.line">
+                        <field name="name">Deliveries exempt from VAT (code 08)</field>
+                        <field name="code">IDPPN_A6</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_a6_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_id_ppn_box', '=', 'out_exempt')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="spt_ppn_line_a7" model="account.report.line">
+                        <field name="name">Luxury goods sales tax (PPnBM)</field>
+                        <field name="code">IDPPN_A7</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_a7_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_id_ppn_box', '=', 'out_stlg')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                            <record id="spt_ppn_line_a7_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_id_ppn_box', '=', 'out_stlg')]"/>
+                                <field name="subformula">-sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="spt_ppn_line_a8" model="account.report.line">
+                        <field name="name">PPnBM collected by the VAT collectors</field>
+                        <field name="code">IDPPN_A8</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_a8_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_id_ppn_box', '=', 'out_stlg_by_collector')]"/>
+                                <field name="subformula">sum</field>
+                            </record>
+                        </field>
+                    </record>
+                </field>
+            </record>
+            <record id="spt_ppn_line_ii" model="account.report.line">
+                <field name="name">Input VAT</field>
+                <field name="code">IDPPN_II</field>
+                <field name="hierarchy_level">0</field>
+                <field name="children_ids">
+                    <record id="spt_ppn_line_b1" model="account.report.line">
+                        <field name="name">Imports and foreign intangible goods and services, input VAT credited</field>
+                        <field name="code">IDPPN_B1</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_b1_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_id_ppn_box', '=', 'in_import'), ('move_id.om_id_ppn_creditable', '=', True)]"/>
+                                <field name="subformula">sum</field>
+                            </record>
+                            <record id="spt_ppn_line_b1_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_id_ppn_box', '=', 'in_import'), ('move_id.om_id_ppn_creditable', '=', True)]"/>
+                                <field name="subformula">sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="spt_ppn_line_b2" model="account.report.line">
+                        <field name="name">Domestic purchases, input VAT credited</field>
+                        <field name="code">IDPPN_B2</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_b2_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_ids.om_id_ppn_box', '=', 'in_domestic'), ('move_id.om_id_ppn_creditable', '=', True)]"/>
+                                <field name="subformula">sum</field>
+                            </record>
+                            <record id="spt_ppn_line_b2_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="[('tax_line_id.om_id_ppn_box', '=', 'in_domestic'), ('move_id.om_id_ppn_creditable', '=', True)]"/>
+                                <field name="subformula">sum</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="spt_ppn_line_b3" model="account.report.line">
+                        <field name="name">Purchases with input VAT not credited, exempt or zero-rated</field>
+                        <field name="code">IDPPN_B3</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_b3_base" model="account.report.expression">
+                                <field name="label">base</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="['|', ('tax_ids.om_id_ppn_box', 'in', ('in_not_creditable', 'in_exempt', 'in_stlg')), '&amp;', ('tax_ids.om_id_ppn_box', 'in', ('in_import', 'in_domestic')), ('move_id.om_id_ppn_creditable', '=', False)]"/>
+                                <field name="subformula">sum</field>
+                            </record>
+                            <record id="spt_ppn_line_b3_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">domain</field>
+                                <field name="formula" eval="['|', ('tax_line_id.om_id_ppn_box', 'in', ('in_not_creditable', 'in_exempt', 'in_stlg')), '&amp;', ('tax_line_id.om_id_ppn_box', 'in', ('in_import', 'in_domestic')), ('move_id.om_id_ppn_creditable', '=', False)]"/>
+                                <field name="subformula">sum</field>
+                            </record>
+                        </field>
+                    </record>
+                </field>
+            </record>
+            <record id="spt_ppn_line_iii" model="account.report.line">
+                <field name="name">VAT payable</field>
+                <field name="code">IDPPN_III</field>
+                <field name="hierarchy_level">0</field>
+                <field name="children_ids">
+                    <record id="spt_ppn_line_c1" model="account.report.line">
+                        <field name="name">Output VAT to pay by the company</field>
+                        <field name="code">IDPPN_C1</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_c1_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">IDPPN_A2.tax + IDPPN_A3.tax - IDPPN_A4.tax</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="spt_ppn_line_c2" model="account.report.line">
+                        <field name="name">Input VAT credited</field>
+                        <field name="code">IDPPN_C2</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_c2_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">IDPPN_B1.tax + IDPPN_B2.tax</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="spt_ppn_line_c3" model="account.report.line">
+                        <field name="name">Overpayment brought forward from the previous period</field>
+                        <field name="code">IDPPN_C3</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_c3_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">external</field>
+                                <field name="formula">sum</field>
+                                <field name="subformula">editable;rounding=0</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="spt_ppn_line_c4" model="account.report.line">
+                        <field name="name">VAT underpaid (overpaid) of the period</field>
+                        <field name="code">IDPPN_C4</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_c4_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">IDPPN_C1.tax - IDPPN_C2.tax - IDPPN_C3.tax</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="spt_ppn_line_c5" model="account.report.line">
+                        <field name="name">VAT overpaid</field>
+                        <field name="code">IDPPN_C5</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_c5_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">0 - IDPPN_C4.tax</field>
+                                <field name="subformula">if_above(0)</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="spt_ppn_line_c6" model="account.report.line">
+                        <field name="name">VAT payable</field>
+                        <field name="code">IDPPN_C6</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_c6_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">IDPPN_C4.tax</field>
+                                <field name="subformula">if_above(0)</field>
+                            </record>
+                        </field>
+                    </record>
+                    <record id="spt_ppn_line_c7" model="account.report.line">
+                        <field name="name">PPnBM payable</field>
+                        <field name="code">IDPPN_C7</field>
+                        <field name="hierarchy_level">1</field>
+                        <field name="expression_ids">
+                            <record id="spt_ppn_line_c7_tax" model="account.report.expression">
+                                <field name="label">tax</field>
+                                <field name="engine">aggregation</field>
+                                <field name="formula">IDPPN_A7.tax - IDPPN_A8.tax</field>
+                            </record>
+                        </field>
+                    </record>
+                </field>
+            </record>
+        </field>
+    </record>
+
+</odoo>
