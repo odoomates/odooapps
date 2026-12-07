@@ -1,6 +1,6 @@
 {
     'name': 'Website Subscriptions',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Website/Website',
     'summary': 'Sell subscriptions on your online shop: recurring plans on the product page, recurring '
                'prices in the shop and the cart, saved payment methods at checkout',
