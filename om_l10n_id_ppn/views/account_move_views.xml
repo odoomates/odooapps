@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- vendor bills and refunds: the tax invoice of the supplier, the import document, the input VAT credited -->
+    <record id="view_move_form" model="ir.ui.view">
+        <field name="name">account.move.form.om_l10n_id_ppn</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@id='other_tab_group']" position="inside">
+                <group string="Input VAT (SPT Masa PPN)" name="om_id_ppn" invisible="not om_id_ppn_show">
+                    <field name="om_id_ppn_show" invisible="1"/>
+                    <field name="om_id_faktur_number" placeholder="04002500000348920"/>
+                    <field name="om_id_faktur_date"/>
+                    <field name="om_id_import_doc_number"/>
+                    <field name="om_id_import_doc_date" invisible="not om_id_import_doc_number"/>
+                    <field name="om_id_ppn_creditable" string="Input VAT Credited"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_in_invoice_bill_tree" model="ir.ui.view">
+        <field name="name">account.move.list.om_l10n_id_ppn</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_in_invoice_bill_tree"/>
+        <field name="arch" type="xml">
+            <field name="ref" position="after">
+                <field name="om_id_faktur_number" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_account_invoice_filter" model="ir.ui.view">
+        <field name="name">account.move.search.om_l10n_id_ppn</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_invoice_filter"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="om_id_faktur_number"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>
