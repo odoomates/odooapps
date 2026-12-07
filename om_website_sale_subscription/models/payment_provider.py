@@ -16,9 +16,10 @@ class PaymentProvider(models.Model):
 
     def _is_tokenization_required(self, **kwargs):
         required = super()._is_tokenization_required(**kwargs)
-        if required and not self:
-            # Searching the available providers: keep those that cannot save the payment method when
-            # the website allows it. A provider that can save it still saves it.
+        if required:
+            # When the website allows subscriptions without a saved payment method, offer the providers that
+            # cannot save it and let the customer choose whether to save it: the invoices are sent by email
+            # when nothing is saved.
             order = self._get_website_subscription_order(kwargs)
             if order and order.website_id.subscription_payment_mode == 'any':
                 return False
