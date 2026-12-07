@@ -1,6 +1,6 @@
 {
     'name': 'Pakistan - Tax Depreciation (Third Schedule)',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Income Tax Ordinance 2001 depreciation asset by asset next to the book depreciation of Odoo Mates '
                'assets: Third Schedule rates on written down value, initial allowance, first year allowance, '

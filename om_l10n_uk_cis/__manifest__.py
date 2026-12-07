@@ -1,6 +1,6 @@
 {
     'name': 'United Kingdom - Construction Industry Scheme (CIS)',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'UK Construction Industry Scheme for contractors: subcontractor status and verification, CIS '
                'deductions on labour taken at payment, monthly CIS300 figures with CSV and PDF, statements by email',

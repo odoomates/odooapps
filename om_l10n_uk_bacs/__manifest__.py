@@ -1,6 +1,6 @@
 {
     'name': 'United Kingdom - Bacs Payment Files',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Bacs Standard 18 files from vendor batch payments (Bacs Direct Credit and Faster Payments), sort '
                'code and account number checks, and sort code values for the bank file layouts',

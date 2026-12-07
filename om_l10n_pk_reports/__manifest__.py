@@ -1,6 +1,6 @@
 {
     'name': 'Pakistan - IFRS Financial Statements',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Statement of Financial Position, Profit or Loss and OCI, Cash Flows and Changes in Equity for '
                'Pakistani companies under IFRS as notified under the Companies Act 2017, with drill-down, PDF and '

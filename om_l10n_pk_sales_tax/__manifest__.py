@@ -1,6 +1,6 @@
 {
     'name': 'Pakistan - Sales Tax Return (FBR)',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Monthly sales tax return of Pakistan from the books: output tax by rate, further and extra tax, '
                'input tax with the 90% limit of section 8B, sales tax withheld, balance carried forward, due dates, '

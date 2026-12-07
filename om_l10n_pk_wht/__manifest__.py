@@ -1,6 +1,6 @@
 {
     'name': 'Pakistan - Income Tax Withholding',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Income tax withholding of Pakistan: sections 153, 155, 156A and 233 with ATL and non-ATL rates, '
                'ATL status and import, exemption certificates, CPR register, quarterly section 165 statement, '

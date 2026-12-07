@@ -1,6 +1,6 @@
 {
     'name': 'United Kingdom - VAT Return',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'UK VAT return (9 boxes) from the UK tax report: VAT periods and staggers, rounding as HMRC asks, '
                'Flat Rate Scheme, checks before filing, bridging file for MTD software, Excel and PDF, filing with '

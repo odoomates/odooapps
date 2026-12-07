@@ -1,6 +1,6 @@
 {
     'name': 'Pakistan - Bank Statement Import',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Import the Excel and CSV statements of HBL, UBL, MCB, Meezan, Allied Bank, Bank Alfalah and other '
                'Pakistani banks',

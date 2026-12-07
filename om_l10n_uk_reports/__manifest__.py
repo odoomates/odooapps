@@ -1,6 +1,6 @@
 {
     'name': 'United Kingdom - Financial Statements (Companies Act formats)',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'UK balance sheet and profit and loss account in the formats of the Small Companies Regulations '
                '(SI 2008/409): Balance Sheet Format 1, Profit and Loss Formats 1 and 2, micro-entity formats, '

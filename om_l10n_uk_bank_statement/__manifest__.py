@@ -1,6 +1,6 @@
 {
     'name': 'United Kingdom - Bank Statement Import',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Import the CSV and Excel statements of Barclays, Lloyds, NatWest, Starling, Monzo, Revolut Business, '
                'Wise and other UK banks',

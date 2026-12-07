@@ -1,6 +1,6 @@
 {
     'name': 'United Kingdom - MTD VAT Submission (your own HMRC app)',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Submit UK VAT returns to HMRC under Making Tax Digital with your own HMRC developer '
                'credentials: obligations, submission, view return, liabilities and payments, fraud prevention '
