@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_om_l10n_pk_asset_year_list" model="ir.ui.view">
+        <field name="name">om.l10n.pk.asset.year.list</field>
+        <field name="model">om.l10n.pk.asset.year</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="name"/>
+                <field name="date_from" optional="show"/>
+                <field name="date_to" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="opening_wdv"/>
+                <field name="additions"/>
+                <field name="total_deduction"/>
+                <field name="closing_wdv"/>
+                <field name="book_depreciation" optional="show"/>
+                <field name="closing_deferred_tax" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'locked'"
+                       decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_om_l10n_pk_asset_year_form" model="ir.ui.view">
+        <field name="name">om.l10n.pk.asset.year.form</field>
+        <field name="model">om.l10n.pk.asset.year</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_compute" string="Compute" type="object" class="btn-primary"
+                            invisible="state != 'draft' or computed_on"/>
+                    <button name="action_compute" string="Compute Again" type="object" class="btn-secondary"
+                            invisible="state != 'draft' or not computed_on"/>
+                    <button name="action_lock" string="Lock" type="object" class="btn-secondary"
+                            invisible="state != 'draft' or not computed_on"
+                            confirm="Lock this tax year? Its figures can no longer be changed."/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object"
+                            invisible="state != 'locked'" groups="account.group_account_manager"/>
+                    <button name="action_open_schedule" string="Schedule by Class" type="object"
+                            class="btn-secondary" invisible="not computed_on"/>
+                    <button name="action_create_deferred_tax_entry" string="Deferred Tax Entry" type="object"
+                            class="btn-secondary" groups="account.group_account_manager"
+                            invisible="not computed_on or (deferred_tax_move_id and deferred_tax_move_id.state != 'cancel')"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_deferred_tax_entry" type="object" class="oe_stat_button"
+                                icon="receipt_long" invisible="not deferred_tax_move_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Deferred Tax</span>
+                                <span class="o_stat_text">Entry</span>
+                            </div>
+                        </button>
+                        <button name="action_open_partial_disposals" type="object" class="oe_stat_button"
+                                icon="call_split" invisible="not partial_disposal_count">
+                            <field name="partial_disposal_count" widget="statinfo" string="Partly Disposed"/>
+                        </button>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not opening_outdated">
+                        The opening values no longer match the closing values of the previous tax year: compute
+                        this year again.
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="year" readonly="computed_on or state != 'draft'" options="{'enable_formatting': false}"/>
+                            <field name="end_month" readonly="computed_on or state != 'draft'"/>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                            <field name="company_id" groups="base.group_multi_company"
+                                   readonly="computed_on or state != 'draft'"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="is_first_year" invisible="1"/>
+                            <field name="opening_outdated" invisible="1"/>
+                            <field name="deferred_tax_move_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="initial_allowance_rate" readonly="state != 'draft'"/>
+                            <field name="first_year_allowance_rate" readonly="state != 'draft'"/>
+                            <field name="deferred_tax_rate" readonly="state != 'draft'"/>
+                            <field name="computed_on"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Tax">
+                            <field name="opening_wdv"/>
+                            <field name="additions"/>
+                            <field name="initial_allowance"/>
+                            <field name="depreciation"/>
+                            <field name="consideration"/>
+                            <field name="gain" invisible="not gain"/>
+                            <field name="loss" invisible="not loss"/>
+                            <field name="total_deduction"/>
+                            <field name="closing_wdv"/>
+                        </group>
+                        <group string="Book and Deferred Tax">
+                            <field name="book_depreciation"/>
+                            <field name="timing_difference"/>
+                            <field name="book_value"/>
+                            <field name="cumulative_difference"/>
+                            <field name="opening_deferred_tax" readonly="state != 'draft' or not is_first_year"/>
+                            <field name="closing_deferred_tax"/>
+                            <field name="deferred_tax_movement"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Assets" name="assets">
+                            <field name="line_ids" readonly="state != 'draft'" context="{'default_is_manual': True}">
+                                <list editable="bottom">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="is_manual" column_invisible="1"/>
+                                    <field name="name" readonly="not is_manual"/>
+                                    <field name="asset_id" optional="hide"/>
+                                    <field name="class_id" readonly="not is_manual" options="{'no_create': True}"/>
+                                    <field name="rate" optional="show"/>
+                                    <field name="put_to_use_date" readonly="not is_manual"/>
+                                    <field name="actual_cost" readonly="not is_manual" sum="Total"/>
+                                    <field name="allowance_type" readonly="not is_manual" optional="show"/>
+                                    <field name="business_use" readonly="not is_manual" optional="hide"/>
+                                    <field name="useful_life" readonly="not is_manual" optional="hide"/>
+                                    <field name="opening_wdv" readonly="previous_line_id" sum="Total"/>
+                                    <field name="previous_line_id" column_invisible="1"/>
+                                    <field name="initial_allowance" sum="Total"/>
+                                    <field name="depreciation" sum="Total"/>
+                                    <field name="disallowed" optional="hide" sum="Total"/>
+                                    <field name="disposed" readonly="not is_manual" optional="show"/>
+                                    <field name="disposal_date" readonly="not is_manual" optional="hide"/>
+                                    <field name="actual_consideration" readonly="not is_manual" optional="hide" sum="Total"/>
+                                    <field name="gain" optional="show" sum="Total"/>
+                                    <field name="loss" optional="show" sum="Total"/>
+                                    <field name="closing_wdv" sum="Total"/>
+                                    <field name="total_deduction" optional="show" sum="Total"/>
+                                </list>
+                            </field>
+                            <div class="text-muted">
+                                The lines from the assets come back on every Compute; lines added here by hand (assets
+                                outside the asset register) are kept and carried to the next tax year. The opening
+                                written down values of the first tax year are entered by hand.
+                            </div>
+                        </page>
+                        <page string="Book vs Tax" name="comparison">
+                            <field name="line_ids" readonly="1">
+                                <list>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="name"/>
+                                    <field name="class_id"/>
+                                    <field name="book_depreciation" sum="Total"/>
+                                    <field name="total_deduction" string="Tax Deduction" sum="Total"/>
+                                    <field name="timing_difference" sum="Total"/>
+                                    <field name="book_value" sum="Total"/>
+                                    <field name="closing_wdv" string="Tax WDV" sum="Total"/>
+                                    <field name="difference" sum="Total"/>
+                                    <field name="deferred_tax" sum="Total"/>
+                                </list>
+                            </field>
+                            <div class="text-muted">
+                                Book figures: posted depreciation entries of the assets. Deferred tax: book value
+                                minus tax written down value, times the deferred tax rate; positive is a liability,
+                                negative an asset.
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_om_l10n_pk_asset_year_search" model="ir.ui.view">
+        <field name="name">om.l10n.pk.asset.year.search</field>
+        <field name="model">om.l10n.pk.asset.year</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Locked" name="locked" domain="[('state', '=', 'locked')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_l10n_pk_asset_year" model="ir.actions.act_window">
+        <field name="name">Tax Depreciation (Pakistan)</field>
+        <field name="res_model">om.l10n.pk.asset.year</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create the register of a tax year</p>
+            <p>The depreciation allowed by the Income Tax Ordinance, 2001, asset by asset, from your assets: a
+                parallel tax register that is not booked in the ledger.</p>
+        </field>
+    </record>
+
+    <record id="view_om_l10n_pk_asset_year_line_list" model="ir.ui.view">
+        <field name="name">om.l10n.pk.asset.year.line.list</field>
+        <field name="model">om.l10n.pk.asset.year.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="year_id"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="class_id"/>
+                <field name="name"/>
+                <field name="rate"/>
+                <field name="opening_wdv" sum="Total"/>
+                <field name="tax_cost" sum="Total" optional="show"/>
+                <field name="initial_allowance" sum="Total"/>
+                <field name="depreciation" sum="Total"/>
+                <field name="consideration" sum="Total" optional="show"/>
+                <field name="gain" sum="Total" optional="show"/>
+                <field name="loss" sum="Total" optional="show"/>
+                <field name="closing_wdv" sum="Total"/>
+                <field name="book_depreciation" sum="Total" optional="show"/>
+                <field name="deferred_tax" sum="Total" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_om_l10n_pk_asset_year_line_pivot" model="ir.ui.view">
+        <field name="name">om.l10n.pk.asset.year.line.pivot</field>
+        <field name="model">om.l10n.pk.asset.year.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Tax Depreciation by Class" sample="1">
+                <field name="class_id" type="row"/>
+                <field name="year_id" type="col"/>
+                <field name="total_deduction" type="measure"/>
+                <field name="book_depreciation" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_om_l10n_pk_asset_year_line_search" model="ir.ui.view">
+        <field name="name">om.l10n.pk.asset.year.line.search</field>
+        <field name="model">om.l10n.pk.asset.year.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="class_id"/>
+                <field name="year_id"/>
+                <group>
+                    <filter string="Tax Year" name="group_year" context="{'group_by': 'year_id'}"/>
+                    <filter string="Class" name="group_class" context="{'group_by': 'class_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+</odoo>

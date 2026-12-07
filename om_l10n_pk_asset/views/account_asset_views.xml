@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_account_asset_category_form_pk" model="ir.ui.view">
+        <field name="name">account.asset.category.form.pk</field>
+        <field name="model">account.asset.category</field>
+        <field name="inherit_id" ref="om_account_asset.view_account_asset_category_form"/>
+        <field name="arch" type="xml">
+            <field name="open_asset" position="before">
+                <field name="om_pk_class_id" invisible="type != 'purchase'" options="{'no_create': True}"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_account_asset_asset_form_pk" model="ir.ui.view">
+        <field name="name">account.asset.asset.form.pk</field>
+        <field name="model">account.asset.asset</field>
+        <field name="inherit_id" ref="om_account_asset.view_account_asset_asset_form"/>
+        <field name="arch" type="xml">
+            <page name="bills" position="before">
+                <page string="Income Tax" name="om_pk_tax" invisible="type != 'purchase'">
+                    <group>
+                        <group string="Tax Depreciation">
+                            <field name="om_pk_class_id" options="{'no_create': True}"/>
+                            <field name="om_pk_method" invisible="1"/>
+                            <field name="om_pk_put_to_use_date" string="Put to Use On" required="om_pk_class_id"/>
+                            <field name="om_pk_allowance_type" invisible="not om_pk_class_id or om_pk_method != 'wdv'"/>
+                            <field name="om_pk_useful_life" invisible="om_pk_method != 'intangible'"/>
+                        </group>
+                        <group string="Restrictions">
+                            <field name="om_pk_business_use" invisible="not om_pk_class_id"/>
+                            <field name="om_pk_excluded" invisible="not om_pk_class_id"/>
+                        </group>
+                    </group>
+                    <div class="text-muted">
+                        The tax depreciation is computed asset by asset in Accounting &gt; Reporting &gt; Tax
+                        Depreciation (Pakistan); it is not booked in the ledger.
+                    </div>
+                </page>
+            </page>
+        </field>
+    </record>
+
+    <record id="view_account_asset_asset_list_pk" model="ir.ui.view">
+        <field name="name">account.asset.asset.list.pk</field>
+        <field name="model">account.asset.asset</field>
+        <field name="inherit_id" ref="om_account_asset.view_account_asset_asset_purchase_tree"/>
+        <field name="arch" type="xml">
+            <field name="category_id" position="after">
+                <field name="om_pk_class_id" optional="hide"/>
+                <field name="om_pk_put_to_use_date" string="Put to Use On" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>

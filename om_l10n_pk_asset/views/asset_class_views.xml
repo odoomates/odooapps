@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_om_l10n_pk_asset_class_list" model="ir.ui.view">
+        <field name="name">om.l10n.pk.asset.class.list</field>
+        <field name="model">om.l10n.pk.asset.class</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="method"/>
+                <field name="rate"/>
+                <field name="allowance_type" optional="show"/>
+                <field name="cost_cap" optional="show"/>
+                <field name="unconfirmed" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_om_l10n_pk_asset_class_form" model="ir.ui.view">
+        <field name="name">om.l10n.pk.asset.class.form</field>
+        <field name="model">om.l10n.pk.asset.class</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Machinery and plant"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="method"/>
+                            <field name="rate" invisible="method == 'intangible'"/>
+                            <field name="useful_life" invisible="method != 'intangible'"/>
+                            <field name="allowance_type" invisible="method != 'wdv'"/>
+                        </group>
+                        <group>
+                            <field name="cost_cap" invisible="method != 'wdv'"/>
+                            <field name="immovable" invisible="method != 'wdv'"/>
+                            <field name="unconfirmed"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Notes, source of the rate..."/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_om_l10n_pk_asset_class_search" model="ir.ui.view">
+        <field name="name">om.l10n.pk.asset.class.search</field>
+        <field name="model">om.l10n.pk.asset.class</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="code"/>
+                <filter string="To Confirm" name="unconfirmed" domain="[('unconfirmed', '=', True)]"/>
+                <separator/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_l10n_pk_asset_class" model="ir.actions.act_window">
+        <field name="name">Tax Depreciation Classes</field>
+        <field name="res_model">om.l10n.pk.asset.class</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a class of assets</p>
+            <p>The classes of the Third Schedule to the Income Tax Ordinance, 2001 with their rates.</p>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_partner_form" model="ir.ui.view">
+        <field name="name">res.partner.form.om_l10n_pk_wht</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="account.view_partner_property_form"/>
+        <field name="arch" type="xml">
+            <field name="property_account_position_id" position="after">
+                <field name="om_pk_atl_status" invisible="'PK' not in fiscal_country_codes"/>
+                <field name="om_pk_atl_date" invisible="'PK' not in fiscal_country_codes or not om_pk_atl_status"/>
+            </field>
+            <page name="accounting" position="inside">
+                <group string="Withholding Exemption Certificates" name="om_pk_wht_exemptions"
+                       invisible="'PK' not in fiscal_country_codes">
+                    <field name="om_pk_wht_exemption_ids" nolabel="1" colspan="2"
+                           context="{'default_partner_id': id}">
+                        <list editable="bottom">
+                            <field name="name"/>
+                            <field name="section_id"/>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                            <field name="tax_id"/>
+                            <field name="exemption_code"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </list>
+                    </field>
+                </group>
+            </page>
+        </field>
+    </record>
+
+</odoo>

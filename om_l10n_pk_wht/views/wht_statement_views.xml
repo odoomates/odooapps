@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_wht_statement_list" model="ir.ui.view">
+        <field name="name">om.l10n.pk.wht.statement.list</field>
+        <field name="model">om.l10n.pk.wht.statement</field>
+        <field name="arch" type="xml">
+            <list string="Withholding Statements" decoration-muted="state == 'filed'">
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="date_from" optional="hide"/>
+                <field name="date_to"/>
+                <field name="date_due"/>
+                <field name="line_count" string="Lines" optional="show"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="tax_total" sum="Total"/>
+                <field name="reference" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'filed'" decoration-info="state == 'draft'"/>
+                <field name="currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_wht_statement_form" model="ir.ui.view">
+        <field name="name">om.l10n.pk.wht.statement.form</field>
+        <field name="model">om.l10n.pk.wht.statement</field>
+        <field name="arch" type="xml">
+            <form string="Withholding Statement">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft' or compute_date"/>
+                    <button name="action_compute" type="object" string="Compute Again"
+                            invisible="state != 'draft' or not compute_date"/>
+                    <button name="action_export_xlsx" type="object" string="Statement (Excel)" invisible="not compute_date"
+                            help="The rows in the columns of the withholding statement of IRIS."/>
+                    <button name="action_print_certificates" type="object" string="Certificates"
+                            invisible="not tax_total"/>
+                    <button name="action_file" type="object" string="Mark as Filed" invisible="state != 'draft' or not compute_date"
+                            confirm="Mark the statement as filed in IRIS? It is no longer computed."/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'filed'"
+                            groups="account.group_account_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_items" type="object" class="oe_stat_button" icon="fa-list"
+                                invisible="not compute_date">
+                            <div class="o_stat_info"><span class="o_stat_text">Journal Items</span></div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1" placeholder="Withholding Statement"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not warning">
+                        <field name="warning" nolabel="1"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="compute_date"/>
+                            <field name="date_from" readonly="state == 'filed' or compute_date"/>
+                            <field name="date_to"/>
+                            <field name="date_due"/>
+                            <field name="revised" readonly="state == 'filed'"/>
+                        </group>
+                        <group>
+                            <field name="amount_total"/>
+                            <field name="tax_total"/>
+                            <field name="filed_on" readonly="state == 'filed'"/>
+                            <field name="reference"/>
+                            <field name="compute_date"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" readonly="state == 'filed'">
+                        <list editable="bottom">
+                            <field name="partner_id"/>
+                            <field name="registration_no"/>
+                            <field name="identification_no"/>
+                            <field name="name"/>
+                            <field name="date"/>
+                            <field name="section_id" optional="show"/>
+                            <field name="code"/>
+                            <field name="amount" sum="Total"/>
+                            <field name="exemption_code" optional="show"/>
+                            <field name="tax_amount" sum="Total"/>
+                            <field name="cpr_id" optional="show" domain="[('company_id', '=', parent.company_id)]"/>
+                            <field name="move_id" optional="hide"/>
+                            <field name="manual" column_invisible="True"/>
+                            <field name="currency_id" column_invisible="True"/>
+                        </list>
+                    </field>
+                    <p class="text-muted">
+                        The statement lists the payments the income tax was deducted from in the quarter. Add the
+                        payments exempt from withholding by hand, with their exemption code: they are kept when the
+                        statement is computed again. A statement is filed also when nothing was deducted.
+                    </p>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_wht_statement_search" model="ir.ui.view">
+        <field name="name">om.l10n.pk.wht.statement.search</field>
+        <field name="model">om.l10n.pk.wht.statement</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filed" string="Filed" domain="[('state', '=', 'filed')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_wht_statement" model="ir.actions.act_window">
+        <field name="name">Withholding Statements</field>
+        <field name="res_model">om.l10n.pk.wht.statement</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Prepare your first withholding statement</p>
+            <p>Each quarter, list the payments the income tax was deducted from, export them in the columns of the
+                IRIS statement and file it by the 20th of the next month (section 165).</p>
+        </field>
+    </record>
+
+    <record id="view_wht_cpr_list" model="ir.ui.view">
+        <field name="name">om.l10n.pk.wht.cpr.list</field>
+        <field name="model">om.l10n.pk.wht.cpr</field>
+        <field name="arch" type="xml">
+            <list string="Tax Payments (CPR)" editable="bottom">
+                <field name="month" widget="date" options="{'datepicker': {'showType': 'months'}}"/>
+                <field name="section_id" optional="show"/>
+                <field name="payment_code"/>
+                <field name="psid" optional="show"/>
+                <field name="name"/>
+                <field name="date"/>
+                <field name="amount" sum="Total"/>
+                <field name="withheld" sum="Total"/>
+                <field name="difference" decoration-danger="difference != 0"/>
+                <field name="payment_move_id" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_wht_cpr" model="ir.actions.act_window">
+        <field name="name">Tax Payments (CPR)</field>
+        <field name="res_model">om.l10n.pk.wht.cpr</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record a payment of income tax withheld</p>
+            <p>The PSID made in IRIS and the CPR of the bank for each month and payment code; the amount withheld in
+                the books shows next to it.</p>
+        </field>
+    </record>
+
+    <record id="view_wht_exemption_list" model="ir.ui.view">
+        <field name="name">om.l10n.pk.wht.exemption.list</field>
+        <field name="model">om.l10n.pk.wht.exemption</field>
+        <field name="arch" type="xml">
+            <list string="Exemption Certificates" editable="bottom">
+                <field name="partner_id"/>
+                <field name="name"/>
+                <field name="section_id"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="tax_id"/>
+                <field name="exemption_code"/>
+                <field name="amount_limit" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_wht_exemption" model="ir.actions.act_window">
+        <field name="name">Exemption Certificates</field>
+        <field name="res_model">om.l10n.pk.wht.exemption</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record an exemption certificate</p>
+            <p>A certificate of the Commissioner (section 159) exempts the payments to a vendor from withholding, or
+                lowers the rate: set the tax of the reduced rate, or nothing for a full exemption.</p>
+        </field>
+    </record>
+
+    <record id="view_atl_import_form" model="ir.ui.view">
+        <field name="name">om.l10n.pk.atl.import.form</field>
+        <field name="model">om.l10n.pk.atl.import</field>
+        <field name="arch" type="xml">
+            <form string="Import the Active Taxpayers List">
+                <p>Download the Active Taxpayers List (income tax) from the FBR website and save it as a CSV or
+                    Excel file. The NTNs and CNICs of the file are matched with the partners.</p>
+                <group>
+                    <field name="file" filename="filename"/>
+                    <field name="filename" invisible="1"/>
+                    <field name="date"/>
+                    <field name="mark_others"/>
+                </group>
+                <div class="alert alert-info" role="status" invisible="not result">
+                    <field name="result"/>
+                </div>
+                <footer>
+                    <button name="action_import" type="object" string="Import" class="btn-primary" invisible="result"/>
+                    <button special="cancel" string="Close"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_atl_import" model="ir.actions.act_window">
+        <field name="name">Import the ATL</field>
+        <field name="res_model">om.l10n.pk.atl.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>
