@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_account_asset_category_form_id" model="ir.ui.view">
+        <field name="name">account.asset.category.form.id</field>
+        <field name="model">account.asset.category</field>
+        <field name="inherit_id" ref="om_account_asset.view_account_asset_category_form"/>
+        <field name="arch" type="xml">
+            <field name="open_asset" position="before">
+                <field name="om_id_group_id" invisible="type != 'purchase'" options="{'no_create': True}"/>
+                <field name="om_id_method" invisible="type != 'purchase' or not om_id_group_id"/>
+                <field name="om_id_code_id" invisible="type != 'purchase' or not om_id_group_id"
+                       options="{'no_create': True}"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_account_asset_asset_form_id" model="ir.ui.view">
+        <field name="name">account.asset.asset.form.id</field>
+        <field name="model">account.asset.asset</field>
+        <field name="inherit_id" ref="om_account_asset.view_account_asset_asset_form"/>
+        <field name="arch" type="xml">
+            <page name="bills" position="before">
+                <page string="Fiscal (Indonesia)" name="om_id_fiscal" invisible="type != 'purchase'">
+                    <group>
+                        <group string="Fiscal Depreciation">
+                            <field name="om_id_group_id" options="{'no_create': True}"/>
+                            <field name="om_id_method" string="Fiscal Method" invisible="not om_id_group_id"
+                                   required="om_id_group_id"/>
+                            <field name="om_id_code_id" invisible="not om_id_group_id"
+                                   options="{'no_create': True}"/>
+                            <field name="om_id_acquisition_date" invisible="not om_id_group_id"
+                                   required="om_id_group_id"/>
+                            <field name="om_id_cost" invisible="not om_id_group_id"/>
+                            <field name="om_id_useful_life" invisible="not om_id_group_id"/>
+                        </group>
+                        <group string="Taken Over From Another System" invisible="not om_id_group_id">
+                            <field name="om_id_opening_date"/>
+                            <field name="om_id_opening_accumulated" invisible="not om_id_opening_date"/>
+                        </group>
+                    </group>
+                    <div class="text-muted">
+                        The fiscal depreciation is computed asset by asset in Accounting &gt; Reporting &gt; Fiscal
+                        Depreciation (Indonesia); it is not booked in the ledger.
+                    </div>
+                </page>
+            </page>
+        </field>
+    </record>
+
+    <record id="view_account_asset_asset_list_id" model="ir.ui.view">
+        <field name="name">account.asset.asset.list.id</field>
+        <field name="model">account.asset.asset</field>
+        <field name="inherit_id" ref="om_account_asset.view_account_asset_asset_purchase_tree"/>
+        <field name="arch" type="xml">
+            <field name="category_id" position="after">
+                <field name="om_id_group_id" optional="hide"/>
+                <field name="om_id_method" string="Fiscal Method" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>
