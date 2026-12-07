@@ -407,7 +407,9 @@ class OmAccessProfile(models.Model):
         # where each button is and how it looks, to draw it as on the screen: in the form
         # header, a smart button, or elsewhere; a main (highlighted) button
         looks = {}
-        for view_type, root in archs:
+        # the menu's own views first, then the other screens of the data: a menu
+        # opening a server action shows a view chosen in code
+        for view_type, root in archs + [arch for arch in Scan._view_archs(model_name) if arch[0] != 'search']:
             for node in root.xpath(BUTTON_XPATH):
                 button_type = node.get('type') or 'object'
                 key = (button_type, node.get('name'))

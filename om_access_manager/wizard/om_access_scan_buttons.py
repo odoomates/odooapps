@@ -45,17 +45,35 @@ class OmAccessScanButtons(models.TransientModel):
         return values
 
     @api.model
+    def _view_archs(self, model_name):
+        """ [(view type, arch)] of the default form, list and kanban views of
+        ``model_name`` and of its other primary ones: a server action or a
+        context may open one of those. """
+        model = self.env[model_name].sudo()
+        views = self.env['ir.ui.view'].sudo().search(
+            [('model', '=', model_name), ('mode', '=', 'primary'), ('type', 'in', SCANNED_VIEW_TYPES)],
+            order='priority, id')
+        seen = set()
+        archs = []
+        for view_type, view_id in [(view_type, None) for view_type in SCANNED_VIEW_TYPES] + [
+                (view.type, view.id) for view in views]:
+            try:
+                view = model.get_view(view_id, view_type=view_type)
+            except Exception:  # noqa: BLE001 - the model may have no such view
+                _logger.debug("no %s view %s for %s", view_type, view_id, model_name, exc_info=True)
+                continue
+            if view['id'] in seen:
+                continue
+            seen.add(view['id'])
+            archs.append((view_type, etree.fromstring(view['arch'])))
+        return archs
+
+    @api.model
     def _scan(self, model_name):
         """ Yield one dict per button found in the views of ``model_name``. """
-        model = self.env[model_name].sudo()
         seen = set()
-        for view_type in SCANNED_VIEW_TYPES:
-            try:
-                arch = model.get_view(view_type=view_type)['arch']
-            except Exception:  # noqa: BLE001 - the model may have no such view
-                _logger.debug("no %s view for %s", view_type, model_name, exc_info=True)
-                continue
-            for node in etree.fromstring(arch).xpath(BUTTON_XPATH):
+        for view_type, root in self._view_archs(model_name):
+            for node in root.xpath(BUTTON_XPATH):
                 if any(ancestor.tag == 'field' for ancestor in node.iterancestors()):
                     continue  # belongs to the nested view of an x2many
                 button_type = node.get('type') or 'object'
