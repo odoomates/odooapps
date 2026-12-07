@@ -50,6 +50,7 @@
         'views/res_partner.xml',
         'views/account_bank_statement.xml',
         'views/payment_method.xml',
+        'views/account_payment.xml',
         'views/reconciliation.xml',
         'views/account_journal.xml',
         'views/invoice_signature.xml',
