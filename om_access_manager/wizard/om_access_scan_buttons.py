@@ -62,9 +62,11 @@ class OmAccessScanButtons(models.TransientModel):
             except Exception:  # noqa: BLE001 - the model may have no such view
                 _logger.debug("no %s view %s for %s", view_type, view_id, model_name, exc_info=True)
                 continue
-            if view['id'] in seen:
+            # a generated default view has no id
+            key = view.get('id') or view_type
+            if key in seen:
                 continue
-            seen.add(view['id'])
+            seen.add(key)
             archs.append((view_type, etree.fromstring(view['arch'])))
         return archs
 
