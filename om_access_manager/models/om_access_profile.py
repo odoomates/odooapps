@@ -326,7 +326,8 @@ class AccessRules:
         self.override = tuple(override)
         self._memo = {}
         profiles = self.additive + self.override
-        self.view_flags = any(profile.flags & VIEW_FLAGS for profile in profiles)
+        # a read-only profile turns off create, edit and delete in the views
+        self.view_flags = any(profile.flags & (VIEW_FLAGS | {'global_readonly'}) for profile in profiles)
         self.view_models = frozenset(
             name
             for profile in profiles
@@ -339,6 +340,7 @@ class AccessRules:
                 *(rule[0] for rule in profile.buttons),
                 *(element[0] for element in profile.elements),
                 *(element[0] for element in profile.element_conditions),
+                *(model for model, perms in profile.perms.items() if not all(perms[1:])),
             )
         )
 
@@ -1562,4 +1564,15 @@ class OmAccessProfile(models.Model):
                 tree.set('import', '0')
             if rules.model_flag(model_name, 'hide_duplicate'):
                 tree.set('duplicate', '0')
+            # Odoo only turns these off for missing rights when the view does not
+            # set them itself, as create="1" edit="1"; the same value as Odoo's
+            can_create = rules.allows(model_name, 'create')
+            if not can_create:
+                tree.set('create', 'False')
+            # a form with edit="0" opens a new record read only too: keep it when
+            # the profile allows to create
+            if not rules.allows(model_name, 'write') and (tree.tag != 'form' or not can_create):
+                tree.set('edit', 'False')
+            if not rules.allows(model_name, 'unlink'):
+                tree.set('delete', 'False')
         return tree
