@@ -327,7 +327,9 @@ class OmAccessProfile(models.Model):
         for line in self.button_ids.filtered(lambda line: line.model_id.model == model_name):
             lines.setdefault((line.button_type, line.button_name), line)
         found = {}
-        for view_type, root in archs:
+        # the menu's own views first, then the other screens of the data: a menu
+        # opening a server action shows a view chosen in code
+        for view_type, root in archs + [arch for arch in Scan._view_archs(model_name) if arch[0] != 'search']:
             for node in root.xpath(BUTTON_XPATH):
                 button_type = node.get('type') or 'object'
                 key = (button_type, node.get('name'))
