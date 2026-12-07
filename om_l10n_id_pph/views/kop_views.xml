@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_kop_list" model="ir.ui.view">
+        <field name="name">om.l10n.id.kop.list</field>
+        <field name="model">om.l10n.id.kop</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="article"/>
+                <field name="rate"/>
+                <field name="deemed" optional="hide"/>
+                <field name="for_bppu"/>
+                <field name="for_bpnr"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_kop_search" model="ir.ui.view">
+        <field name="name">om.l10n.id.kop.search</field>
+        <field name="model">om.l10n.id.kop</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="code"/>
+                <field name="name"/>
+                <filter name="bppu" string="Residents (BPPU)" domain="[('for_bppu', '=', True)]"/>
+                <filter name="bpnr" string="Non-residents (BPNR)" domain="[('for_bpnr', '=', True)]"/>
+                <separator/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_article" string="Article" context="{'group_by': 'article'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_kop" model="ir.actions.act_window">
+        <field name="name">Tax Object Codes (KOP)</field>
+        <field name="res_model">om.l10n.id.kop</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No tax object codes</p>
+            <p>The tax object codes (Kode Objek Pajak) of the Coretax reference list, with their rates.</p>
+        </field>
+    </record>
+
+</odoo>

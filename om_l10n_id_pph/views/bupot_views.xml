@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_bupot_list" model="ir.ui.view">
+        <field name="name">om.l10n.id.bupot.list</field>
+        <field name="model">om.l10n.id.bupot</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'cancel'">
+                <field name="currency_id" column_invisible="True"/>
+                <field name="name"/>
+                <field name="withholding_date"/>
+                <field name="kind" optional="show"/>
+                <field name="partner_id"/>
+                <field name="counterpart_tin" optional="show"/>
+                <field name="kop_id"/>
+                <field name="facility" optional="show"/>
+                <field name="tax_base" sum="Total"/>
+                <field name="rate" optional="show"/>
+                <field name="tax_amount" sum="Total"/>
+                <field name="payment_id" optional="hide"/>
+                <field name="return_id" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'reported'"
+                       decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_bupot_search" model="ir.ui.view">
+        <field name="name">om.l10n.id.bupot.search</field>
+        <field name="model">om.l10n.id.bupot</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="kop_id"/>
+                <field name="document_number"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="reported" string="Reported" domain="[('state', '=', 'reported')]"/>
+                <separator/>
+                <filter name="bppu" string="Residents (BPPU)" domain="[('kind', '=', 'bppu')]"/>
+                <filter name="bpnr" string="Non-residents (BPNR)" domain="[('kind', '=', 'bpnr')]"/>
+                <separator/>
+                <filter name="withholding_date" string="Withholding Date" date="withholding_date"/>
+                <group>
+                    <filter name="group_article" string="Article" context="{'group_by': 'article'}"/>
+                    <filter name="group_partner" string="Income Recipient" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'withholding_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_bupot_form" model="ir.ui.view">
+        <field name="name">om.l10n.id.bupot.form</field>
+        <field name="model">om.l10n.id.bupot</field>
+        <field name="arch" type="xml">
+            <form string="Bukti Potong">
+                <header>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state != 'draft'"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,reported"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="state != 'draft'"/></h1>
+                    </div>
+                    <group>
+                        <group string="Income Recipient">
+                            <field name="partner_id" readonly="state != 'draft' or source == 'payment'"/>
+                            <field name="kind" readonly="state != 'draft'"/>
+                            <field name="counterpart_tin" readonly="state != 'draft'"/>
+                            <field name="counterpart_tku" invisible="kind != 'bppu'" readonly="state != 'draft'"/>
+                            <field name="counterpart_name" invisible="kind != 'bpnr'" readonly="state != 'draft'"/>
+                            <field name="counterpart_country" invisible="kind != 'bpnr'" readonly="state != 'draft'"/>
+                            <field name="counterpart_address" invisible="kind != 'bpnr'" readonly="state != 'draft'"/>
+                            <field name="counterpart_birth_date" invisible="kind != 'bpnr'" readonly="state != 'draft'"/>
+                            <field name="counterpart_birth_city" invisible="kind != 'bpnr'" readonly="state != 'draft'"/>
+                            <field name="counterpart_passport" invisible="kind != 'bpnr'" readonly="state != 'draft'"/>
+                            <field name="counterpart_kitas" invisible="kind != 'bpnr'" readonly="state != 'draft'"/>
+                        </group>
+                        <group string="Tax">
+                            <field name="currency_id" invisible="1"/>
+                            <field name="withholding_date" readonly="state != 'draft'"/>
+                            <field name="period_month" invisible="1"/>
+                            <field name="kop_id" readonly="state != 'draft'"/>
+                            <field name="article"/>
+                            <field name="facility" readonly="state != 'draft'"/>
+                            <field name="facility_number" invisible="facility == 'N/A'" readonly="state != 'draft'"/>
+                            <field name="tax_base" readonly="state != 'draft'"/>
+                            <field name="deemed" invisible="kind != 'bpnr'" readonly="state != 'draft'"/>
+                            <field name="rate" readonly="state != 'draft'"/>
+                            <field name="tax_amount"/>
+                            <field name="withheld_amount" invisible="source != 'payment'"/>
+                        </group>
+                        <group string="Reference Document">
+                            <field name="document_type" readonly="state != 'draft'"/>
+                            <field name="document_number" readonly="state != 'draft'"/>
+                            <field name="document_date" readonly="state != 'draft'"/>
+                            <field name="move_id" readonly="state != 'draft'"/>
+                        </group>
+                        <group string="Source">
+                            <field name="source"/>
+                            <field name="payment_id" invisible="not payment_id"/>
+                            <field name="tax_id" readonly="1" invisible="not tax_id"/>
+                            <field name="return_id" invisible="not return_id"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                            <field name="note"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_bupot" model="ir.actions.act_window">
+        <field name="name">Bukti Potong</field>
+        <field name="res_model">om.l10n.id.bupot</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No withholding slip yet</p>
+            <p>The withholding slips (bukti potong) are built from the vendor payments with PPh when the SPT Masa
+                PPh Unifikasi of the month is computed. Add a slip by hand for a withholding outside the payments.</p>
+        </field>
+    </record>
+
+</odoo>
