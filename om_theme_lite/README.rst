@@ -17,6 +17,23 @@ Odoo Mates Theme Lite
 * A full screen button on large dialogs, or full screen by default
 * A refresh button next to the pager, list column widths that are remembered,
   list totals that stay in view, bigger tap targets on phones
+* Theme colours per company in Settings > Theme: brand, primary, info, success,
+  warning, danger and the apps sidebar; empty keeps the theme's own, Reset
+  Colours brings them back, dark mode and button text follow on their own
+* Auto refresh for lists and kanbans: double-click the refresh button and pick
+  an interval; paused while the tab is hidden or you are editing or selecting.
+  Server side, ``records._om_reload_views()`` (e.g. in an automated action)
+  asks the open views of that model to reload
+* Expand all groups and Collapse all groups in the Favorites menu of grouped
+  lists and kanbans
+* Edit in place: a list you may edit switches to inline editing and back from
+  the Favorites menu
+* No quick create, in Settings > Theme: many2one fields stop creating records
+  from the typed name; Create and edit stays
+* Translated into Arabic, Chinese (Simplified), Dutch, French, German, Italian,
+  Portuguese (Brazil), Russian, Spanish and Turkish; right-to-left ready
+* Nothing new is switched on by itself: an upgraded database looks and works
+  as before until an option is used
 * The launcher becomes the home page on install; uninstall gives it back
 
 Depends
