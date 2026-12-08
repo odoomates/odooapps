@@ -1,3 +1,5 @@
+import base64
+
 from markupsafe import Markup
 
 from odoo import api, fields, models
@@ -514,7 +516,7 @@ class OmQualityCheck(models.Model):
         self._check_editable()
         attachment = self.env['ir.attachment'].create({
             'name': name or self.env._('Photo'),
-            'datas': data,
+            'raw': base64.b64decode(data),
             'res_model': self._name,
             'res_id': self.id,
         })

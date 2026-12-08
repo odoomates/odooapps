@@ -1,3 +1,5 @@
+import base64
+
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 from odoo.tools.misc import format_date
@@ -308,7 +310,7 @@ class AccountBankStatementLine(models.Model):
         })
         attachment = self.env['ir.attachment'].create({
             'name': filename,
-            'datas': datas,
+            'raw': base64.b64decode(datas),
             'res_model': 'account.move',
             'res_id': move.id,
         })
