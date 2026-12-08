@@ -1,23 +1,49 @@
 # Preview as a user: the administrator's session shows Odoo as another user
 # sees it (their groups, their profiles, their records), read only. The
-# session keeps the administrator signed in; each request is served as the
-# previewed user on a read-only transaction, so nothing can be saved.
-import time
-
+# session is switched by Login as's core (SessionSwitch); each request is
+# served as the previewed user on a read-only transaction, so nothing can be
+# saved.
 from psycopg2.errors import ReadOnlySqlTransaction
 
 from odoo import _, api, models
 from odoo.exceptions import AccessError, UserError
 from odoo.http import request
 
+from odoo.addons.om_login_as.models.login_as import LOGIN_AS_KEY, SessionSwitch
+
 PREVIEW_KEY = 'om_access_preview'
 PREVIEW_SECONDS = 3600
 MANAGER_GROUP = 'om_access_manager.group_access_manager'
 
 
+class Preview(SessionSwitch):
+    key = PREVIEW_KEY
+    name = 'om_preview'
+
+    def refusal(self, target, viewer):
+        return target._om_preview_refusal(viewer)
+
+    def switched(self, env):
+        # whatever the request does from here, the database refuses to write it
+        env.cr.execute('SET TRANSACTION READ ONLY')
+
+    def info(self, env, data, result):
+        viewer = env['res.users'].sudo().browse(data['by'])
+        rules = env['om.access.profile']._resolve(data['uid'])
+        result['om_preview'] = {
+            'name': env.user.sudo().name,
+            'viewer': viewer.name,
+            'profiles': [rule.name for rule in rules.additive + rules.override],
+            'until': data['until'],
+        }
+
+
+PREVIEW = Preview()
+
+
 def preview_of_request():
     """ The preview the current request is served in, or None. """
-    return getattr(request, 'om_preview', None) if request else None
+    return PREVIEW.of_request()
 
 
 def preview_refused():
@@ -49,6 +75,12 @@ class ResUsers(models.Model):
             return _("%s has rights you do not have: only a Settings user can preview them.", self.name)
         return None
 
+    def _om_login_as_rights(self):
+        # the technical group of a profile restricts, it gives no rights; the
+        # groups the profile grants still count, as the groups it implies
+        technical = self.env['om.access.profile'].sudo().with_context(active_test=False).search([]).group_id
+        return super()._om_login_as_rights() - technical
+
     def action_om_preview(self, back_url=None):
         """ Start previewing this user in the current session. """
         self.ensure_one()
@@ -59,14 +91,9 @@ class ResUsers(models.Model):
             raise AccessError(reason)
         if not request:
             raise UserError(_("A preview needs a browser session."))
-        request.session[PREVIEW_KEY] = {
-            'uid': target.id,
-            'by': viewer.id,
-            'until': time.time() + PREVIEW_SECONDS,
-            'back': back_url or f'/odoo/action-base.action_res_users/{target.id}',
-            'cids': request.httprequest.cookies.get('cids'),
-            'context': dict(request.session.context),
-        }
+        if request.session.get(LOGIN_AS_KEY):
+            raise UserError(_("You are logged in as another user: come back to yourself first."))
+        PREVIEW.start(target, viewer, PREVIEW_SECONDS, back_url)
         self.env['om.user.audit.log']._om_log(
             'other', separate=True, detail=_("Preview as %s started", target.name))
         # the screens of the user are cached per user: start from a clean page
@@ -74,48 +101,19 @@ class ResUsers(models.Model):
 
     @api.model
     def _om_preview_stop(self):
-        data = request.session.pop(PREVIEW_KEY, None) if request else None
+        data = PREVIEW.stop()
         if data:
-            # the web client's session info gave the session the user's language
-            request.session.context = data.get('context') or request.session.context
             # attributed to the administrator by the audit override below
             self.env['om.user.audit.log']._om_log('other', separate=True, detail=_("Preview ended"))
         return data
-
-
-def valid_preview(env):
-    """ The preview of the session, checked again on every request: still
-    the same administrator, not expired, still allowed. None otherwise. """
-    data = request.session.get(PREVIEW_KEY)
-    if not data:
-        return None
-    viewer = env['res.users'].sudo().browse(request.session.uid)
-    target = env['res.users'].sudo().browse(data.get('uid')).exists()
-    if (data.get('by') == request.session.uid and data.get('until', 0) > time.time()
-            and target and not target._om_preview_refusal(viewer)):
-        return data
-    request.session.pop(PREVIEW_KEY, None)
-    return None
 
 
 class IrHttp(models.AbstractModel):
     _inherit = 'ir.http'
 
     @classmethod
-    def _authenticate_explicit(cls, routing):
-        super()._authenticate_explicit(routing)
-        if not request.env.uid or request.env.uid != request.session.uid:
-            return
-        data = valid_preview(request.env)
-        if not data:
-            return
-        request.om_preview = data
-        target = request.env['res.users'].sudo().browse(data['uid'])
-        request.update_env(user=target.id)
-        request.update_context(**{key: value for key, value in target.context_get().items()
-                                  if key in ('lang', 'tz')})
-        # whatever the request does from here, the database refuses to write it
-        request.env.cr.execute('SET TRANSACTION READ ONLY')
+    def _om_session_switches(cls):
+        return [*super()._om_session_switches(), PREVIEW]
 
     @classmethod
     def _dispatch(cls, endpoint):
@@ -131,36 +129,10 @@ class IrHttp(models.AbstractModel):
             request.env.cr.rollback()
         return result
 
-    def webclient_rendering_context(self):
-        # /odoo is served without a user: switch to the previewed one before
-        # session_info, whose overrides in other modules read env.user
-        data = None
-        if not preview_of_request() and request and self.env.uid and self.env.uid == request.session.uid:
-            data = valid_preview(self.env)
-        if data and self.env.uid == data['by']:
-            return super(IrHttp, self.with_user(data['uid']).with_context(om_preview=True)).webclient_rendering_context()
-        return super().webclient_rendering_context()
-
     def session_info(self):
-        data = preview_of_request()
-        if not data and request and self.env.uid and self.env.uid == request.session.uid:
-            # /odoo is served without a user: the preview is read from the session
-            data = valid_preview(self.env)
-        elif not data and request and self.env.context.get('om_preview'):
-            data = request.session.get(PREVIEW_KEY)
-        if data and self.env.uid == data['by']:
-            return self.with_user(data['uid']).with_context(om_preview=True).session_info()
         result = super().session_info()
-        if data and self.env.uid == data['uid']:
-            result['uid'] = data['uid']
-            viewer = self.env['res.users'].sudo().browse(data['by'])
-            rules = self.env['om.access.profile']._resolve(data['uid'])
-            result['om_preview'] = {
-                'name': self.env.user.sudo().name,
-                'viewer': viewer.name,
-                'profiles': [rule.name for rule in rules.additive + rules.override],
-                'until': data['until'],
-            }
+        if 'om_preview' in result:
+            # after the profile's own classes (ir_http.py)
             result['om_access_classes'] = [*result.get('om_access_classes', []), 'o_om_preview']
         return result
 
