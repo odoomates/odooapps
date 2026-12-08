@@ -52,8 +52,8 @@ class OmMagentoCustomer(models.Model):
         company = self.env['om.magento.company']._mag_company_of(store, customer)
         if company and not partner.parent_id and partner != company and not partner.is_company:
             partner.parent_id = company
-        if billing.get('company') and not partner.company_name and not partner.parent_id:
-            partner.company_name = billing['company']
+        if billing.get('company'):
+            partner._connector_set_company(store.company_id, billing['company'])
         store._mag_apply_fields('customer', partner, customer)
         addresses = partner.browse()
         if billing:
@@ -110,8 +110,8 @@ class OmMagentoCustomer(models.Model):
                 or billing.get('name') or email or _("Magento order %(number)s", number=order.get('increment_id'))
             partner = self.env['res.partner']._connector_find_or_create(
                 store.company_id, email, name, billing or shipping, billing.get('phone'))
-            if billing.get('company') and not partner.company_name and not partner.parent_id:
-                partner.company_name = billing['company']
+            if billing.get('company'):
+                partner._connector_set_company(store.company_id, billing['company'])
             if customer_id:
                 self._connector_bind(store, customer_id, partner)
         invoice = partner._connector_address('invoice', billing) if billing else partner

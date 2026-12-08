@@ -48,6 +48,10 @@ class OmMagentoStore(models.Model):
         ('error', 'Error'),
     ], default='draft', required=True, readonly=True, tracking=True, copy=False)
     last_error = fields.Text(readonly=True, copy=False)
+    setup_pending = fields.Boolean(
+        string='Setup in Progress', copy=False,
+        help="Set while the setup wizard runs: no scheduled import or export starts until the wizard is finished or "
+             "the synchronisation is started from the store.")
 
     # Credentials, stored encrypted
     auth_method = fields.Selection([
@@ -507,6 +511,12 @@ class OmMagentoStore(models.Model):
             'params': {'message': message, 'type': kind, 'next': {'type': 'ir.actions.act_window_close'}},
         }
 
+    def action_mag_start_sync(self):
+        """ Start the scheduled imports and exports of a store whose setup was not finished. """
+        self._mag_ensure_connected()
+        self.setup_pending = False
+        return self._mag_notification(_("The synchronisation is started."), kind='info')
+
     def _mag_ensure_connected(self):
         for store in self:
             if store.state != 'connected':
@@ -551,7 +561,7 @@ class OmMagentoStore(models.Model):
         return items, newest
 
     def _mag_connected(self):
-        return self.search([('state', '=', 'connected')])
+        return self.search([('state', '=', 'connected'), ('setup_pending', '=', False)])
 
     @api.model
     def _connector_syncs(self):
@@ -578,23 +588,23 @@ class OmMagentoStore(models.Model):
         return self.env['ir.actions.act_window']._for_xml_id('om_magento.om_magento_setup_wizard_action')
 
     def _mag_schedule_orders(self):
-        for store in self.filtered(lambda s: s.state == 'connected' and s.order_auto_import):
+        for store in self.filtered(lambda s: s.state == 'connected' and not s.setup_pending and s.order_auto_import):
             store._connector_enqueue_once('_connector_job_mag_fetch_orders', name=_("Look for changed orders"))
 
     def _mag_schedule_products(self):
-        for store in self.filtered(lambda s: s.state == 'connected' and s.product_auto_import):
+        for store in self.filtered(lambda s: s.state == 'connected' and not s.setup_pending and s.product_auto_import):
             store._connector_enqueue_once('_connector_job_mag_fetch_products', name=_("Look for changed products"))
 
     def _mag_schedule_customers(self):
-        for store in self.filtered(lambda s: s.state == 'connected' and s.customer_auto_import):
+        for store in self.filtered(lambda s: s.state == 'connected' and not s.setup_pending and s.customer_auto_import):
             store._connector_enqueue_once('_connector_job_mag_fetch_customers', name=_("Look for changed customers"))
 
     def _mag_schedule_stock(self):
-        for store in self.filtered(lambda s: s.state == 'connected' and s.stock_export):
+        for store in self.filtered(lambda s: s.state == 'connected' and not s.setup_pending and s.stock_export):
             store._connector_enqueue_once('_connector_job_mag_export_stock', name=_("Send the stock"))
 
     def _mag_schedule_prices(self):
-        for store in self.filtered(lambda s: s.state == 'connected' and s.price_auto_export):
+        for store in self.filtered(lambda s: s.state == 'connected' and not s.setup_pending and s.price_auto_export):
             store._connector_enqueue_once('_connector_job_mag_export_prices', name=_("Send the prices"))
 
     # the scheduled actions of the connector before the engine ran the syncs (Sync Schedule of the
@@ -921,6 +931,8 @@ class OmMagentoStore(models.Model):
         """ Queue the job of a webhook: the same job as the polling makes, so a change seen by both runs
         once. Gives the job, or None when the webhook names nothing Odoo imports. """
         self.ensure_one()
+        if self.setup_pending:
+            return None
         kind, key = self._mag_webhook_entity(payload, topic)
         if kind == 'order':
             return self._connector_enqueue('_connector_job_mag_import_order', {'id': int(key)}, model_name='sale.order',
