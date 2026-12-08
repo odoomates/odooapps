@@ -21,6 +21,7 @@
         'views/om_magento_store_views.xml',
         'views/om_magento_product_views.xml',
         'views/sale_order_views.xml',
+        'views/om_magento_setup_images.xml',
         'wizard/om_magento_wizard_views.xml',
         'views/om_magento_config_views.xml',
         'views/menu.xml',
