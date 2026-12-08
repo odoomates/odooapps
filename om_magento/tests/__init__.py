@@ -8,3 +8,4 @@ from . import test_link
 from . import test_options
 from . import test_guided
 from . import test_queue_upgrade
+from . import test_amounts

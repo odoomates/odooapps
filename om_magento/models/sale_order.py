@@ -207,7 +207,7 @@ class SaleOrder(models.Model):
         if data.get('coupon_code') and (tags := self._connector_tags([f"coupon:{data['coupon_code'].lower()}"])):
             vals['tag_ids'] = [fields.Command.set(tags.ids)]
         order = self.with_company(store.company_id).create(vals)
-        order.order_line = [fields.Command.create(line) for line in self._mag_line_vals(store, data, shipping)]
+        order._connector_add_lines(self._mag_line_vals(store, data, shipping), store.discount_product_id)
         order._connector_check_total(_float(data.get('grand_total')), _("Magento"))
         store._mag_apply_fields('order', order, data)
         return order
@@ -221,9 +221,10 @@ class SaleOrder(models.Model):
 
     @api.model
     def _mag_line_vals(self, store, data, shipping=None):
-        """ The lines of the sale order of ``data``: the items (their discounts included) and the
-        shipping. A configurable item comes with a child item, the variant ordered: the line is the
-        variant, at the price of the parent. """
+        """ The lines of the sale order of ``data``: the items and the shipping, at their full price, with
+        the discount of Magento on each (``connector_discount``, a line of its own, see
+        ``sale.order._connector_add_lines``). A configurable item comes with a child item, the variant
+        ordered: the line is the variant, at the price of the parent. """
         included = store.tax_included
         children = defaultdict(list)
         for item in data.get('items') or []:
@@ -245,16 +246,18 @@ class SaleOrder(models.Model):
         amount = _float(data.get('shipping_incl_tax') if included else data.get('shipping_amount'))
         if amount or data.get('shipping_description'):
             product = (shipping.carrier_id.product_id if shipping else False) or store.shipping_product_id
-            discount = _float(data.get('shipping_discount_amount'))
+            rate = self._mag_shipping_rate(data, percents)
             vals = {
                 'product_id': product.id,
                 'name': data.get('shipping_description') or product.name,
                 'product_uom_qty': 1,
                 'price_unit': amount,
-                'discount': self._connector_discount(amount, discount),
                 'is_delivery': True,
+                'connector_discount': self._mag_discount(
+                    _float(data.get('shipping_discount_amount')),
+                    _float(data.get('shipping_discount_tax_compensation_amount')), rate, included),
             }
-            if taxes := self._mag_line_taxes(store, self._mag_shipping_rate(data, percents), included):
+            if taxes := self._mag_line_taxes(store, rate, included):
                 vals['tax_ids'] = taxes
             lines.append(vals)
         return lines
@@ -272,28 +275,52 @@ class SaleOrder(models.Model):
         return close[0] if close else float_round(rate, precision_digits=2)
 
     @api.model
+    def _mag_discount(self, amount, compensation, percent, included):
+        """ The discount ``amount`` of Magento (``discount_amount`` of an item or of the shipping), taxes
+        included when ``included`` (the prices of the store include taxes), else without taxes. Magento
+        gives the discount with taxes and the tax in it apart (``discount_tax_compensation_amount``) when
+        it applies the discounts on prices with taxes, else the discount without taxes. """
+        if not amount:
+            return 0.0
+        if included:
+            if compensation or not percent:
+                return amount
+            return float_round(amount * (1 + percent / 100.0), precision_digits=2)
+        return amount - compensation
+
+    @api.model
+    def _mag_item_discount(self, item, included):
+        """ The discount of Magento on ``item`` (an item of an order or of a credit memo), taxes included
+        or not as the prices of the store. With taxes, when the row total of the item is its full price
+        (some versions give it discounted), the discount is what the item costs less what Magento adds up
+        for it (row total, tax and tax compensation, less the discount), so that it ends on the cent
+        Magento charged. """
+        amount = _float(item.get('discount_amount'))
+        compensation = _float(item.get('discount_tax_compensation_amount'))
+        if not amount:
+            return 0.0
+        quantity = _float(item.get('qty_ordered') or item.get('qty'))
+        row = _float(item.get('row_total'))
+        if included and quantity and row and abs(row - _float(item.get('price')) * quantity) <= 0.01 * quantity:
+            paid = row + _float(item.get('tax_amount')) + compensation - amount
+            return float_round(_float(item.get('price_incl_tax')) * quantity - paid, precision_digits=2)
+        return self._mag_discount(amount, compensation, _float(item.get('tax_percent')), included)
+
+    @api.model
     def _mag_item_vals(self, store, item, child, included):
+        """ The line of an item at its full price (the unit price of Magento), its discount apart
+        (``connector_discount``). """
         quantity = _float(item.get('qty_ordered'))
         if quantity <= 0:
             return None
-        row = _float(item.get('row_total'))
-        tax = _float(item.get('tax_amount'))
-        # what the customer paid for the line, discount included: as Magento adds up the grand total
-        paid = row + tax + _float(item.get('discount_tax_compensation_amount')) - _float(item.get('discount_amount'))
-        if included:
-            price = _float(item.get('price_incl_tax'))
-            full = _float(item.get('row_total_incl_tax')) or price * quantity
-        else:
-            price = _float(item.get('price'))
-            full = row or price * quantity
-            paid -= tax
+        price = _float(item.get('price_incl_tax') if included else item.get('price'))
         product = self._mag_line_product(store, item, child)
         vals = {
             'product_id': product.id,
             'name': item.get('name') or product.display_name,
             'product_uom_qty': quantity,
             'price_unit': price,
-            'discount': self._connector_discount(full, full - paid) if full else 0.0,
+            'connector_discount': self._mag_item_discount(item, included),
             'mag_line_id': str(item.get('item_id')),
         }
         if taxes := self._mag_line_taxes(store, _float(item.get('tax_percent')), included):
@@ -310,14 +337,14 @@ class SaleOrder(models.Model):
         head = self._mag_item_vals(store, item, None, included)
         if head:
             if dynamic:
-                head.update(price_unit=0.0, discount=0.0)
+                head.update(price_unit=0.0, connector_discount=0.0)
             lines.append(head)
         for kid in kids:
             vals = self._mag_item_vals(store, kid, None, included)
             if not vals:
                 continue
             if not dynamic:
-                vals.update(price_unit=0.0, discount=0.0)
+                vals.update(price_unit=0.0, connector_discount=0.0)
             vals['name'] = f"{item.get('name') or ''}: {vals['name']}"
             lines.append(vals)
         return lines
@@ -420,7 +447,25 @@ class SaleOrder(models.Model):
         if self.state == 'cancel':
             return self
         self._mag_process(data)
+        if data.get('state') == 'closed':
+            self._mag_close()
         return self
+
+    def _mag_close(self):
+        """ The order is closed in Magento (refunded): each line keeps what was delivered or invoiced
+        (net of the credit notes) and the order is locked, so that it is not to invoice anymore. Its
+        invoices and credit notes are left as they are. Never for a linked order (update only). """
+        self.ensure_one()
+        if self.state != 'sale' or self.locked or self.connector_update_only:
+            return
+        quantities = {}
+        for line in self.order_line.filtered(lambda l: not l.display_type and l.product_id):
+            new_qty = max(line.qty_delivered, line.qty_invoiced)
+            if line.product_uom_id.compare(new_qty, line.product_uom_qty) < 0:
+                quantities[line] = new_qty
+        self._mag_set_quantities(quantities, _("order closed in Magento"))
+        self.action_lock()
+        self.message_post(body=_("Locked: the order is closed in Magento."))
 
     def _mag_cancel(self):
         """ The order was canceled in Magento. """
@@ -525,7 +570,8 @@ class SaleOrder(models.Model):
                 continue
             quantities = self._mag_refunded_quantities(memo)
             self._mag_credit_note(memo, quantities)
-            self._mag_reduce_refunded(quantities)
+            self._mag_reduce_refunded(quantities, _("Magento credit memo %(number)s",
+                                                    number=memo.get('increment_id') or memo_id))
             if store.refund_create_return:
                 self._connector_return({line: qty for line, qty in quantities.items() if not line.is_delivery},
                                        validate=store.refund_validate_return, context={'om_magento_no_ship': True})
@@ -545,6 +591,11 @@ class SaleOrder(models.Model):
         return quantities
 
     def _mag_credit_note(self, memo, quantities):
+        """ The credit note of the credit memo ``memo``, with the amounts of the memo when it gives them:
+        each item at its price with its discount on a line of the Discount Product, the shipping, the fee
+        kept (``adjustment_negative``) and the adjustment (``adjustment_positive``) on lines without taxes,
+        its taxes and total checked against those of the memo. On the invoice of the memo, else on the
+        one that still has the refunded quantities. Posted as the store says. """
         self.ensure_one()
         store = self.mag_store_id
         total = abs(_float(memo.get('grand_total')))
@@ -555,12 +606,39 @@ class SaleOrder(models.Model):
                                      "quantities leave the order, no credit note is needed.",
                                      amount=self.currency_id.format(total)))
             return self.env['account.move']
-        shipping = _float(memo.get('shipping_incl_tax') if store.tax_included else memo.get('shipping_amount'))
+        included = store.tax_included
+        shipping = _float(memo.get('shipping_incl_tax') if included else memo.get('shipping_amount'))
+        items = {str(item.get('order_item_id')): item for item in memo.get('items') or []}
+        # a memo with the amounts of its items: the credit note has them, its total is checked
+        detailed = any('price' in item or 'price_incl_tax' in item for item in items.values())
+        lines = []
+        for line, quantity in quantities.items():
+            item = items.get(line.mag_line_id) or {}
+            options = {}
+            if detailed and ('price' in item or 'price_incl_tax' in item):
+                if line.price_unit:
+                    options['price_unit'] = _float(item.get('price_incl_tax') if included else item.get('price'))
+                    options['discount'] = self._mag_item_discount(item, included)
+                else:
+                    # a bundle paid on another line
+                    options['price_unit'] = 0.0
+            lines.append((line, quantity, options))
+        invoice = self.env['account.move']
+        if memo.get('invoice_id'):
+            invoice = invoice.search([('mag_store_id', '=', store.id), ('mag_invoice_id', '=', str(memo['invoice_id'])),
+                                      ('move_type', '=', 'out_invoice'), ('state', '=', 'posted')], limit=1)
+        extra_lines = []
+        if detailed or memo.get('adjustment_positive') or memo.get('adjustment_negative'):
+            extra_lines = [(_("Refund adjustment"), abs(_float(memo.get('adjustment_positive')))),
+                           (_("Retained fee"), -abs(_float(memo.get('adjustment_negative'))))]
         credit_note = self._connector_credit_note(
-            list(quantities.items()), total,
+            lines, total,
             _("Magento credit memo %(number)s", number=memo.get('increment_id') or memo.get('entity_id')),
             shipping=shipping, shipping_product=store.shipping_product_id,
-            adjustment_product=store.refund_adjustment_product_id,
+            adjustment_product=store.refund_adjustment_product_id, discount_product=store.discount_product_id,
+            invoice=invoice, extra_lines=extra_lines,
+            tax_total=abs(_float(memo.get('tax_amount'))) if detailed and 'tax_amount' in memo else None,
+            adjust=not detailed, post=store.refund_post,
             extra_vals={'mag_store_id': store.id, 'mag_creditmemo_id': str(memo['entity_id'])})
         workflow = self._mag_workflow()
         if credit_note and workflow and workflow.register_payment and self.mag_paid:
@@ -568,15 +646,38 @@ class SaleOrder(models.Model):
         self.message_post(body=_("Credit memo of Magento imported: %(move)s.", move=credit_note._get_html_link()))
         return credit_note
 
-    def _mag_reduce_refunded(self, quantities):
+    def _mag_reduce_refunded(self, quantities, reason):
         """ The refunded lines lose the refunded quantity (never less than delivered), so that the order
-        is not invoiced again for what was refunded. """
+        is not invoiced again for what was refunded: for the credit memos of Magento and the credit notes
+        of Odoo sent to Magento. ``reason``: written in the chatter. """
+        self.ensure_one()
+        changes = {}
         for line, quantity in quantities.items():
             if line.is_delivery or quantity <= 0:
                 continue
             new_qty = max(line.product_uom_qty - quantity, line.qty_delivered)
             if new_qty < line.product_uom_qty:
-                line.product_uom_qty = new_qty
+                changes[line] = new_qty
+        self._mag_set_quantities(changes, reason)
+
+    def _mag_set_quantities(self, quantities, reason):
+        """ Set the ordered quantities ``{sale order line: quantity}``, each change written in the chatter
+        with ``reason``; their prices and discounts are kept. A locked order is left as it is. """
+        self.ensure_one()
+        if not quantities:
+            return
+        if self.locked:
+            self.message_post(body=_("The ordered quantities are not changed (%(reason)s): the order is locked.",
+                                     reason=reason))
+            return
+        changes = []
+        for line, new_qty in quantities.items():
+            changes.append(_("%(product)s: ordered %(old)s → %(new)s", product=line.name,
+                             old=line.product_uom_qty, new=new_qty))
+            line.write({'product_uom_qty': new_qty, 'price_unit': line.price_unit, 'discount': line.discount})
+        self.message_post(body=Markup('<p>%s</p><ul>%s</ul>') % (
+            _("Ordered quantities changed: %(reason)s", reason=reason),
+            Markup().join(Markup('<li>%s</li>') % change for change in changes)))
 
 
 class SaleOrderLine(models.Model):

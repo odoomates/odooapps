@@ -20,7 +20,8 @@ class TestAfterSale(MagentoOrderCase):
         self.assertEqual(credit_note.mag_order_id, sale)
         job = self.env['om.connector.job'].search([('method_name', '=', '_connector_job_mag_refund')])
         self.assertEqual(len(job), 1, "posted in Odoo: refunded in Magento")
-        with mock_magento({'POST order/5/refund': 777}) as fake:
+        with mock_magento({'POST order/5/refund': 777, 'GET orders/5': data,
+                           'GET creditmemo/777': {'entity_id': 777, 'grand_total': 11.0}}) as fake:
             job.action_run_now()
         self.assertEqual(job.state, 'done', job.error)
         self.assertEqual(fake.bodies('POST order/5/refund'), [{
