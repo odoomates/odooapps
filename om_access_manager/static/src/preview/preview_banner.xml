@@ -2,17 +2,17 @@
 <templates xml:space="preserve">
 
     <t t-name="om_access_manager.PreviewBanner">
-        <div class="o_om_preview_banner d-flex align-items-center gap-2 px-3 py-2 shadow" role="status">
+        <div class="o_om_session_switch_banner o_om_preview_banner d-flex align-items-center gap-2 px-3 py-2 shadow" role="status">
             <i class="oi" data-icon="visibility" aria-hidden="true"/>
             <span>
-                Previewing as <strong t-out="this.preview.name"/>
-                <t t-if="this.preview.profiles.length">
-                    (<t t-out="this.preview.profiles.join(', ')"/>)
+                Previewing as <strong t-out="this.data.name"/>
+                <t t-if="this.data.profiles.length">
+                    (<t t-out="this.data.profiles.join(', ')"/>)
                 </t>
                 <t t-else=""> (no access profile)</t>
                 · read only
             </span>
-            <button type="button" class="btn btn-sm btn-light ms-2" t-on-click="() => this.exit()">
+            <button type="button" class="btn btn-sm btn-light ms-2" t-on-click="() => this.stop()">
                 Exit preview
             </button>
         </div>
