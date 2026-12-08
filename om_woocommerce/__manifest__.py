@@ -1,6 +1,6 @@
 {
     'name': 'WooCommerce Connector',
-    'version': '1.0.4',
+    'version': '1.0.5',
     'author': 'Odoo Mates',
     'category': 'Sales',
     'summary': 'WooCommerce, WooCommerce Connector, WooCommerce Integration, WooCommerce Odoo, WordPress, Webhooks',

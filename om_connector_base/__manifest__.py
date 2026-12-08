@@ -1,6 +1,6 @@
 {
     'name': 'Connector Base',
-    'version': '1.1.4',
+    'version': '1.1.5',
     'author': 'Odoo Mates',
     'category': 'Sales',
     'summary': 'Job queue, retries, external ID mappings and webhook helpers for shop and marketplace connectors',
