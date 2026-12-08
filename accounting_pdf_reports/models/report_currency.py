@@ -4,6 +4,13 @@ from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models
 
+# the account types of the "Accounts" choice of the General Ledger and the Trial Balance
+ACCOUNT_KIND_TYPES = {
+    'receivable_payable': ('asset_receivable', 'liability_payable'),
+    'receivable': ('asset_receivable',),
+    'payable': ('liability_payable',),
+}
+
 
 class ReportCurrency(models.AbstractModel):
     """The companies an accounting report covers and how their amounts are converted to the currency of the
@@ -236,6 +243,40 @@ class ReportCurrency(models.AbstractModel):
             companies = account.company_ids & self._fx_companies() or account.company_ids
             code = account.with_company(companies[:1]).code
         return code or ''
+
+    @api.model
+    def _fx_code_in_range(self, code, code_from, code_to):
+        """Whether an account code lies between ``code_from`` and ``code_to`` (both included, either may be
+        empty), compared as text. A code that starts with ``code_to`` is included: up to 4 includes 4000 and
+        4999."""
+        code = code or ''
+        if code_from and code < code_from:
+            return False
+        return not code_to or code[:len(code_to)] <= code_to
+
+    @api.model
+    def _fx_filter_accounts(self, accounts, code_from='', code_to='', kind='all'):
+        """The accounts of ``accounts`` whose code, as the report shows it (the code of the company of the
+        report, or of their own company for an account of another one), lies between ``code_from`` and
+        ``code_to``, and whose type is the one of ``kind`` (see ACCOUNT_KIND_TYPES; 'all' keeps every type)."""
+        code_from, code_to = (code_from or '').strip(), (code_to or '').strip()
+        types = ACCOUNT_KIND_TYPES.get(kind)
+        if types:
+            accounts = accounts.filtered(lambda account: account.account_type in types)
+        if code_from or code_to:
+            accounts = accounts.filtered(
+                lambda account: self._fx_code_in_range(self._fx_account_code(account), code_from, code_to))
+        return accounts
+
+    @api.model
+    def _fx_form_accounts(self, accounts, form):
+        """The accounts of a PDF report that pass the account code range and the account types of its wizard
+        (``form``, with the context of the report in ``used_context``): all of them when none is set."""
+        kind = form.get('account_kind') or 'all'
+        if not form.get('account_code_from') and not form.get('account_code_to') and kind == 'all':
+            return accounts
+        return self.with_context(form.get('used_context') or {})._fx_filter_accounts(
+            accounts, form.get('account_code_from'), form.get('account_code_to'), kind)
 
     @api.model
     def _fx_account_owner(self, account):

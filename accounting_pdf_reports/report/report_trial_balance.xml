@@ -30,6 +30,13 @@
                             <div t-if="data['display_account'] == 'movement'">With movements</div>
                             <div t-if="data['display_account'] == 'not_zero'">With balance not equal to zero</div>
                         </div>
+                        <div class="col" t-if="data.get('account_code_from') or data.get('account_code_to') or data.get('account_kind', 'all') != 'all'">
+                            <strong>Accounts:</strong>
+                            <div t-if="data.get('account_kind') == 'receivable_payable'">Receivable and payable</div>
+                            <div t-if="data.get('account_kind') == 'receivable'">Receivable only</div>
+                            <div t-if="data.get('account_kind') == 'payable'">Payable only</div>
+                            <div t-if="data.get('account_code_from') or data.get('account_code_to')">Codes <t t-out="data.get('account_code_from') or '...'"/> - <t t-out="data.get('account_code_to') or '...'"/></div>
+                        </div>
                     </div>
                     <div class="o_om_info row mb-4">
                         <div class="col">

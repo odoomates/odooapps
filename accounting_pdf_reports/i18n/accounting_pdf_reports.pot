@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 09:50+0000\n"
-"PO-Revision-Date: 2026-12-03 09:50+0000\n"
+"POT-Creation-Date: 2026-12-08 10:25+0000\n"
+"PO-Revision-Date: 2026-12-08 10:25+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -37,6 +37,18 @@ msgstr ""
 #. module: accounting_pdf_reports
 #: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_annual
 msgid "<span> — </span>"
+msgstr ""
+
+#. module: accounting_pdf_reports
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.account_report_balance_view
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.account_report_general_ledger_view
+msgid "<span>-</span>"
+msgstr ""
+
+#. module: accounting_pdf_reports
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_general_ledger
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_trialbalance
+msgid "<strong>Accounts:</strong>"
 msgstr ""
 
 #. module: accounting_pdf_reports
@@ -181,6 +193,26 @@ msgid "Account Aged Trial balance Report"
 msgstr ""
 
 #. module: accounting_pdf_reports
+#: model:ir.model.fields,field_description:accounting_pdf_reports.field_account_balance_report__account_code_from
+#: model:ir.model.fields,field_description:accounting_pdf_reports.field_account_common_account_report__account_code_from
+#: model:ir.model.fields,field_description:accounting_pdf_reports.field_account_report_general_ledger__account_code_from
+msgid "Account Code From"
+msgstr ""
+
+#. module: accounting_pdf_reports
+#: model:ir.model.fields,field_description:accounting_pdf_reports.field_account_balance_report__account_code_to
+#: model:ir.model.fields,field_description:accounting_pdf_reports.field_account_common_account_report__account_code_to
+#: model:ir.model.fields,field_description:accounting_pdf_reports.field_account_report_general_ledger__account_code_to
+msgid "Account Code To"
+msgstr ""
+
+#. module: accounting_pdf_reports
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.account_report_balance_view
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.account_report_general_ledger_view
+msgid "Account Codes"
+msgstr ""
+
+#. module: accounting_pdf_reports
 #: model:ir.model,name:accounting_pdf_reports.model_account_common_account_report
 msgid "Account Common Account Report"
 msgstr ""
@@ -229,7 +261,10 @@ msgid "Account Type"
 msgstr ""
 
 #. module: accounting_pdf_reports
+#: model:ir.model.fields,field_description:accounting_pdf_reports.field_account_balance_report__account_kind
+#: model:ir.model.fields,field_description:accounting_pdf_reports.field_account_common_account_report__account_kind
 #: model:ir.model.fields,field_description:accounting_pdf_reports.field_account_financial_report__account_type_ids
+#: model:ir.model.fields,field_description:accounting_pdf_reports.field_account_report_general_ledger__account_kind
 msgid "Account Types"
 msgstr ""
 
@@ -392,6 +427,9 @@ msgid "All Posted Entries"
 msgstr ""
 
 #. module: accounting_pdf_reports
+#: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_balance_report__account_kind__all
+#: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_common_account_report__account_kind__all
+#: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_report_general_ledger__account_kind__all
 #: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_general_ledger
 #: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_trialbalance
 msgid "All accounts"
@@ -650,6 +688,12 @@ msgstr ""
 #. module: accounting_pdf_reports
 #: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_trialbalance
 msgid "Code"
+msgstr ""
+
+#. module: accounting_pdf_reports
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_general_ledger
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_trialbalance
+msgid "Codes"
 msgstr ""
 
 #. module: accounting_pdf_reports
@@ -1142,6 +1186,8 @@ msgid "Form content is missing, this report cannot be printed."
 msgstr ""
 
 #. module: accounting_pdf_reports
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.account_report_balance_view
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.account_report_general_ledger_view
 #: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_annual
 #: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_cash_flow
 #: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_financial
@@ -1570,6 +1616,23 @@ msgid "Only a report itself can have a menu, not one of its sections."
 msgstr ""
 
 #. module: accounting_pdf_reports
+#: model:ir.model.fields,help:accounting_pdf_reports.field_account_balance_report__account_code_from
+#: model:ir.model.fields,help:accounting_pdf_reports.field_account_common_account_report__account_code_from
+#: model:ir.model.fields,help:accounting_pdf_reports.field_account_report_general_ledger__account_code_from
+msgid ""
+"Only the accounts whose code comes at or after this one (compared as text)."
+msgstr ""
+
+#. module: accounting_pdf_reports
+#: model:ir.model.fields,help:accounting_pdf_reports.field_account_balance_report__account_code_to
+#: model:ir.model.fields,help:accounting_pdf_reports.field_account_common_account_report__account_code_to
+#: model:ir.model.fields,help:accounting_pdf_reports.field_account_report_general_ledger__account_code_to
+msgid ""
+"Only the accounts whose code comes at or before this one (compared as text);"
+" the codes starting with it are included: up to 4 includes 4000 and 4999."
+msgstr ""
+
+#. module: accounting_pdf_reports
 #: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_account__cash_flow_activity__operating
 msgid "Operating Activities"
 msgstr ""
@@ -1669,6 +1732,15 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_agedpartnerbalance
 #: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_partnerledger
 msgid "Payable Accounts"
+msgstr ""
+
+#. module: accounting_pdf_reports
+#: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_balance_report__account_kind__payable
+#: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_common_account_report__account_kind__payable
+#: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_report_general_ledger__account_kind__payable
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_general_ledger
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_trialbalance
+msgid "Payable only"
 msgstr ""
 
 #. module: accounting_pdf_reports
@@ -1777,6 +1849,24 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_agedpartnerbalance
 #: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_partnerledger
 msgid "Receivable and Payable Accounts"
+msgstr ""
+
+#. module: accounting_pdf_reports
+#: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_balance_report__account_kind__receivable_payable
+#: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_common_account_report__account_kind__receivable_payable
+#: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_report_general_ledger__account_kind__receivable_payable
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_general_ledger
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_trialbalance
+msgid "Receivable and payable"
+msgstr ""
+
+#. module: accounting_pdf_reports
+#: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_balance_report__account_kind__receivable
+#: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_common_account_report__account_kind__receivable
+#: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_report_general_ledger__account_kind__receivable
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_general_ledger
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.report_trialbalance
+msgid "Receivable only"
 msgstr ""
 
 #. module: accounting_pdf_reports
@@ -2223,6 +2313,12 @@ msgstr ""
 #. module: accounting_pdf_reports
 #: model:ir.model.fields.selection,name:accounting_pdf_reports.selection__account_financial_report__style_overwrite__3
 msgid "Title 3 (bold, smaller)"
+msgstr ""
+
+#. module: accounting_pdf_reports
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.account_report_balance_view
+#: model_terms:ir.ui.view,arch_db:accounting_pdf_reports.account_report_general_ledger_view
+msgid "To"
 msgstr ""
 
 #. module: accounting_pdf_reports
