@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_users_form_readonly" model="ir.ui.view">
+        <field name="name">res.users.form.readonly</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <field name="role" position="after">
+                <field name="om_readonly" invisible="share" readonly="id == uid"
+                       groups="base.group_erp_manager"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_users_tree_readonly" model="ir.ui.view">
+        <field name="name">res.users.list.readonly</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_tree"/>
+        <field name="arch" type="xml">
+            <field name="login" position="after">
+                <field name="om_readonly" optional="hide" groups="base.group_erp_manager" readonly="1"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_users_search_readonly" model="ir.ui.view">
+        <field name="name">res.users.search.readonly</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_search"/>
+        <field name="arch" type="xml">
+            <filter name="Inactive" position="before">
+                <filter name="filter_om_readonly" string="Read-only Users"
+                        domain="[('om_readonly', '=', True)]" groups="base.group_erp_manager"/>
+                <separator/>
+            </filter>
+        </field>
+    </record>
+
+</odoo>
