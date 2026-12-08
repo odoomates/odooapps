@@ -1,5 +1,7 @@
 from .models.res_users import LAUNCHER_ACTION
 
+NO_QUICK_CREATE = 'om_theme_lite.no_quick_create'
+
 
 def post_init_hook(env):
     """Land existing users on the launcher.
@@ -20,6 +22,9 @@ def uninstall_hook(env):
     Without this every user we pointed at the launcher would be left with a home
     action that no longer exists.
     """
+    # the No quick create setting is a system parameter, which Odoo keeps after
+    # the module is gone
+    env['ir.config_parameter'].sudo().search([('key', '=', NO_QUICK_CREATE)]).unlink()
     action = env.ref(LAUNCHER_ACTION, raise_if_not_found=False)
     if not action:
         return
