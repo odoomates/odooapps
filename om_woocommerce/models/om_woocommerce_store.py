@@ -146,6 +146,12 @@ class OmWoocommerceStore(models.Model):
     refund_adjustment_product_id = fields.Many2one(
         'product.product', string='Refund Adjustment Product', required=True,
         default=lambda self: self.env.ref('om_woocommerce.product_woo_refund_adjustment', raise_if_not_found=False))
+    discount_product_id = fields.Many2one(
+        'product.product', string='Discount Product', required=True,
+        default=lambda self: self.env.ref('om_connector_base.product_connector_discount', raise_if_not_found=False),
+        help="The product of the discount lines: a discount of WooCommerce (a coupon) is a line of its own right "
+             "after the line it discounts, with the taxes of that line. The income account of this product is "
+             "where the discounts are posted (e.g. 709 in France).")
     order_count = fields.Integer(compute='_compute_counts', string='Orders')
 
     # Refunds
@@ -154,6 +160,11 @@ class OmWoocommerceStore(models.Model):
     refund_create_return = fields.Boolean(string='Return Refunded Products',
                                           help="Also returns the refunded products to stock.")
     refund_validate_return = fields.Boolean(string='Validate the Return')
+    refund_post = fields.Boolean(
+        string='Post Imported Credit Notes', default=True,
+        help="The credit notes made from the WooCommerce refunds are posted. Unticked: they stay in draft for you "
+             "to check and post. A credit note whose invoice is not certain, or whose total is not the one of "
+             "WooCommerce, always stays in draft.")
     refund_api = fields.Boolean(
         string='Refund through the Payment Gateway',
         help="A credit note refunded from Odoo also refunds the money through the payment gateway of the order, when "
