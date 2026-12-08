@@ -87,7 +87,7 @@ class OmMagentoSetupWizard(models.TransientModel):
     import_orders = fields.Boolean(string='Import Orders', default=True)
     order_import_from = fields.Datetime(string='Import Orders From', default=lambda self: fields.Datetime.now(),
                                         help="The orders created in Magento before this date are not imported.")
-    export_stock = fields.Boolean(string='Send the Stock', default=True,
+    export_stock = fields.Boolean(string='Send the Stock',
                                   help="Every 15 minutes, for the linked products.")
     storeview_count = fields.Integer(compute='_compute_storeview_count')
 
@@ -377,8 +377,9 @@ class OmMagentoSetupWizard(models.TransientModel):
         if store:
             store.write(vals)
         else:
+            # nothing is synchronised before the end of the wizard
             store = self.store_id = self.env['om.magento.store'].create(
-                {'name': self.env['om.magento.store']._mag_name_of_url(url), **vals})
+                {'name': self.env['om.magento.store']._mag_name_of_url(url), 'setup_pending': True, **vals})
         try:
             store.action_mag_connect()
         except RequestException as e:
@@ -414,7 +415,8 @@ class OmMagentoSetupWizard(models.TransientModel):
         self.ensure_one()
         store = self.store_id
         store.write({'order_import_from': self.order_import_from, 'stock_export': self.export_stock,
-                     'order_auto_import': self.import_orders})
+                     'order_auto_import': self.import_orders, 'product_auto_import': self.import_products,
+                     'customer_auto_import': self.import_customers, 'setup_pending': False})
         store._mag_start_imports(products=self.import_products, customers=self.import_customers,
                                  orders=self.import_orders, stock=self.export_stock)
         return {'type': 'ir.actions.act_window', 'res_model': 'om.magento.store', 'res_id': store.id,

@@ -58,16 +58,20 @@ class TestStore(MagentoCase):
             wizard.action_connect()
         store = wizard.store_id
         self.assertEqual(store.state, 'connected')
+        self.assertTrue(store.setup_pending, "nothing runs on schedule before the end of the wizard")
+        self.assertFalse(self.env['om.magento.store']._mag_connected() & store)
         self.assertEqual(wizard.website_id, store.website_ids, "the only website is chosen")
         wizard.write({'stock_api': 'msi', 'msi_source_code': 'eu', 'tax_included': True})
         wizard.action_settings()
         self.assertEqual((store.stock_api, store.msi_source_code, store.website_id), ('msi', 'eu', store.website_ids))
         self.assertTrue(store.tax_included)
         wizard.action_finish()
+        self.assertFalse(store.setup_pending)
+        self.assertEqual((store.stock_export, store.customer_auto_import), (False, False), "the choices of the wizard")
         methods = self.env['om.connector.job'].search(store._connector_job_domain()).mapped('method_name')
         self.assertEqual(sorted(methods), sorted([
             '_connector_job_mag_import_categories', '_connector_job_mag_fetch_products',
-            '_connector_job_mag_fetch_orders', '_connector_job_mag_export_stock']))
+            '_connector_job_mag_fetch_orders']))
 
 
 @tagged('post_install', '-at_install')
