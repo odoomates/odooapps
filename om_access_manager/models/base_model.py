@@ -30,15 +30,18 @@ class IrModelAccess(models.Model):
             return models_allowed
         return frozenset(name for name in models_allowed if rules.allows(name, mode))
 
-    def _make_access_error(self, model, mode):
-        rules = self.env['om.access.profile']._resolve(self.env.uid)
-        if rules.enabled and not rules.allows(model, mode):
-            return AccessError(_(
-                "Your access profile does not allow you to %(operation)s %(model)s.\n\n"
-                "Ask your administrator if you need to.",
-                operation=_operation_label(self.env, mode),
-                model=self.env['ir.model']._get(model).name or model))
-        return super()._make_access_error(model, mode)
+    @api.model
+    def check(self, model, mode='read', raise_exception=True):
+        # Odoo 17 builds its error inside check(): say plainly that the profile refused
+        if raise_exception and not self.env.su and not super().check(model, mode, raise_exception=False):
+            rules = self.env['om.access.profile']._resolve(self.env.uid)
+            if rules.enabled and not rules.allows(model, mode):
+                raise AccessError(_(
+                    "Your access profile does not allow you to %(operation)s %(model)s.\n\n"
+                    "Ask your administrator if you need to.",
+                    operation=_operation_label(self.env, mode),
+                    model=self.env['ir.model']._get(model).name or model))
+        return super().check(model, mode, raise_exception=raise_exception)
 
     def _om_core_allows(self, model, mode):
         """ Whether Odoo's own rights, without the profiles, allow ``mode`` on ``model``. """

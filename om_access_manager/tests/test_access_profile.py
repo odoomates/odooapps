@@ -105,8 +105,9 @@ class TestAccessProfile(TransactionCase):
         self.assertTrue(has_access(partners.browse(), 'write'))
         self.assertFalse(has_access(partners.browse(), 'create'))
         self.assertFalse(has_access(partners.browse(), 'unlink'))
-        with self.assertRaises(AccessError):
+        with self.assertRaises(AccessError) as refusal:
             partners.create({'name': 'Refused'})
+        self.assertIn("Your access profile does not allow you to create", str(refusal.exception))
 
     def test_global_readonly(self):
         self._profile(global_readonly=True)
@@ -330,6 +331,10 @@ class TestAccessProfile(TransactionCase):
         self.assertFalse(self._rules().enabled, "nor to the second one")
         self.assertIn("for a company the user is not in",
                       self.env['om.access.explain']._render_skipped(profile, self.user))
+        not_for_admins = self._profile(name='Not for Admins', apply_to_admin=False, user_ids=[])
+        self.assertNotIn("not applied to administrators",
+                         self.env['om.access.explain']._render_skipped(not_for_admins, self.user),
+                         "the user explained is not an administrator, whoever asks")
         self.user.write({'company_ids': [(4, third_company.id)]})
         self.assertTrue(self._rules().enabled, "one company of the profile is enough")
         profile.company_ids = [(5,)]
