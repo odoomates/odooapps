@@ -108,6 +108,11 @@ class ResUsers(models.Model):
             return False
         return result
 
+    def _update_last_login(self):
+        # the sign-in log is written as the user signing in: a profile that refuses
+        # creating anything must not stop the sign-in itself
+        return super(ResUsers, self.sudo())._update_last_login()
+
     def _check_credentials(self, password, env):
         result = super()._check_credentials(password, env)
         # Odoo 15 checks the credentials of XML-RPC calls on an empty recordset
