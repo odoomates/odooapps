@@ -313,10 +313,18 @@ class OmAccessProfile(models.Model):
                     _("%(kind)s #%(id)s was deleted", id=line.res_id,
                       kind=dict(line._fields['kind']._description_selection(self.env)).get(line.kind))))
         for line in self.button_ids.filtered(lambda line: line.button_type == 'action'):
-            if not (line.button_name or '').isdigit() or not self.env['ir.actions.actions'].sudo().browse(
-                    int(line.button_name)).exists():
+            if not self._om_health_button_action(line.button_name or ''):
                 issues.append(self._om_health_line_issue('missing', line, _("Buttons"), _("its action was deleted")))
         return issues
+
+    @api.model
+    def _om_health_button_action(self, name):
+        """ The action of an action button: views name it by id or by XML ID. """
+        actions = self.env['ir.actions.actions'].sudo()
+        if name.isdigit():
+            return actions.browse(int(name)).exists()
+        record = self.env.ref(name, raise_if_not_found=False) if '.' in name else None
+        return record.sudo() if record is not None and record._name.startswith('ir.actions.') else actions
 
     @api.model
     def _om_health_line_name(self, line):
