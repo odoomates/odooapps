@@ -170,7 +170,7 @@ class SaleOrder(models.Model):
                 [('store_id', '=', store.id), ('code', 'in', codes)])):
             vals['woo_coupon_ids'] = [fields.Command.set(coupons.ids)]
         order = self.with_company(store.company_id).create(vals)
-        order.order_line = [fields.Command.create(line) for line in self._woo_line_vals(store, data)]
+        order._connector_add_lines(self._woo_line_vals(store, data), store.discount_product_id)
         order._connector_check_total(_float(data.get('total')), _("WooCommerce"))
         store._woo_apply_meta('order', order, data.get('meta_data'))
         return order
@@ -205,8 +205,8 @@ class SaleOrder(models.Model):
 
     @api.model
     def _woo_line_vals(self, store, data):
-        """ The lines of the sale order of ``data``: products (discounts of the coupons included),
-        shipping and fees. WooCommerce gives the amounts without taxes; shipping and fees never
+        """ The lines of the sale order of ``data``: products at their full price (the discounts of the
+        coupons apart, ``connector_discount``), shipping and fees. WooCommerce gives the amounts without taxes; shipping and fees never
         include taxes. """
         included = bool(data.get('prices_include_tax'))
         rates = self._woo_rates(store, data)
@@ -257,7 +257,7 @@ class SaleOrder(models.Model):
             'name': item.get('name') or product.display_name,
             'product_uom_qty': quantity,
             'price_unit': subtotal / quantity,
-            'discount': self._connector_discount(subtotal, subtotal - total),
+            'connector_discount': subtotal - total,
             'woo_line_id': str(item['id']),
         }
         if taxes := self._woo_line_taxes(store, item.get('taxes'), rates, included):
@@ -396,7 +396,7 @@ class SaleOrder(models.Model):
             if not refund:
                 continue
             quantities = self._woo_refunded_quantities(refund)
-            self._woo_credit_note(refund, quantities)
+            self._woo_credit_note(refund, quantities, data)
             self._woo_reduce_refunded(quantities)
             if store.refund_create_return:
                 self._connector_return({line: qty for line, qty in quantities.items() if not line.is_delivery},
@@ -427,7 +427,7 @@ class SaleOrder(models.Model):
                 quantities[line] += abs(_float(item.get('quantity')))
         return quantities
 
-    def _woo_credit_note(self, refund, quantities):
+    def _woo_credit_note(self, refund, quantities, data=None):
         self.ensure_one()
         store = self.woo_store_id
         total = abs(_float(refund.get('amount')))
@@ -439,11 +439,28 @@ class SaleOrder(models.Model):
                                      amount=self.currency_id.format(total)))
             return self.env['account.move']
         shipping = sum(abs(_float(line.get('total'))) for line in refund.get('shipping_lines') or [])
+        # the share of the discount of a line whose discount is a line of its own, as on the order
+        items = {str(item.get('id')): item for item in (data or {}).get('line_items') or []}
+        included = bool((data or {}).get('prices_include_tax'))
+        discounted = self.order_line.connector_discounted_line_id
+        lines = []
+        for line, qty in quantities.items():
+            if line.is_delivery:
+                continue
+            options = {}
+            item = items.get(line.woo_line_id)
+            if line in discounted and item and _float(item.get('quantity')):
+                discount = _float(item.get('subtotal')) - _float(item.get('total'))
+                if included:
+                    discount += _float(item.get('subtotal_tax')) - _float(item.get('total_tax'))
+                options['discount'] = self.currency_id.round(discount * qty / _float(item.get('quantity')))
+            lines.append((line, qty, options))
         credit_note = self._connector_credit_note(
-            [(line, qty) for line, qty in quantities.items() if not line.is_delivery], total,
+            lines, total,
             _("WooCommerce refund #%(number)s", number=self.woo_order_number),
             shipping=shipping, shipping_product=store.shipping_product_id,
             adjustment_product=store.refund_adjustment_product_id, narration=refund.get('reason') or False,
+            discount_product=store.discount_product_id, post=store.refund_post,
             extra_vals={'woo_store_id': store.id, 'woo_refund_id': str(refund['id'])})
         workflow = self._woo_workflow()
         if credit_note and workflow and workflow.register_payment and self.woo_paid:

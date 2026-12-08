@@ -44,7 +44,11 @@ class TestOrderImport(WooOrderCase):
         line = sale.order_line.filtered(lambda l: l.product_id == self.mug)
         self.assertEqual(line.product_uom_qty, 2)
         self.assertEqual(line.price_unit, 10.0)
-        self.assertAlmostEqual(line.discount, 20.0)
+        self.assertEqual(line.discount, 0.0, "the full price, the discount on a line of its own")
+        discount = sale.order_line.filtered('connector_discounted_line_id')
+        self.assertEqual((discount.product_id, discount.price_unit, discount.connector_discounted_line_id),
+                         (self.store.discount_product_id, -4.0, line))
+        self.assertEqual(discount.tax_ids, line.tax_ids)
         self.assertEqual(line.tax_ids.amount, 10.0, "a tax of the WooCommerce rate")
         self.assertFalse(line.tax_ids.price_include)
         shipping = sale.order_line.filtered('is_delivery')

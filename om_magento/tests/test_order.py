@@ -40,7 +40,11 @@ class TestOrderImport(MagentoOrderCase):
         self.assertEqual(sale.state, 'sale')
         line = sale.order_line.filtered(lambda l: l.product_id == self.mug)
         self.assertEqual((line.product_uom_qty, line.price_unit, line.mag_line_id), (2, 10.0, '1'))
-        self.assertAlmostEqual(line.discount, 20.0)
+        self.assertEqual(line.discount, 0.0, "the full price, the discount on a line of its own")
+        discount = sale.order_line.filtered('connector_discounted_line_id')
+        self.assertEqual((discount.product_id, discount.price_unit, discount.connector_discounted_line_id),
+                         (self.store.discount_product_id, -4.0, line))
+        self.assertEqual(discount.tax_ids, line.tax_ids)
         self.assertEqual(line.tax_ids.amount, 10.0, "a tax of the Magento rate")
         shipping = sale.order_line.filtered('is_delivery')
         self.assertEqual((shipping.price_unit, shipping.tax_ids.amount), (5.0, 10.0))

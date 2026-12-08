@@ -152,6 +152,12 @@ class OmMagentoStore(models.Model):
     refund_adjustment_product_id = fields.Many2one(
         'product.product', string='Refund Adjustment Product', required=True,
         default=lambda self: self.env.ref('om_magento.product_magento_refund_adjustment', raise_if_not_found=False))
+    discount_product_id = fields.Many2one(
+        'product.product', string='Discount Product', required=True,
+        default=lambda self: self.env.ref('om_connector_base.product_connector_discount', raise_if_not_found=False),
+        help="The product of the discount lines: a discount of Magento is a line of its own right after the line "
+             "it discounts, with the taxes of that line. The income account of this product is where the "
+             "discounts are posted (e.g. 709 in France).")
     order_count = fields.Integer(compute='_compute_counts', string='Orders')
 
     # Credit memos
@@ -160,6 +166,11 @@ class OmMagentoStore(models.Model):
     refund_create_return = fields.Boolean(string='Return Refunded Products',
                                           help="Also returns the refunded products to stock.")
     refund_validate_return = fields.Boolean(string='Validate the Return')
+    refund_post = fields.Boolean(
+        string='Post Imported Credit Notes', default=True,
+        help="The credit notes made from the Magento credit memos are posted. Unticked: they stay in draft for "
+             "you to check and post. A credit note whose invoice is not certain, or whose amounts are not those "
+             "of Magento, always stays in draft.")
 
     # Products
     product_auto_create = fields.Boolean(string='Create Missing Products', default=True,

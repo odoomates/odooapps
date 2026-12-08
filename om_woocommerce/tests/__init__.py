@@ -10,3 +10,4 @@ from . import test_coupon
 from . import test_engine_options
 from . import test_guided
 from . import test_queue_upgrade
+from . import test_amounts

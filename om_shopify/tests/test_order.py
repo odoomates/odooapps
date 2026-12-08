@@ -35,7 +35,11 @@ class TestOrderImport(ShopifyCase):
         self.assertEqual(sale.state, 'sale')
         product_line = sale.order_line.filtered(lambda l: l.product_id == self.mug)
         self.assertEqual(product_line.product_uom_qty, 2)
-        self.assertAlmostEqual(product_line.discount, 20.0)
+        self.assertEqual(product_line.discount, 0.0, "the full price, the discount on a line of its own")
+        discount = sale.order_line.filtered('connector_discounted_line_id')
+        self.assertEqual((discount.product_id, discount.price_unit, discount.connector_discounted_line_id),
+                         (self.store.discount_product_id, -4.0, product_line))
+        self.assertEqual(discount.tax_ids, product_line.tax_ids)
         self.assertEqual(product_line.tax_ids.amount, 10.0, "a tax of the Shopify rate")
         self.assertTrue(sale.order_line.filtered('is_delivery'))
         self.assertEqual(sale.amount_total, 25.1)
