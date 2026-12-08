@@ -261,7 +261,7 @@ class OmAccessExplain(models.TransientModel):
             reason = _("archived")
         elif profile.company_ids and not (profile.company_ids & user.company_ids):
             reason = _("for a company the user is not in")
-        elif not profile.apply_to_admin and user._has_group('base.group_system'):
+        elif not profile.apply_to_admin and user.has_group('base.group_system'):
             reason = _("not applied to administrators")
         else:
             reason = _("not applied")
