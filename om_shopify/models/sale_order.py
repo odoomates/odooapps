@@ -217,7 +217,7 @@ class SaleOrder(models.Model):
         elif fiscal_position := store._connector_origin_fiscal_position(warehouse, delivery, partner=invoice):
             vals['fiscal_position_id'] = fiscal_position.id
         order = self.with_company(store.company_id).create(vals)
-        order.order_line = [fields.Command.create(line) for line in self._shopify_line_vals(store, data, money)]
+        order._connector_add_lines(self._shopify_line_vals(store, data, money), store.discount_product_id)
         order._shopify_check_total(data, money)
         if order.shopify_on_hold:
             order._shopify_hold_activity()
@@ -300,8 +300,8 @@ class SaleOrder(models.Model):
                 'name': shipping.get('title') or store.shipping_product_id.name,
                 'product_uom_qty': 1,
                 'price_unit': price,
-                'discount': self._connector_discount(price, discount_amount),
                 'is_delivery': True,
+                'connector_discount': discount_amount,
             }
             if store.tax_mode == 'shopify':
                 vals['tax_ids'] = [fields.Command.set(store._shopify_taxes(shipping.get('taxLines'), taxes_included).ids)]
@@ -316,20 +316,25 @@ class SaleOrder(models.Model):
 
     @api.model
     def _shopify_product_line_vals(self, store, item, quantity, amount, taxes_included):
+        """ The line of an item at its full price, its discounts apart (``connector_discount``). """
         price = amount(item.get('originalUnitPriceSet'))
         product = store.gift_card_product_id if item.get('isGiftCard') else self._shopify_line_product(store, item)
-        discount_amount = sum(amount(a.get('allocatedAmountSet')) for a in item.get('discountAllocations') or [])
         vals = {
             'product_id': product.id,
             'name': item.get('name') or product.display_name,
             'product_uom_qty': quantity,
             'price_unit': price,
-            'discount': self._connector_discount(price * quantity, discount_amount),
+            'connector_discount': self._shopify_item_discount(item, amount),
             'shopify_line_gid': item['id'],
         }
         if store.tax_mode == 'shopify':
             vals['tax_ids'] = [fields.Command.set(store._shopify_taxes(item.get('taxLines'), taxes_included).ids)]
         return vals
+
+    @api.model
+    def _shopify_item_discount(self, item, amount):
+        """ The discounts of Shopify on a line (its discount allocations). """
+        return sum(amount(a.get('allocatedAmountSet')) for a in item.get('discountAllocations') or [])
 
     @api.model
     def _shopify_line_product(self, store, item):
@@ -354,11 +359,12 @@ class SaleOrder(models.Model):
                 item=item.get('name') or item.get('sku') or variant_gid), sku=item.get('sku'))
         return store.custom_product_id
 
-    def _shopify_check_total(self, data, money='shopMoney'):
-        """ Note on the order when its total is not the one of Shopify. """
+    def _shopify_check_total(self, data, money='shopMoney', current=False):
+        """ Note on the order when its total is not the one of Shopify (``current``: after its edits). """
         self.ensure_one()
-        total = float(((data.get('totalPriceSet') or {}).get(money) or {}).get('amount') or 0.0)
-        self._connector_check_total(total, _("Shopify"))
+        key = 'currentTotalPriceSet' if current and data.get('currentTotalPriceSet') else 'totalPriceSet'
+        total = float(((data.get(key) or {}).get(money) or {}).get('amount') or 0.0)
+        return self._connector_check_total(total, _("Shopify"))
 
     # ------------------------------------------------------------------
     # Workflow, payments, deliveries
@@ -486,7 +492,9 @@ class SaleOrder(models.Model):
             return float(((money_set or {}).get(money) or {}).get('amount') or 0.0)
 
         lines = {line.shopify_line_gid: line for line in self.order_line if line.shopify_line_gid}
-        commands, changes = [], []
+        discount_lines = {line.connector_discounted_line_id: line for line in self.order_line
+                          if line.connector_discounted_line_id}
+        commands, changes, new_lines = [], [], []
         for item in data['lineItems']['nodes']:
             quantity = item.get('currentQuantity', item.get('quantity')) or 0
             line = lines.get(item['id'])
@@ -495,13 +503,33 @@ class SaleOrder(models.Model):
                     changes.append(_("%(product)s: %(old)s → %(new)s", product=line.name,
                                      old=line.product_uom_qty, new=quantity))
                     commands.append(fields.Command.update(line.id, {'product_uom_qty': quantity}))
+                if not line.discount:
+                    # its discount is a line of its own (a line of a percentage keeps it)
+                    discount = self._shopify_item_discount(item, amount) if quantity > 0 else 0.0
+                    discount_line = discount_lines.get(line)
+                    if discount_line and self.currency_id.compare_amounts(-discount_line.price_unit, discount):
+                        commands.append(fields.Command.update(discount_line.id, {'price_unit': -discount}))
+                        changes.append(_("%(line)s: %(amount)s", line=discount_line.name,
+                                         amount=self.currency_id.format(-discount)))
+                    elif not discount_line and not self.currency_id.is_zero(discount):
+                        new_lines.append((line, discount))
             elif quantity > 0:
                 vals = self._shopify_product_line_vals(store, item, quantity, amount, bool(data.get('taxesIncluded')))
                 changes.append(_("%(product)s: added (%(qty)s)", product=vals['name'], qty=quantity))
-                commands.append(fields.Command.create(vals))
-        if commands:
-            self.order_line = commands
+                new_lines.append(vals)
+        if commands or new_lines:
+            if commands:
+                self.order_line = commands
+            for entry in new_lines:
+                if isinstance(entry, dict):
+                    self._connector_add_lines([entry], store.discount_product_id)
+                else:
+                    line, discount = entry
+                    discount_line = line._connector_discount_line(discount, store.discount_product_id)
+                    changes.append(_("%(line)s: %(amount)s", line=discount_line.name,
+                                     amount=self.currency_id.format(-discount)))
             self.message_post(body=_("Edited in Shopify: %(changes)s", changes='; '.join(changes)))
+            self._shopify_check_total(data, money, current=True)
 
     def _shopify_cancel(self, data):
         self.ensure_one()
@@ -536,14 +564,14 @@ class SaleOrder(models.Model):
         for refund in data.get('refunds') or []:
             if refund['id'] in known:
                 continue
-            self._shopify_credit_note(refund, money)
+            self._shopify_credit_note(refund, money, data)
             self._shopify_reduce_refunded(refund, data)
             if store.refund_create_return:
                 self._shopify_return(refund)
             known.add(refund['id'])
             self.shopify_refund_gids = '\n'.join(filter(None, [self.shopify_refund_gids, refund['id']]))
 
-    def _shopify_credit_note(self, refund, money):
+    def _shopify_credit_note(self, refund, money, data=None):
         self.ensure_one()
         store = self.shopify_store_id
 
@@ -559,17 +587,27 @@ class SaleOrder(models.Model):
                                      amount=self.currency_id.format(total)))
             return self.env['account.move']
         lines_by_gid = {line.shopify_line_gid: line for line in self.order_line if line.shopify_line_gid}
+        items = {item['id']: item for item in data['lineItems']['nodes']} if data else {}
+        discounted = self.order_line.connector_discounted_line_id
         lines = []
         for refund_line in (refund.get('refundLineItems') or {}).get('nodes') or []:
             sale_line = lines_by_gid.get((refund_line.get('lineItem') or {}).get('id'))
             if sale_line:
-                lines.append((sale_line, refund_line.get('quantity') or 0))
+                quantity = refund_line.get('quantity') or 0
+                options = {}
+                item = items.get(sale_line.shopify_line_gid)
+                if sale_line in discounted and item and item.get('quantity'):
+                    # its share of the discount of the line, a line of its own as on the order
+                    options['discount'] = self.currency_id.round(
+                        self._shopify_item_discount(item, amount) * quantity / item['quantity'])
+                lines.append((sale_line, quantity, options))
         shipping = sum(amount(s.get('subtotalAmountSet'))
                        for s in (refund.get('refundShippingLines') or {}).get('nodes') or [])
         credit_note = self._connector_credit_note(
             lines, total, _("Shopify refund %(order)s", order=self.shopify_order_name),
             shipping=shipping, shipping_product=store.shipping_product_id,
             adjustment_product=store.refund_adjustment_product_id, narration=refund.get('note') or False,
+            discount_product=store.discount_product_id, post=store.refund_post,
             extra_vals={'shopify_store_id': store.id, 'shopify_refund_gid': refund['id']})
         workflow = self._shopify_workflow()
         if workflow and workflow.register_payment:

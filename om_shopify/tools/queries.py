@@ -63,6 +63,7 @@ query OmShopifyOrder($id: ID!) {{
     billingAddress {{ {ADDRESS} }}
     shippingAddress {{ {ADDRESS} }}
     totalPriceSet {{ {MONEY} }}
+    currentTotalPriceSet {{ {MONEY} }}
     totalTipReceivedSet {{ {MONEY} }}
     currentTotalDutiesSet {{ {MONEY} }}
     risk {{ recommendation assessments {{ riskLevel facts {{ description }} }} }}

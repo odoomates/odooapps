@@ -241,6 +241,12 @@ class OmShopifyStore(models.Model):
     refund_adjustment_product_id = fields.Many2one(
         'product.product', string='Refund Adjustment Product', required=True,
         default=lambda self: self.env.ref('om_shopify.product_shopify_refund_adjustment', False))
+    discount_product_id = fields.Many2one(
+        'product.product', string='Discount Product', required=True,
+        default=lambda self: self.env.ref('om_connector_base.product_connector_discount', raise_if_not_found=False),
+        help="The product of the discount lines: a discount of Shopify is a line of its own right after the line "
+             "it discounts, with the taxes of that line. The income account of this product is where the "
+             "discounts are posted (e.g. 709 in France).")
     tax_account_id = fields.Many2one('account.account', string='Account of the New Taxes', check_company=True,
                                      help="Account of the taxes that Odoo creates for the Shopify rates.")
     gdpr_anonymize = fields.Boolean(
@@ -257,6 +263,11 @@ class OmShopifyStore(models.Model):
     refund_create_return = fields.Boolean(string='Return Restocked Products',
                                           help="Products restocked by a Shopify refund are returned in Odoo.")
     refund_validate_return = fields.Boolean(string='Validate the Return')
+    refund_post = fields.Boolean(
+        string='Post Imported Credit Notes', default=True,
+        help="The credit notes made from the Shopify refunds are posted. Unticked: they stay in draft for you to "
+             "check and post. A credit note whose invoice is not certain, or whose total is not the one of "
+             "Shopify, always stays in draft.")
     refund_restock_type = fields.Selection([
         ('NO_RESTOCK', 'No Restock'),
         ('RETURN', 'Return to Stock'),
