@@ -1,5 +1,5 @@
 ================
-Read-only Users
+Readonly Users
 ================
 
 .. note::
@@ -14,8 +14,8 @@ everything their access rights allow, and cannot change anything.
 Features
 ========
 
-* **Read-only User** checkbox on the Access Rights tab of the user form, a
-  column in the user list and a *Read-only Users* filter.
+* **Readonly User** checkbox on the Access Rights tab of the user form, a
+  column in the user list and a *Readonly Users* filter.
 * **No create, edit or delete** on any data, refused by the server whatever
   the way (web client, buttons, imports, scripts): *"You are a read-only user:
   you cannot change data."*
@@ -54,7 +54,7 @@ clicking on the install button.
 Usage
 =====
 
-Settings > Users & Companies > Users, open a user, tick **Read-only User** on
+Settings > Users & Companies > Users, open a user, tick **Readonly User** on
 the Access Rights tab and save. The user's next request is read only; untick
 the box to give the rights back.
 

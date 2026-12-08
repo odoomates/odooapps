@@ -182,7 +182,7 @@ Checking and keeping track
   administrator gives a Settings user the right *Log in as Other Users*): works
   as another user, writes included, until *Back to me*, the sign-out or a time
   limit; every start and end is in the audit log.
-* **Read-only User** (installed with the Access Manager): a checkbox on the
+* **Readonly User** (installed with the Access Manager): a checkbox on the
   user form makes a user read only, next to the *Read Only Everywhere* option
   of the profiles.
 * **Why?**: pick a user, a data, an operation and, if you like, a record, and

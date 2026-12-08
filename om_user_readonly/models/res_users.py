@@ -8,7 +8,7 @@ class ResUsers(models.Model):
     _inherit = 'res.users'
 
     om_readonly = fields.Boolean(
-        string='Read-only User', groups='base.group_erp_manager', copy=False,
+        string='Readonly User', groups='base.group_erp_manager', copy=False,
         help="The user opens and reads everything their access rights allow, and cannot create, edit or "
              "delete anything, post messages, plan activities, follow records or upload files. Settings "
              "users cannot be read only.")

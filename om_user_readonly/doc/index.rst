@@ -1,5 +1,5 @@
 ===============
-Read-only Users
+Readonly Users
 ===============
 
 User guide of ``om_user_readonly`` for Odoo 20.
@@ -8,11 +8,11 @@ User guide of ``om_user_readonly`` for Odoo 20.
 ========================
 
 1. Settings, Users & Companies, **Users**, open the user.
-2. Access Rights tab: tick **Read-only User**, save.
+2. Access Rights tab: tick **Readonly User**, save.
 3. From their next click, the user reads everything their groups allow and changes nothing.
 
-Settings users cannot be read only; a user cannot untick their own box. The user list has a *Read-only User*
-column (optional) and a *Read-only Users* filter.
+Settings users cannot be read only; a user cannot untick their own box. The user list has a *Readonly User*
+column (optional) and a *Readonly Users* filter.
 
 2. What the user sees
 =====================
@@ -32,4 +32,4 @@ exact list.
 4. Back to normal
 =================
 
-Untick **Read-only User** and save: the user's rights are back on their next click.
+Untick **Readonly User** and save: the user's rights are back on their next click.
