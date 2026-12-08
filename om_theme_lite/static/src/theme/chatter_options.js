@@ -1,5 +1,6 @@
 import { patch } from "@web/core/utils/patch";
 import { browser } from "@web/core/browser/browser";
+import { localization } from "@web/core/l10n/localization";
 import { Chatter } from "@mail/chatter/web_portal_project/chatter";
 
 import { signal } from "@odoo/owl";
@@ -49,15 +50,19 @@ patch(Chatter.prototype, {
     },
 
     /**
-     * Drag the left edge of the chatter to make it wider or narrower when it sits
-     * beside the form. Double-click the edge to go back to Odoo's width.
+     * Drag the inner edge of the chatter (the left one, the right one in right-to-left
+     * languages) to make it wider or narrower when it sits beside the form.
+     * Double-click the edge to go back to Odoo's width.
      */
     omStartResize(ev) {
         ev.preventDefault();
         const container = ev.currentTarget.closest(".o-mail-Form-chatter") || ev.currentTarget.parentElement;
-        const right = container.getBoundingClientRect().right;
+        const { left, right } = container.getBoundingClientRect();
+        // right to left, the chatter sits on the left and is dragged by its right edge
+        const isRtl = localization.direction === "rtl";
         const onMove = (moveEvent) => {
-            const width = Math.round(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, right - moveEvent.clientX)));
+            const dragged = isRtl ? moveEvent.clientX - left : right - moveEvent.clientX;
+            const width = Math.round(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, dragged)));
             applyWidth(width);
         };
         const onUp = () => {
