@@ -109,7 +109,13 @@ class OmConnectorOrderWorkflow(models.Model):
                                                  invoice.journal_id, has_tax=bool(invoice.invoice_line_ids.tax_ids),
                                                  what=_("The invoice %(invoice)s", invoice=invoice.display_name))
                 invoice.invoice_date = date
-        if self.post_invoice:
+        if self.post_invoice and order.connector_total_mismatch:
+            # the total of the order is not the one of the shop: the user checks before posting
+            for invoice in invoices:
+                order.message_post(body=_(
+                    "The invoice %(invoice)s stays in draft: the total of this order is not the total of the shop. "
+                    "Check it, then post it.", invoice=invoice._get_html_link()))
+        elif self.post_invoice:
             invoices.action_post()
         return invoices
 

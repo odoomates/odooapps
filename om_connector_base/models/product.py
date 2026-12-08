@@ -1,4 +1,4 @@
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 from odoo.tools.sql import escape_like_value
 
 
@@ -18,6 +18,24 @@ class ProductAttribute(models.Model):
         key = (name or '').lower()
         return self.value_ids.filtered(lambda v: v.name.lower() == key)[:1] or \
             self.env['product.attribute.value'].create({'attribute_id': self.id, 'name': name})
+
+
+class ProductProduct(models.Model):
+    _inherit = 'product.product'
+
+    @api.model
+    def _connector_discount_product(self):
+        """ The product of the discount lines of the shops (data of this module), made again with the
+        same values when it was deleted. """
+        product = self.env.ref('om_connector_base.product_connector_discount', raise_if_not_found=False)
+        if not product:
+            product = self.sudo().create({
+                'name': 'Discount (Online Store)', 'type': 'service', 'invoice_policy': 'order',
+                'purchase_ok': False, 'sale_ok': False, 'list_price': 0.0, 'taxes_id': [Command.clear()]})
+            self.env['ir.model.data'].sudo().create({
+                'module': 'om_connector_base', 'name': 'product_connector_discount', 'model': 'product.product',
+                'res_id': product.id, 'noupdate': True})
+        return product
 
 
 class ProductTemplate(models.Model):

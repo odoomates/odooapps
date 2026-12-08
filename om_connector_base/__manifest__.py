@@ -14,6 +14,7 @@
         'security/om_connector_groups.xml',
         'security/ir.access.csv',
         'data/ir_cron.xml',
+        'data/product_data.xml',
         'views/om_connector_job_views.xml',
         'views/om_connector_sync_views.xml',
         'views/om_connector_order_workflow_views.xml',

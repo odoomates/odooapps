@@ -55,7 +55,12 @@ class OmConnectorMismatch(models.Model):
     def write(self, vals):
         if not self.env.su and set(vals) - {'checked'}:
             raise AccessError(_("A mismatch can only be marked as checked or not."))
-        return super().write(vals)
+        res = super().write(vals)
+        if vals.get('checked'):
+            # a total difference checked is accepted: the invoices of its order are posted again
+            orders = self.filtered(lambda m: m.kind == 'total').order_id
+            orders.sudo().filtered('connector_total_mismatch').connector_total_mismatch = False
+        return res
 
     @api.depends('backend_model', 'backend_id')
     def _compute_backend(self):
