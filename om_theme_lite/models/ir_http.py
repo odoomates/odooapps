@@ -24,6 +24,13 @@ class IrHttp(models.AbstractModel):
             if company.om_home_background:
                 info['om_home_background'] = '/om_theme_lite/company/%s/om_home_background?unique=%s' % (
                     company.id, company.write_date.timestamp() if company.write_date else 0)
+            # only what was changed is sent: with nothing set, the browser does nothing
+            # and the theme looks exactly as it ships
+            colors = company.sudo()._om_theme_colors()
+            if colors:
+                info['om_theme_colors'] = colors
+            if self.env['ir.config_parameter'].sudo().get_bool('om_theme_lite.no_quick_create'):
+                info['om_no_quick_create'] = True
         return info
 
     def color_scheme(self):
