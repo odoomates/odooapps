@@ -98,9 +98,14 @@ class TestHealthCheck(TransactionCase):
         self.env['om.access.profile.button'].create({
             'profile_id': self.profile.id, 'model_id': self.partner_model.id, 'button_type': 'action',
             'button_name': str(action.id), 'mode': 'block'})
+        self.env['om.access.profile.button'].create({
+            'profile_id': self.profile.id, 'model_id': self.partner_model.id, 'button_type': 'action',
+            'button_name': 'base.action_partner_form', 'mode': 'block'})
         self.env.cr.precommit.run()
         action.unlink()
-        self.assertTrue(self._issues('missing'))
+        [issue] = self._issues('missing')
+        self.assertEqual(issue.res_id, self.profile.button_ids.filtered(
+            lambda line: line.button_name == str(action.id)).id, "an action named by XML ID is found")
 
     def test_every_week_and_only_for_access_managers(self):
         cron = self.env.ref('om_access_manager.ir_cron_health_check')

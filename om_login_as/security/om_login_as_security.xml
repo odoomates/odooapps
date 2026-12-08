@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record model="res.groups.privilege" id="res_groups_privilege_login_as">
+        <field name="name">Login as User</field>
+        <field name="sequence">40</field>
+        <field name="category_id" ref="base.module_category_administration"/>
+    </record>
+
+    <!-- Settings users need this right too: given to nobody but the administrator, and to
+         nobody when the module comes with an app that uses it (see the post-init hook) -->
+    <record id="group_login_as" model="res.groups">
+        <field name="name">Log in as Other Users</field>
+        <field name="privilege_id" ref="res_groups_privilege_login_as"/>
+        <field name="comment">With Settings rights, logs in as another user to work as them for a while.</field>
+    </record>
+
+</odoo>

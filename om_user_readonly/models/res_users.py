@@ -1,0 +1,56 @@
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError, ValidationError
+
+from .readonly import is_readonly, own_partner_fields, refused
+
+
+class ResUsers(models.Model):
+    _inherit = 'res.users'
+
+    om_readonly = fields.Boolean(
+        string='Readonly User', groups='base.group_erp_manager', copy=False,
+        help="The user opens and reads everything their access rights allow, and cannot create, edit or "
+             "delete anything, post messages, plan activities, follow records or upload files. Settings "
+             "users cannot be read only.")
+
+    @api.constrains('om_readonly', 'group_ids')
+    def _check_om_readonly(self):
+        for user in self.sudo():
+            if user.om_readonly and (user._is_superuser() or user.share
+                                     or self.env.ref('base.group_system') in user.all_group_ids):
+                raise ValidationError(_(
+                    "%s cannot be a read-only user: only internal users outside the Settings group can.",
+                    user.name))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        users = super().create(vals_list)
+        if any(vals.get('om_readonly') for vals in vals_list):
+            self._om_readonly_changed()
+        return users
+
+    def write(self, vals):
+        if not self.env.su:
+            if 'om_readonly' in vals and self.env.uid in self.ids:
+                raise UserError(_("You cannot change your own read-only setting."))
+            if is_readonly(self.env) and not set(vals) <= self._self_accessible_fields()[1]:
+                # their own preferences only, even for a user who manages users
+                raise refused(self.env)
+        result = super().write(vals)
+        if 'om_readonly' in vals:
+            self._om_readonly_changed()
+        return result
+
+    def _om_readonly_changed(self):
+        # the rights of a user are cached per user: computed again
+        self.env.registry.clear_cache()
+
+
+class ResPartner(models.Model):
+    _inherit = 'res.partner'
+
+    def write(self, vals):
+        if not self.env.su and is_readonly(self.env) and not set(vals) <= own_partner_fields(self.env):
+            # only what the preferences write on the own contact
+            raise refused(self.env)
+        return super().write(vals)

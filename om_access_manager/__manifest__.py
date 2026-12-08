@@ -14,7 +14,7 @@
     'support': 'odoomates@gmail.com',
     'live_test_url': 'https://www.youtube.com/watch?v=0RubHfvZWoM',
     'license': 'LGPL-3',
-    'depends': ['base', 'web', 'mail', 'rpc', 'om_user_audit'],
+    'depends': ['base', 'web', 'mail', 'rpc', 'om_user_audit', 'om_user_readonly', 'om_login_as'],
     'data': [
         'security/om_access_security.xml',
         'security/ir.model.access.csv',
