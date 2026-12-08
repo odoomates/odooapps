@@ -26,7 +26,8 @@
                         Additive profiles combine permissively; an override profile always wins.
                         A user with no profile is not restricted by this module.
                     </div>
-                    <separator string="Temporary Profiles" attrs="{'invisible': [('access_assignment_ids', '=', [])]}"/>
+                    <separator string="Temporary Profiles" groups="om_access_manager.group_access_manager"
+                               attrs="{'invisible': [('access_assignment_ids', '=', [])]}"/>
                     <field name="access_assignment_ids" nolabel="1" readonly="1"
                            attrs="{'invisible': [('access_assignment_ids', '=', [])]}">
                         <tree string="Temporary Profiles">
@@ -87,7 +88,7 @@
             <filter name="Inactive" position="after">
                 <group name="group_by_access" groups="om_access_manager.group_access_manager">
                     <filter name="group_by_access_profile" string="Access Profile"
-                            context="{'group_by': 'access_profile_ids'}"/>
+                            context="{'group_by': 'access_profile_ids'}" groups="om_access_manager.group_access_manager"/>
                 </group>
             </filter>
         </field>
