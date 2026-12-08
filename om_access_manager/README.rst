@@ -178,6 +178,13 @@ Checking and keeping track
   preview, and only users with no more rights than their own (Settings users
   may preview anyone but the administrator). The same screen lists what the
   user really ends up with and which profile produced each line.
+* **Login as User** (installed with the Access Manager, off until an
+  administrator gives a Settings user the right *Log in as Other Users*): works
+  as another user, writes included, until *Back to me*, the sign-out or a time
+  limit; every start and end is in the audit log.
+* **Readonly User** (installed with the Access Manager): a checkbox on the
+  user form makes a user read only, next to the *Read Only Everywhere* option
+  of the profiles.
 * **Why?**: pick a user, a data, an operation and, if you like, a record, and
   see whether the user may do it and why: the access rules of their groups that
   grant it (or the groups that would), the rules that limit everyone, then each
