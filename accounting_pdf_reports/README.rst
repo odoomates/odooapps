@@ -26,6 +26,9 @@ Features
 * Print a General Ledger with an optional initial balance row, sorted by date
   or by journal and partner.
 * Print a Trial Balance filtered by accounts, partners and analytic accounts.
+* Print the General Ledger and the Trial Balance for a range of account codes
+  (from / to, compared as text; up to 4 includes 4000 and 4999), and for the
+  receivable and payable accounts, the receivable or the payable ones only.
 * Print a Partner Ledger for receivable accounts, payable accounts or both,
   with an option to include reconciled entries and a currency column.
 * Print an Aged Partner Balance as of a date, with a period length in days

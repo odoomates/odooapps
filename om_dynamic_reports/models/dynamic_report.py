@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.fields import Domain
+from odoo.addons.accounting_pdf_reports.models.report_currency import ACCOUNT_KIND_TYPES
 from odoo.addons.om_report_engine.models.report import PAGE_SIZE
 
 # the most columns a horizontal group gives a report; the values past it are left out
@@ -109,6 +110,42 @@ class OmDynamicReport(models.AbstractModel):
         if 'analytic_account_ids' in keys and not self.env.user.has_group('analytic.group_analytic_accounting'):
             keys = tuple(k for k in keys if k != 'analytic_account_ids')
         return [self._odr_filter(key) for key in keys]
+
+    @api.model
+    def _odr_account_code_texts(self):
+        """The text options of the account code range (General Ledger, Trial Balance)."""
+        return [
+            {'key': 'account_code_from', 'label': self.env._("Account code from"), 'placeholder': self.env._("e.g. 4"),
+             'help': self.env._("Only the accounts whose code comes at or after this one (compared as text).")},
+            {'key': 'account_code_to', 'label': self.env._("Account code to"), 'placeholder': self.env._("e.g. 4999"),
+             'help': self.env._("Only the accounts whose code comes at or before this one (compared as text); the "
+                                "codes starting with it are included: up to 4 includes 4000 and 4999.")},
+        ]
+
+    @api.model
+    def _odr_account_kind_choice(self):
+        """The account types the report is narrowed down to: all, or receivable and payable ones."""
+        return {'key': 'account_kind', 'label': self.env._("Account types"), 'default': 'all', 'summary': False,
+                'choices': [['all', self.env._("All accounts")],
+                            ['receivable_payable', self.env._("Receivable and payable")],
+                            ['receivable', self.env._("Receivable only")],
+                            ['payable', self.env._("Payable only")]]}
+
+    @api.model
+    def _odr_account_scope(self, options):
+        """The ids of the accounts the account code range and the account types leave, or None when neither
+        is set. The codes are those the report shows: the code of the company of the report, or of their own
+        company for the accounts of another one."""
+        code_from = options.get('account_code_from') or ''
+        code_to = options.get('account_code_to') or ''
+        kind = options.get('account_kind') or 'all'
+        if not code_from and not code_to and kind == 'all':
+            return None
+        domain = [('company_ids', 'parent_of', self._odr_company_ids())]
+        if ACCOUNT_KIND_TYPES.get(kind):
+            domain.append(('account_type', 'in', ACCOUNT_KIND_TYPES[kind]))
+        accounts = self.env['account.account'].with_context(active_test=False).search(domain)
+        return self._fx_filter_accounts(accounts, code_from, code_to, kind).ids
 
     @api.model
     def _odr_target_move_choice(self):
@@ -222,6 +259,11 @@ class OmDynamicReport(models.AbstractModel):
             summary.insert(1, (self.env._("Companies"), ', '.join(companies.mapped('name'))))
         if self._odr_converts():
             summary.insert(2 if len(companies) > 1 else 1, (self.env._("Currency"), self._odr_rates_label(options)))
+        # the options that print nothing at their default, so that the files of a report that does not use them
+        # stay as they were
+        for spec in self._om_all_choices():
+            if spec['key'] in ('account_kind', 'group_items') and options.get(spec['key']) != spec['default']:
+                summary.append((str(spec['label']), str(dict(spec['choices']).get(options[spec['key']], ''))))
         return summary
 
     @api.model
@@ -253,6 +295,9 @@ class OmDynamicReport(models.AbstractModel):
             domain.append(('analytic_distribution', 'in', options['analytic_account_ids']))
         if options.get('aml_filter_ids'):
             domain += self._odr_saved_filters_domain(options['aml_filter_ids'])
+        account_scope = self._odr_account_scope(options)
+        if account_scope is not None:
+            domain.append(('account_id', 'in', account_scope))
         return domain
 
     @api.model
@@ -420,14 +465,14 @@ class OmDynamicReport(models.AbstractModel):
         return key, period.get('date_from') or False, period.get('date_to') or False
 
     @api.model
-    def _odr_analytic_cell_action(self, options, column_key, account, date_domain, name):
+    def _odr_analytic_cell_action(self, options, column_key, account, date_domain, name, extra_domain=None):
         """The analytic lines of an analytic column for an account: the share of each journal item
         its distribution gives the column."""
         columns = {'an_%s' % key: domain for key, _label, domain in self._odr_analytic_columns(options)}
         if column_key not in columns:
             return False
         domain = [('company_id', 'in', self._odr_company_ids()), ('general_account_id', '=', account.id)]
-        domain += date_domain + columns[column_key]
+        domain += date_domain + columns[column_key] + (extra_domain or [])
         if options.get('journal_ids'):
             domain.append(('journal_id', 'in', options['journal_ids']))
         action = self.env['ir.actions.act_window']._for_xml_id('analytic.account_analytic_line_action_entries')
@@ -496,20 +541,22 @@ class OmDynamicReport(models.AbstractModel):
         return columns
 
     @api.model
-    def _odr_analytic_sums(self, options, column_domain, date_domain, flow=False):
+    def _odr_analytic_sums(self, options, column_domain, date_domain, flow=False, by_partner=False):
         """{account id: {'debit', 'credit', 'balance'}} of the analytic lines of a column: the share
         of each journal item that its analytic distribution gives the column. The analytic lines
-        are those of the posted entries."""
+        are those of the posted entries. ``by_partner``: {(account id, partner id or False): ...}."""
         domain = [('company_id', 'in', self._odr_company_ids()), ('general_account_id', '!=', False)]
         domain += date_domain + column_domain
         if options.get('journal_ids'):
             domain.append(('journal_id', 'in', options['journal_ids']))
         result = {}
-        groupbys = ['general_account_id', 'company_id'] + (['date:month'] if flow else [])
+        groupbys = ['general_account_id', 'company_id'] + (['partner_id'] if by_partner else [])
+        groupbys += ['date:month'] if flow else []
         for row in self.env['account.analytic.line']._read_group(domain, groupbys, ['amount:sum']):
             account, company, amount = row[0], row[1], row[-1]
-            bucket = result.setdefault(account.id, {'debit': 0.0, 'credit': 0.0, 'balance': 0.0})
-            bucket['balance'] -= (self._odr_convert_flow(amount, company, row[2]) if flow
+            key = (account.id, row[2].id or False) if by_partner else account.id
+            bucket = result.setdefault(key, {'debit': 0.0, 'credit': 0.0, 'balance': 0.0})
+            bucket['balance'] -= (self._odr_convert_flow(amount, company, row[len(groupbys) - 1]) if flow
                                   else self._odr_convert(amount, company))
         return result
 

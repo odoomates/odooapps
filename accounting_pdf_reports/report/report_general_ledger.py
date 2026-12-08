@@ -239,6 +239,7 @@ class ReportGeneralLedger(models.AbstractModel):
             if data['form'].get('account_ids', False):
                 domain.append(('id', 'in', data['form']['account_ids']))
             accounts = self.env['account.account'].search(domain)
+        accounts = self._fx_form_accounts(accounts, data['form'])
         accounts_res = self.with_context(
             data['form'].get('used_context', {}))._get_account_move_entry(
             accounts,

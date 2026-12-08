@@ -41,9 +41,17 @@ class OmDynamicReportBook(models.AbstractModel):
         return filters
 
     @api.model
+    def _om_texts(self):
+        # the books cover the accounts of their journals: no account code range
+        return []
+
+    @api.model
     def _om_choices(self):
         choices = []
         for choice in super()._om_choices():
+            if choice['key'] in ('account_kind', 'group_items'):
+                # the General Ledger options the books do not offer
+                continue
             if choice['key'] == 'display_account':
                 # the accounts of the book only: with movements or with a balance
                 choice = {**choice, 'choices': [c for c in choice['choices'] if c[0] != 'all']}

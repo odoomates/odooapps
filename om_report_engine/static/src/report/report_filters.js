@@ -279,14 +279,29 @@ export class OptionsMenu extends Component {
         toggles: t.array(),
         choices: t.array(),
         numbers: t.array(),
+        texts: t.array().optional(),
         options: t.object(),
         density: t.string(),
         onChange: t.function(),
         onDensity: t.function(),
     });
 
+    get texts() {
+        return this.props.texts || [];
+    }
+
     get activeCount() {
-        return this.props.toggles.filter((toggle) => this.props.options[toggle.key]).length;
+        return (
+            this.props.toggles.filter((toggle) => this.props.options[toggle.key]).length +
+            this.texts.filter((text) => this.props.options[text.key]).length
+        );
+    }
+
+    setText(option, ev) {
+        const value = ev.target.value.trim();
+        if (value !== (this.props.options[option.key] || "")) {
+            this.props.onChange({ [option.key]: value });
+        }
     }
 
     toggle(key) {

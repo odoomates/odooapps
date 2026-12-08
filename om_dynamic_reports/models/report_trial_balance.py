@@ -5,6 +5,8 @@ from odoo.tools.translate import LazyTranslate
 _lt = LazyTranslate(__name__)
 
 EMPTY = {'debit': 0.0, 'credit': 0.0, 'balance': 0.0}
+# the account types that unfold into their partners with the partner details
+PARTNER_TYPES = ('asset_receivable', 'liability_payable')
 AMOUNTS = ('init_debit', 'init_credit', 'init_balance', 'debit', 'credit', 'balance',
            'end_debit', 'end_credit', 'end_balance')
 
@@ -40,6 +42,15 @@ class OmDynamicReportTrialBalance(models.AbstractModel):
                 + self._odr_analytic_column_filters())
 
     @api.model
+    def _om_toggles(self):
+        return [{'key': 'partner_details', 'label': self.env._("Partner details"), 'default': False,
+                 'help': self.env._("Unfold the receivable and payable accounts into one line per partner.")}]
+
+    @api.model
+    def _om_texts(self):
+        return self._odr_account_code_texts()
+
+    @api.model
     def _om_choices(self):
         return [
             self._odr_target_move_choice(),
@@ -48,6 +59,7 @@ class OmDynamicReportTrialBalance(models.AbstractModel):
                 ['not_zero', self.env._("With closing balance not zero")],
                 ['all', self.env._("All accounts")],
             ]},
+            self._odr_account_kind_choice(),
             self._odr_hierarchy_choice(),
             *self._odr_horizontal_choice(),
         ]
@@ -126,6 +138,75 @@ class OmDynamicReportTrialBalance(models.AbstractModel):
         return figures, sum(v['balance'] for v in undistributed.values())
 
     @api.model
+    def _odr_period_partner_figures(self, options, account_ids):
+        """{(account id, partner id or False): (initial sums, period sums)} of the accounts
+        ``account_ids`` over one period."""
+        domain = self._odr_domain(options) + [('account_id', 'in', account_ids)]
+        period = self._odr_grouped_sums(domain + self._odr_period_domain(options), ['account_id', 'partner_id'])
+        initial = {}
+        for initial_domain in self._odr_initial_domains(options, domain):
+            self._odr_add(initial, self._odr_grouped_sums(initial_domain, ['account_id', 'partner_id']))
+        return {key: (initial.get(key, EMPTY), period.get(key, EMPTY)) for key in set(period) | set(initial)}
+
+    @api.model
+    def _odr_period_partner_split(self, options, account_ids, layout_options=None):
+        """{column key: {(account id, partner id or False): balance}} of the split columns over one
+        period, for the accounts ``account_ids``: as _odr_period_analytic, by partner. The analytic
+        columns take the partner of the analytic lines."""
+        if self._odr_horizontal_group(options):
+            names = self._odr_horizontal_names(options)
+            grouped = self._odr_grouped_sums(
+                self._odr_domain(options) + self._odr_period_domain(options) + [('account_id', 'in', account_ids)],
+                ['account_id', 'partner_id', *names])
+            keys = {column['values']: column['key']
+                    for column in self._odr_horizontal_layout(layout_options or options)[0]}
+            result = {key: {} for key in keys.values()}
+            for (account_id, partner_id, *values), sums in grouped.items():
+                key = keys.get(tuple(values))
+                if key:
+                    result[key][(account_id, partner_id)] = result[key].get((account_id, partner_id), 0.0) \
+                        + sums['balance']
+            return result
+        result = {}
+        for key, _label, domain in self._odr_analytic_columns(options):
+            sums = self._odr_analytic_sums(options, domain + [('general_account_id', 'in', account_ids)],
+                                           self._odr_period_domain(options), by_partner=True)
+            result['an_%s' % key] = {pair: values['balance'] for pair, values in sums.items()}
+        return result
+
+    @api.model
+    def _odr_partner_leaves(self, options, accounts, suffixes, analytic_keys):
+        """{account id: [(partner or False, values)]} of the partner details: the receivable and
+        payable accounts of ``accounts``, each partner with the columns of the accounts, the partners
+        with nothing to show left out, "No partner" last."""
+        account_ids = [account.id for account in accounts if account.account_type in PARTNER_TYPES]
+        if not options.get('partner_details') or not account_ids:
+            return {}
+        periods = self._odr_periods(options)
+        figures = [report._odr_period_partner_figures(period, account_ids) for report, period in periods]
+        split = [report._odr_period_partner_split(period, account_ids, options) for report, period in periods]
+        pairs = set()
+        for by_pair in figures:
+            pairs |= set(by_pair)
+        for by_column in split:
+            for by_pair in by_column.values():
+                pairs |= set(by_pair)
+        currency = self._om_currency()
+        Partner = self.env['res.partner'].with_context(active_test=False)
+        result = {}
+        for account_id, partner_id in pairs:
+            values = {}
+            for suffix, by_pair, by_column in zip(suffixes, figures, split):
+                values.update(self._odr_values(*by_pair.get((account_id, partner_id), (EMPTY, EMPTY)), suffix=suffix))
+                for key in analytic_keys:
+                    values[key + suffix] = by_column.get(key, {}).get((account_id, partner_id), 0.0)
+            if any(not currency.is_zero(value) for value in values.values()):
+                result.setdefault(account_id, []).append((Partner.browse(partner_id) if partner_id else False, values))
+        for account_id, partners in result.items():
+            partners.sort(key=lambda item: (not item[0], (item[0].display_name or '').casefold() if item[0] else ''))
+        return result
+
+    @api.model
     def _odr_shown(self, values, options, suffixes):
         """Whether an account passes the Accounts option in one of the periods."""
         currency = self._om_currency()
@@ -160,6 +241,9 @@ class OmDynamicReportTrialBalance(models.AbstractModel):
                 account_domain.append(('id', 'in', options['account_ids']))
             if options['account_tag_ids']:
                 account_domain.append(('tag_ids', 'in', options['account_tag_ids']))
+            account_scope = self._odr_account_scope(options)
+            if account_scope is not None:
+                account_domain.append(('id', 'in', account_scope))
             account_ids |= set(Account.search(account_domain).ids)
         accounts = Account.browse(account_ids).sorted(self._odr_account_sort)
 
@@ -175,9 +259,10 @@ class OmDynamicReportTrialBalance(models.AbstractModel):
 
         sum_keys = [key + suffix for suffix in suffixes for key in AMOUNTS]
         sum_keys += [key + suffix for suffix in suffixes for key in analytic_keys]
+        partners = self._odr_partner_leaves(options, [account for account, _values in leaves], suffixes, analytic_keys)
         tree = self._odr_group_accounts(
             leaves, options, lambda account, values, parent_id, level:
-            self._odr_account_node(account, values, options, parent_id, level), sum_keys)
+            self._odr_account_node(account, values, options, parent_id, level, partners.get(account.id)), sum_keys)
 
         currency = self._om_currency()
         if any(not currency.is_zero(undistributed) for _figures, undistributed in figures):
@@ -195,17 +280,33 @@ class OmDynamicReportTrialBalance(models.AbstractModel):
         return tree, {key: sum(values.get(key, 0.0) for _account, values in leaves) for key in sum_keys}
 
     @api.model
-    def _odr_account_node(self, account, values, options, parent_id=False, level=0):
+    def _odr_account_node(self, account, values, options, parent_id=False, level=0, partners=None):
         line_id = '%s|account-%s' % (parent_id, account.id) if parent_id else 'account-%s' % account.id
         name = self._odr_account_name(account)
+        children = []
+        for partner, partner_values in partners or []:
+            child_id = '%s|partner-%s' % (line_id, partner.id) if partner else '%s|nopartner' % line_id
+            child_name = partner.display_name if partner else self.env._("No partner")
+            children.append(self._odr_node(child_id, child_name, self._om_line(
+                child_id, child_name, partner_values, parent_id=line_id, level=level + 1, kind='leaf', drill=True,
+                drill_label=self.env._("Journal items of the period"))))
         general_ledger = self._om_link('om.dynamic.report.general.ledger', self.env._("Open General Ledger"), {
             'account_ids': [account.id], 'journal_ids': options['journal_ids'],
             'target_move': options['target_move'], 'analytic_account_ids': options.get('analytic_account_ids', []),
         }, icon='menu_book')
+        extra = {'has_children': True, 'count': len(children)} if children else {}
         line = self._om_line(line_id, name, values, parent_id=parent_id, level=level, kind='leaf',
                              drill=True, drill_label=self.env._("Journal items of the period"),
-                             links=[general_ledger])
-        return self._odr_node(line_id, name, line)
+                             links=[general_ledger], **extra)
+        return self._odr_node(line_id, name, line, children)
+
+    @api.model
+    def _odr_partner_domain(self, line_id):
+        """The domain of the partner of a line of the partner details, [] for another line."""
+        if line_id.endswith('|nopartner'):
+            return [('partner_id', '=', False)]
+        partner_id = self._odr_line_id_part(line_id, 'partner')
+        return [('partner_id', '=', partner_id)] if partner_id else []
 
     @api.model
     def _om_cell_action(self, options, line_id, column_key):
@@ -217,15 +318,16 @@ class OmDynamicReportTrialBalance(models.AbstractModel):
         account = self.env['account.account'].browse(account_id)
         key, period = self._odr_cell_scope(options, column_key)
         label = self._om_period_label(period)
+        partner_domain = self._odr_partner_domain(line_id)
         if key.startswith('an_'):
             return self._odr_analytic_cell_action(options, key, account, self._odr_period_domain(period),
-                                                  '%s - %s' % (account.display_name, label))
+                                                  '%s - %s' % (account.display_name, label), partner_domain)
         if key.startswith('hg_'):
             column_domain = self._odr_horizontal_cell_domain(options, key)
             if column_domain is False:
                 return False
             domain = self._odr_domain(period) + self._odr_period_domain(period) + column_domain
-            return self._odr_journal_items_action(domain + [('account_id', '=', account_id)],
+            return self._odr_journal_items_action(domain + [('account_id', '=', account_id)] + partner_domain,
                                                   '%s - %s' % (account.display_name, label))
         domain = self._odr_domain(period)
         movements = [domain + self._odr_period_domain(period)]
@@ -239,6 +341,8 @@ class OmDynamicReportTrialBalance(models.AbstractModel):
         if not parts:
             return False
         scope = Domain.OR(parts) & Domain('account_id', '=', account_id)
+        if partner_domain:
+            scope &= Domain(partner_domain)
         return self._odr_journal_items_action(list(scope), '%s - %s' % (account.display_name, label))
 
     @api.model
@@ -248,4 +352,4 @@ class OmDynamicReportTrialBalance(models.AbstractModel):
             return False
         account = self.env['account.account'].browse(account_id)
         domain = self._odr_domain(options) + self._odr_period_domain(options) + [('account_id', '=', account_id)]
-        return self._odr_journal_items_action(domain, account.display_name)
+        return self._odr_journal_items_action(domain + self._odr_partner_domain(line_id), account.display_name)

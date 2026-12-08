@@ -13,6 +13,8 @@ from odoo.exceptions import AccessError, UserError
 PAGE_SIZE = 200
 # lines written to a PDF, Excel or CSV file at most
 EXPORT_LIMIT = 100000
+# the longest text a text option keeps
+TEXT_OPTION_SIZE = 64
 
 # A computed report is kept a short while, by user, companies and options, so
 # that unfolding a line or showing more lines does not compute it again
@@ -286,6 +288,12 @@ class OmReport(models.AbstractModel):
         return []
 
     @api.model
+    def _om_texts(self):
+        """Text options of the options menu: [{'key', 'label', 'default', 'placeholder', 'help'}]; the option is
+        the text typed, stripped ('' for none)."""
+        return []
+
+    @api.model
     def _om_default_options(self):
         options = {
             'date_preset': self._report_default_preset or self._om_date_presets()[0]['key']
@@ -314,6 +322,8 @@ class OmReport(models.AbstractModel):
             options[spec['key']] = spec.get('default', spec['choices'][0][0])
         for spec in self._om_numbers():
             options[spec['key']] = spec.get('default', 0)
+        for spec in self._om_texts():
+            options[spec['key']] = spec.get('default') or ''
         return options
 
     @api.model
@@ -340,6 +350,9 @@ class OmReport(models.AbstractModel):
             if spec.get('max') is not None:
                 value = min(value, spec['max'])
             options[spec['key']] = int(value) if isinstance(defaults[spec['key']], int) else value
+        for spec in self._om_texts():
+            value = options[spec['key']]
+            options[spec['key']] = value.strip()[:TEXT_OPTION_SIZE] if isinstance(value, str) else defaults[spec['key']]
         if self._report_group_by:
             group_by = [g for g in options['group_by'] or [] if g in self._report_group_by]
             options['group_by'] = list(dict.fromkeys(group_by))[:3] or list(self._report_default_group_by)
@@ -1168,6 +1181,8 @@ class OmReport(models.AbstractModel):
             'toggles': [{**t, 'label': str(t['label'])} for t in self._om_toggles()],
             'choices': self._om_choices_meta(),
             'numbers': [{**n, 'label': str(n['label'])} for n in self._om_numbers()],
+            'texts': [{**text, 'label': str(text['label']), 'placeholder': str(text.get('placeholder') or ''),
+                       'help': str(text.get('help') or '')} for text in self._om_texts()],
             'group_by': [{'key': key, 'label': str(dimensions[key]['label']), 'icon': dimensions[key].get('icon')}
                          for key in self._report_group_by if key in dimensions],
             'compare_choices': self._om_all_compare_choices() if self._om_compares() else [],
@@ -1298,6 +1313,9 @@ class OmReport(models.AbstractModel):
             labels = dict(spec['choices'])
             if spec.get('summary', True):
                 summary.append((str(spec['label']), str(labels.get(options[spec['key']], ''))))
+        for spec in self._om_texts():
+            if options.get(spec['key']):
+                summary.append((str(spec['label']), options[spec['key']]))
         active = [str(spec['label']) for spec in self._om_toggles() if options.get(spec['key'])]
         if active:
             summary.append((self.env._("Options"), ', '.join(active)))

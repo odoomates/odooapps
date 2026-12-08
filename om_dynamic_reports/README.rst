@@ -56,12 +56,21 @@ Reports
   previous fiscal years show as Undistributed Profits/Losses, so the report
   balances. Compare with earlier periods: each period repeats its initial,
   movements and ending block. Group the accounts by category and account type,
-  by parent account, or by account code.
+  by parent account, or by account code. With "Partner details", the
+  receivable and payable accounts unfold into one line per partner (and a "No
+  partner" line) with the same columns; each figure opens its journal items.
 * **General Ledger**: every account with its debit, credit and balance; an
   account unfolds into its initial balance and its journal items with date,
   journal, partner, label, matching number, amount in currency and the running
   balance, page by page. Sort the items by date, or by journal and partner;
-  group the accounts by parent account or by account code.
+  group the accounts by parent account or by account code. Group the items of
+  an account by partner or by tax: each group shows its debit, credit and
+  balance (with its initial balance) and unfolds into its items; an item with
+  several taxes is in the group of those taxes together.
+* **Trial Balance** and **General Ledger**: narrow them down to a range of
+  account codes ("Account code from" / "to", compared as text; up to 4 includes
+  4000 and 4999) and to the receivable and payable accounts, the receivable or
+  the payable ones only.
 * **Partner Ledger**: every customer and vendor on the receivable and payable
   accounts; a partner unfolds into its initial balance and its journal items
   with due date and matching number. Receivable, payable or both; with or

@@ -275,6 +275,16 @@
                                t-att-value="this.props.options[option.key]" t-on-change="(ev) => this.setNumber(option, ev)"/>
                     </div>
                 </t>
+                <t t-if="this.texts.length">
+                    <div class="dropdown-divider"/>
+                    <div t-foreach="this.texts" t-as="option" t-key="option.key"
+                         class="px-3 py-1 d-flex align-items-center gap-2 o_omr_text_option" t-att-title="option.help">
+                        <label class="flex-grow-1 text-nowrap" t-att-for="'omr_opt_' + option.key" t-out="option.label"/>
+                        <input class="o_input" type="text" maxlength="64" t-att-id="'omr_opt_' + option.key"
+                               t-att-placeholder="option.placeholder" t-att-value="this.props.options[option.key] || ''"
+                               t-on-change="(ev) => this.setText(option, ev)"/>
+                    </div>
+                </t>
                 <div class="dropdown-divider"/>
                 <h6 class="dropdown-header">Row density</h6>
                 <DropdownItem closingMode="'none'" onSelected="() => this.props.onDensity('comfortable')">
