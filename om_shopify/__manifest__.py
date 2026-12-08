@@ -1,6 +1,6 @@
 {
     'name': 'Shopify Connector',
-    'version': '1.0.5',
+    'version': '1.0.6',
     'author': 'Odoo Mates',
     'category': 'Sales',
     'summary': 'Shopify, Shopify Connector, Shopify Integration, Shopify Odoo, Shopify Store, Shopify Webhooks',
