@@ -82,6 +82,27 @@ class ResPartner(models.Model):
             **self._connector_address_vals(address),
         })
 
+    def _connector_set_company(self, company, name):
+        """ Link this contact, just created by an import, to the company ``name`` given with its
+        address: the one company of this name, else a new one. A contact made before (whose
+        accounting follows it), a company, a contact with a parent, or a name shared by several
+        companies: left as it is. """
+        self.ensure_one()
+        name = (name or '').strip()
+        if not name or self.is_company or self.parent_id or self.name == name \
+                or self.create_date != self.env.cr.now():
+            return
+        # a company: a contact without parent that is a company (it has a VAT number) or has people
+        companies = self.search([
+            ('parent_id', '=', False), ('name', '=ilike', self._connector_exact(name)),
+            ('company_id', 'in', [False, company.id]), ('id', '!=', self.id),
+            '|', ('is_company', '=', True), ('child_ids.type', '=', 'contact'),
+        ], limit=2)
+        if len(companies) == 1:
+            self.parent_id = companies
+        elif not companies:
+            self._create_parent_from_name(name)
+
     def _connector_fill_blanks(self, vals):
         """ Fill the empty fields of this contact with ``vals``; never replace what is set. """
         self.ensure_one()
