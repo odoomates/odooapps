@@ -46,8 +46,8 @@ class OmWoocommerceCustomer(models.Model):
         else:
             partner = self.env['res.partner']._connector_find_or_create(store.company_id, email, name, billing)
             self._connector_bind(store, woo_id, partner)
-        if billing.get('company') and not partner.company_name and not partner.parent_id:
-            partner.company_name = billing['company']
+        if billing.get('company'):
+            partner._connector_set_company(store.company_id, billing['company'])
         store._woo_apply_meta('customer', partner, customer.get('meta_data'))
         return partner
 
@@ -92,8 +92,8 @@ class OmWoocommerceCustomer(models.Model):
                                                                            number=order.get('number'))
             partner = self.env['res.partner']._connector_find_or_create(
                 store.company_id, email, name, billing or shipping, billing.get('phone'))
-            if billing.get('company') and not partner.company_name and not partner.parent_id:
-                partner.company_name = billing['company']
+            if billing.get('company'):
+                partner._connector_set_company(store.company_id, billing['company'])
             if customer_id:
                 self._connector_bind(store, customer_id, partner)
         invoice = partner._connector_address('invoice', billing) if billing else partner
