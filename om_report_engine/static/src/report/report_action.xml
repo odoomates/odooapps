@@ -7,6 +7,14 @@
                 <t t-set-slot="control-panel-buttons">
                     <ExportMenu t-if="this.state.report" onExport="(format, all) => this.export(format, all)"
                                 exporting="this.state.exporting"/>
+                    <t t-if="this.state.report">
+                        <t t-foreach="this.state.report.buttons || []" t-as="button" t-key="button.key">
+                            <button class="btn o_omr_report_button"
+                                    t-att-class="button.primary ? 'btn-primary' : 'btn-secondary'"
+                                    t-att-title="button.help || null" t-att-data-button="button.key"
+                                    t-on-click="() => this.reportButton(button)" t-out="button.label"/>
+                        </t>
+                    </t>
                 </t>
                 <t t-set-slot="control-panel-actions">
                     <div class="d-flex flex-wrap gap-1 align-items-center">

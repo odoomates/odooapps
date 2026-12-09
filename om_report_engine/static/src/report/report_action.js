@@ -618,6 +618,18 @@ export class OmReport extends Component {
         }
     }
 
+    /** A button of the report itself: its action, with the options on the screen. */
+    async reportButton(button) {
+        const action = await this.orm.call(this.state.reportModel, "om_report_button", [
+            this.state.options,
+            button.key,
+        ]);
+        if (action) {
+            this.saveState();
+            await this.action.doAction(action);
+        }
+    }
+
     async followLink(link) {
         this.saveState();
         const report = this.state.catalog.find((r) => r.model === link.model);
