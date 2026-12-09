@@ -95,6 +95,18 @@ class AccountChartTemplate(models.AbstractModel):
             values['currency_reval_loss_account_id'] = company.expense_currency_exchange_account_id.id
         return {company.id: values} if values else {}
 
+    def _om_reval_demo_invoice_allowed(self):
+        """ No demo invoice where the sales journals use documents (LATAM localizations): the document type of
+        an invoice to a foreign partner is refused there when the localization posts its demo. """
+        Journal = self.env['account.journal']
+        if 'l10n_latam_use_documents' not in Journal._fields:
+            return True
+        return not Journal.search_count([
+            *Journal._check_company_domain(self.env.company),
+            ('type', '=', 'sale'),
+            ('l10n_latam_use_documents', '=', True),
+        ], limit=1)
+
     @template(model='account.move', demo=True)
     def _get_om_reval_demo_move(self, template_code):
         """ An invoice and a bill in the foreign currency, still open, for the revaluation to show """
@@ -130,6 +142,8 @@ class AccountChartTemplate(models.AbstractModel):
                 ],
             },
         }
+        if not self._om_reval_demo_invoice_allowed():
+            del moves[self._om_reval_xmlid('om_reval_demo_invoice')]
         return {xmlid: values for xmlid, values in moves.items() if not self.ref(xmlid, raise_if_not_found=False)}
 
     def _om_reval_post_load_demo(self):
