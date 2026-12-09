@@ -269,3 +269,43 @@ class TestTaxClosing(AccountTestInvoicingCommon):
         self._wizard('2025-03-01', '2025-03-31', step='lock').action_close()
         self.assertEqual(self.env.company.tax_lock_date, date(2025, 3, 31))
         self.assertEqual(self._owed(move), 150.0)
+
+    def test_tax_credit_carried_forward_once(self):
+        """ March leaves a credit of 150; April owes 60 and takes the credit: 90 still to recover, which May
+        takes in turn: each credit is carried once. """
+        self._invoice('in_invoice', self.tax_purchase_a, 1000.0, '2025-03-10')
+        march = self._close('2025-03-01', '2025-03-31')
+        payable, receivable = self._closing_accounts
+        self.assertEqual(self._account_lines(march, receivable), [150.0])
+        self._invoice('out_invoice', self.tax_sale_a, 400.0, '2025-04-10')
+        april = self.env['account.move'].browse(
+            self._wizard('2025-04-01', '2025-04-30', carry_credit=True).action_close()['res_id'])
+        self.assertEqual(self._account_lines(april, receivable), [-150.0, 90.0])
+        self.assertFalse(self._account_lines(april, payable))
+        self.assertTrue(self.env.company.om_tax_carry_credit, 'proposed again next time')
+        self._invoice('out_invoice', self.tax_sale_a, 1000.0, '2025-05-10')
+        # the April entry is still a draft: its credit would be counted twice
+        with self.assertRaises(UserError):
+            self._wizard('2025-05-01', '2025-05-31').action_close()
+        april.action_post()
+        may = self._close('2025-05-01', '2025-05-31')
+        self.assertEqual(self._account_lines(may, receivable), [-90.0])
+        self.assertEqual(self._owed(may), 60.0)
+
+    def test_tax_credit_asked_for_refund_not_carried(self):
+        self.env.company.om_tax_carry_credit = True
+        self._invoice('in_invoice', self.tax_purchase_a, 1000.0, '2025-03-10')
+        self._close('2025-03-01', '2025-03-31')
+        payable, receivable = self._closing_accounts
+        refund_asked = self.env['account.account'].create({
+            'code': 'TAXREF', 'name': 'Tax Refund Asked', 'account_type': 'asset_current'})
+        request = self.env['account.move'].create({
+            'move_type': 'entry', 'date': '2025-04-05', 'journal_id': self.company_data['default_journal_misc'].id,
+            'line_ids': [Command.create({'name': 'refund asked', 'account_id': refund_asked.id, 'balance': 100.0}),
+                         Command.create({'name': 'refund asked', 'account_id': receivable.id, 'balance': -100.0})],
+        })
+        request.action_post()
+        self._invoice('out_invoice', self.tax_sale_a, 400.0, '2025-04-10')
+        april = self._close('2025-04-01', '2025-04-30')
+        self.assertEqual(self._account_lines(april, receivable), [-50.0])
+        self.assertEqual(self._owed(april), 10.0)
