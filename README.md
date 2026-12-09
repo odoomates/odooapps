@@ -1,6 +1,6 @@
 # Odoo Apps
 
-[![Tests](https://github.com/odoomates/odooapps/actions/workflows/tests.yml/badge.svg?branch=20.0)](https://github.com/odoomates/odooapps/actions/workflows/tests.yml)
+[![CI](https://github.com/odoomates/odooapps/actions/workflows/ci.yml/badge.svg?branch=20.0)](https://github.com/odoomates/odooapps/actions/workflows/ci.yml)
 [![License: LGPL-3](https://img.shields.io/badge/license-LGPL--3-blue.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/odoomates/odooapps?style=flat)](https://github.com/odoomates/odooapps/stargazers)
 [![Forks](https://img.shields.io/github/forks/odoomates/odooapps?style=flat)](https://github.com/odoomates/odooapps/network/members)
