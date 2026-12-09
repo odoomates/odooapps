@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="account_tax_closing_wizard_view_report_warning" model="ir.ui.view">
+        <field name="name">account.tax.closing.wizard.form.dynamic</field>
+        <field name="model">account.tax.closing.wizard</field>
+        <field name="inherit_id" ref="accounting_pdf_reports.account_tax_closing_wizard_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[field[@name='lock_warning']]" position="after">
+                <div class="alert alert-warning" role="alert" invisible="not odr_report_warning">
+                    <field name="odr_report_warning"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
