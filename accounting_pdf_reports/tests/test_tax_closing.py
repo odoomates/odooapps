@@ -266,10 +266,20 @@ class TestTaxClosing(AccountTestInvoicingCommon):
         for step in ('entry', 'close'):
             with self.assertRaises(UserError):
                 self._wizard('2025-03-01', '2025-03-31', step=step).action_close()
+        # a draft closing entry could still be deleted: the period is locked once it is posted
+        with self.assertRaises(UserError):
+            self._wizard('2025-03-01', '2025-03-31', step='lock').action_close()
         move.action_post()
+        defaults = self.env['account.tax.closing.wizard'].with_context(
+            default_date_from='2025-03-01', default_date_to='2025-03-31').default_get(['step', 'date_to'])
+        self.assertEqual(defaults['step'], 'lock', "the entry posted, the wizard proposes to lock the period")
         self._wizard('2025-03-01', '2025-03-31', step='lock').action_close()
         self.assertEqual(self.env.company.tax_lock_date, date(2025, 3, 31))
         self.assertEqual(self._owed(move), 150.0)
+        # the closing entry of a locked period stays
+        for action in (move.button_draft, move.button_cancel, move.unlink):
+            with self.assertRaises(UserError):
+                action()
 
     def test_tax_credit_carried_forward_once(self):
         """ March leaves a credit of 150; April owes 60 and takes the credit: 90 still to recover, which May
