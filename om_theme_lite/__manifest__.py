@@ -10,9 +10,11 @@ lists every app, and a real dark mode.
 The theme works through the variables Odoo already exposes, so buttons, links, the navbar
 and every view are recoloured together rather than patched one by one. Each user chooses
 Light, Dark or System, an apps sidebar, the chatter position and the dialog size in My
-Preferences; the company sets a home screen background and a favicon in Settings. It also
-brings a matching login page, a clearer chatter, full screen dialogs, a refresh button and
-list column widths that are remembered.
+Preferences; the company sets a home screen background, a favicon and, if it wants, its
+own theme colours in Settings. It also brings a matching login page, a clearer chatter,
+full screen dialogs, a refresh button with auto refresh, expand and collapse all groups,
+lists that switch to editing in place on demand, an option to turn off quick create on
+many2one fields, and list column widths that are remembered.
 """,
     'sequence': 10,
     'author': 'Odoo Mates',
@@ -35,6 +37,8 @@ list column widths that are remembered.
             ('prepend', 'om_theme_lite/static/src/scss/primary_variables.scss'),
         ],
         'web.assets_backend': [
+            # first, so a company's own colours are in place before anything draws
+            'om_theme_lite/static/src/theme/theme_colors.js',
             'om_theme_lite/static/src/scss/theme.scss',
             'om_theme_lite/static/src/theme/*.js',
             'om_theme_lite/static/src/launcher/*.js',
