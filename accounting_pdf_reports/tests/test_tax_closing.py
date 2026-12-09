@@ -234,3 +234,38 @@ class TestTaxClosing(AccountTestInvoicingCommon):
         self.assertEqual(self._owed(self._close('2025-03-01', '2025-03-31', company=with_taxes)), 60.0)
         self.assertEqual(self._owed(self._close('2025-03-01', '2025-03-31')), 150.0)
         self.assertEqual(self.env.company.tax_lock_date, date(2025, 3, 31))
+
+    def _invoice(self, move_type, tax, amount, day):
+        move = self.env['account.move'].create({
+            'move_type': move_type, 'partner_id': self.partner_a.id, 'invoice_date': day, 'date': day,
+            'invoice_line_ids': [Command.create({'name': 'test line', 'price_unit': amount,
+                                                 'tax_ids': [Command.set(tax.ids)]})],
+        })
+        move.action_post()
+        return move
+
+    def _wizard(self, date_from, date_to, **values):
+        return self.env['account.tax.closing.wizard'].create(dict(self._closing_values(date_from, date_to), **values))
+
+    def _account_lines(self, move, account):
+        return move.line_ids.filtered(lambda line: line.account_id == account).sorted('balance').mapped('balance')
+
+    def test_closing_in_steps(self):
+        """ The closing entry first, to review, the period still open; then the period is locked. """
+        self._post('out_invoice', self.tax_sale_a, 1000.0)
+        self._closing_values('2025-03-01', '2025-03-31')  # the accounts of the closings, outside the savepoint
+        with self.assertRaises(UserError):
+            self._wizard('2025-03-01', '2025-03-31', step='lock').action_close()
+        move = self.env['account.move'].browse(self._wizard('2025-03-01', '2025-03-31', step='entry')
+                                               .action_close()['res_id'])
+        self.assertEqual(move.state, 'draft')
+        self.assertEqual(move.om_tax_closing_date, date(2025, 3, 31))
+        self.assertFalse(self.env.company.tax_lock_date, "the period stays open")
+        # once created, the entry is not created again, whatever the step
+        for step in ('entry', 'close'):
+            with self.assertRaises(UserError):
+                self._wizard('2025-03-01', '2025-03-31', step=step).action_close()
+        move.action_post()
+        self._wizard('2025-03-01', '2025-03-31', step='lock').action_close()
+        self.assertEqual(self.env.company.tax_lock_date, date(2025, 3, 31))
+        self.assertEqual(self._owed(move), 150.0)

@@ -18,6 +18,7 @@
                     <group>
                         <field name="date_from"/>
                         <field name="date_to"/>
+                        <field name="step"/>
                         <field name="company_id" invisible="1"/>
                     </group>
                     <group>
@@ -27,7 +28,10 @@
                     </group>
                 </group>
                 <footer>
-                    <button name="action_close" string="Create the Closing Entry" type="object" class="btn-primary" data-hotkey="q"/>
+                    <button name="action_close" string="Create the Closing Entry" type="object" class="btn-primary"
+                            data-hotkey="q" invisible="step == 'lock'"/>
+                    <button name="action_close" string="Lock the Period" type="object" class="btn-primary"
+                            data-hotkey="q" invisible="step != 'lock'"/>
                     <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="z"/>
                 </footer>
             </form>

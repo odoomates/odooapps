@@ -28,6 +28,13 @@ class AccountTaxClosingWizard(models.TransientModel):
         default=lambda self: self.env.company.om_tax_receivable_account_id,
         help="Receives the tax to be refunded for the period.")
     lock_warning = fields.Char(compute='_compute_lock_warning')
+    step = fields.Selection([
+        ('close', 'Create the closing entry and lock the period'),
+        ('entry', 'Create the closing entry only'),
+        ('lock', 'Lock the period'),
+    ], string='Step', required=True, default='close',
+        help="Create the closing entry only: a draft entry to review, the period stays open. Lock the period: "
+             "once its closing entry is created, the taxes of the period cannot change any more.")
 
     def _tax_lock_date(self):
         """ The tax lock date of the company, the one of its parent companies included, as Odoo applies it """
@@ -90,6 +97,14 @@ class AccountTaxClosingWizard(models.TransientModel):
             domain.append(('tax_line_id.is_withholding_tax', '=', False))
         return Domain(domain) & MoveLine._get_tax_exigible_domain()
 
+    def _closing_moves(self):
+        """ The closing entries of the period created by the wizard, not cancelled """
+        self.ensure_one()
+        return self.env['account.move'].search([
+            ('company_id', '=', self.company_id.id), ('om_tax_closing_date', '=', self.date_to),
+            ('state', '!=', 'cancel'),
+        ])
+
     def _prepare_move_lines(self):
         self.ensure_one()
         currency = self.company_id.currency_id
@@ -120,11 +135,20 @@ class AccountTaxClosingWizard(models.TransientModel):
             if not self._is_closing_lock(lock_date):
                 message += ' ' + _('To close an earlier period, move the tax lock date back.')
             raise UserError(message)
-        # each company closes its own taxes, the branches first: the lock date of a company covers its branches
-        open_branches = self._branches_with_open_taxes()
-        if open_branches:
-            raise UserError(_('Close the taxes of %s for this period first.',
-                              format_list(self.env, open_branches.mapped('name'))))
+        if self.step != 'entry':
+            # each company closes its own taxes, the branches first: the lock date of a company covers its branches
+            open_branches = self._branches_with_open_taxes()
+            if open_branches:
+                raise UserError(_('Close the taxes of %s for this period first.',
+                                  format_list(self.env, open_branches.mapped('name'))))
+        if self.step == 'lock':
+            if not self._closing_moves():
+                raise UserError(_('Create the closing entry of the period first.'))
+            self.company_id.sudo().tax_lock_date = self.date_to
+            return {'type': 'ir.actions.act_window_close'}
+        if self._closing_moves():
+            raise UserError(_('The closing entry of the period is already created: review it, then lock the '
+                              'period.'))
         ref = self._closing_ref()
         move = self.env['account.move'].create({
             'move_type': 'entry',
@@ -132,15 +156,18 @@ class AccountTaxClosingWizard(models.TransientModel):
             'company_id': self.company_id.id,
             'date': self.date_to,
             'ref': ref,
+            'om_tax_closing_date': self.date_to,
             'line_ids': [fields.Command.create(vals) for vals in self._prepare_move_lines()],
         })
         # proposed again on the next closing; the taxes of the period cannot change any more
-        self.company_id.sudo().write({
+        values = {
             'om_tax_closing_journal_id': self.journal_id.id,
             'om_tax_payable_account_id': self.payable_account_id.id,
             'om_tax_receivable_account_id': self.receivable_account_id.id,
-            'tax_lock_date': self.date_to,
-        })
+        }
+        if self.step == 'close':
+            values['tax_lock_date'] = self.date_to
+        self.company_id.sudo().write(values)
         return {
             'type': 'ir.actions.act_window',
             'name': _('Tax Closing'),
