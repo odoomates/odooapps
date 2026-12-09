@@ -1,0 +1,29 @@
+name: CI
+
+# The checks of the Odoo Mates repositories, shared in odoomates/mergebot (its README lists them): here, only what
+# is the odooapps repository's own.
+
+on:
+  push:
+    branches: ['20.0']
+  pull_request:
+    branches: ['20.0']
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  ci:
+    uses: odoomates/mergebot/.github/workflows/ci.yml@main
+    secrets: inherit
+    with:
+      # every module, with the website shop some of them extend
+      tests: '[{"name": "tests", "modules": "*,website_sale"}]'
+      # ruff and pylint-odoo on the lines a pull request adds: the older code is cleaned when it is edited
+      lint-scope: added
