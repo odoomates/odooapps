@@ -1,10 +1,11 @@
 {
-    'name': 'Customer Follow Up Management',
+    'name': 'Customer Follow-ups, Payment Reminders and Statements',
     'version': '1.3.8',
     'category': 'Accounting',
     'description': """Customer payment follow-ups: reminders by email and letter, customer statements, promises to pay,
 disputed invoices and follow-up plans per customer.""",
-    'summary': """Customer payment follow-ups and reminders""",
+    'summary': 'Overdue invoice reminders by email, letter and WhatsApp, follow-up levels, promise to pay, '
+               'disputes, customer statement PDF and Excel. Payment follow-up, dunning, free',
     'author': 'Odoo Mates, Odoo S.A',
     'license': 'LGPL-3',
     'depends': ['account', 'mail'],
