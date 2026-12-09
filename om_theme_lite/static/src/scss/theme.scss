@@ -742,8 +742,10 @@ body.o_om_sidebar:has(.om-launcher) {
     padding: .5rem .4rem;
     overflow-y: auto;
     scrollbar-width: thin;
-    background-color: var(--om-surface);
-    border-right: 1px solid var(--om-border);
+    // the --om-sidebar-* properties are only set when the company picks sidebar
+    // colours (theme_colors.js); otherwise these are the theme's own
+    background-color: var(--om-sidebar-bg, var(--om-surface));
+    border-right: 1px solid var(--om-sidebar-border, var(--om-border));
 
     .o_om_sidebar_large & {
         width: $om-sidebar-large;
@@ -755,17 +757,17 @@ body.o_om_sidebar:has(.om-launcher) {
         gap: .65rem;
         padding: .4rem;
         border-radius: var(--om-radius);
-        color: #{$o-gray-800};
+        color: var(--om-sidebar-text, #{$o-gray-800});
         text-decoration: none;
         white-space: nowrap;
 
         &:hover {
-            background-color: rgba(var(--om-theme-primary-rgb), .06);
+            background-color: rgba(var(--om-sidebar-active-rgb, var(--om-theme-primary-rgb)), .06);
         }
 
         &.o_om_active {
-            background-color: rgba(var(--om-theme-primary-rgb), .1);
-            box-shadow: inset 3px 0 0 var(--om-theme-primary);
+            background-color: rgba(var(--om-sidebar-active-rgb, var(--om-theme-primary-rgb)), .1);
+            box-shadow: inset 3px 0 0 var(--om-sidebar-active, var(--om-theme-primary));
             font-weight: 600;
         }
     }
@@ -794,7 +796,7 @@ body.o_om_sidebar:has(.om-launcher) {
 
     .o_om_sidebar_home {
         margin-bottom: .35rem;
-        color: #{$o-gray-700};
+        color: var(--om-sidebar-text, #{$o-gray-700});
     }
 
     .o_om_sidebar_name {
@@ -842,3 +844,46 @@ body.o_om_sidebar:has(.om-launcher) {
     }
 }
 
+// ---------------------------------------------------------------- theme colours
+// Settings > Theme: a label and a colour swatch per row
+.o_om_color_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: .25rem 1rem;
+
+    .o_om_color_row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .5rem;
+    }
+}
+
+// ---------------------------------------------------------------- auto refresh
+// the refresh button while it reloads the view on its own: the icon in the accent
+// colour with a small dot, so it is clear the view is live
+.o_control_panel .o_om_refresh.o_om_auto_refresh {
+    position: relative;
+    color: var(--om-theme-link);
+
+    &::after {
+        content: "";
+        position: absolute;
+        top: .3rem;
+        right: .3rem;
+        width: .4rem;
+        height: .4rem;
+        border-radius: 50%;
+        background-color: var(--om-theme-link);
+    }
+}
+
+// a list switched to editing in place says so in its header
+.o_list_view.o_om_list_editing .o_list_renderer {
+    box-shadow: inset 0 2px 0 var(--om-theme-link);
+}
+
+// the auto refresh menu is a plain menu under the button, without the popover arrow
+.o_om_auto_refresh_popover .popover-arrow {
+    display: none;
+}
