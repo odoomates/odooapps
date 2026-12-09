@@ -309,3 +309,27 @@ class TestTaxClosing(AccountTestInvoicingCommon):
         april = self._close('2025-04-01', '2025-04-30')
         self.assertEqual(self._account_lines(april, receivable), [-50.0])
         self.assertEqual(self._owed(april), 10.0)
+
+    def test_tax_due_rounded(self):
+        gain, loss = self.env['account.account'].create([
+            {'code': 'TAXGAIN', 'name': 'Tax Rounding Gain', 'account_type': 'income_other'},
+            {'code': 'TAXLOSS', 'name': 'Tax Rounding Loss', 'account_type': 'expense'},
+        ])
+        rounding = {'rounding': 1.0, 'rounding_gain_account_id': gain.id, 'rounding_loss_account_id': loss.id}
+        self._invoice('out_invoice', self.tax_sale_a, 1003.0, '2025-03-10')
+        march = self.env['account.move'].browse(
+            self._wizard('2025-03-01', '2025-03-31', **rounding).action_close()['res_id'])
+        self.assertEqual(self._owed(march), 150.0)
+        self.assertEqual(self._account_lines(march, gain), [-0.45])
+        self.assertAlmostEqual(sum(march.line_ids.mapped('balance')), 0.0)
+        march.action_post()
+        self._invoice('out_invoice', self.tax_sale_a, 1006.0, '2025-04-10')
+        april = self.env['account.move'].browse(
+            self._wizard('2025-04-01', '2025-04-30', **rounding).action_close()['res_id'])
+        self.assertEqual(self._owed(april), 151.0)
+        self.assertEqual(self._account_lines(april, loss), [0.1])
+        # without the rounding accounts the tax due is not rounded silently
+        self._invoice('out_invoice', self.tax_sale_a, 1003.0, '2025-05-10')
+        with self.assertRaises(UserError):
+            self._wizard('2025-05-01', '2025-05-31', rounding=1.0, rounding_gain_account_id=False,
+                         rounding_loss_account_id=False).action_close()

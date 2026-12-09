@@ -28,6 +28,11 @@
                     </group>
                     <group invisible="step == 'lock'">
                         <field name="carry_credit"/>
+                        <field name="rounding"/>
+                    </group>
+                    <group invisible="step == 'lock' or not rounding">
+                        <field name="rounding_gain_account_id" required="rounding"/>
+                        <field name="rounding_loss_account_id" required="rounding"/>
                     </group>
                 </group>
                 <footer>

@@ -3,7 +3,7 @@ from datetime import date, timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Domain
-from odoo.tools import format_list
+from odoo.tools import float_round, format_list
 from odoo.tools.misc import format_date
 
 
@@ -40,6 +40,17 @@ class AccountTaxClosingWizard(models.TransientModel):
         help="Brings in the credit left on the Tax Receivable Account by the previous closings (the posted items "
              "of the account up to the end of the period that are not tax lines). A refund asked for is moved "
              "off that account and is not carried.")
+    rounding = fields.Float(
+        string='Round the Tax Due To', digits=(16, 4),
+        default=lambda self: self.env.company.om_tax_closing_rounding,
+        help="The tax owed or to be refunded is rounded to this unit (1.0 for whole units), the difference going "
+             "to the rounding accounts. 0 for no rounding.")
+    rounding_gain_account_id = fields.Many2one(
+        'account.account', string='Rounding Gain Account', check_company=True,
+        default=lambda self: self.env.company.om_tax_rounding_gain_account_id)
+    rounding_loss_account_id = fields.Many2one(
+        'account.account', string='Rounding Loss Account', check_company=True,
+        default=lambda self: self.env.company.om_tax_rounding_loss_account_id)
 
     def _tax_lock_date(self):
         """ The tax lock date of the company, the one of its parent companies included, as Odoo applies it """
@@ -141,6 +152,16 @@ class AccountTaxClosingWizard(models.TransientModel):
                 net += carried
                 lines.append({'name': _('Tax credit carried forward'), 'account_id': self.receivable_account_id.id,
                               'balance': -carried})
+        if self.rounding > 0:
+            rounded = currency.round(float_round(net, precision_rounding=self.rounding))
+            difference = currency.round(net - rounded)
+            if not currency.is_zero(difference):
+                # a debit left is a loss: less tax refunded or more tax owed
+                account = self.rounding_loss_account_id if difference > 0 else self.rounding_gain_account_id
+                if not account:
+                    raise UserError(_('Choose the rounding gain and loss accounts to round the tax due.'))
+                lines.append({'name': _('Rounding of the tax due'), 'account_id': account.id, 'balance': difference})
+                net = rounded
         if not currency.is_zero(net):
             # a debit left (net > 0) is tax to be refunded, a credit (net < 0) tax owed
             account = self.receivable_account_id if net > 0 else self.payable_account_id
@@ -192,6 +213,9 @@ class AccountTaxClosingWizard(models.TransientModel):
             'om_tax_payable_account_id': self.payable_account_id.id,
             'om_tax_receivable_account_id': self.receivable_account_id.id,
             'om_tax_carry_credit': self.carry_credit,
+            'om_tax_closing_rounding': self.rounding,
+            'om_tax_rounding_gain_account_id': self.rounding_gain_account_id.id,
+            'om_tax_rounding_loss_account_id': self.rounding_loss_account_id.id,
         }
         if self.step == 'close':
             values['tax_lock_date'] = self.date_to
