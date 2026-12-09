@@ -16,6 +16,21 @@ def _normalize(text):
     return ' '.join(re.sub(r'[\W_]+', ' ', text or '').casefold().split())
 
 
+# the shortest label taken as the start of a longer one
+LABEL_PREFIX_MIN_SIZE = 6
+
+
+def _labels_match(labels, other_labels):
+    """ Whether two sets of normalized labels name the same transaction: one label equal to the other, or its
+    start, a bank file cutting the long labels short """
+    for label in labels:
+        for other in other_labels:
+            short, long = sorted((label, other), key=len)
+            if short == long or (len(short) >= LABEL_PREFIX_MIN_SIZE and long.startswith(short)):
+                return True
+    return False
+
+
 class BankFeedCardSettlement(models.Model):
     """ The monthly debit of a deferred debit card on the bank journal, matched with the card transactions it
     pays. Confirmed, both statement lines are booked on the liquidity transfer account and reconciled together:

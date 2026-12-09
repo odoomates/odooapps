@@ -8,7 +8,7 @@ from odoo.tools import format_amount, format_date
 from odoo.tools.sql import escape_like_value
 from odoo.addons.base.models.res_partner_bank import sanitize_account_number
 
-from .bank_feed_card_settlement import _normalize
+from .bank_feed_card_settlement import _labels_match, _normalize
 
 # the days read again before the last transaction, for the transactions the bank books late
 SYNC_OVERLAP_DAYS = 15
@@ -211,29 +211,21 @@ class BankFeedAccount(models.Model):
             return self.sync_start_date
         return max(self.sync_start_date, last.date - timedelta(days=SYNC_OVERLAP_DAYS))
 
-    def _get_last_imported_date(self):
-        """ :return: the date of the last booked transaction imported by the feed in the journal, or None """
-        last = self.env['account.bank.statement.line'].sudo().search(
-            [('bank_feed_account_id', '=', self.id), ('journal_id', '=', self.journal_id.id),
-             ('bank_feed_pending', '=', False)], order='date desc', limit=1)
-        return last.date or None
-
     def _link_existing_lines(self, transactions, existing):
-        """ Find the statement lines of the journal entered earlier without the feed (imported from a file,
-        typed by hand, or the settlement created on a card journal) that are the same transaction as a booked
-        transaction of the feed: same date, amount and label or reference. Only for the first sync and the
-        days read again after the last transaction imported, and one line for one transaction: two identical
-        transactions of the feed on the same day both find a line only when the journal has two.
+        """ Find the statement lines of the journal entered without the feed (imported from a file, typed by
+        hand, or the settlement created on a card journal) that are the same transaction as a booked
+        transaction of the feed: same date, amount and label or reference (a label cut short by the file is
+        the start of the other). Also after the last transaction imported, for the lines imported from a file
+        while the feed did not sync; one line for one transaction: two identical transactions of the feed on
+        the same day both find a line only when the journal has two.
 
         :return: dict {transaction id: statement line}
         """
         journal = self.journal_id
         currency = journal.currency_id or journal.company_id.currency_id
-        last_date = self._get_last_imported_date()
         candidates = [
             transaction for transaction in transactions
             if str(transaction['id']) not in existing and not transaction.get('pending') and transaction['amount']
-            and (last_date is None or transaction['date'] <= last_date)
         ]
         links = {}
         if not candidates:
@@ -252,7 +244,7 @@ class BankFeedAccount(models.Model):
                 if line.id in used or line.date != transaction['date'] \
                         or currency.compare_amounts(line.amount, amount):
                     continue
-                if labels & ({_normalize(line.payment_ref), _normalize(line.move_id.ref)} - {''}):
+                if _labels_match(labels, {_normalize(line.payment_ref), _normalize(line.move_id.ref)} - {''}):
                     links[str(transaction['id'])] = line
                     used.add(line.id)
                     break
@@ -276,6 +268,25 @@ class BankFeedAccount(models.Model):
                     break
         return links
 
+    def _count_unsure_duplicates(self, transactions, existing, links):
+        """ :return: the number of transactions imported although the journal has a line entered without the
+        feed on the same day with the same amount but another label: maybe the same transaction, left for the
+        user to check rather than guessed """
+        journal = self.journal_id
+        currency = journal.currency_id or journal.company_id.currency_id
+        new = [transaction for transaction in transactions
+               if str(transaction['id']) not in existing and str(transaction['id']) not in links
+               and not transaction.get('pending') and transaction['amount']]
+        if not new:
+            return 0
+        lines = self.env['account.bank.statement.line'].sudo().search_fetch([
+            ('journal_id', '=', journal.id), ('bank_feed_transaction_id', '=', False),
+            ('date', 'in', list({transaction['date'] for transaction in new})),
+        ], ['date', 'amount'])
+        linked = {line.id for line in links.values()}
+        keys = {(line.date, currency.round(line.amount)) for line in lines if line.id not in linked}
+        return sum(1 for transaction in new if (transaction['date'], currency.round(transaction['amount'])) in keys)
+
     def _sync_transactions(self):
         """ Import the new transactions of the account in its journal.
 
@@ -298,6 +309,7 @@ class BankFeedAccount(models.Model):
         } if ids else {}
 
         links = self._link_existing_lines(transactions, existing)
+        unsure = self._count_unsure_duplicates(transactions, existing, links)
         to_create = []
         to_replace = Line
         skipped = pending = 0
@@ -354,6 +366,13 @@ class BankFeedAccount(models.Model):
                 self.env._('%s pending transaction(s) no longer reported by the bank were removed.', removed),
                 message,
             ]))
+        if unsure:
+            message = '\n'.join(filter(None, [
+                self.env._('%s transaction(s) have the same date and amount as a line entered without the feed, '
+                           'with another label: imported, check them for duplicates.', unsure),
+                message,
+            ]))
+            level = 'warning'
         if links:
             message = '\n'.join(filter(None, [
                 self.env._('%s transaction(s) were already in the journal (same date, amount and label, entered '
