@@ -1,5 +1,6 @@
 import logging
 import math
+import re
 from collections import Counter
 
 from odoo import _, api, fields, models
@@ -12,6 +13,20 @@ from ..parsers import StatementFileError, camt, csv_file, mt940, ofx, qif
 from ..parsers.bank_table import Reading
 
 _logger = logging.getLogger(__name__)
+
+# the shortest label taken as the start of a longer one
+LABEL_PREFIX_MIN_SIZE = 6
+
+
+def _normalize(text):
+    """ :return: the text in lower case, letters and digits only, one space between the words """
+    return ' '.join(re.sub(r'[\W_]+', ' ', text or '').casefold().split())
+
+
+def _labels_match(label, other):
+    """ Whether two normalized labels name the same transaction: equal, or one the start of the other """
+    short, long = sorted((label, other), key=len)
+    return short == long or (len(short) >= LABEL_PREFIX_MIN_SIZE and long.startswith(short))
 
 
 class AccountStatementImport(models.TransientModel):
@@ -320,8 +335,9 @@ class AccountStatementImport(models.TransientModel):
         ).mapped('unique_import_id')) if import_ids else set()
         new_values = [line for line in values
                       if not line['unique_import_id'] or line['unique_import_id'] not in already_imported]
+        new_values, feed_lines = self._without_feed_lines(new_values, journal)
         if statement.get('match_by_content'):
-            new_values = self._without_lines_in_journal(values, new_values, journal)
+            new_values = self._without_lines_in_journal(values, new_values, journal, exclude=feed_lines)
         skipped = len(values) - len(new_values)
         if not new_values:
             return self.env['account.bank.statement'], skipped
@@ -339,12 +355,13 @@ class AccountStatementImport(models.TransientModel):
         attachment.copy({'res_model': 'account.bank.statement', 'res_id': created.id})
         return created, skipped
 
-    def _without_lines_in_journal(self, values, new_values, journal):
+    def _without_lines_in_journal(self, values, new_values, journal, exclude=None):
         """ The transactions of `new_values` not yet in the journal, told by their date, amount and label, for the
         files whose transactions have no identifier: of n identical transactions of the file, when the journal
         already has m of them, n - m are new, so that genuine identical transactions are still imported.
 
         :param values: every transaction of the statement
+        :param exclude: the statement lines already matched with a transaction of the file
         """
         def key(line):
             return line['date'], line['amount'], line['payment_ref']
@@ -353,7 +370,8 @@ class AccountStatementImport(models.TransientModel):
         in_journal = Counter(
             (line.date, currency.round(line.amount), line.payment_ref)
             for line in self.env['account.bank.statement.line'].sudo().search_fetch(
-                [('journal_id', '=', journal.id), ('date', 'in', list({line['date'] for line in values}))],
+                [('journal_id', '=', journal.id), ('date', 'in', list({line['date'] for line in values})),
+                 ('id', 'not in', exclude.ids if exclude else [])],
                 ['date', 'amount', 'payment_ref'])
         )
         in_file = Counter(key(line) for line in values)
@@ -364,6 +382,44 @@ class AccountStatementImport(models.TransientModel):
                 to_import[key(line)] -= 1
                 kept.append(line)
         return kept
+
+    def _without_feed_lines(self, new_values, journal):
+        """ The transactions of `new_values` that a bank feed has not brought into the journal yet: a line of the
+        feed is the same transaction when it has the same date, amount and label (or the label of one is the start
+        of the other, the file cutting the long labels short). Of n identical transactions of the file, when the
+        feed brought m of them, n - m are new, so that genuine identical transactions are still imported.
+
+        :return: (the transactions left, the lines of the feed they matched) """
+        Line = self.env['account.bank.statement.line'].sudo()
+        if 'bank_feed_transaction_id' not in Line._fields or not new_values:
+            return new_values, Line
+        currency = journal.currency_id or journal.company_id.currency_id
+        feed_lines = Line.search_fetch([
+            ('journal_id', '=', journal.id), ('bank_feed_transaction_id', '!=', False),
+            ('bank_feed_pending', '=', False), ('unique_import_id', '=', False),
+            ('date', 'in', list({line['date'] for line in new_values})),
+        ], ['date', 'amount', 'payment_ref'], order='id')
+        if not feed_lines:
+            return new_values, Line
+        used = set()
+        kept = []
+        unsure = 0
+        for values in new_values:
+            label = _normalize(values['payment_ref'])
+            same = feed_lines.filtered(lambda line: line.id not in used and line.date == fields.Date.to_date(
+                values['date']) and not currency.compare_amounts(line.amount, values['amount']))
+            match = next((line for line in same if _labels_match(label, _normalize(line.payment_ref))), None)
+            if match:
+                used.add(match.id)
+                continue
+            # same day and amount, another label: maybe the same transaction, imported and left to check
+            unsure += bool(same)
+            kept.append(values)
+        if unsure:
+            self.env.user._bus_send('simple_notification', {'type': 'warning', 'message': self.env._(
+                '%s transaction(s) have the same date and amount as a line of the bank feed, with another label: '
+                'imported, check them for duplicates.', unsure)})
+        return kept, Line.browse(list(used))
 
     def action_import(self):
         self.ensure_one()
