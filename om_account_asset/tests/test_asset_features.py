@@ -967,3 +967,25 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
             self.accumulated_account: 251.61,
             cost: 948.39,
         })
+
+    def test_acquisition_entry_on_request(self):
+        """ An asset entered by hand gets the entry of its gross value on request, once; the board is
+        unchanged. """
+        asset = self._create_asset(validate_on='2025-03-15')
+        board = self._board(asset).mapped('asset_depreciation_amount')
+        self.assertTrue(asset.can_create_acquisition)
+        wizard = self.env['asset.acquisition'].with_context(
+            active_model='account.asset.asset', active_id=asset.id).create(
+            {'counterpart_account_id': self.counterpart_account.id})
+        self.assertEqual(wizard.date, date(2025, 1, 1))
+        move = self.env['account.move'].browse(wizard.action_create()['res_id'])
+        self.assertEqual(move.state, 'draft')
+        self.assertEqual(self._balances(move), {self.asset_account: 1200.0, self.counterpart_account: -1200.0})
+        self.assertEqual(asset.acquisition_move_id, move)
+        self.assertFalse(asset.can_create_acquisition)
+        with self.assertRaises(UserError):
+            asset._create_acquisition_move(date(2025, 1, 1), self.counterpart_account)
+        self.assertEqual(self._board(asset).mapped('asset_depreciation_amount'), board)
+        # an asset of a bill is already in the books
+        bill = self.init_invoice('in_invoice', amounts=[500.0], invoice_date='2025-01-10', post=True)
+        self.assertFalse(self._create_asset(invoice_id=bill.id).can_create_acquisition)

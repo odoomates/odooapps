@@ -25,6 +25,9 @@
                     <button name="%(action_asset_sell)d" string="Sell / Dispose" type="action"
                             invisible="state not in ('open', 'paused', 'close') or disposal_date"
                             groups="account.group_account_manager"/>
+                    <button name="%(action_asset_acquisition)d" string="Acquisition Entry" type="action"
+                            invisible="not can_create_acquisition" groups="account.group_account_manager"
+                            help="An asset entered by hand: create the entry bringing its gross value into the books."/>
                     <button name="set_to_draft" string="Reset to Draft" type="object"
                             invisible="entry_count != 0 or state != 'open'"/>
                     <button name="set_to_cancelled" string="Cancel" type="object"
@@ -41,6 +44,7 @@
                     <field name="refund_ids" invisible="1"/>
                     <field name="invoice_id" invisible="1"/>
                     <field name="disposal_move_id" invisible="1"/>
+                    <field name="can_create_acquisition" invisible="1"/>
                     <field name="currency_id" invisible="1"/>
                     <div class="oe_button_box" name="button_box">
                         <button class="oe_stat_button" name="open_invoice" type="object" icon="article"
@@ -185,6 +189,7 @@
                                     <field name="partner_id" string="Vendor" widget="res_partner_many2one"
                                            context="{'res_partner_search_mode': 'supplier'}" readonly="state != 'draft'"/>
                                     <field name="invoice_id" string="Vendor Bill" options="{'no_create': True}"/>
+                                    <field name="acquisition_move_id" invisible="not acquisition_move_id"/>
                                 </group>
                             </group>
                         </page>

@@ -472,6 +472,11 @@ class AccountAssetAsset(models.Model):
         'account.move', 'depreciation_asset_id', string='Value Increase Entries',
         domain=[('asset_entry_type', '=', 'value_increase')],
     )
+    acquisition_move_id = fields.Many2one(
+        'account.move', string='Acquisition Entry', copy=False, readonly=True,
+        help="The entry bringing an asset entered by hand into the books, created on request.",
+    )
+    can_create_acquisition = fields.Boolean(compute='_compute_can_create_acquisition')
 
     def unlink(self):
         for asset in self:
@@ -1150,6 +1155,54 @@ class AccountAssetAsset(models.Model):
         self.message_post(body=_('Value increase recorded in %s', child._get_html_link()))
         return child
 
+    @api.depends('invoice_id', 'original_move_line_ids', 'parent_id', 'refunded_asset_id', 'acquisition_move_id',
+                 'acquisition_move_id.state', 'state', 'type')
+    def _compute_can_create_acquisition(self):
+        for asset in self:
+            asset.can_create_acquisition = (
+                asset.type == 'purchase' and asset.state in ('draft', 'open', 'paused')
+                and not (asset.invoice_id or asset.original_move_line_ids or asset.parent_id
+                         or asset.refunded_asset_id)
+                and (not asset.acquisition_move_id or asset.acquisition_move_id.state == 'cancel'))
+
+    def _create_acquisition_move(self, acquisition_date, counterpart_account):
+        """ The draft entry bringing an asset entered by hand into the books: its gross value on the asset
+        account, against `counterpart_account` (a supplier, an equity contribution...). The depreciation entries
+        are those of the board; an opening depreciation stays without entry. """
+        self.ensure_one()
+        if not self.can_create_acquisition:
+            raise UserError(self.env._('"%s" already has its entry in the books: from its bill, its journal items '
+                                       'or an acquisition entry.', self.name))
+        self._check_lock_date(acquisition_date)
+        company = self.company_id
+        category = self.category_id
+        currency_values = {}
+        balance = self.currency_id._convert(self.value, company.currency_id, company, acquisition_date)
+        if self.currency_id != company.currency_id:
+            currency_values = {'currency_id': self.currency_id.id}
+        name = self.env._('%s: acquisition', self.name)
+        move = self.env['account.move'].create({
+            'ref': name,
+            'date': acquisition_date,
+            'journal_id': category.journal_id.id,
+            'move_type': 'entry',
+            'line_ids': [
+                Command.create({
+                    'name': name, 'account_id': category.account_asset_id.id, 'balance': balance,
+                    'partner_id': self.partner_id.id, 'analytic_distribution': self.analytic_distribution,
+                    **currency_values, **({'amount_currency': self.value} if currency_values else {}),
+                }),
+                Command.create({
+                    'name': name, 'account_id': counterpart_account.id, 'balance': -balance,
+                    'partner_id': self.partner_id.id,
+                    **currency_values, **({'amount_currency': -self.value} if currency_values else {}),
+                }),
+            ],
+        })
+        self.acquisition_move_id = move
+        self.message_post(body=self.env._('Acquisition entry created: %s', move._get_html_link()))
+        return move
+
     def set_to_close(self, sale_lines=None, disposal_date=None, note=None):
         """ Remove the asset and its value increases from the books.
 
@@ -1239,7 +1292,8 @@ class AccountAssetAsset(models.Model):
         cost_account = company.asset_disposal_cost_account_id
         if (not currency.is_zero(sale_price) and not proceeds_account) or \
                 (not currency.is_zero(book_value) and not cost_account):
-            raise UserError(_('Set the disposal proceeds and cost accounts for assets in the Accounting settings.'))
+            raise UserError(self.env._(
+                'Set the disposal proceeds and cost accounts for assets in the Accounting settings.'))
         category = self.category_id
         by_account = defaultdict(float)
         by_account[category.account_asset_id] -= gross_value
@@ -1393,7 +1447,7 @@ class AccountAssetAsset(models.Model):
             if asset.state == 'draft':
                 raise UserError(_('Delete the draft asset "%s" instead of cancelling it.', asset.name))
             moves = (asset.depreciation_move_ids | asset.disposal_move_id | asset.increase_move_id
-                     | asset.value_increase_move_ids).filtered(
+                     | asset.value_increase_move_ids | asset.acquisition_move_id).filtered(
                 lambda m: m.state != 'cancel' and not m.reversed_entry_id and not m.reversal_move_ids)
             reversals = moves.with_context(om_asset_board_update=True)._unlink_or_reverse()
             asset.write({
@@ -1441,11 +1495,12 @@ class AccountAssetAsset(models.Model):
             if record.date_first_depreciation == 'manual':
                 record.first_depreciation_manual_date = record.date
 
-    @api.depends('depreciation_move_ids.state', 'disposal_move_id', 'increase_move_id', 'value_increase_move_ids.state')
+    @api.depends('depreciation_move_ids.state', 'disposal_move_id', 'increase_move_id', 'value_increase_move_ids.state',
+                 'acquisition_move_id.state')
     def _entry_count(self):
         for asset in self:
             moves = asset.depreciation_move_ids | asset.disposal_move_id | asset.increase_move_id \
-                | asset.value_increase_move_ids
+                | asset.value_increase_move_ids | asset.acquisition_move_id
             asset.entry_count = len(moves.filtered(lambda m: m.state == 'posted'))
 
     @api.constrains('method_time', 'method_end', 'method_rate')
@@ -1525,7 +1580,7 @@ class AccountAssetAsset(models.Model):
 
     def open_entries(self):
         moves = (self.depreciation_move_ids | self.disposal_move_id | self.increase_move_id
-                 | self.value_increase_move_ids)
+                 | self.value_increase_move_ids | self.acquisition_move_id)
         # same list as the Journal Entries menu, with its "Posted" filter set as the button counts posted entries
         return {
             'name': _('Journal Entries'),

@@ -18,6 +18,7 @@
         'wizard/asset_depreciation_schedule_views.xml',
         'wizard/asset_activate_views.xml',
         'wizard/asset_create_from_lines_views.xml',
+        'wizard/asset_acquisition_views.xml',
         'views/account_asset_views.xml',
         'views/asset_group_views.xml',
         'views/account_move_views.xml',
