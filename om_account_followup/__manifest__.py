@@ -1,6 +1,6 @@
 {
     'name': 'Customer Follow-ups, Payment Reminders and Statements',
-    'version': '1.3.8',
+    'version': '1.3.9',
     'category': 'Accounting',
     'description': """Customer payment follow-ups: reminders by email and letter, customer statements, promises to pay,
 disputed invoices and follow-up plans per customer.""",
