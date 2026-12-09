@@ -1216,6 +1216,9 @@ class AccountAssetAsset(models.Model):
             sale_price_by_account[line.account_id] -= line.balance
         sale_price = currency.round(sum(sale_price_by_account.values()))
         book_value = currency.round(gross_value - accumulated)
+        if company.asset_disposal_gross:
+            return self._get_gross_disposal_balances(
+                gross_value, accumulated, sale_price_by_account, sale_price, book_value)
         result = currency.round(sale_price - book_value)
         result_account = company.asset_gain_account_id if result > 0 else company.asset_loss_account_id
         if not currency.is_zero(result) and not result_account:
@@ -1225,6 +1228,27 @@ class AccountAssetAsset(models.Model):
         balances += [(account, currency.round(amount)) for account, amount in sale_price_by_account.items()]
         balances.append((result_account, -result))
         return [(account, balance) for account, balance in balances
+                if account and not currency.is_zero(balance)], book_value, sale_price
+
+    def _get_gross_disposal_balances(self, gross_value, accumulated, sale_price_by_account, sale_price, book_value):
+        """ The balances of a disposal booked gross: the sale price moves from the income accounts of the invoice
+        to the disposal proceeds account, the book value goes to the disposal cost account. """
+        company = self.company_id
+        currency = company.currency_id
+        proceeds_account = company.asset_disposal_proceeds_account_id
+        cost_account = company.asset_disposal_cost_account_id
+        if (not currency.is_zero(sale_price) and not proceeds_account) or \
+                (not currency.is_zero(book_value) and not cost_account):
+            raise UserError(_('Set the disposal proceeds and cost accounts for assets in the Accounting settings.'))
+        category = self.category_id
+        by_account = defaultdict(float)
+        by_account[category.account_asset_id] -= gross_value
+        by_account[category.account_depreciation_id] += accumulated
+        for account, amount in sale_price_by_account.items():
+            by_account[account] += amount
+        by_account[proceeds_account] -= sale_price
+        by_account[cost_account] += book_value
+        return [(account, currency.round(balance)) for account, balance in by_account.items()
                 if account and not currency.is_zero(balance)], book_value, sale_price
 
     def _dispose_partially(self, disposal_date, share, sale_lines=None, note=None):

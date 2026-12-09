@@ -20,6 +20,20 @@
                         </div>
                     </div>
                 </setting>
+                <setting string="Book asset disposals gross" company_dependent="1"
+                         help="The sale price and the book value of a sold or disposed asset on accounts of their own, instead of their difference as a gain or a loss.">
+                    <field name="asset_disposal_gross"/>
+                    <div class="content-group" invisible="not asset_disposal_gross">
+                        <div class="row mt8">
+                            <label for="asset_disposal_proceeds_account_id" string="Proceeds" class="col-lg-4 o_light_label"/>
+                            <field name="asset_disposal_proceeds_account_id" required="asset_disposal_gross"/>
+                        </div>
+                        <div class="row mt8">
+                            <label for="asset_disposal_cost_account_id" string="Cost" class="col-lg-4 o_light_label"/>
+                            <field name="asset_disposal_cost_account_id" required="asset_disposal_gross"/>
+                        </div>
+                    </div>
+                </setting>
             </block>
         </field>
     </record>
