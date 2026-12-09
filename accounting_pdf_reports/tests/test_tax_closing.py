@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from unittest.mock import patch
 
 from freezegun import freeze_time
 
@@ -333,3 +334,34 @@ class TestTaxClosing(AccountTestInvoicingCommon):
         with self.assertRaises(UserError):
             self._wizard('2025-05-01', '2025-05-31', rounding=1.0, rounding_gain_account_id=False,
                          rounding_loss_account_id=False).action_close()
+
+
+@tagged('post_install', '-at_install')
+class TestSettingsPrefill(AccountTestInvoicingCommon):
+    """ A localization fills the empty settings of the companies from their chart of accounts """
+
+    def _prefill_codes(self, codes):
+        def values(company):
+            return {name: company._om_prefill_account(code) for name, code in codes.items()}
+        return patch.object(type(self.env['res.company']), '_om_prefill_values', values)
+
+    def test_empty_settings_filled_never_overwritten(self):
+        company = self.env.company
+        payable = self.company_data['default_account_payable']
+        chosen = self.company_data['default_account_receivable']
+        company.om_tax_receivable_account_id = chosen
+        codes = {'om_tax_payable_account_id': payable.code, 'om_tax_receivable_account_id': payable.code,
+                 'om_tax_rounding_gain_account_id': 'NO-SUCH-CODE', 'not_a_field': payable.code}
+        with self._prefill_codes(codes):
+            company._om_prefill_settings()
+        self.assertEqual(company.om_tax_payable_account_id, payable)
+        self.assertEqual(company.om_tax_receivable_account_id, chosen, "a value the user set stays")
+        self.assertFalse(company.om_tax_rounding_gain_account_id, "no account is created")
+
+    def test_companies_created_later(self):
+        code = self.company_data['default_account_payable'].code
+        with self._prefill_codes({'om_tax_payable_account_id': code}):
+            other = self.setup_other_company(name='Later Company')
+        company = other['company']
+        self.assertEqual(company.om_tax_payable_account_id, company._om_prefill_account(code))
+        self.assertEqual(company.om_tax_payable_account_id.company_ids, company, "its own account")
