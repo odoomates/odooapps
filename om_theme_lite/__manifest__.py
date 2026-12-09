@@ -1,6 +1,6 @@
 {
     'name': 'Odoo Mates Theme Lite',
-    'version': '16.0.1.0.1',
+    'version': '16.0.1.0.2',
     'category': 'Productivity',
     'summary': 'Backend Theme Odoo 16, Odoo 16 UI Theme, Backend UI, App Launcher, Odoo 16 Theme',
     'description': """
