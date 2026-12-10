@@ -12,6 +12,8 @@ _logger = logging.getLogger(__name__)
 
 LEGACY_LINE_TABLE = 'account_asset_depreciation_line'
 BATCH_SIZE = 500
+# the assets whose board goes on: a paused one keeps the entries up to its pause date
+RUNNING_STATES = ('open', 'paused')
 
 
 def migrate(cr, version):
@@ -22,7 +24,8 @@ def migrate(cr, version):
     * a line with its own entry: the entry is linked to the asset with the amount of the line,
       a draft one is posted on its date
     * a line of a running asset without entry: a draft entry is created, posted on its date
-      (entries dated before the upgrade are posted by the next run of the auto-post job)
+      (entries dated before the upgrade are posted by the next run of the auto-post job); a paused
+      asset only has its lines up to the pause date, its board is computed again when resumed
     * a line posted in a grouped entry, which cannot belong to each asset it depreciates:
       its amount is added to the depreciation before import of the asset
 
@@ -78,7 +81,7 @@ def migrate(cr, version):
         category = asset.category_id
         accounts = category.account_depreciation_id | category.account_depreciation_expense_id
         can_create = bool(
-            asset.state == 'open' and category.journal_id.active
+            asset.state in RUNNING_STATES and category.journal_id.active
             and len(accounts) == len(accounts.filtered('active')) and accounts
         )
         try:
@@ -101,9 +104,11 @@ def migrate(cr, version):
                            asset_period_start = %s,
                            auto_post = CASE WHEN state = 'draft' AND %s THEN 'at_date' ELSE auto_post END
                      WHERE id = %s
-                """, [asset.id, entry_type, row['amount'], period_start, asset.state == 'open', row['move_id']])
+                """, [asset.id, entry_type, row['amount'], period_start, asset.state in RUNNING_STATES,
+                      row['move_id']])
                 linked_count += 1
-            elif asset.state == 'open':
+            elif asset.state in RUNNING_STATES and not (
+                    asset.state == 'paused' and asset.pause_date and line_date > asset.pause_date):
                 if row['move_id'] in grouped_move_ids:
                     grouped_drafts.add(row['move_id'])
                 if not can_create:

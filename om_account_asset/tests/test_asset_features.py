@@ -162,8 +162,11 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
         grouped_1 = self._create_asset(validate_on=False, name='Grouped 1')
         grouped_2 = self._create_asset(validate_on=False, name='Grouped 2')
         draft = self._create_asset(validate_on=False, name='Draft')
+        paused = self._create_asset(validate_on=False, name='Paused')
         self.env.cr.execute(SQL("UPDATE account_asset_asset SET state = 'open' WHERE id IN %s",
                                 (running | grouped_1 | grouped_2)._ids))
+        self.env.cr.execute(SQL("UPDATE account_asset_asset SET state = 'paused', pause_date = %s WHERE id = %s",
+                                date(2025, 3, 15), paused.id))
         self.env.invalidate_all()
 
         def entry(day, amount, post=True):
@@ -181,6 +184,7 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
         january, february, march = entry('2025-01-31', 100.0), entry('2025-02-28', 100.0), entry('2025-03-31', 100.0,
                                                                                                post=False)
         grouped = entry('2025-01-31', 200.0)
+        paused_january = entry('2025-01-31', 100.0)
         # the board of 1.1.0, in its own table, dropped by the end of the upgrade
         self.env.cr.execute(SQL("""
             CREATE TABLE account_asset_depreciation_line (
@@ -192,6 +196,10 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
         rows += [(asset, asset.name, 1, 100.0, date(2025, 1, 31), grouped) for asset in (grouped_1, grouped_2)]
         rows += [(grouped_1, grouped_1.name, 2, 100.0, date(2025, 2, 28), None)]
         rows += [(draft, draft.name, 1, 100.0, date(2025, 1, 31), None)]
+        # a paused asset keeps its lines up to the pause date, the last one depreciating up to that day
+        rows += [(paused, paused.name, 1, 100.0, date(2025, 1, 31), paused_january),
+                 (paused, paused.name, 2, 100.0, date(2025, 2, 28), None),
+                 (paused, paused.name, 3, 50.0, date(2025, 3, 15), None)]
         for asset, name, sequence, amount, day, move in rows:
             self.env.cr.execute(SQL(
                 "INSERT INTO account_asset_depreciation_line (asset_id, name, sequence, amount, depreciation_date,"
@@ -220,6 +228,13 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
         self.assertFalse(self._board(grouped_2))
         # a draft asset gets its board computed again when needed
         self.assertFalse(draft.depreciation_move_ids)
+        # a paused asset keeps the entries up to its pause date, posted on their date
+        board = self._board(paused)
+        self.assertEqual(board.mapped('date'), [date(2025, 1, 31), date(2025, 2, 28), date(2025, 3, 15)])
+        self.assertEqual(board.mapped('asset_depreciation_amount'), [100.0, 100.0, 50.0])
+        self.assertEqual(board[0], paused_january)
+        self.assertEqual(board[1:].mapped('auto_post'), ['at_date', 'at_date'])
+        self.assertEqual(board[2].asset_period_start, date(2025, 2, 28))
 
     def test_already_depreciated_amount_import(self):
         asset = self._create_asset(opening_depreciation=250.0)
