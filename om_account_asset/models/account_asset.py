@@ -516,6 +516,31 @@ class AccountAssetAsset(models.Model):
             period_end = self._get_period_end(first_end, periods)
         return period_end
 
+    def _is_period_end(self, day):
+        """ Whether `day` is a depreciation date of the calendar of the asset, or the day before its first period. """
+        first_end = self._get_first_period_end()
+        periods = round(_month_fraction(first_end, day) / self.method_period)
+        return self._get_period_end(first_end, periods) == day
+
+    def _get_board_months(self, start, end):
+        """ Months from the end of day `start` to the end of day `end` on the depreciation board. With constant
+        periods, a whole period of the calendar of the asset counts its length exactly, whatever the length of its
+        months; a part of a period (e.g. the first one of a prorata temporis asset) counts its fraction of months. """
+        if self.prorata_computation_type != 'constant_periods' or end <= start:
+            return _month_fraction(start, end)
+        months = 0.0
+        cursor = start
+        on_calendar = self._is_period_end(cursor)
+        while cursor < end:
+            period_end = self._get_period_end_after(cursor)
+            if on_calendar and period_end <= end:
+                months += self.method_period
+            else:
+                months += _month_fraction(cursor, min(period_end, end))
+            cursor = min(period_end, end)
+            on_calendar = cursor == period_end
+        return months
+
     def _get_lifetime_start(self):
         """ Day before the depreciation starts: the purchase date with prorata temporis,
         the start of the first period otherwise. """
@@ -581,7 +606,7 @@ class AccountAssetAsset(models.Model):
         sign = -1 if float_compare(self.value - self.salvage_value, 0.0, precision_rounding=currency.rounding) < 0 else 1
         residual_amount, imported_amount = sign * residual_amount, sign * imported_amount
         start = self._get_lifetime_start()
-        elapsed_months = _month_fraction(start, cursor)
+        elapsed_months = self._get_board_months(start, cursor)
         remaining_months = self._get_lifetime_months() - elapsed_months
         daily = self.prorata_computation_type == 'daily_computation'
         lifetime_end = self._get_lifetime_end() if daily else False
@@ -605,7 +630,7 @@ class AccountAssetAsset(models.Model):
             if currency.is_zero(residual_amount):
                 break
             period_end = self._get_period_end_after(cursor)
-            months = _month_fraction(cursor, period_end)
+            months = self._get_board_months(cursor, period_end)
             if daily:
                 # every day weighs the same: the share of the period in the life left, a year counting 365 days
                 days = (period_end - cursor).days
