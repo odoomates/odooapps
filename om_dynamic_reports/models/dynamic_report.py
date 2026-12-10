@@ -90,7 +90,7 @@ class OmDynamicReport(models.AbstractModel):
                                      'icon': 'donut_small', 'domain': []},
             'aml_filter_ids': {'label': _("Saved Filters"), 'model': 'ir.filters', 'icon': 'bookmark',
                                'domain': [['model_id', '=', 'account.move.line'],
-                                          '|', ['user_ids', '=', False], ['user_ids', 'in', [self.env.uid]]]},
+                                          '|', ['user_id', '=', False], ['user_id', '=', self.env.uid]]},
         }
         return {'key': key, **filters[key]}
 
