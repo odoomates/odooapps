@@ -163,8 +163,9 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
         grouped_2 = self._create_asset(validate_on=False, name='Grouped 2')
         draft = self._create_asset(validate_on=False, name='Draft')
         paused = self._create_asset(validate_on=False, name='Paused')
+        increased = self._create_asset(validate_on=False, name='Increased', value=1500.0)
         self.env.cr.execute(SQL("UPDATE account_asset_asset SET state = 'open' WHERE id IN %s",
-                                (running | grouped_1 | grouped_2)._ids))
+                                (running | grouped_1 | grouped_2 | increased)._ids))
         self.env.cr.execute(SQL("UPDATE account_asset_asset SET state = 'paused', pause_date = %s WHERE id = %s",
                                 date(2025, 3, 15), paused.id))
         self.env.invalidate_all()
@@ -185,6 +186,8 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
                                                                                                post=False)
         grouped = entry('2025-01-31', 200.0)
         paused_january = entry('2025-01-31', 100.0)
+        increased_january, revaluation = entry('2025-01-31', 100.0), entry('2025-02-15', 150.0)
+        increases = entry('2025-01-20', 200.0) | entry('2025-02-10', 100.0)
         # the board of 1.1.0, in its own table, dropped by the end of the upgrade
         self.env.cr.execute(SQL("""
             CREATE TABLE account_asset_depreciation_line (
@@ -200,10 +203,20 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
         rows += [(paused, paused.name, 1, 100.0, date(2025, 1, 31), paused_january),
                  (paused, paused.name, 2, 100.0, date(2025, 2, 28), None),
                  (paused, paused.name, 3, 50.0, date(2025, 3, 15), None)]
+        rows += [(increased, increased.name, 1, 100.0, date(2025, 1, 31), increased_january),
+                 (increased, '/re-evaluation', 2, 150.0, date(2025, 2, 15), revaluation),
+                 (increased, increased.name, 2, 100.0, date(2025, 2, 28), None)]
         for asset, name, sequence, amount, day, move in rows:
             self.env.cr.execute(SQL(
                 "INSERT INTO account_asset_depreciation_line (asset_id, name, sequence, amount, depreciation_date,"
                 " move_id) VALUES (%s, %s, %s, %s, %s, %s)", asset.id, name, sequence, amount, day, move and move.id))
+        # 19.0: re-evaluation lines are marked, value increases are entries of the asset (its value includes them)
+        self.env.cr.execute(SQL("ALTER TABLE account_asset_depreciation_line ADD COLUMN revaluation boolean"))
+        self.env.cr.execute(SQL("UPDATE account_asset_depreciation_line SET revaluation = (move_id = %s)",
+                                revaluation.id))
+        self.env.cr.execute(SQL("ALTER TABLE account_move ADD COLUMN asset_increase_id integer"))
+        self.env.cr.execute(SQL("UPDATE account_move SET asset_increase_id = %s WHERE id IN %s",
+                                increased.id, increases._ids))
 
         path = file_path('om_account_asset/migrations/2.0.0/post-migrate.py')
         spec = importlib.util.spec_from_file_location('om_account_asset.migrations.2.0.0.post-migrate', path)
@@ -235,6 +248,13 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
         self.assertEqual(board[0], paused_january)
         self.assertEqual(board[1:].mapped('auto_post'), ['at_date', 'at_date'])
         self.assertEqual(board[2].asset_period_start, date(2025, 2, 28))
+        # every value increase is an entry of its asset, outside the board; a re-evaluation is not a period
+        self.assertEqual(increases.depreciation_asset_id, increased)
+        self.assertEqual(set(increases.mapped('asset_entry_type')), {'value_increase'})
+        board = self._board(increased)
+        self.assertEqual(board.mapped('asset_entry_type'), ['depreciation', 'revaluation', 'depreciation'])
+        self.assertEqual(board[:2], increased_january | revaluation)
+        self.assertEqual(board.mapped('asset_period_start'), [date(2024, 12, 31), date(2025, 2, 15), date(2025, 1, 31)])
 
     def test_already_depreciated_amount_import(self):
         asset = self._create_asset(opening_depreciation=250.0)

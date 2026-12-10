@@ -49,15 +49,18 @@ def migrate(cr, version):
     """, SQL.identifier(LEGACY_LINE_TABLE)))
     grouped_move_ids = {move_id for move_id, in cr.fetchall()}
 
+    # 19.0 marks the lines of its re-evaluations, the versions before name them
+    has_revaluation = column_exists(cr, LEGACY_LINE_TABLE, 'revaluation')
     cr.execute(SQL("""
-        SELECT line.asset_id, line.amount, line.depreciation_date, line.move_id, line.name, move.state AS move_state
+        SELECT line.asset_id, line.amount, line.depreciation_date, line.move_id, line.name, move.state AS move_state,
+               %s AS revaluation
           FROM %s line
           JOIN account_asset_asset asset ON asset.id = line.asset_id
      LEFT JOIN account_move move ON move.id = line.move_id
          WHERE asset.state NOT IN ('draft', 'cancelled')
            AND line.depreciation_date IS NOT NULL
       ORDER BY line.asset_id, line.depreciation_date, line.sequence, line.id
-    """, SQL.identifier(LEGACY_LINE_TABLE)))
+    """, SQL('line.revaluation') if has_revaluation else SQL('FALSE'), SQL.identifier(LEGACY_LINE_TABLE)))
     lines_by_asset = defaultdict(list)
     for row in cr.dictfetchall():
         lines_by_asset[row['asset_id']].append(row)
@@ -92,7 +95,10 @@ def migrate(cr, version):
         last_posted_date = False
         for row in lines_by_asset[asset.id]:
             line_date = row['depreciation_date']
-            entry_type = 'revaluation' if 're-evaluation' in (row['name'] or '') else 'depreciation'
+            is_revaluation = row['revaluation'] or 're-evaluation' in (row['name'] or '')
+            entry_type = 'revaluation' if is_revaluation else 'depreciation'
+            # a re-evaluation is not a period of the board: the next depreciation covers its whole period
+            entry_start = line_date if is_revaluation else period_start
             if row['move_id'] in grouped_move_ids and row['move_state'] == 'posted':
                 imported_amounts[asset.id] += row['amount']
             elif row['move_id'] and row['move_id'] not in grouped_move_ids and row['move_state'] != 'cancel':
@@ -104,7 +110,7 @@ def migrate(cr, version):
                            asset_period_start = %s,
                            auto_post = CASE WHEN state = 'draft' AND %s THEN 'at_date' ELSE auto_post END
                      WHERE id = %s
-                """, [asset.id, entry_type, row['amount'], period_start, asset.state in RUNNING_STATES,
+                """, [asset.id, entry_type, row['amount'], entry_start, asset.state in RUNNING_STATES,
                       row['move_id']])
                 linked_count += 1
             elif asset.state in RUNNING_STATES and not (
@@ -116,12 +122,13 @@ def migrate(cr, version):
                     break
                 moves_to_create.append({
                     **asset._prepare_depreciation_move_vals(
-                        row['amount'], period_start, line_date, entry_type=entry_type),
+                        row['amount'], entry_start, line_date, entry_type=entry_type),
                     'auto_post': 'at_date',
                 })
             if row['move_state'] == 'posted' and (not resume_dates.get(asset.id) or line_date < resume_dates[asset.id]):
                 last_posted_date = line_date
-            period_start = line_date
+            if not is_revaluation:
+                period_start = line_date
 
         # 1.1.0 kept the date of the next depreciation after a pause, the time on hold is
         # now added to the life of the asset
@@ -158,6 +165,14 @@ def migrate(cr, version):
           FROM account_asset_asset asset
          WHERE move.id = asset.increase_move_id AND move.depreciation_asset_id IS NULL
     """)
+    # 19.0 keeps its value increases on the asset, several per asset, the value of the asset already raised
+    if column_exists(cr, 'account_move', 'asset_increase_id'):
+        cr.execute("""
+            UPDATE account_move move
+               SET depreciation_asset_id = asset.id, asset_entry_type = 'value_increase'
+              FROM account_asset_asset asset
+             WHERE move.asset_increase_id = asset.id AND move.depreciation_asset_id IS NULL
+        """)
     env.invalidate_all()
 
     Move = env['account.move'].with_context(tracking_disable=True, om_asset_board_update=True)
