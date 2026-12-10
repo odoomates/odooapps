@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.om.dynamic.reports</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block id="account_reports_settings" position="after">
+                <block title="Accounting Reports" id="om_dynamic_reports_settings">
+                    <setting id="om_show_pdf_reports"
+                             help="Show the classic PDF report menus under Reporting next to the Dynamic Reports, which print to PDF too.">
+                        <field name="om_show_pdf_reports"/>
+                    </setting>
+                </block>
+            </block>
+        </field>
+    </record>
+
+    <!-- the advert of accounting_pdf_reports for this module: not once it is installed -->
+    <record id="res_config_settings_view_form_no_advert" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.dynamic.reports.no.advert</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="accounting_pdf_reports.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//h2[following-sibling::div[1]/div[@name='report_setting_container']]" position="replace"/>
+            <xpath expr="//div[@name='report_setting_container']/.." position="replace"/>
+        </field>
+    </record>
+
+</odoo>
