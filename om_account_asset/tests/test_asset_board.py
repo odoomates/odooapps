@@ -57,3 +57,23 @@ class TestAssetBoard(AccountTestInvoicingCommon):
         # nothing depreciated twice or lost: the board ends on the value of the asset
         self.assertAlmostEqual(sum(amounts), 1200.0)
         self.assertEqual(board[-1].remaining_value, 0.0)
+
+    def test_rate_board(self):
+        """ A depreciation rate depreciates its share of the depreciable value every year, the last year what is
+        left. """
+        asset = self.env['account.asset.asset'].create({
+            'name': 'Machine',
+            'category_id': self.category.id,
+            'value': 1000.0,
+            'date': date(2025, 1, 1),
+            'method': 'linear',
+            'method_time': 'rate',
+            'method_rate': 30.0,
+            'method_period': 12,
+            'date_first_depreciation': 'last_day_period',
+        })
+        board = asset.depreciation_line_ids.sorted(lambda line: (line.depreciation_date, line.id))
+        self.assertEqual(board.mapped('amount'), [300.0, 300.0, 300.0, 100.0])
+        self.assertEqual(board.mapped('depreciation_date'),
+                         [date(2025, 12, 31), date(2026, 12, 31), date(2027, 12, 31), date(2028, 12, 31)])
+        self.assertEqual(board[-1].remaining_value, 0.0)

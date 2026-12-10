@@ -9,6 +9,12 @@ class AccountMove(models.Model):
 
     asset_depreciation_ids = fields.One2many('account.asset.depreciation.line', 'move_id',
                                              string='Assets Depreciation Lines')
+    asset_increase_id = fields.Many2one(
+        'account.asset.asset', string='Value Increase of', copy=False, readonly=True, index='btree_not_null',
+        help="Set on the entry raising the gross value of an asset by a re-evaluation.")
+    asset_increase_amount = fields.Float(
+        string='Value Increase', copy=False, readonly=True,
+        help="Technical field: the value added to the asset, in the currency of the asset.")
 
     def button_cancel(self):
         for move in self:
