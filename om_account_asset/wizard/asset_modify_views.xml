@@ -10,14 +10,34 @@
                 <group string="Asset Durations to Modify" col="4">
                     <group colspan="2" col="2">
                 	    <field name="name"/>
-                        <field name="method_number" attrs="{'invisible': [('asset_method_time', '=', 'end')]}"/>
+                        <field name="method_number" attrs="{'invisible': [('asset_method_time', 'in', ('end', 'rate'))]}"/>
+                        <field name="method_rate" attrs="{'invisible': [('asset_method_time', '!=', 'rate')],
+                                                          'required': [('asset_method_time', '=', 'rate')]}"/>
                     </group>
                     <group colspan="2" col="2">
-                        <field name="method_end" attrs="{'invisible': [('asset_method_time', '=', 'number')]}"/>
+                        <field name="method_end" attrs="{'invisible': [('asset_method_time', '!=', 'end')]}"/>
                         <label for="method_period"/>
                         <div>
                             <field name="method_period" class="oe_inline"/> months
                         </div>	                        
+                    </group>
+                </group>
+                <field name="asset_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <group string="Value" name="new_values">
+                    <group>
+                        <field name="change_value"/>
+                        <field name="date" attrs="{'invisible': [('change_value', '=', False)],
+                                                   'required': [('change_value', '=', True)]}"/>
+                    </group>
+                    <group attrs="{'invisible': [('change_value', '=', False)]}">
+                        <field name="value_at_date"/>
+                        <field name="new_depreciable_value"/>
+                        <field name="is_value_increase" invisible="1"/>
+                        <field name="increase_counterpart_account_id"
+                               attrs="{'invisible': [('is_value_increase', '=', False)],
+                                       'required': [('change_value', '=', True), ('is_value_increase', '=', True)]}"/>
                     </group>
                 </group>
                 <footer>

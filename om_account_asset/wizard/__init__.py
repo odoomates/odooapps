@@ -7,3 +7,5 @@ from . import asset_sell
 from . import asset_activate
 from . import asset_create_from_lines
 from . import asset_standard_categories
+from . import asset_pause
+from . import asset_depreciation_schedule
