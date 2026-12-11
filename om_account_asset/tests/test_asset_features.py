@@ -248,6 +248,12 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
         self.assertEqual(board[0], paused_january)
         self.assertEqual(board[1:].mapped('auto_post'), ['at_date', 'at_date'])
         self.assertEqual(board[2].asset_period_start, date(2025, 2, 28))
+        # resumed before they are posted: they stay, the rest of the board follows the pause
+        paused.resume(date(2025, 5, 1))
+        board = self._board(paused)
+        self.assertEqual(board[:4].mapped('date'), [date(2025, 1, 31), date(2025, 2, 28), date(2025, 3, 15),
+                                                    date(2025, 5, 31)])
+        self.assertAlmostEqual(sum(board.mapped('asset_depreciation_amount')), 1200.0)
         # every value increase is an entry of its asset, outside the board; a re-evaluation is not a period
         self.assertEqual(increases.depreciation_asset_id, increased)
         self.assertEqual(set(increases.mapped('asset_entry_type')), {'value_increase'})
