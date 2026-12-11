@@ -1136,6 +1136,9 @@ class AccountAssetDepreciationLine(models.Model):
             created_moves.filtered(lambda m: any(m.asset_depreciation_ids.mapped('asset_id.category_id.open_asset'))).action_post()
         return [x.id for x in created_moves]
 
+    def action_create_move(self):
+        self.create_move()
+
     def _prepare_move(self, line):
         category_id = line.asset_id.category_id
         analytic_distribution = line.asset_id.analytic_distribution
