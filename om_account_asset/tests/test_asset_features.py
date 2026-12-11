@@ -819,6 +819,66 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
         self.assertIn(b'Movement by Category', html)
         self.assertIn(b'Asset Register', html)
 
+    def _increase_on_the_asset(self, asset, day, amount):
+        """ A value increase booked on the asset itself, its value raised: as an upgraded 19.0 asset has them. """
+        company = asset.company_id
+        balance = asset.currency_id._convert(amount, company.currency_id, company, day)
+        line_vals = {'name': 'Increase', 'currency_id': asset.currency_id.id}
+        move = self.env['account.move'].create({
+            'date': day,
+            'journal_id': self.category.journal_id.id,
+            'move_type': 'entry',
+            'depreciation_asset_id': asset.id,
+            'asset_entry_type': 'value_increase',
+            'line_ids': [
+                Command.create({**line_vals, 'account_id': self.asset_account.id, 'balance': balance,
+                                'amount_currency': amount}),
+                Command.create({**line_vals, 'account_id': self.counterpart_account.id, 'balance': -balance,
+                                'amount_currency': -amount}),
+            ],
+        })
+        move.action_post()
+        self.env.cr.execute(SQL("UPDATE account_asset_asset SET value = value + %s WHERE id = %s", amount, asset.id))
+        self.env.invalidate_all()
+        return move
+
+    def _asset_account_balance(self, moves):
+        return sum(moves.exists().line_ids.filtered(
+            lambda line: line.account_id == self.asset_account and line.parent_state != 'cancel').mapped('balance'))
+
+    def test_value_increases_on_the_asset(self):
+        asset = self._create_asset(name='Increased', validate_on='2025-01-15')
+        self._autopost('2025-02-28')
+        increases = self._increase_on_the_asset(asset, date(2025, 3, 10), 300.0) \
+            | self._increase_on_the_asset(asset, date(2025, 6, 10), 300.0)
+        self.assertEqual(asset.value, 1800.0)
+        self.assertEqual(asset.entry_count, 4)
+        self.assertEqual(self.env['account.move'].search(asset.open_entries()['domain']),
+                         self._board(asset) | increases)
+        # each increase adds to the cost on its date
+        movements = []
+        for date_from, date_to in ((date(2025, 1, 1), date(2025, 3, 31)), (date(2025, 4, 1), date(2025, 12, 31))):
+            wizard = self.env['asset.depreciation.schedule'].create({
+                'date_from': date_from, 'date_to': date_to, 'category_ids': [Command.set(self.category.ids)]})
+            values = wizard._get_asset_movements(asset)
+            movements.append((values['cost_opening'], values['cost_additions'], values['cost_closing']))
+        self.assertEqual(movements, [(0.0, 1500.0, 1500.0), (1500.0, 300.0, 1800.0)])
+        # cancelled: the increases leave the books with the other entries of the asset
+        with freeze_time('2025-06-15'):
+            asset.set_to_cancelled()
+        self.assertEqual(asset.state, 'cancelled')
+        self.assertAlmostEqual(self._asset_account_balance(increases | increases.exists().reversal_move_ids), 0.0)
+
+    def test_dispose_value_increases_on_the_asset(self):
+        currency = self.setup_other_currency('EUR', rates=[('2025-01-01', 2.0), ('2025-03-01', 4.0)])
+        asset = self._create_asset(name='Increased', currency_id=currency.id, validate_on='2025-01-15')
+        increase = self._increase_on_the_asset(asset, date(2025, 3, 10), 300.0)
+        with freeze_time('2025-03-31'):
+            asset.set_to_close(disposal_date=date(2025, 3, 31))
+        # the gross value leaves the asset account as it came in: 1200 at 2.0, then 300 at 4.0
+        self.assertAlmostEqual(self._asset_account_balance(increase), 75.0)
+        self.assertAlmostEqual(self._asset_account_balance(asset.disposal_move_id), -675.0)
+
     def test_smart_buttons_of_the_bill_and_the_category(self):
         self.category.write({'create_from_bill': True, 'asset_per_unit': True})
         other_asset = self._create_asset(validate_on=False)

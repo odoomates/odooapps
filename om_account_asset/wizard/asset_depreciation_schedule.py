@@ -67,8 +67,11 @@ class AssetDepreciationSchedule(models.TransientModel):
         acquired_before = asset.date < self.date_from
         posted_moves = asset._get_board_moves().filtered(lambda m: m.state == 'posted')
         partial_disposals = posted_moves.filtered(lambda m: m.asset_entry_type == 'partial_disposal')
-        # the asset as acquired, before its partial disposals
-        cost = convert(asset.value, asset.date) + sum(
+        # the value increases booked on the asset itself add to the cost on their date
+        increases = asset._get_own_increase_moves().filtered(lambda m: m.state == 'posted')
+        increase_amounts = [(asset._get_increase_amount(move), move.date) for move in increases]
+        # the asset as acquired, before its partial disposals and value increases
+        cost = convert(asset.value - sum(amount for amount, _day in increase_amounts), asset.date) + sum(
             convert(move.asset_disposed_value, asset.date) for move in partial_disposals)
         # depreciation already recorded before the asset was entered in Odoo
         imported = convert(asset.opening_depreciation, asset.date) + sum(
@@ -76,6 +79,9 @@ class AssetDepreciationSchedule(models.TransientModel):
         movements = dict.fromkeys(MOVEMENT_KEYS, 0.0)
         movements['cost_opening' if acquired_before else 'cost_additions'] = cost
         movements['depreciation_opening' if acquired_before else 'depreciation_acquired'] = imported
+        for amount, day in increase_amounts:
+            if day <= self.date_to:
+                movements['cost_opening' if day < self.date_from else 'cost_additions'] += convert(amount, day)
         for move in posted_moves.filtered(lambda m: m.date <= self.date_to):
             before_period = move.date < self.date_from and acquired_before
             if move.asset_entry_type == 'partial_disposal':
