@@ -18,3 +18,5 @@ from . import report_tax_grid
 from . import report_ec_sales
 from . import report_custom
 from . import account_financial_report
+from . import ir_ui_menu
+from . import res_config_settings
