@@ -100,7 +100,7 @@ class OmDynamicReportDeferred(models.AbstractModel):
 
     @api.model
     def _odr_assets(self, options):
-        domain = [('company_id', 'in', self._odr_company_ids()), ('state', 'in', ('open', 'close')),
+        domain = [('company_id', 'in', self._odr_company_ids()), ('state', 'in', ('open', 'paused', 'close')),
                   ('category_id', 'in', self.env['account.asset.category'].search(self._odr_category_domain()).ids)]
         if options['category_ids']:
             domain.append(('category_id', 'in', options['category_ids']))
@@ -268,8 +268,10 @@ class OmDynamicReportDepreciation(models.AbstractModel):
     its accumulated depreciation at the start of the period, what the period
     added and removed, and both at its end with the net book value.
 
-    The figures are those of the boards of Assets Management: the
-    depreciation lines, a sale or disposal removing what was left.
+    The figures are those of the Depreciation Schedule of Assets Management
+    (one computation for both): the depreciation entries on their date, the
+    depreciation at import, the value increases, a sale or disposal removing
+    what was left.
     """
     _name = 'om.dynamic.report.depreciation'
     _inherit = 'om.dynamic.report.deferred'
@@ -354,54 +356,35 @@ class OmDynamicReportDepreciation(models.AbstractModel):
         ]
 
     @api.model
-    def _odr_asset_figures(self, asset, lines, date_from, date_to):
-        """The columns of an asset over the period, in the currency of the asset."""
-        gross = asset.value
-        acquired = asset.date
-        disposed = asset.disposal_date if asset.state == 'close' and asset.disposal_date else False
-
-        def accumulated(day):
-            """Depreciation accumulated at the end of ``day``, before a full disposal on it."""
-            if acquired > day:
-                return 0.0
-            return sum(lines.filtered(lambda line: line.depreciation_date <= day).mapped('amount'))
-
-        def gross_at(day):
-            return 0.0 if acquired > day else gross
-
-        day_before = date_from - timedelta(days=1)
-        gone_before = disposed and disposed < date_from
-        values = {
-            'gross_opening': 0.0 if gone_before else gross_at(day_before),
-            'gross_additions': gross if date_from <= acquired <= date_to else 0.0,
-            'dep_opening': 0.0 if gone_before else accumulated(day_before),
-            'dep_period': sum(lines.filtered(
-                lambda line: date_from <= line.depreciation_date <= date_to).mapped('amount')),
-            'gross_disposals': 0.0,
-            'dep_disposals': 0.0,
+    def _odr_asset_figures(self, asset, options, date_from, date_to):
+        """The columns of an asset over the period, in the currency of the asset; the depreciation at import counts
+        in the period the asset was acquired in."""
+        movements = asset._get_depreciation_movements(date_from, date_to, planned=options['recognition'] == 'all')
+        return {
+            'gross_opening': movements['cost_opening'],
+            'gross_additions': movements['cost_additions'],
+            'gross_disposals': movements['cost_disposals'],
+            'gross_closing': movements['cost_closing'],
+            'dep_opening': movements['depreciation_opening'],
+            'dep_period': movements['depreciation_acquired'] + movements['depreciation_charge'],
+            'dep_disposals': movements['depreciation_disposals'],
+            'dep_closing': movements['depreciation_closing'],
+            'book_value': movements['nbv_closing'],
         }
-        if disposed and date_from <= disposed <= date_to:
-            values['gross_disposals'] += gross_at(disposed)
-            values['dep_disposals'] += accumulated(disposed)
-        values['gross_closing'] = values['gross_opening'] + values['gross_additions'] - values['gross_disposals']
-        values['dep_closing'] = values['dep_opening'] + values['dep_period'] - values['dep_disposals']
-        values['book_value'] = values['gross_closing'] - values['dep_closing']
-        return values
 
     @api.model
     def _odr_tree(self, options):
         date_from, date_to = fields.Date.to_date(options['date_from']), fields.Date.to_date(options['date_to'])
-        assets = self._odr_assets(options).filtered(lambda a: a.date <= date_to)
-        lines = self._odr_board_lines(assets, options)
-        lines_by_asset = {asset.id: lines.filtered(lambda line, a=asset: line.asset_id == a)
-                          for asset in assets}
+        # the assets in the books during the period
+        assets = self._odr_assets(options).filtered(
+            lambda a: a.date <= date_to and not (a.disposal_date and a.disposal_date < date_from))
         keys = [key for key in ('gross_opening', 'gross_additions', 'gross_disposals', 'gross_closing',
                                 'dep_opening', 'dep_period', 'dep_disposals', 'dep_closing', 'book_value')]
         currency = self._om_currency()
         by_group = defaultdict(list)
         names = {}
         for asset in assets:
-            values = self._odr_asset_figures(asset, lines_by_asset[asset.id], date_from, date_to)
+            values = self._odr_asset_figures(asset, options, date_from, date_to)
             values = {key: self._odr_asset_amount(value, asset) for key, value in values.items()}
             if not all(currency.is_zero(values[key]) for key in keys):
                 group_key, names[group_key] = self._odr_asset_group(asset, options)
@@ -430,27 +413,24 @@ class OmDynamicReportDepreciation(models.AbstractModel):
 
     @api.model
     def _om_cell_action(self, options, line_id, column_key):
-        """The depreciation entries of a figure: before the period, in it, up to its end."""
+        """The depreciation entries of a figure, on their date: before the period, in it, up to its end."""
         asset_id = self._odr_line_id_part(line_id, 'asset')
         if not asset_id:
             return False
         asset = self.env['account.asset.asset'].browse(asset_id)
         Line = self.env['account.asset.depreciation.line']
         name = self.env._("Depreciations of %s", asset.name)
-        domain = self._odr_board_domain([asset_id], options)
-        if column_key == 'dep_opening':
-            domain.append(('depreciation_date', '<', options['date_from']))
-        elif column_key == 'dep_period':
-            domain += [('depreciation_date', '>=', options['date_from']),
-                       ('depreciation_date', '<=', options['date_to'])]
-        elif column_key == 'dep_disposals':
+        if column_key == 'dep_disposals':
             # the entry that removed the asset from the books
             disposed = asset.disposal_move_id.filtered(
                 lambda move: options['date_from'] <= fields.Date.to_string(move.date) <= options['date_to'])
             return self._odr_entries_action(name, Line, disposed)
-        else:
-            domain.append(('depreciation_date', '<=', options['date_to']))
-        return self._odr_entries_action(name, Line.search(domain))
+        date_from, date_to = fields.Date.to_date(options['date_from']), fields.Date.to_date(options['date_to'])
+        start = date_from if column_key == 'dep_period' else None
+        stop = date_from - timedelta(days=1) if column_key == 'dep_opening' else date_to
+        lines = Line.union(*[line for line, day in asset._get_depreciation_line_dates(
+            planned=options['recognition'] == 'all') if (not start or day >= start) and day <= stop])
+        return self._odr_entries_action(name, lines)
 
     @api.model
     def _om_line_action(self, options, line_id):

@@ -167,6 +167,17 @@ class TestAssetDisposal(AccountTestInvoicingCommon):
         self.assertEqual(asset.state, 'close')
         self.assertEqual(asset.disposal_date, date(2025, 3, 31))
 
+    def test_disposal_in_a_locked_period_is_refused(self):
+        asset = self._create_asset()
+        asset.depreciation_line_ids.sorted('depreciation_date')[:3].create_move(post_move=True)
+        self.env.company.fiscalyear_lock_date = date(2025, 3, 31)
+        moves = self.env['account.move'].search_count([])
+        with self.assertRaises(UserError):
+            asset.dispose(disposal_date=date(2025, 3, 31))
+        self.assertEqual(asset.state, 'open')
+        self.assertFalse(asset.disposal_move_id)
+        self.assertEqual(self.env['account.move'].search_count([]), moves)
+
     def test_sale_without_an_invoice_is_refused(self):
         asset = self._depreciate_all(self._create_asset())
         wizard = self.env['asset.sell'].with_context(
