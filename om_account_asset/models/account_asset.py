@@ -1003,14 +1003,16 @@ class AccountAssetAsset(models.Model):
                 raise UserError(_('"%(asset)s" was paused on %(date)s, resume it after that day.',
                                   asset=asset.name, date=asset.pause_date))
             asset._check_lock_date(on_date)
-            paused_months = _month_fraction(asset.pause_date, on_date - timedelta(days=1))
+            pause_date = asset.pause_date
+            paused_months = _month_fraction(pause_date, on_date - timedelta(days=1))
             asset.write({
                 'state': 'open',
                 'pause_date': False,
                 'paused_months': asset.paused_months + paused_months,
                 'depreciation_restart_date': on_date,
             })
-            asset._recompute_board()
+            # the entries up to the pause depreciate the time before it, also when not posted yet
+            asset._recompute_board(keep_until=pause_date)
             asset.message_post(body=_('Depreciation resumed on %(date)s. %(note)s', date=on_date, note=note or ''))
 
     def activate_depreciation(self, on_date, category, note=None):
