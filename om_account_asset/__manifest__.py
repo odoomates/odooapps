@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 19 Assets Management',
-    'version': '1.4.4',
+    'version': '1.4.5',
     'author': 'Odoo Mates, Odoo SA',
     'depends': ['account'],
     'description': """Manage assets owned by a company or a person. 
