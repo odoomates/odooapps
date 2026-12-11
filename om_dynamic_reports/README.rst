@@ -201,10 +201,14 @@ The horizontal group **By company** gives a column per company and the total.
 Menus
 =====
 
-Accounting > Reporting > Dynamic Reports, and the menus you add to your own
-financial reports (see Custom financial reports). The PDF reports keep their menus. To
-hide the menus you do not use, install the free **Restrict Menu** app
-(``om_restrict_menu``) and hide them per user.
+Accounting > Reporting > Dynamic Reports, first in the Reporting menu, and the
+menus you add to your own financial reports (see Custom financial reports).
+
+Once this module is installed, the PDF report menus that have a dynamic version
+are hidden. To see the PDF reports again, go to Accounting > Configuration >
+Settings > Accounting Reports, enable **Show Classic PDF Reports** and save. On a
+database updated from an earlier version the option is already enabled: nothing
+changes until you turn it off.
 
 Access
 ======

@@ -16,6 +16,8 @@
         'security/ir.model.access.csv',
         'wizard/asset_depreciation_confirmation_wizard_views.xml',
         'wizard/asset_modify_views.xml',
+        'wizard/asset_pause_views.xml',
+        'wizard/asset_depreciation_schedule_views.xml',
         'wizard/asset_sell_views.xml',
         'wizard/asset_activate_views.xml',
         'wizard/asset_create_from_lines_views.xml',
@@ -27,6 +29,8 @@
         'views/account_account_views.xml',
         'views/product_views.xml',
         'report/account_asset_report_views.xml',
+        'report/report_style.xml',
+        'report/report_depreciation_schedule.xml',
     ],
     'assets': {
         'web.assets_backend': [
