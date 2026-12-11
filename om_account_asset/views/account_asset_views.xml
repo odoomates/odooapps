@@ -100,8 +100,12 @@
                                     <field name="remaining_value" readonly="1" widget="monetary" string="Residual"/>
                                     <field name="move_check" readonly="1"
                                            invisible="parent_state != 'open'"/>
-                                    <field name="move_posted_check" invisible="1"/>
-                                    <field name="parent_state" invisible="1"/>
+                                    <field name="move_posted_check" readonly="1"
+                                           invisible="parent_state != 'open'"/>
+                                    <field name="parent_state" column_invisible="True"/>
+                                    <button name="action_create_move" type="object" icon="fa-circle"
+                                            title="Create Entry"
+                                            invisible="parent_state != 'open' or move_check"/>
                                 </tree>
                                 <form string="Depreciation Lines" create="false">
                                     <group>
