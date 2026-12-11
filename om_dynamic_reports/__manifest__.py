@@ -20,6 +20,7 @@
         'security/ir.model.access.csv',
         'data/horizontal_group_data.xml',
         'views/menu.xml',
+        'views/res_config_settings_views.xml',
         'views/horizontal_group_views.xml',
         'views/account_financial_report_views.xml',
     ],
