@@ -1,9 +1,9 @@
 {
-    'name': 'Approvals',
+    'name': 'Approvals - Multi-Level Approval for Any Button',
     'version': '1.1.4',
     'category': 'Productivity',
-    'summary': 'Approval flows for any app: a button waits for its approval before it runs, e.g. confirming a '
-               'sale order above an amount',
+    'summary': 'Multi-level approvals for quotations, purchase orders, vendor bills, payments, transfers and any '
+               'button of any app, without code: amount limits, several approvers, locked records',
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
