@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.om.dynamic.reports</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@id='storno']/preceding-sibling::h2[1]" position="before">
+                <h2>Accounting Reports</h2>
+                <div class="row mt16 o_settings_container" id="om_dynamic_reports_settings">
+                    <div class="col-12 col-lg-6 o_setting_box" name="om_show_pdf_reports">
+                        <div class="o_setting_left_pane">
+                            <field name="om_show_pdf_reports"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="om_show_pdf_reports"/>
+                            <div class="text-muted">
+                                Show the classic PDF report menus under Reporting next to the Dynamic Reports, which print to PDF too.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- the advert of accounting_pdf_reports for this module: not once it is installed -->
+    <record id="res_config_settings_view_form_no_advert" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.dynamic.reports.no.advert</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="accounting_pdf_reports.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//h2[following-sibling::div[1]/div[@name='report_setting_container']]" position="replace"/>
+            <xpath expr="//div[@name='report_setting_container']/.." position="replace"/>
+        </field>
+    </record>
+
+</odoo>

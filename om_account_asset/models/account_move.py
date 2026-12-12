@@ -92,10 +92,14 @@ class AccountMoveLine(models.Model):
             rec.asset_end_date = False
             cat = rec.asset_category_id
             if cat:
-                if cat.method_number == 0 or cat.method_period == 0:
-                    raise UserError(_('The number of depreciations or the period length of '
-                                      'your asset category cannot be 0.'))
-                months = cat.method_number * cat.method_period
+                if cat.method_time == 'rate' and cat.method_rate > 0 and cat.method_period:
+                    # a life of 100 / rate years
+                    months = round(1200.0 / cat.method_rate)
+                else:
+                    if cat.method_number == 0 or cat.method_period == 0:
+                        raise UserError(_('The number of depreciations or the period length of '
+                                          'your asset category cannot be 0.'))
+                    months = cat.method_number * cat.method_period
                 if rec.move_id.move_type in ['out_invoice', 'out_refund']:
                     price_subtotal = self.currency_id._convert(
                         self.price_subtotal,

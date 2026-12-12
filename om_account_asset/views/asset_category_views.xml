@@ -63,6 +63,8 @@
                             <field name="method_number" string="Number of Entries"
                                    attrs="{'invisible':['|',('method_time','!=','number'), ('type','=', False)],
                                     'required':[('method_time','=','number')]}"/>
+                            <field name="method_rate"
+                                   attrs="{'invisible': [('method_time','!=','rate')], 'required': [('method_time','=','rate')]}"/>
                             <label for="method_period" string="One Entry Every"/>
                             <div>
                                 <field name="method_period" nolabel="1"
@@ -86,8 +88,10 @@
                         <group attrs="{'invisible': [('type','=','sale')]}" string="Depreciation Method">
                             <field name="method" widget="radio"/>
                             <field name="method_progress_factor"
-                                   attrs="{'invisible':[('method','in',('linear', 'none'))], 'required':[('method','=','degressive')]}"/>
-                            <field name="degressive_year" attrs="{'invisible': [('method', '!=', 'degressive')]}"/>
+                                   attrs="{'invisible':[('method','in',('linear', 'none'))],
+                                           'required':[('method','in',('degressive', 'degressive_then_linear'))]}"/>
+                            <field name="degressive_year"
+                                   attrs="{'invisible': [('method', 'not in', ('degressive', 'degressive_then_linear'))]}"/>
                             <field name="prorata" attrs="{'invisible': [('method_time','=','end')]}"/>
                             <field name="prorata_computation_type" attrs="{'invisible': [('method','=','none')]}"/>
                             <field name="salvage_value_pct" attrs="{'invisible': [('method','=','none')]}"/>

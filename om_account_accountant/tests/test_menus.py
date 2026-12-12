@@ -44,6 +44,12 @@ EMPTIED = (
 @tagged('post_install', '-at_install')
 class TestMenus(TransactionCase):
 
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # Dynamic Reports may hide the PDF report menus (setting "Show Classic PDF Reports")
+        cls.env['ir.config_parameter'].sudo().set_param('om_dynamic_reports.show_pdf_reports', 'True')
+
     def test_menus_are_arranged(self):
         for xmlid, parent in PARENTS.items():
             with self.subTest(menu=xmlid):

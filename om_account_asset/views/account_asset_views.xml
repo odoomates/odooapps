@@ -14,11 +14,19 @@
                             states="open" groups="account.group_account_manager"
                             confirm="The depreciation entries not posted yet are computed again from the method of the asset; the posted ones stay as they are. Continue?"/>
                     <button name="%(action_asset_sell)d" type="action" string="Sell or Dispose"
-                            attrs="{'invisible': ['|', ('state', 'not in', ('open', 'close')), ('disposal_date', '!=', False)]}"
+                            attrs="{'invisible': ['|', ('state', 'not in', ('open', 'paused', 'close')), ('disposal_date', '!=', False)]}"
                             class="oe_highlight"/>
                     <button name="set_to_draft" string="Set to Draft" type="object"
                             attrs="{'invisible': ['|', ('entry_count', '!=', 0), ('state', '!=', 'open')]}"/>
                     <button name="%(action_asset_modify)d" states="open" string="Modify Depreciation" type="action"/>
+                    <button name="%(action_asset_pause)d" string="Resume Depreciation" type="action" class="btn-primary"
+                            states="paused" groups="account.group_account_manager"/>
+                    <button name="%(action_asset_pause)d" string="Pause" type="action"
+                            states="open" groups="account.group_account_manager"/>
+                    <button name="set_to_cancelled" string="Cancel" type="object"
+                            states="open,paused,close"
+                            groups="account.group_account_manager"
+                            confirm="The draft journal entries of this asset will be deleted and the posted ones reversed. Continue?"/>
                     <button name="%(action_asset_activate)d" string="Activate Depreciation" type="action" class="btn-primary"
                             attrs="{'invisible': ['|', ('state', '!=', 'open'), ('method', '!=', 'none')]}"
                             groups="account.group_account_manager"/>
@@ -39,6 +47,10 @@
                     <field name="refund_ids" invisible="1"/>
                     <widget name="web_ribbon" title="Disposed" bg_color="bg-secondary"
                             attrs="{'invisible': [('disposal_date', '=', False)]}"/>
+                    <widget name="web_ribbon" title="Paused" bg_color="bg-warning"
+                            attrs="{'invisible': [('state', '!=', 'paused')]}"/>
+                    <widget name="web_ribbon" title="Cancelled" bg_color="bg-danger"
+                            attrs="{'invisible': [('state', '!=', 'cancelled')]}"/>
                     <div class="oe_title">
                         <label for="name" class="oe_edit_only"/>
                         <h1>
@@ -69,8 +81,12 @@
                             <field name="salvage_value" widget="monetary"
                                    options="{'currency_field': 'currency_id'}"
                                    attrs="{'invisible': [('type','=','sale')]}"/>
+                            <field name="opening_depreciation" string="Depreciated at Import" widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"
+                                   attrs="{'invisible': [('type','=','sale')]}"/>
                             <field name="value_residual" widget="monetary" options="{'currency_field': 'currency_id'}"/>
                             <field name="book_value" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                            <field name="pause_date" attrs="{'invisible': [('state', '!=', 'paused')]}"/>
                             <field name="disposal_date" attrs="{'invisible': [('disposal_date', '=', False)]}"/>
                             <field name="disposal_result" widget="monetary"
                                    options="{'currency_field': 'currency_id'}"
@@ -116,13 +132,16 @@
                                     </group>
                                 </form>
                             </field>
+                            <p class="text-muted" attrs="{'invisible': [('opening_depreciation', '=', 0)]}">
+                                The depreciation at import is deducted from the first periods of the board.
+                            </p>
                         </page>
                         <page string="Depreciation Information">
                             <group>
                                 <field name="method" widget="radio" attrs="{'invisible': [('type','=','sale')]}"/>
                                 <field name="method_progress_factor"
-                                       attrs="{'invisible':[('method','in',('linear', 'none'))], 'required':[('method','=','degressive')]}"/>
-                                <field name="degressive_year" attrs="{'invisible': [('method', '!=', 'degressive')]}"/>
+                                       attrs="{'invisible':[('method','in',('linear', 'none'))], 'required':[('method','in',('degressive', 'degressive_then_linear'))]}"/>
+                                <field name="degressive_year" attrs="{'invisible': [('method', 'not in', ('degressive', 'degressive_then_linear'))]}"/>
                                 <field name="method_time" string="Time Method Based On"
                                        widget="radio" attrs="{'invisible': [('type','!=','purchase')]}"/>
                                 <field name="prorata" attrs="{'invisible': [('method_time','=','end')]}"/>
@@ -130,12 +149,15 @@
                             </group>
                             <group>
                                 <field name="method_number"
-                                       attrs="{'invisible':[('method_time','=','end')],
+                                       attrs="{'invisible':[('method_time','in',('end', 'rate'))],
                                                'required':[('method_time','=','number')]}"/>
+                                <field name="method_rate"
+                                       attrs="{'invisible':[('method_time','!=','rate')],
+                                               'required':[('method_time','=','rate')]}"/>
                                 <field name="method_period"/>
                                 <field name="method_end"
                                        attrs="{'required': [('method_time','=','end')],
-                                               'invisible':[('method_time','=','number')]}"/>
+                                               'invisible':[('method_time','!=','end')]}"/>
                             </group>
                         </page>
                         <page string="Journal Items" name="original_lines" attrs="{'invisible': [('original_move_line_ids', '=', [])]}">
@@ -197,7 +219,7 @@
                                 <div class="col-6">
                                     <span class="float-right text-end">
                                         <field name="state" widget="kanban_label_selection"
-                                               options="{'classes': {'draft': 'primary', 'open': 'success', 'close': 'default'}}"/>
+                                               options="{'classes': {'draft': 'primary', 'open': 'success', 'paused': 'warning', 'close': 'default', 'cancelled': 'danger'}}"/>
                                     </span>
                                 </div>
                             </div>
@@ -212,7 +234,8 @@
         <field name="name">account.asset.asset.purchase.tree</field>
         <field name="model">account.asset.asset</field>
         <field name="arch" type="xml">
-            <tree string="Assets" decoration-info="(state == 'draft')" decoration-muted="(state == 'close')">
+            <tree string="Assets" decoration-info="(state == 'draft')" decoration-warning="(state == 'paused')"
+                  decoration-muted="(state in ('close', 'cancelled'))">
                 <field name="name"/>
                 <field name="category_id" string="Asset Category"/>
                 <field name="group_id" optional="hide"/>
@@ -234,8 +257,10 @@
             <search string="Asset Account">
                 <field name="name" string="Asset"/>
                 <field name="date"/>
-                <filter string="Current" name="current" domain="[('state','in', ('draft','open'))]"
-                        help="Assets in draft and open states"/>
+                <filter string="Current" name="current" domain="[('state','in', ('draft','open','paused'))]"
+                        help="Assets in draft, open and paused states"/>
+                <filter string="Paused" name="paused" domain="[('state','=', 'paused')]"/>
+                <filter string="Cancelled" name="cancelled" domain="[('state','=', 'cancelled')]"/>
                 <filter string="Closed" name="closed" domain="[('state','=', 'close')]"
                         help="Assets in closed state"/>
                 <field name="category_id" string="Asset Category"/>
