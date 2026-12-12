@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_partner_form_das2" model="ir.ui.view">
+        <field name="name">res.partner.form.das2</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="account.view_partner_property_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='accounting']/group" position="inside">
+                <group string="DAS2 (France)" name="om_das2" invisible="'FR' not in fiscal_country_codes"
+                       groups="account.group_account_invoice,account.group_account_readonly">
+                    <field name="om_das2_type"/>
+                    <field name="om_das2_profession"/>
+                    <field name="om_das2_excluded"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
