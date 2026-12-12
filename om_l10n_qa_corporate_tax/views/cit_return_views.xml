@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_cit_return_list" model="ir.ui.view">
+        <field name="name">om.l10n.qa.cit.return.list</field>
+        <field name="model">om.l10n.qa.cit.return</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="due_date"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="profit_before_tax" optional="show"/>
+                <field name="taxable_income" optional="show"/>
+                <field name="tax" sum="Total"/>
+                <field name="reference" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'filed'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_cit_return_search" model="ir.ui.view">
+        <field name="name">om.l10n.qa.cit.return.search</field>
+        <field name="model">om.l10n.qa.cit.return</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="reference"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filed" string="Filed" domain="[('state', '=', 'filed')]"/>
+                <group>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_cit_return_form" model="ir.ui.view">
+        <field name="name">om.l10n.qa.cit.return.form</field>
+        <field name="model">om.l10n.qa.cit.return</field>
+        <field name="arch" type="xml">
+            <form string="Corporate Income Tax">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft' or compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_compute" type="object" string="Compute Again"
+                            invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"
+                            help="Amounts changed by hand are kept; the amounts of the books are refreshed next to them."/>
+                    <button name="action_export_xlsx" type="object" string="Export Excel" invisible="not compute_date"/>
+                    <button name="action_file" type="object" string="Mark as Filed" class="btn-primary"
+                            invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'filed'"
+                            groups="account.group_account_manager"
+                            confirm="The year will be open to changes again. Continue?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <field name="checks_html" nolabel="1" readonly="1" invisible="not checks_html"/>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state == 'filed' or compute_date"/>
+                            <label for="date_from" string="Tax Year"/>
+                            <div class="o_row">
+                                <field name="date_from" readonly="state == 'filed'"/>
+                                <span>-</span>
+                                <field name="date_to" readonly="state == 'filed'"/>
+                            </div>
+                            <field name="due_date"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="reference" readonly="state == 'filed'"/>
+                            <field name="filing_date" readonly="state == 'filed'"/>
+                            <field name="compute_date" invisible="not compute_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Tax" name="tax">
+                            <group>
+                                <group string="From the Books">
+                                    <field name="revenue"/>
+                                    <field name="net_profit"/>
+                                    <field name="income_tax_expense"/>
+                                    <field name="profit_before_tax" class="fw-bold"/>
+                                    <field name="adjustments_total"/>
+                                    <field name="adjusted_income" class="fw-bold"/>
+                                    <field name="losses_used"/>
+                                    <field name="taxable_income" class="fw-bold"/>
+                                </group>
+                                <group string="Owners and Tax">
+                                    <field name="exempt_percent" readonly="state == 'filed'"/>
+                                    <field name="taxable_share"/>
+                                    <field name="rate" readonly="state == 'filed'"/>
+                                    <field name="tax" class="fw-bold"/>
+                                    <field name="tax_paid" readonly="state == 'filed'"/>
+                                    <field name="tax_payable" class="fw-bold"/>
+                                    <field name="difference_books" decoration-warning="difference_books != 0"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Reconciliation" name="reconciliation" invisible="not compute_date">
+                            <field name="reconciliation_html" nolabel="1" readonly="1"/>
+                            <p class="text-muted">
+                                From the net profit of the accounts to the tax payable, in the currency of the company,
+                                for the accountant and the auditor.
+                            </p>
+                        </page>
+                        <page string="Adjustments" name="adjustments">
+                            <field name="line_ids" readonly="state == 'filed'">
+                                <list editable="bottom" decoration-info="is_manual">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="category_id"/>
+                                    <field name="name"/>
+                                    <field name="computed_amount" optional="show"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="note" optional="show"/>
+                                    <field name="is_manual" optional="hide"/>
+                                    <button name="action_reset_to_books" type="object" icon="undo"
+                                            title="Back to the books" invisible="not is_manual or parent.state == 'filed'"/>
+                                </list>
+                            </field>
+                            <group>
+                                <group>
+                                    <field name="donation_percent" readonly="state == 'filed'"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Tax Losses" name="losses">
+                            <field name="loss_ids" readonly="state == 'filed'">
+                                <list editable="bottom" decoration-info="is_manual">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="loss_year"/>
+                                    <field name="amount_bf" sum="Total"/>
+                                    <field name="amount_used" sum="Total"/>
+                                    <field name="amount_expired" sum="Total"/>
+                                    <field name="amount_cf" sum="Total"/>
+                                    <field name="is_manual" optional="hide"/>
+                                </list>
+                            </field>
+                            <group>
+                                <group>
+                                    <field name="loss_years" readonly="state == 'filed'"/>
+                                    <field name="losses_cf"/>
+                                </group>
+                            </group>
+                            <p class="text-muted">
+                                The losses carried forward by the previous return come by themselves. Enter the losses
+                                of the years before your first return in Odoo with their year and amount.
+                            </p>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_cit_return" model="ir.actions.act_window">
+        <field name="name">Corporate Income Tax Returns</field>
+        <field name="res_model">om.l10n.qa.cit.return</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Prepare the corporate income tax of a year</p>
+            <p>From the accounting profit to the tax: adjustments, losses, the exempt share of the Qatari and GCC
+                owners and the tax at 10 %, for the return filed on Dhareeba within four months of the year end.</p>
+        </field>
+    </record>
+
+</odoo>
