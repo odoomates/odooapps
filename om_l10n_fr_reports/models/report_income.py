@@ -1,9 +1,11 @@
+from datetime import date
+
 from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models
 from odoo.tools.translate import LazyTranslate
 
-from .pcg import INCOME_LINES, INCOME_STATEMENT, income_target
+from .pcg import INCOME_LAYOUTS, REFORM_2025, REFORM_2025_START, income_target
 
 _lt = LazyTranslate(__name__)
 
@@ -12,6 +14,9 @@ class OmL10nFrIncomeStatement(models.AbstractModel):
     """Compte de resultat: the income statement by nature in the layout of the Plan Comptable General (ANC
     regulation 2014-03, basic system): operating, financial and exceptional income and expenses, employee
     profit-sharing, income tax and the profit or loss, for a period and the same period one year earlier.
+
+    The fiscal years beginning on or after 1 January 2025 follow the layout of ANC regulation 2022-06, the year
+    before in the same layout as the comparative; the earlier fiscal years keep the layout of regulation 2014-03.
 
     The accounts of classes 6 and 7 land on their line by the prefix of their code; an income or expense account
     out of the chart on the other income or other expenses line (the exchange difference accounts of the company
@@ -63,9 +68,16 @@ class OmL10nFrIncomeStatement(models.AbstractModel):
                           previous=self._fr_period_label(periods[1]))
 
     @api.model
-    def _fr_income_line(self, account):
+    def _fr_layout(self, options):
+        """The layout of the statement: REFORM_2025 for a fiscal year beginning on or after 1 January 2025 (ANC
+        regulation 2022-06), False before."""
+        fiscal_start = self._om_year_dates(fields.Date.to_date(options['date_from']))[0]
+        return REFORM_2025 if fiscal_start >= date(*REFORM_2025_START) else False
+
+    @api.model
+    def _fr_income_line(self, account, layout=False):
         """(line, known) of an income or expense account."""
-        line, known = income_target(self._odr_account_code(account))
+        line, known = income_target(self._odr_account_code(account), layout)
         if line:
             return line, known
         companies = self._odr_companies()
@@ -87,16 +99,18 @@ class OmL10nFrIncomeStatement(models.AbstractModel):
         date_to = fields.Date.to_string(period['date_to'])
         report = self._om_prepare({**options, 'date_from': date_from, 'date_to': date_to})
         domain = report._odr_domain(options, date_from=date_from, date_to=date_to)
+        layout = self._fr_layout(options)
+        lines = INCOME_LAYOUTS[layout][2]
         amounts = {}
         parts = {}
         unknown = []
         for account, _partner, balance in report._fr_balances(domain, flow=True):
             if not report._fr_in_statement(account):
                 continue
-            line, known = report._fr_income_line(account)
+            line, known = report._fr_income_line(account, layout)
             if not known:
                 unknown.append(account)
-            value = -balance if INCOME_LINES[line] > 0 else balance
+            value = -balance if lines[line] > 0 else balance
             amounts[line] = amounts.get(line, 0.0) + value
             key, part_domain = report._fr_account_part(account, None)
             report._fr_add_part(parts, line, key, report._odr_account_name(account), {'amount': value}, part_domain)
@@ -112,7 +126,7 @@ class OmL10nFrIncomeStatement(models.AbstractModel):
         computed = [self._fr_period_amounts(options, period) for period in periods]
         values = {}
         names = {}
-        for kind, key, label, _level, extra in INCOME_STATEMENT:
+        for kind, key, label, _level, extra in INCOME_LAYOUTS[self._fr_layout(options)][0]:
             names[key] = str(label)
             if kind == 'line':
                 values[key] = {column: computed[index][0].get(key, 0.0) for index, column in enumerate(('n', 'n1'))}
@@ -132,7 +146,7 @@ class OmL10nFrIncomeStatement(models.AbstractModel):
     @api.model
     def _om_compute(self, options):
         data = self._fr_compute(options)
-        tree = self._fr_tree(INCOME_STATEMENT, data, options, self._om_get_columns(options))
+        tree = self._fr_tree(INCOME_LAYOUTS[self._fr_layout(options)][0], data, options, self._om_get_columns(options))
         if options['search']:
             tree = self._om_search_tree(tree, options['search'])
         return {**data, 'tree': tree, 'total': False}
@@ -149,6 +163,11 @@ class OmL10nFrIncomeStatement(models.AbstractModel):
 
     @api.model
     def _om_export_extra(self, options):
+        if self._fr_layout(options) == REFORM_2025:
+            return {'note': self.env._(
+                "Layout of the Plan Comptable Général (ANC regulation 2014-03 as amended by regulation 2022-06, "
+                "fiscal years beginning on or after 1 January 2025), basic system, by nature; the year before is "
+                "shown in the same layout. Amounts in %(currency)s.", currency=self._om_currency().name)}
         return {'note': self.env._(
             "Layout of the Plan Comptable Général (ANC regulation 2014-03), basic system, by nature. Amounts in "
             "%(currency)s.", currency=self._om_currency().name)}

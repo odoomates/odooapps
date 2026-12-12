@@ -30,6 +30,16 @@ between the two is booked on the regulated provision account:
   the Derogatory Depreciation Schedule PDF, and Accounting > Reporting >
   Derogatory Depreciation for all assets by fiscal year (list and pivot).
 
+* **Non-deductible depreciation** (not derogatory): a tax deduction ceiling
+  per asset, e.g. a passenger vehicle whose depreciation is deductible only up
+  to a ceiling (CGI art. 39-4). Each fiscal year the depreciation above the
+  ceiling, depreciation x (1 - ceiling / gross value), is to be added back to
+  the taxable result: 40,000 gross, 18,300 ceiling and 8,000 depreciation give
+  3,660 deductible and 4,340 to add back. Reporting > Management >
+  Non-Deductible Depreciation lists it per asset and fiscal year from the
+  posted depreciation entries. Nothing is booked; it is kept apart from the
+  fiscal plan.
+
 Accounts
 ========
 

@@ -51,3 +51,18 @@ Reports
   depreciation, allowance, reversal and derogatory balance per fiscal year.
 * Accounting > Reporting > Derogatory Depreciation: every asset by fiscal
   year, in a list or a pivot table.
+
+Non-deductible depreciation (tax ceiling)
+=========================================
+
+Not derogatory depreciation: for an asset whose depreciation is deductible for
+tax only up to a ceiling (e.g. a passenger vehicle, CGI art. 39-4), enter the
+**Tax Deduction Ceiling** in the Fiscal Plan tab of the asset. The accounting
+depreciation does not change and nothing is booked.
+
+Accounting > Reporting > Management > **Non-Deductible Depreciation**: choose
+the fiscal years (the last closed one by default) and Show. Each asset with a
+ceiling gets one line per fiscal year: the depreciation posted in the year,
+the deductible part (depreciation x ceiling / gross value) and the part to add
+back to the taxable result. Example: gross value 40,000, ceiling 18,300,
+depreciation 8,000 a year: 3,660 deductible, 4,340 to add back.

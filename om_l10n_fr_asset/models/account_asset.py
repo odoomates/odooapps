@@ -55,6 +55,12 @@ class AccountAssetAsset(models.Model):
         compute='_compute_derogatory_balance',
         help="Derogatory depreciation in the books for this asset: the balance at import plus the posted entries.")
     derogatory_entry_count = fields.Integer(compute='_compute_derogatory_balance')
+    tax_ceiling = fields.Monetary(
+        string='Tax Deduction Ceiling', tracking=True, copy=True,
+        help="Part of the gross value whose depreciation is deductible for tax, e.g. the ceiling of a passenger "
+             "vehicle (CGI art. 39-4). Each year the depreciation of the share above it, depreciation x (1 - "
+             "ceiling / gross value), is added back to the taxable result (Non-Deductible Depreciation report). "
+             "Nothing is booked. 0 for no ceiling.")
 
     @api.depends('fiscal_method', 'fiscal_duration')
     def _compute_fiscal_coefficient(self):
@@ -104,6 +110,48 @@ class AccountAssetAsset(models.Model):
             if not asset.fiscal_start_date:
                 raise ValidationError(self.env._('Set the fiscal start date of "%s".', asset.name))
             _check_fiscal_plan(asset, asset.name)
+
+    @api.constrains('tax_ceiling', 'value', 'currency_id', 'company_id')
+    def _check_tax_ceiling(self):
+        for asset in self.filtered('tax_ceiling'):
+            if asset.currency_id.compare_amounts(asset.tax_ceiling, 0.0) < 0:
+                raise ValidationError(self.env._('The tax deduction ceiling of "%s" cannot be negative.', asset.name))
+            if asset.currency_id != asset.company_id.currency_id:
+                raise ValidationError(self.env._(
+                    'The tax deduction ceiling of "%s" is in the currency of the company: give the asset the '
+                    'currency of the company or remove the ceiling.', asset.name))
+
+    def _get_tax_addback_rows(self, date_from, date_to):
+        """ The depreciation above the tax deduction ceiling, fiscal year by fiscal year from the one containing
+        `date_from` to the one containing `date_to`: the posted depreciation entries of each year, split in
+        proportion to the ceiling over the gross value.
+
+        :return: list of dicts: asset_id, date_from, date_to (the fiscal year), depreciation, deductible, addback
+        """
+        rows = []
+        for asset in self.filtered(lambda a: a.tax_ceiling and a.type == 'purchase'):
+            currency = asset.company_id.currency_id
+            if currency.compare_amounts(asset.value, 0.0) <= 0:
+                continue
+            share = min(asset.tax_ceiling, asset.value) / asset.value
+            moves = asset.depreciation_move_ids.filtered(
+                lambda m: m.state == 'posted' and m.asset_entry_type == 'depreciation')
+            for year_start, year_end in asset._get_fiscal_years(date_from, date_to):
+                depreciation = currency.round(sum(
+                    moves.filtered(lambda m, start=year_start, end=year_end: start <= m.date <= end)
+                    .mapped('asset_depreciation_amount')))
+                if currency.is_zero(depreciation):
+                    continue
+                deductible = currency.round(depreciation * share)
+                rows.append({
+                    'asset_id': asset.id,
+                    'date_from': year_start,
+                    'date_to': year_end,
+                    'depreciation': depreciation,
+                    'deductible': deductible,
+                    'addback': currency.round(depreciation - deductible),
+                })
+        return rows
 
     @api.constrains('derogatory')
     def _check_derogatory_untick(self):

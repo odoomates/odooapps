@@ -1,9 +1,10 @@
-==========================================================
-France - Intrastat (DEB, EMEBI and VAT Summary Statement)
-==========================================================
+=====================================================
+France - Intrastat (EMEBI and VAT Summary Statement)
+=====================================================
 
 The French layer of the Intrastat Reports module (``om_account_intrastat``) for Odoo 20 Community: the
-monthly DEB filed on the DEBWEB2 online service of the French customs, in its two parts since 2022:
+two monthly declarations filed on the DEBWEB2 online service of the French customs, which replaced the DEB
+(déclaration d'échanges de biens) in 2022:
 
 * the answer to the **statistical survey** on intra-EU trade in goods (EMEBI), due by the companies the
   customs selected for the year (letter "lettre-avis"), for their arrivals and/or dispatches, every month;
@@ -38,7 +39,7 @@ Features
   code QN999999999999 the customs ask for.
 * **Declarant** in the Intrastat settings: the DEBWEB2 approval number for DTI+ files, the SIRET and EORI of
   the company, and an agent (third-party declarant) filing for the company under its own VAT number and SIRET.
-* **French DEB Years** (Configuration, Intrastat): per company and year, whether the company is in the survey
+* **French EMEBI Years** (Configuration, Intrastat): per company and year, whether the company is in the survey
   of arrivals and of dispatches, and a threshold per flow (460,000 euros by default). The values of the year
   are added up from the declarations; above the threshold without the survey ticked, the declarations warn
   you to check your mail from the customs. The survey file is refused while the survey is not ticked.
@@ -72,7 +73,7 @@ Usage
 =====
 
 * Invoicing, Configuration, Settings, Intrastat: set the approval number, the SIRET and the declarant.
-* Configuration, Intrastat, French DEB Years: create the year, tick the surveys of your lettre-avis.
+* Configuration, Intrastat, French EMEBI Years: create the year, tick the surveys of your lettre-avis.
 * Invoicing, Reporting, Intrastat Declarations: compute the month for each flow, check the warnings, choose
   the French format and Export, then upload the file on DEBWEB2 (DTI+ mode).
 
