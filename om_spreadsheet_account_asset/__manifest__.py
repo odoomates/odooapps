@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 20 Assets Dashboard',
-    'version': '1.0.4',
+    'version': '1.0.5',
     'category': 'Accounting',
     'summary': 'Assets dashboard in the Dashboards app: gross value, depreciation and book value of the assets',
     'description': """

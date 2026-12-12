@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 20 Follow-ups and Cash Forecast Dashboard',
-    'version': '1.0.3',
+    'version': '1.0.4',
     'category': 'Accounting',
     'summary': 'Follow-ups and cash forecast dashboard in the Dashboards app: overdue balances and expected '
                'receipts and payments',

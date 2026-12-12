@@ -2,7 +2,7 @@
     'name': 'Odoo 20 Recurring Payment',
     'author': 'Odoo Mates',
     'category': 'Accounting',
-    'version': '1.1.2',
+    'version': '1.1.3',
     'description': """Odoo 20 Recurring Payment, Recurring Payment In Odoo, Odoo 20 Accounting""",
     'summary': 'Use recurring payments to handle periodically repeated payments',
     'sequence': 11,

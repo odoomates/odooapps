@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 20 Budgets Dashboard',
-    'version': '1.0.2',
+    'version': '1.0.3',
     'category': 'Accounting',
     'summary': 'Budgets dashboard in the Dashboards app: planned, expected and actual expenses and revenues',
     'description': """
