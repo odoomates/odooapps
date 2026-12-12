@@ -26,7 +26,7 @@ class OmCommissionPlan(models.Model):
     def _get_commission_sources(self, date_from, date_to):
         sources = super()._get_commission_sources(date_from, date_to)
         if self.subscription_base == 'invoice':
-            if self.subscription_recurrence == 'first' and self.base == 'invoice':
+            if self.subscription_recurrence == 'first' and self.base in ('invoice', 'payment'):
                 sources = [s for s in sources if not self._is_subscription_source(s)
                            or self._is_first_subscription_invoice(s)]
             if self.subscription_only:
@@ -43,6 +43,7 @@ class OmCommissionPlan(models.Model):
 
     def _get_source_record(self, source):
         model, __, record_id = source['key'].partition(',')
+        record_id = record_id.split(',')[0]
         if model == 'aml':
             return self.env['account.move.line'].browse(int(record_id))
         if model == 'sol':
