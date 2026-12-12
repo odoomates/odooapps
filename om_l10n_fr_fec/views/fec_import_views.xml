@@ -15,6 +15,19 @@
                     <field name="auto_create_partners"/>
                     <field name="post_moves"/>
                 </group>
+                <separator string="Partner matching ambiguities" invisible="not ambiguity_ids"/>
+                <field name="ambiguity_ids" nolabel="1" invisible="not ambiguity_ids">
+                    <list editable="bottom" create="0" delete="0">
+                        <field name="aux_num" readonly="1"/>
+                        <field name="aux_lib" readonly="1"/>
+                        <field name="line_count" readonly="1"/>
+                        <field name="candidate_ids" widget="many2many_tags" readonly="1"/>
+                        <field name="decision"/>
+                        <field name="partner_id" domain="[('id', 'in', candidate_ids)]"
+                               readonly="decision != 'reuse'" required="decision == 'reuse'"
+                               options="{'no_create': True, 'no_create_edit': True}"/>
+                    </list>
+                </field>
                 <separator string="Result"/>
                 <field name="result" readonly="1" nolabel="1" class="text-break"/>
                 <footer>
@@ -35,6 +48,7 @@
         <field name="res_model">fec.import.wizard</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>
+        <field name="context">{'dialog_size': 'extra-large'}</field>
     </record>
 
     <!--

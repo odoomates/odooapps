@@ -361,3 +361,135 @@ class TestFecImport(AccountTestInvoicingCommon):
         # No duplicate partner or accounting entry must be created.
         self.assertEqual(Partner.search(domain), archived)
         self.assertFalse(self._moves(['AR1']))
+
+    def _ambiguity_content(self, refs=('FEC-B001',), name='FEC Ambiguous Customer'):
+        lines = [HEADER]
+        for index, ref in enumerate(refs):
+            number = 'AMB%d' % index
+            lines.extend([
+                fec_line('VT', number, '411000', ref, '10,00', '0,00').replace('Customer ' + ref, name),
+                fec_line('VT', number, '706000', '', '0,00', '10,00'),
+            ])
+        return '\n'.join(lines) + '\n'
+
+    def _ambiguity_partner(self):
+        return self.env['res.partner'].create({
+            'name': 'FEC Ambiguous Customer', 'company_id': self.env.company.id,
+        })
+
+    def _finish_ambiguity(self, wizard):
+        wizard.dry_run = False
+        wizard.action_import()
+
+    def test_ambiguity_simulation(self):
+        partner = self._ambiguity_partner()
+        wizard = self._import(self._ambiguity_content(('FEC-B001', 'FEC-B001')), dry_run=True)
+        line = wizard.ambiguity_ids
+        self.assertEqual(len(line), 1)
+        self.assertEqual(line.aux_num, 'FEC-B001')
+        self.assertEqual(line.line_count, 2)
+        self.assertEqual(line.candidate_ids, partner)
+        self.assertEqual(line.decision, 'pending')
+        self.assertFalse(partner.ref)
+        self.assertFalse(self._moves(['AMB0', 'AMB1']))
+
+    def test_ambiguity_reuse(self):
+        partner = self._ambiguity_partner()
+        wizard = self._import(self._ambiguity_content(), dry_run=True)
+        wizard.ambiguity_ids.write({'decision': 'reuse', 'partner_id': partner.id})
+        self.assertFalse(partner.ref)
+        self._finish_ambiguity(wizard)
+        self.assertEqual(partner.ref, 'FEC-B001')
+        self.assertEqual(self._moves(['AMB0']).line_ids.filtered(
+            lambda line: line.account_id.code == '411000').partner_id, partner)
+
+    def test_ambiguity_create(self):
+        partner = self._ambiguity_partner()
+        wizard = self._import(self._ambiguity_content(), dry_run=True)
+        wizard.ambiguity_ids.decision = 'create'
+        self._finish_ambiguity(wizard)
+        created = self.env['res.partner'].search([('ref', '=', 'FEC-B001')])
+        self.assertEqual(len(created), 1)
+        self.assertNotEqual(created, partner)
+        self.assertFalse(partner.ref)
+        self.assertEqual(self._moves(['AMB0']).line_ids.filtered(
+            lambda line: line.account_id.code == '411000').partner_id, created)
+
+    def test_ambiguity_multiple_candidates(self):
+        partners = self._ambiguity_partner() | self._ambiguity_partner() | self._ambiguity_partner()
+        wizard = self._import(self._ambiguity_content(), dry_run=True)
+        self.assertEqual(wizard.ambiguity_ids.candidate_ids, partners)
+        chosen = partners[-1]
+        wizard.ambiguity_ids.write({'decision': 'reuse', 'partner_id': chosen.id})
+        self._finish_ambiguity(wizard)
+        self.assertEqual(chosen.ref, 'FEC-B001')
+        self.assertFalse(any((partners - chosen).mapped('ref')))
+
+    def test_ambiguity_pending(self):
+        partner = self._ambiguity_partner()
+        wizard = self._import(self._ambiguity_content(), dry_run=True)
+        with self.assertRaisesRegex(UserError, 'Partner name already exists without a matching reference'):
+            self._finish_ambiguity(wizard)
+        self.assertFalse(partner.ref)
+        self.assertFalse(self._moves(['AMB0']))
+
+    def test_ambiguity_duplicate_assignment(self):
+        partner = self._ambiguity_partner()
+        wizard = self._import(self._ambiguity_content(('FEC-B001', 'FEC-B002')), dry_run=True)
+        self.assertEqual(len(wizard.ambiguity_ids), 2)
+        wizard.ambiguity_ids.write({'decision': 'reuse', 'partner_id': partner.id})
+        with self.assertRaisesRegex(UserError, 'A partner cannot be assigned to multiple FEC references'):
+            self._finish_ambiguity(wizard)
+        self.assertFalse(partner.ref)
+        self.assertFalse(self._moves(['AMB0', 'AMB1']))
+
+    def test_ambiguity_preserve_decision(self):
+        partner = self._ambiguity_partner()
+        wizard = self._import(self._ambiguity_content(), dry_run=True)
+        wizard.ambiguity_ids.write({'decision': 'reuse', 'partner_id': partner.id})
+        wizard.action_import()
+        self.assertEqual(wizard.ambiguity_ids.decision, 'reuse')
+        self.assertEqual(wizard.ambiguity_ids.partner_id, partner)
+        self.assertIn('Blocking errors: 0', wizard.result)
+        self.assertFalse(partner.ref)
+
+    def test_ambiguity_changed_candidates(self):
+        partner = self._ambiguity_partner()
+        wizard = self._import(self._ambiguity_content(), dry_run=True)
+        wizard.ambiguity_ids.write({'decision': 'reuse', 'partner_id': partner.id})
+        other = self._ambiguity_partner()
+        with self.assertRaises(UserError):
+            self._finish_ambiguity(wizard)
+        wizard.dry_run = True
+        wizard.action_import()
+        self.assertEqual(wizard.ambiguity_ids.decision, 'pending')
+        self.assertEqual(wizard.ambiguity_ids.candidate_ids, partner | other)
+        self.assertFalse(partner.ref)
+        self.assertFalse(self._moves(['AMB0']))
+
+    def test_ambiguity_changed_file(self):
+        partner = self._ambiguity_partner()
+        wizard = self._import(self._ambiguity_content(), dry_run=True)
+        wizard.ambiguity_ids.write({'decision': 'reuse', 'partner_id': partner.id})
+        wizard.file_data = BinaryBytes(self._ambiguity_content(('FEC-B002',)).encode())
+        self.assertFalse(wizard.ambiguity_ids)
+        wizard.action_import()
+        self.assertEqual(wizard.ambiguity_ids.aux_num, 'FEC-B002')
+        self.assertEqual(wizard.ambiguity_ids.decision, 'pending')
+        self.assertFalse(partner.ref)
+
+    def test_ambiguity_transaction_rollback(self):
+        from unittest.mock import patch
+
+        partner = self._ambiguity_partner()
+        wizard = self._import(self._ambiguity_content(), dry_run=True)
+        wizard.ambiguity_ids.write({'decision': 'reuse', 'partner_id': partner.id})
+        wizard.dry_run = False
+        def fail_create(*args, **kwargs):
+            self.assertEqual(partner.ref, 'FEC-B001')
+            raise UserError(self.env._('FEC forced failure'))
+        with self.assertRaisesRegex(UserError, 'FEC forced failure'), self.env.cr.savepoint():
+            with patch.object(type(self.env['account.move']), 'create', fail_create):
+                wizard.action_import()
+        self.assertFalse(partner.ref)
+        self.assertFalse(self._moves(['AMB0']))
