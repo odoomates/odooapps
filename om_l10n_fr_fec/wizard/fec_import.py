@@ -63,6 +63,10 @@ class FecImportWizard(models.TransientModel):
         readonly=True,
     )
 
+    ambiguity_ids = fields.One2many(
+        "fec.import.partner.ambiguity", "wizard_id", string="Partner matching ambiguities",
+    )
+
     def write(self, vals):
         if 'company_id' in vals:
             self.check_access('write')
@@ -71,6 +75,11 @@ class FecImportWizard(models.TransientModel):
             for wizard in self:
                 if wizard.company_id.id != vals['company_id'] and wizard.file_data:
                     raise UserError(self.env._("Create a new FEC assistant to change company."))
+        if {"file_data", "company_id", "auto_create_partners"} & vals.keys():
+            for wizard in self:
+                if any(key in vals and vals[key] != (wizard[key].id if key == "company_id" else wizard[key])
+                       for key in ("file_data", "company_id", "auto_create_partners")):
+                    wizard.ambiguity_ids.unlink()
         return super().write(vals)
 
     def _decode(self, data):
@@ -329,17 +338,17 @@ class FecImportWizard(models.TransientModel):
         return account
 
 
-    def _search_partner_cached(self, Partner, domain, key, partner_cache):
-        """ At most two partners matching `domain`, searched once per import when `partner_cache` is given. """
+    def _search_partner_cached(self, Partner, domain, key, partner_cache, limit=2):
+        """ The partners matching `domain` (at most `limit`), searched once per import with a `partner_cache`. """
         cache_key = (self.env.company.id, *key)
         if partner_cache is not None and cache_key in partner_cache:
             return partner_cache[cache_key]
-        partners = Partner.search(domain, limit=2)
+        partners = Partner.search(domain, limit=limit)
         if partner_cache is not None:
             partner_cache[cache_key] = partners
         return partners
 
-    def _find_partner(self, aux_num, aux_lib, preview=None, partner_cache=None):
+    def _find_partner(self, aux_num, aux_lib, preview=None, partner_cache=None, resolutions=None):
         aux_num = (aux_num or "").strip()
         aux_lib = (aux_lib or "").strip()
         if not aux_num and not aux_lib:
@@ -359,27 +368,34 @@ class FecImportWizard(models.TransientModel):
                 conflict(self.env._("The same FEC partner reference has different names."))
 
         if aux_num:
-            partners = self._search_partner_cached(Partner, [("ref", "=", aux_num)] + domain, ("ref", aux_num),
-                                                   partner_cache)
-            if len(partners) > 1:
-                conflict(self.env._("Multiple partners have the same reference."))
+            partners = self._find_partner_by_ref(Partner, domain, aux_num, aux_lib, label, preview, partner_cache)
             if partners:
-                if not partners.active:
-                    conflict(self.env._("Matching partner is archived."))
-                if aux_lib and _normalize_name(partners.name) != _normalize_name(aux_lib):
-                    conflict(self.env._("Partner reference matches but the name differs."))
-                if preview is not None:
-                    preview["partners_found"].add(aux_num)
                 return partners
 
+        aux_name_check = True
+        if resolutions is not None and aux_num in resolutions:
+            partner, aux_lib = self._apply_partner_resolution(Partner, domain, aux_num, aux_lib,
+                                                              resolutions[aux_num], partner_cache)
+            if partner:
+                return partner
+            # Explicit creation was validated in the complete preflight.
+            aux_name_check = False
+
         # A name alone is not sufficient evidence of identity.
-        if aux_lib:
+        # Homonymous partners with distinct references are allowed.
+        if aux_lib and aux_name_check:
             # Escape LIKE metacharacters for an exact case-insensitive search.
             name_pattern = aux_lib.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-            partners = self._search_partner_cached(Partner, [("name", "=ilike", name_pattern)] + domain,
-                                                   ("name", name_pattern), partner_cache)
+            name_domain = [("name", "=ilike", name_pattern)]
+            if aux_num:
+                name_domain.append(("ref", "=", False))
+            partners = self._search_partner_cached(Partner, name_domain + domain,
+                                                   ("name", name_pattern, bool(aux_num)), partner_cache,
+                                                   limit=None)
             if partners:
-                conflict(self.env._("Partner name already exists without a matching reference."))
+                partner = self._match_name_ambiguity(aux_num, aux_lib, partners, label, preview)
+                if partner:
+                    return partner
 
         if self.auto_create_partners and not aux_num:
             conflict(self.env._("Automatic partner creation requires a reference."))
@@ -389,6 +405,75 @@ class FecImportWizard(models.TransientModel):
         if not self.auto_create_partners:
             return False
         return self._create_partner(Partner, aux_num, aux_lib, partner_cache)
+
+    def _find_partner_by_ref(self, Partner, domain, aux_num, aux_lib, label, preview, partner_cache):
+        """ The partner with the FEC reference `aux_num`, checked against the FEC name. """
+        partners = self._search_partner_cached(Partner, [("ref", "=", aux_num)] + domain, ("ref", aux_num),
+                                               partner_cache)
+        if len(partners) > 1:
+            self._partner_conflict(label, self.env._("Multiple partners have the same reference."), preview)
+        if partners:
+            if not partners.active:
+                self._partner_conflict(label, self.env._("Matching partner is archived."), preview)
+            if aux_lib and _normalize_name(partners.name) != _normalize_name(aux_lib):
+                self._partner_conflict(label, self.env._("Partner reference matches but the name differs."),
+                                       preview)
+            if preview is not None:
+                preview["partners_found"].add(aux_num)
+        return partners
+
+    def _apply_partner_resolution(self, Partner, domain, aux_num, aux_lib, resolution, partner_cache):
+        """ Apply the decision taken in the simulation for an ambiguous FEC reference: :return: the reused partner
+        (or an empty recordset when a distinct partner is to be created) and the FEC name to use. """
+        decision, partner_id, resolved_name = resolution
+        if decision == "reuse":
+            partner = Partner.search([("id", "=", partner_id), ("ref", "=", False),
+                                      ("active", "=", True)] + domain)
+            if not partner or _normalize_name(partner.name) != _normalize_name(resolved_name):
+                raise UserError(self.env._("The selected partner is no longer an eligible candidate."))
+            partner.write({"ref": aux_num})
+            if partner_cache is not None:
+                partner_cache.clear()
+            return partner, aux_lib
+        if decision == "create":
+            return Partner.browse(), aux_lib or resolved_name
+        raise UserError(self.env._("Partner name already exists without a matching reference."))
+
+    def _match_name_ambiguity(self, aux_num, aux_lib, partners, label, preview):
+        """ Existing partners without reference carry the FEC name: record the ambiguity in the simulation and
+        follow the decision of the user. :return: the reused partner, or False when a distinct one is created. """
+        def conflict(reason):
+            self._partner_conflict(label, reason, preview)
+
+        if not aux_num or not self.auto_create_partners:
+            conflict(self.env._("Partner name already exists without a matching reference."))
+        candidates = partners.filtered("active")
+        if not candidates:
+            conflict(self.env._("Matching partner is archived."))
+        if preview is None:
+            conflict(self.env._("Partner name already exists without a matching reference."))
+        ambiguities = preview.setdefault("partner_ambiguities", {})
+        item = ambiguities.setdefault(aux_num, {
+            "aux_lib": aux_lib, "candidate_ids": candidates.ids, "line_count": 0,
+        })
+        item["line_count"] += 1
+        resolution = self.ambiguity_ids.filtered(lambda line: line.aux_num == aux_num)
+        if (len(resolution) != 1 or _normalize_name(resolution.aux_lib) != _normalize_name(aux_lib)
+                or set(resolution.candidate_ids.ids) != set(candidates.ids)
+                or resolution.decision == "pending"):
+            conflict(self.env._("Partner name already exists without a matching reference."))
+        if resolution.decision == "reuse":
+            partner = resolution.partner_id
+            if partner not in candidates:
+                conflict(self.env._("The selected partner is no longer an eligible candidate."))
+            if len(self.ambiguity_ids.filtered(
+                    lambda line: line.decision == "reuse" and line.partner_id == partner)) != 1:
+                conflict(self.env._("A partner cannot be assigned to multiple FEC references."))
+            preview["partners_found"].add(aux_num)
+            return partner
+        if resolution.decision != "create":
+            conflict(self.env._("Partner name already exists without a matching reference."))
+        return False
 
     def _partner_conflict(self, label, reason, preview):
         message = "%s: %s" % (label, reason)
@@ -409,7 +494,7 @@ class FecImportWizard(models.TransientModel):
         return partner
 
     def _prepare_line_values(self, row, preview=None, account_cache=None, partner_cache=None, currency_cache=None,
-                             parsed_amounts=None):
+                             parsed_amounts=None, resolutions=None):
         """
         Convert one FEC row into Odoo account.move.line values.
 
@@ -453,6 +538,7 @@ class FecImportWizard(models.TransientModel):
             aux_lib,
             preview=preview,
             partner_cache=partner_cache,
+            resolutions=resolutions,
         )
 
         if parsed_amounts is None:
@@ -636,8 +722,8 @@ class FecImportWizard(models.TransientModel):
                 preview["partners_conflicts"].add(message)
                 raise UserError(message)
 
-    def _preflight_check_partner_creation(self, aux_num, aux_lib, creation_names, auxiliary_refs, preview):
-        """ A partner created from the file needs a reference, one name per reference and one reference per name. """
+    def _preflight_check_partner_creation(self, aux_num, aux_lib, creation_names, preview):
+        """ A partner created from the file needs a reference and one name per reference. """
         if not aux_num:
             message = "%s: %s" % (aux_lib, self.env._("Automatic partner creation requires a reference."))
             preview["partners_conflicts"].add(message)
@@ -647,12 +733,6 @@ class FecImportWizard(models.TransientModel):
         previous_creation_name = creation_names.setdefault(aux_num, creation_name)
         if previous_creation_name != creation_name and aux_lib:
             message = "%s: %s" % (aux_num, self.env._("Conflicting names for the same FEC partner reference."))
-            preview["partners_conflicts"].add(message)
-            raise UserError(message)
-        previous_ref = auxiliary_refs.setdefault(creation_name, aux_num)
-        if previous_ref != aux_num:
-            message = "%s: %s" % (aux_lib or aux_num,
-                                  self.env._("Multiple new partner references share the same name."))
             preview["partners_conflicts"].add(message)
             raise UserError(message)
 
@@ -681,6 +761,8 @@ class FecImportWizard(models.TransientModel):
             elif kind == "partners_found":
                 report.extend(["", self.env._("Partners")])
             report.append("%s (%s): %s" % (title, len(preview[kind]), ", ".join(sorted(preview[kind]))))
+        report.extend(["", self.env._("Partner matching ambiguities: %s",
+                                      len(preview.get("partner_ambiguities", {})))])
         report.extend(["", self.env._("Blocking errors: %s", len(errors))])
         report.extend("- " + error for error in errors)
         if not errors:
@@ -698,7 +780,6 @@ class FecImportWizard(models.TransientModel):
         skipped = 0
         seen = set()
         auxiliary_names = {}
-        auxiliary_refs = {}
         creation_names = {}
         debit = credit = Decimal("0")
         existing_moves = self._find_existing_moves(groups)
@@ -745,8 +826,7 @@ class FecImportWizard(models.TransientModel):
                                               partner_cache=partner_cache, currency_cache=currency_cache,
                                               parsed_amounts=amounts)
                     if self.auto_create_partners and (aux_num or aux_lib) in preview["partners_missing"]:
-                        self._preflight_check_partner_creation(aux_num, aux_lib, creation_names, auxiliary_refs,
-                                                               preview)
+                        self._preflight_check_partner_creation(aux_num, aux_lib, creation_names, preview)
                 except UserError as exc:
                     errors.append(label + ": " + str(exc))
             debit += d
@@ -754,7 +834,24 @@ class FecImportWizard(models.TransientModel):
             if d != c:
                 errors.append(label + ": " + self.env._("Unbalanced entry"))
         report = self._preflight_report(preview, pending, skipped, errors, debit, credit)
-        return pending, skipped, errors, report
+        return pending, skipped, errors, report, preview.get("partner_ambiguities", {})
+
+    def _sync_partner_ambiguities(self, ambiguities):
+        self.ensure_one()
+        existing = self.ambiguity_ids
+        for line in existing:
+            item = ambiguities.get(line.aux_num)
+            if not item or line.aux_lib != item["aux_lib"] or set(line.candidate_ids.ids) != set(item["candidate_ids"]):
+                line.unlink()
+            else:
+                line.line_count = item["line_count"]
+        existing_refs = set(self.ambiguity_ids.mapped("aux_num"))
+        for ref, item in ambiguities.items():
+            if ref not in existing_refs:
+                self.env["fec.import.partner.ambiguity"].create({
+                    "wizard_id": self.id, "aux_num": ref, "aux_lib": item["aux_lib"],
+                    "line_count": item["line_count"], "candidate_ids": [Command.set(item["candidate_ids"])],
+                })
 
     def action_import(self):
         self.ensure_one()
@@ -816,10 +913,11 @@ class FecImportWizard(models.TransientModel):
         return {
             "type": "ir.actions.act_window", "name": self.env._("Import FEC"), "res_model": self._name,
             "view_mode": "form", "res_id": self.id, "target": "new",
+            "context": dict(self.env.context, dialog_size="extra-large"),
         }
 
     def _prepare_entry_lines(self, rows, journal_code, entry_num, account_cache, partner_cache, currency_cache,
-                             parsed_rows):
+                             parsed_rows, resolutions=None):
         """ The line commands of one balanced FEC entry, and how many of its lines are reconciled (lettrage). """
         # Prepare all lines before creating the move.
         line_commands = []
@@ -832,7 +930,7 @@ class FecImportWizard(models.TransientModel):
             line_values = (
                 self._prepare_line_values(
                     row, account_cache=account_cache, partner_cache=partner_cache, currency_cache=currency_cache,
-                    parsed_amounts=parsed_rows[id(row)],
+                    parsed_amounts=parsed_rows[id(row)], resolutions=resolutions,
                 )
             )
 
@@ -874,6 +972,17 @@ class FecImportWizard(models.TransientModel):
             )
         return line_commands, lettrage_count
 
+    def _partner_resolutions(self, groups, ambiguities):
+        """ The decisions of the simulation for the ambiguous FEC references: {reference: (decision, partner id,
+        FEC name)}. A decision on a reference that is no longer ambiguous means the partners changed since. """
+        pending_refs = {(row["CompAuxNum"] or "").strip() for rows in groups.values() for row in rows}
+        if any(line.aux_num in pending_refs and line.aux_num not in ambiguities for line in self.ambiguity_ids):
+            raise UserError(self.env._("Partner candidates have changed. Run the simulation again."))
+        return {
+            line.aux_num: (line.decision, line.partner_id.id, line.aux_lib)
+            for line in self.ambiguity_ids if line.aux_num in ambiguities
+        }
+
     def _action_import_company(self):
         self.ensure_one()
 
@@ -881,14 +990,16 @@ class FecImportWizard(models.TransientModel):
 
         parsed_dates = {} if not self.dry_run else None
         parsed_rows = {} if not self.dry_run else None
-        groups, skipped_moves, errors, report = self._preflight(
+        groups, skipped_moves, errors, report, ambiguities = self._preflight(
             groups, parsed_dates=parsed_dates, parsed_rows=parsed_rows
         )
         if self.dry_run:
+            self._sync_partner_ambiguities(ambiguities)
             return self._dry_run_result(encoding, report)
         if errors:
             raise UserError(report)
 
+        resolutions = self._partner_resolutions(groups, ambiguities)
         Move = self.env["account.move"]
 
         created_moves = 0
@@ -967,7 +1078,8 @@ class FecImportWizard(models.TransientModel):
                 flush_batch()
 
             line_commands, lettrage_count = self._prepare_entry_lines(
-                rows, journal_code, entry_num, account_cache, partner_cache, currency_cache, parsed_rows)
+                rows, journal_code, entry_num, account_cache, partner_cache, currency_cache, parsed_rows,
+                resolutions)
             fec_lettrage_count += lettrage_count
 
             # Source information.
@@ -1069,4 +1181,21 @@ class FecImportWizard(models.TransientModel):
             "view_mode": "form",
             "res_id": self.id,
             "target": "new",
+            "context": dict(self.env.context, dialog_size="extra-large"),
         }
+
+class FecImportPartnerAmbiguity(models.TransientModel):
+    _name = "fec.import.partner.ambiguity"
+    _description = "FEC partner matching ambiguity"
+    _order = "aux_num, id"
+
+    wizard_id = fields.Many2one("fec.import.wizard", required=True, ondelete="cascade", readonly=True)
+    aux_num = fields.Char(string="FEC reference", required=True, readonly=True)
+    aux_lib = fields.Char(string="FEC partner name", readonly=True)
+    line_count = fields.Integer(string="FEC lines", readonly=True)
+    candidate_ids = fields.Many2many("res.partner", string="Existing candidates", readonly=True)
+    decision = fields.Selection([
+        ("pending", "To decide"), ("reuse", "Reuse existing partner"),
+        ("create", "Create distinct partner"),
+    ], required=True, default="pending")
+    partner_id = fields.Many2one("res.partner", string="Selected partner")

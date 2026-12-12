@@ -49,8 +49,9 @@ class TestFecExport(TransactionCase):
             yield "JournalCode|EcritureLib\nOD|—".encode()
         with patch.object(type(w), "_get_fec_stream", stream), \
              patch.object(type(company), "write", side_effect=AssertionError("Unexpected company write")):
-            with self.assertRaises(UserError):
-                w.create_fec_report_action()
+            action = w.create_fec_report_action()
+            self.assertEqual(action["type"], "ir.actions.act_window")
+        self.assertTrue(w.fec_review_digest)
         self.assertFalse(w.fec_file)
         self.assertFalse(w.test_file)
         self.assertTrue(w.fec_confirm_lock)
@@ -119,6 +120,66 @@ class TestFecExport(TransactionCase):
         self.assertFalse(w.fec_file)
         self.assertFalse(w.test_file)
         self.assertTrue(w.fec_confirm_lock)
+
+
+    def test_substitution_families(self):
+        w = self.wizard(fec_encoding="iso-8859-15")
+        data = "JournalCode|EcritureLib\r\nOD|—–‑‐−’‘“”„…•\u202f\u2009— Café œ Œ €".encode()
+        analysis = w._fec_analyze_encoding(data)
+        self.assertEqual(analysis['substitutable_count'], 15)
+        self.assertEqual(analysis['blocking_count'], 0)
+        self.assertEqual([g['count'] for g in analysis['families']], [6, 2, 3, 1, 1, 2])
+        expected = "JournalCode|EcritureLib\r\nOD|-----''\"\"\"...-  - Café œ Œ €"
+        # CSV serialization may quote fields containing quotation marks.
+        import csv
+        import io
+        actual = w._fec_apply_substitutions(data).decode('iso-8859-15')
+        self.assertEqual(list(csv.reader(io.StringIO(actual), delimiter='|')),
+                         list(csv.reader(io.StringIO(expected), delimiter='|')))
+
+    def test_blocking_characters(self):
+        w = self.wizard(fec_encoding="iso-8859-15")
+        for data in ("JournalCode|EcritureLib\nOD|😀", "JournalCode|PieceRef\nOD|—"):
+            raw = data.encode()
+            self.assertEqual(w._fec_analyze_encoding(raw)['blocking_count'], 1)
+            with self.assertRaises(UserError):
+                w._fec_apply_substitutions(raw)
+            with patch.object(type(w), '_get_fec_stream', lambda record: iter([raw])):
+                self.assertEqual(w.create_fec_report_action()['type'], 'ir.actions.act_window')
+                self.assertTrue(w.fec_review_blocked)
+                with self.assertRaises(UserError):
+                    w.action_fec_review_authorize()
+            self.assertFalse(w.fec_file)
+
+    def test_review_authorize(self):
+        w = self.wizard(fec_encoding="iso-8859-15")
+        raw = "JournalCode|EcritureLib\r\nOD|Café — €".encode()
+        with patch.object(type(w), '_get_fec_stream', lambda record: iter([raw])), \
+             patch.object(type(w.company_id), 'write', side_effect=AssertionError('Unexpected company write')):
+            self.assertEqual(w.create_fec_report_action()['type'], 'ir.actions.act_window')
+            self.assertFalse(w.fec_file)
+            self.assertEqual(w.action_fec_review_authorize()['type'], 'ir.actions.act_window')
+        self.assertTrue(w.fec_file)
+        self.assertFalse(w.fec_review_digest)
+
+    def test_review_utf8(self):
+        w = self.wizard(fec_encoding="iso-8859-15")
+        raw = "JournalCode|EcritureLib\r\nOD|Café — 😀".encode()
+        with patch.object(type(w), '_get_fec_stream', lambda record: iter([raw])):
+            w.create_fec_report_action()
+            self.assertEqual(w.action_fec_review_utf8()['type'], 'ir.actions.act_window')
+        self.assertEqual(w.fec_encoding, 'utf-8')
+        self.assertTrue(w.fec_file)
+
+    def test_review_changed_content(self):
+        w = self.wizard(fec_encoding="iso-8859-15")
+        raw = "JournalCode|EcritureLib\r\nOD|—".encode()
+        with patch.object(type(w), '_get_fec_stream', lambda record: iter([raw])):
+            w.create_fec_report_action()
+        with patch.object(type(w), '_get_fec_stream', lambda record: iter([raw + b'x'])):
+            with self.assertRaises(UserError):
+                w.action_fec_review_authorize()
+        self.assertFalse(w.fec_file)
 
 
 @tagged("post_install", "-at_install")

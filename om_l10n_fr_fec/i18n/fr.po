@@ -99,6 +99,7 @@ msgstr "Erreur d’analyse du fichier CSV : %s"
 #. module: om_l10n_fr_fec
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.view_fec_import_wizard_form
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.view_fec_validator_wizard_form
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.fec_export_result_view
 msgid "Close"
 msgstr "Fermer"
 
@@ -699,14 +700,6 @@ msgstr "Plusieurs écritures correspondent au même identifiant FEC."
 #. module: om_l10n_fr_fec
 #. odoo-python
 #: code:addons/om_l10n_fr_fec/wizard/fec_import.py:0
-msgid "Multiple new partner references share the same name."
-msgstr ""
-"Plusieurs nouvelles références auxiliaires correspondent au même nom de "
-"partenaire."
-
-#. module: om_l10n_fr_fec
-#. odoo-python
-#: code:addons/om_l10n_fr_fec/wizard/fec_import.py:0
 msgid "Multiple partners have the same reference."
 msgstr "Plusieurs partenaires possèdent la même référence."
 
@@ -744,7 +737,7 @@ msgstr "Veuillez sélectionner une période valide."
 #. module: om_l10n_fr_fec
 #: model:ir.model.fields,field_description:om_l10n_fr_fec.field_fec_import_wizard__post_moves
 msgid "Post imported entries"
-msgstr "Publier les écritures importées"
+msgstr "Comptabiliser les écritures importées"
 
 #. module: om_l10n_fr_fec
 #: model:ir.model.fields,field_description:om_l10n_fr_fec.field_fec_import_wizard__result
@@ -953,3 +946,289 @@ msgstr "partners_found"
 #: code:addons/om_l10n_fr_fec/wizard/fec_import.py:0
 msgid "partners_missing"
 msgstr "partners_missing"
+
+#. module: om_l10n_fr_fec
+#: model:ir.model.fields,field_description:om_l10n_fr_fec.field_fec_import_wizard__ambiguity_ids
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.view_fec_import_wizard_form
+msgid "Partner matching ambiguities"
+msgstr "Ambiguïtés de rapprochement des partenaires"
+
+#. module: om_l10n_fr_fec
+#: model:ir.model,name:om_l10n_fr_fec.model_fec_import_partner_ambiguity
+msgid "FEC partner matching ambiguity"
+msgstr "Ambiguïté de rapprochement d’un partenaire FEC"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/fec_import.py:0
+msgid "The selected partner is no longer an eligible candidate."
+msgstr "Le partenaire sélectionné n’est plus un candidat admissible."
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/fec_import.py:0
+msgid "A partner cannot be assigned to multiple FEC references."
+msgstr "Un partenaire ne peut pas être associé à plusieurs références FEC."
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/fec_import.py:0
+msgid "Partner candidates have changed. Run the simulation again."
+msgstr "Les partenaires candidats ont changé. Relancez la simulation."
+
+#. module: om_l10n_fr_fec
+#: model:ir.model.fields,field_description:om_l10n_fr_fec.field_fec_import_partner_ambiguity__wizard_id
+msgid "Wizard"
+msgstr "Assistant"
+
+#. module: om_l10n_fr_fec
+#: model:ir.model.fields,field_description:om_l10n_fr_fec.field_fec_import_partner_ambiguity__aux_num
+msgid "FEC reference"
+msgstr "Référence FEC"
+
+#. module: om_l10n_fr_fec
+#: model:ir.model.fields,field_description:om_l10n_fr_fec.field_fec_import_partner_ambiguity__aux_lib
+msgid "FEC partner name"
+msgstr "Nom du partenaire FEC"
+
+#. module: om_l10n_fr_fec
+#: model:ir.model.fields,field_description:om_l10n_fr_fec.field_fec_import_partner_ambiguity__line_count
+msgid "FEC lines"
+msgstr "Lignes FEC"
+
+#. module: om_l10n_fr_fec
+#: model:ir.model.fields,field_description:om_l10n_fr_fec.field_fec_import_partner_ambiguity__candidate_ids
+msgid "Existing candidates"
+msgstr "Candidats existants"
+
+#. module: om_l10n_fr_fec
+#: model:ir.model.fields,field_description:om_l10n_fr_fec.field_fec_import_partner_ambiguity__decision
+msgid "Decision"
+msgstr "Décision"
+
+#. module: om_l10n_fr_fec
+#: model:ir.model.fields,field_description:om_l10n_fr_fec.field_fec_import_partner_ambiguity__partner_id
+msgid "Selected partner"
+msgstr "Partenaire sélectionné"
+
+#. module: om_l10n_fr_fec
+#: model:ir.model.fields.selection,name:om_l10n_fr_fec.selection__fec_import_partner_ambiguity__decision__pending
+msgid "To decide"
+msgstr "À décider"
+
+#. module: om_l10n_fr_fec
+#: model:ir.model.fields.selection,name:om_l10n_fr_fec.selection__fec_import_partner_ambiguity__decision__reuse
+msgid "Reuse existing partner"
+msgstr "Réutiliser un partenaire existant"
+
+#. module: om_l10n_fr_fec
+#: model:ir.model.fields.selection,name:om_l10n_fr_fec.selection__fec_import_partner_ambiguity__decision__create
+msgid "Create distinct partner"
+msgstr "Créer un partenaire distinct"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/fec_import.py:0
+#, python-format
+msgid "Partner matching ambiguities: %s"
+msgstr "Ambiguïtés de rapprochement des partenaires : %s"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "Dashes"
+msgstr "Tirets"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "Apostrophes"
+msgstr "Apostrophes"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "Quotation marks"
+msgstr "Guillemets"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "Ellipsis"
+msgstr "Points de suspension"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "Bullets"
+msgstr "Puces"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "Typographic spaces"
+msgstr "Espaces typographiques"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "Space"
+msgstr "Espace"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "Blocked"
+msgstr "Bloquant"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "None"
+msgstr "Aucun"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "Family"
+msgstr "Famille"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "Detected characters"
+msgstr "Caractères détectés"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "Replacement"
+msgstr "Remplacement"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "Occurrences"
+msgstr "Occurrences"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "The FEC content or export settings have changed. Start the export again."
+msgstr "Le contenu du FEC ou les paramètres d’exportation ont changé. Relancez l’exportation."
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "Start the ISO-8859-15 export again before authorizing substitutions."
+msgstr "Relancez l’exportation ISO-8859-15 avant d’autoriser les substitutions."
+
+#. module: om_l10n_fr_fec
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.fec_export_review_view
+msgid "Some characters are incompatible with ISO-8859-15."
+msgstr "Certains caractères sont incompatibles avec ISO-8859-15."
+
+#. module: om_l10n_fr_fec
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.fec_export_review_view
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.fec_export_result_view
+msgid "No accounting data will be modified by character substitutions."
+msgstr "Aucune donnée comptable ne sera modifiée par les substitutions de caractères."
+
+#. module: om_l10n_fr_fec
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.fec_export_review_view
+msgid "Authorize and export"
+msgstr "Autoriser et exporter"
+
+#. module: om_l10n_fr_fec
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.fec_export_review_view
+msgid "Export in UTF-8"
+msgstr "Exporter en UTF-8"
+
+#. module: om_l10n_fr_fec
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.fec_export_review_view
+msgid "Cancel"
+msgstr "Annuler"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.fec_export_review_view
+msgid "Confirm character substitutions"
+msgstr "Confirmation des substitutions de caractères"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.fec_export_review_view
+msgid "Some characters cannot be substituted. Export in UTF-8 or cancel."
+msgstr "Certains caractères ne peuvent pas être remplacés. Exportez en UTF-8 ou annulez."
+
+#. module: om_l10n_fr_fec
+#: model:ir.model.fields,field_description:om_l10n_fr_fec.field_l10n_fr_fec_export_wizard__fec_review_summary
+msgid "Fec Review Summary"
+msgstr "Récapitulatif des substitutions"
+
+#. module: om_l10n_fr_fec
+#: model:ir.model.fields,field_description:om_l10n_fr_fec.field_l10n_fr_fec_export_wizard__fec_review_digest
+msgid "Fec Review Digest"
+msgstr "Empreinte de confirmation"
+
+#. module: om_l10n_fr_fec
+#: model:ir.model.fields,field_description:om_l10n_fr_fec.field_l10n_fr_fec_export_wizard__fec_review_blocked
+msgid "Fec Review Blocked"
+msgstr "Substitutions bloquées"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "Narrow no-break space"
+msgstr "Espace fine insécable"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "Thin space"
+msgstr "Espace fine"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "Total occurrences"
+msgstr "Total des occurrences"
+
+#. module: om_l10n_fr_fec
+#. odoo-python
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.fec_export_result_view
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "FEC export completed"
+msgstr "Exportation du FEC terminée"
+
+#. module: om_l10n_fr_fec
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.fec_export_result_view
+msgid "The FEC file has been generated successfully."
+msgstr "Le fichier FEC a été généré avec succès."
+
+#. module: om_l10n_fr_fec
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.fec_export_result_view
+msgid "Substitutions performed"
+msgstr "Substitutions effectuées"
+
+#. module: om_l10n_fr_fec
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.fec_export_result_view
+msgid "Download FEC"
+msgstr "Télécharger le FEC"
+
+#. module: om_l10n_fr_fec
+#: code:addons/om_l10n_fr_fec/wizard/account_fr_fec_export_wizard.py:0
+msgid "No FEC file has been generated."
+msgstr "Aucun fichier FEC n’a été généré."
+
+#. module: om_l10n_fr_fec
+#: model:ir.model.fields,field_description:om_l10n_fr_fec.field_l10n_fr_fec_export_wizard__fec_substitution_count
+msgid "Fec Substitution Count"
+msgstr "Nombre de substitutions"
+
+#. module: om_l10n_fr_fec
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_fec.fec_export_result_view
+msgid "File"
+msgstr "Fichier"
