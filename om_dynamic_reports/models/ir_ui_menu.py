@@ -22,6 +22,7 @@ PDF_REPORT_MENUS = {
     'om_account_daily_reports.menu_daybook': ('om_dynamic_reports.menu_day_book',),
     'om_account_daily_reports.menu_cashbook': ('om_dynamic_reports.menu_cash_book',),
     'om_account_daily_reports.menu_bankbook': ('om_dynamic_reports.menu_bank_book',),
+    'om_account_asset.menu_asset_depreciation_schedule': ('om_dynamic_reports_asset.menu_depreciation_schedule',),
 }
 
 
