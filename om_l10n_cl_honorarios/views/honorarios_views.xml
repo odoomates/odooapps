@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_honorarios_report_list" model="ir.ui.view">
+        <field name="name">om.l10n.cl.honorarios.report.list</field>
+        <field name="model">om.l10n.cl.honorarios.report</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="currency_id" column_invisible="True"/>
+                <field name="date"/>
+                <field name="invoice_date" optional="hide"/>
+                <field name="move_id"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="vat"/>
+                <field name="partner_id"/>
+                <field name="document_type_id" optional="show"/>
+                <field name="folio" optional="show"/>
+                <field name="kind" optional="hide"/>
+                <field name="gross" sum="Total"/>
+                <field name="withheld" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_honorarios_report_pivot" model="ir.ui.view">
+        <field name="name">om.l10n.cl.honorarios.report.pivot</field>
+        <field name="model">om.l10n.cl.honorarios.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Honorarios Withholding" sample="1">
+                <field name="date" interval="month" type="col"/>
+                <field name="partner_id" type="row"/>
+                <field name="withheld" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_honorarios_report_search" model="ir.ui.view">
+        <field name="name">om.l10n.cl.honorarios.report.search</field>
+        <field name="model">om.l10n.cl.honorarios.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="vat"/>
+                <field name="move_id"/>
+                <filter name="date" string="Date" date="date"/>
+                <separator/>
+                <filter name="electronic" string="Electronic Boletas" domain="[('kind', '=', 'electronic')]"/>
+                <filter name="paper" string="Paper Boletas" domain="[('kind', '=', 'paper')]"/>
+                <filter name="other" string="Third-party or Other" domain="[('kind', '=', 'other')]"/>
+                <group>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                    <filter name="group_partner" string="Provider" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_kind" string="Kind" context="{'group_by': 'kind'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_honorarios_report" model="ir.actions.act_window">
+        <field name="name">Honorarios Withholding</field>
+        <field name="res_model">om.l10n.cl.honorarios.report</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="context">{'search_default_group_month': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No withholding on fees yet</p>
+            <p>The posted vendor bills with a second category withholding tax (boletas de honorarios) show here, month
+                by month: the total of a month is F29 code 151.</p>
+        </field>
+    </record>
+
+    <record id="view_update_factor_list" model="ir.ui.view">
+        <field name="name">om.l10n.cl.update.factor.list</field>
+        <field name="model">om.l10n.cl.update.factor</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="year" options="{'enable_formatting': false}"/>
+                <field name="month"/>
+                <field name="factor"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_update_factor" model="ir.actions.act_window">
+        <field name="name">Update Factors</field>
+        <field name="res_model">om.l10n.cl.update.factor</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Enter the update factors of the SII</p>
+            <p>One factor per month of the commercial year, as published by the SII for the sworn statements: the
+                amount withheld in the month times its factor is the amount updated to 31 December.</p>
+        </field>
+    </record>
+
+</odoo>
