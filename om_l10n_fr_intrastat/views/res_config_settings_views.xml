@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_intrastat_fr" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.intrastat.fr</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="om_account_intrastat.res_config_settings_view_form_intrastat"/>
+        <field name="arch" type="xml">
+            <setting id="om_intrastat_codes" position="after">
+                <setting id="om_fr_intrastat_declarant" string="France: DEB on DEBWEB2" company_dependent="1"
+                         invisible="country_code != 'FR'"
+                         help="Who files the DEB and the identifiers of the DTI+ XML files.">
+                    <div class="content-group">
+                        <div class="row mt8">
+                            <label for="om_fr_intrastat_approval" string="Approval Number" class="col-lg-5 o_light_label"/>
+                            <field name="om_fr_intrastat_approval" placeholder="e.g. D090"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_fr_siret" string="SIRET" class="col-lg-5 o_light_label"/>
+                            <field name="om_fr_siret"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_fr_eori" string="EORI" class="col-lg-5 o_light_label"/>
+                            <field name="om_fr_eori"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_fr_intrastat_declarant" string="Declarant" class="col-lg-5 o_light_label"/>
+                            <field name="om_fr_intrastat_declarant"/>
+                        </div>
+                        <div class="row" invisible="om_fr_intrastat_declarant != 'agent'">
+                            <label for="om_fr_intrastat_agent_id" string="Agent" class="col-lg-5 o_light_label"/>
+                            <field name="om_fr_intrastat_agent_id" options="{'no_create': True}"/>
+                        </div>
+                        <div class="mt8">
+                            <button name="%(om_l10n_fr_intrastat.action_om_l10n_fr_intrastat_year)d" icon="east"
+                                    type="action" string="Survey Years and Thresholds" class="btn-link"/>
+                        </div>
+                    </div>
+                </setting>
+            </setting>
+        </field>
+    </record>
+</odoo>
