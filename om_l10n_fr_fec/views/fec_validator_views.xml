@@ -1,0 +1,44 @@
+<odoo>
+    <record id="view_fec_validator_wizard_form" model="ir.ui.view">
+        <field name="name">fec.validator.wizard.form</field>
+        <field name="model">fec.validator.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Validate FEC">
+                <group>
+                    <field name="file_data" filename="file_name"/>
+                    <field name="file_name"/>
+                </group>
+
+                <separator string="Validation result"/>
+
+                <field name="result"
+                       readonly="1"
+                       nolabel="1"/>
+
+                <footer>
+                    <button name="action_validate"
+                            type="object"
+                            string="Validate FEC"
+                            class="btn-primary"/>
+                    <button string="Close"
+                            special="cancel"
+                            class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_fec_validator_wizard" model="ir.actions.act_window">
+        <field name="name">Validate FEC</field>
+        <field name="res_model">fec.validator.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_fec_validator"
+              name="Validate a FEC"
+              parent="menu_fec_root"
+              action="action_fec_validator_wizard"
+              sequence="30"
+              groups="account.group_account_user"/>
+</odoo>
