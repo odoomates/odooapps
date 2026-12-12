@@ -132,7 +132,8 @@ class TestRateUpdate(AccountTestInvoicingCommon):
         self.assertIn('Invalid App ID provided.', self.company.rate_last_message)
         self.assertFalse(self._rate(self.eur))
         self.assertTrue(self.company.rate_next_date)
-        notification = self.env['mail.message'].search([('subject', '=', 'Currency rates not updated')])
+        # as superuser: the access check of mail.message refuses a search over too many messages
+        notification = self.env['mail.message'].sudo().search([('subject', '=', 'Currency rates not updated')])
         self.assertIn(self.env.user.partner_id, notification.partner_ids)
 
     def _previous_eur(self, company_rate):
