@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_knowledge.Toolbar">
+        <div class="o_om_knowledge_toolbar_wrapper mb-2">
+        <div class="o_om_knowledge_toolbar d-flex align-items-center gap-2">
+            <nav class="o_om_knowledge_breadcrumb d-flex align-items-center flex-wrap gap-1 flex-grow-1 small text-muted"
+                 aria-label="Article path">
+                <span class="badge rounded-pill text-bg-light o_om_knowledge_category" t-att-title="this.categoryInfo.label">
+                    <i class="oi me-1" t-att-data-icon="this.categoryInfo.icon"/><t t-out="this.categoryInfo.label"/>
+                </span>
+                <t t-foreach="this.breadcrumb" t-as="crumb" t-key="crumb.id">
+                    <i class="oi" data-icon="chevron_right"/>
+                    <a href="#" class="text-muted text-decoration-none o_om_knowledge_crumb"
+                       t-on-click.prevent="() => this.openArticle(crumb.id)">
+                        <span t-if="crumb.icon" class="me-1" t-out="crumb.icon"/><t t-out="crumb.name"/>
+                    </a>
+                </t>
+            </nav>
+            <span t-if="!this.record.data.user_can_write" class="badge rounded-pill text-bg-light o_om_knowledge_readonly">
+                <i class="oi me-1" data-icon="visibility"/>Read only
+            </span>
+            <KnowledgeComments record="this.record"/>
+            <button type="button" class="btn btn-link p-1 o_om_knowledge_favorite"
+                    t-att-title="this.favoriteTitle"
+                    t-on-click="() => this.toggleFavorite()">
+                <i class="oi fs-5" data-icon="star"
+                   t-att-class="this.record.data.is_favorite ? 'text-warning o_om_knowledge_star_filled' : 'text-muted'"/>
+            </button>
+            <button type="button" class="btn btn-link p-1 text-muted o_om_knowledge_history" title="Version History"
+                    t-on-click="() => this.openHistory()">
+                <i class="oi fs-5" data-icon="history"/>
+            </button>
+            <button type="button" class="btn btn-sm btn-primary o_om_knowledge_share" t-on-click="() => this.openShare()">
+                <i class="oi me-1" data-icon="share"/>Share
+            </button>
+        </div>
+        <div t-if="this.linkedRecords.length" class="o_om_knowledge_linked_records d-flex flex-wrap align-items-center gap-1 small mt-1">
+            <i class="oi text-muted" data-icon="link" title="Linked records"/>
+            <t t-foreach="this.linkedRecords" t-as="link" t-key="link.link_id">
+                <span class="badge rounded-pill text-bg-light d-inline-flex align-items-center o_om_knowledge_linked_record">
+                    <a href="#" class="text-reset text-decoration-none" t-on-click.prevent="() => this.openRecord(link)"
+                       t-att-title="link.model_name">
+                        <span class="text-muted me-1" t-out="link.model_name"/><t t-out="link.name"/>
+                    </a>
+                    <button t-if="this.record.data.user_can_write" type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted"
+                            title="Remove the link" t-on-click="() => this.unlinkRecord(link)">
+                        <i class="oi" data-icon="close"/>
+                    </button>
+                </span>
+            </t>
+        </div>
+        </div>
+    </t>
+
+</templates>

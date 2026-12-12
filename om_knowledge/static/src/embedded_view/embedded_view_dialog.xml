@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_knowledge.EmbeddedViewDialog">
+        <Dialog title="this.dialogTitle" size="'lg'">
+            <div class="mb-3">
+                <label class="form-label fw-bold" for="om_knowledge_embed_title">Title</label>
+                <input id="om_knowledge_embed_title" type="text" class="form-control o_om_knowledge_embed_title"
+                       t-att-value="this.state.title" t-on-input="(ev) => this.state.title = ev.target.value"/>
+            </div>
+            <div class="mb-3">
+                <div class="form-label fw-bold">Display</div>
+                <div class="btn-group" role="group">
+                    <t t-foreach="this.viewTypes" t-as="viewType" t-key="viewType.id">
+                        <button type="button" class="btn btn-outline-secondary o_om_knowledge_embed_type"
+                                t-att-class="{ active: this.state.viewType === viewType.id }"
+                                t-att-data-type="viewType.id"
+                                t-on-click="() => this.state.viewType = viewType.id">
+                            <i class="oi me-1" t-att-data-icon="viewType.icon"/><t t-out="viewType.label"/>
+                        </button>
+                    </t>
+                </div>
+            </div>
+            <div>
+                <div class="form-label fw-bold">Records</div>
+                <DomainSelector resModel="this.props.resModel" domain="this.state.domain" readonly="false"
+                                update="(domain) => this.state.domain = domain"/>
+                <div class="form-text">Every reader sees only the records they are allowed to see.</div>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary o_om_knowledge_embed_confirm" t-on-click="() => this.confirm()">Insert</button>
+                <button class="btn btn-secondary" t-on-click="() => this.props.close()">Cancel</button>
+            </t>
+        </Dialog>
+    </t>
+
+</templates>

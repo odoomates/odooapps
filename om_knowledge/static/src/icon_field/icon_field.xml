@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_knowledge.IconField">
+        <div class="o_om_knowledge_icon_field d-flex align-items-end gap-2">
+            <span t-ref="this.pickerRef" class="o_om_knowledge_icon"
+                  t-att-class="{ 'o_om_knowledge_icon_empty': !this.value, 'o_readonly': this.props.readonly }"
+                  t-att-title="this.title"
+                  t-on-click="() => this.openPicker()">
+                <t t-if="this.value" t-out="this.value"/>
+                <t t-elif="!this.props.readonly">
+                    <span class="btn btn-link btn-sm text-muted p-0 o_om_knowledge_add_icon">
+                        <i class="oi me-1" data-icon="add_reaction"/>Add icon
+                    </span>
+                </t>
+            </span>
+            <span t-if="this.value and !this.props.readonly"
+                  class="btn btn-link btn-sm text-muted p-0 o_om_knowledge_remove_icon" t-on-click="() => this.removeIcon()">
+                Remove icon
+            </span>
+        </div>
+    </t>
+
+</templates>

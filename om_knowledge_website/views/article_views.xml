@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_knowledge_article_view_form" model="ir.ui.view">
+        <field name="name">om.knowledge.article.form.website</field>
+        <field name="model">om.knowledge.article</field>
+        <field name="inherit_id" ref="om_knowledge.om_knowledge_article_view_form"/>
+        <field name="arch" type="xml">
+            <widget name="om_knowledge_toolbar" position="after">
+                <field name="is_published" invisible="1"/>
+                <div class="o_om_knowledge_published small mb-2" invisible="not is_published or not active">
+                    <span class="badge text-bg-success me-2">Published</span>
+                    <button name="open_website_url" type="object" class="btn btn-link btn-sm p-0" icon="language">
+                        View on the website
+                    </button>
+                </div>
+            </widget>
+        </field>
+    </record>
+
+    <record id="om_knowledge_article_view_form_access" model="ir.ui.view">
+        <field name="name">om.knowledge.article.form.access.website</field>
+        <field name="model">om.knowledge.article</field>
+        <field name="inherit_id" ref="om_knowledge.om_knowledge_article_view_form_access"/>
+        <field name="arch" type="xml">
+            <xpath expr="//p[hasclass('text-muted')]" position="after">
+                <field name="category" invisible="1"/>
+                <field name="website_url" invisible="1"/>
+                <separator string="Website"/>
+                <p class="text-muted small" invisible="category != 'private'">
+                    Private articles cannot be published. Share the article with the workspace first.
+                </p>
+                <group invisible="category == 'private'">
+                    <field name="is_published" string="Published on the Website" widget="boolean_toggle"
+                           readonly="not user_can_write"/>
+                    <field name="website_id" groups="website.group_multi_website" readonly="not user_can_write"
+                           placeholder="All websites"/>
+                    <field name="website_meta_title" string="Page Title" invisible="not is_published"
+                           readonly="not user_can_write" placeholder="The article title"/>
+                    <field name="website_meta_description" string="Meta Description" invisible="not is_published"
+                           readonly="not user_can_write" placeholder="The beginning of the article"/>
+                    <field name="seo_name" string="URL Name" invisible="not is_published"
+                           readonly="not user_can_write" placeholder="The article title"/>
+                </group>
+                <p class="text-muted small" invisible="category == 'private'">
+                    Anybody can read a published article, without logging in. Sub-articles are published one by one.
+                </p>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="om_knowledge_article_view_list" model="ir.ui.view">
+        <field name="name">om.knowledge.article.list.website</field>
+        <field name="model">om.knowledge.article</field>
+        <field name="inherit_id" ref="om_knowledge.om_knowledge_article_view_list"/>
+        <field name="arch" type="xml">
+            <field name="category" position="after">
+                <field name="is_published" string="Published" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="om_knowledge_article_view_search" model="ir.ui.view">
+        <field name="name">om.knowledge.article.search.website</field>
+        <field name="model">om.knowledge.article</field>
+        <field name="inherit_id" ref="om_knowledge.om_knowledge_article_view_search"/>
+        <field name="arch" type="xml">
+            <filter name="trash" position="before">
+                <filter name="published" string="Published" domain="[('is_published', '=', True)]"/>
+                <separator/>
+            </filter>
+        </field>
+    </record>
+
+</odoo>
