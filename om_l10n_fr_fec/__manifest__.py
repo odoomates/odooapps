@@ -1,6 +1,6 @@
 {
     'name': 'FEC France - Import, Export and Validation',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'French FEC (Fichier des Ecritures Comptables): import a FEC into Odoo, export the FEC of a company '
                'and check a FEC file before sending it to the tax administration (DGFiP)',
