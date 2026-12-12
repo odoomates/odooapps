@@ -353,7 +353,11 @@ class OmDynamicReportDepreciation(models.AbstractModel):
     def _odr_asset_figures(self, asset, moves, date_from, date_to):
         """The columns of an asset over the period, in the currency of the asset."""
         partials = moves.filtered(lambda m: m.asset_entry_type == 'partial_disposal')
-        gross = asset.value + sum(partials.mapped('asset_disposed_value'))
+        # the value increases booked on the asset itself add to the gross value on their date
+        increases = asset._get_own_increase_moves().filtered(lambda m: m.state == 'posted')
+        increase_amounts = [(asset._get_increase_amount(move), move.date) for move in increases]
+        gross = asset.value + sum(partials.mapped('asset_disposed_value')) - sum(
+            amount for amount, _day in increase_amounts)
         opening_depreciation = asset.opening_depreciation + sum(partials.mapped('asset_disposed_opening'))
         acquired = asset.date
         disposed = asset.disposal_date if asset.state == 'close' and asset.disposal_date else False
@@ -372,13 +376,15 @@ class OmDynamicReportDepreciation(models.AbstractModel):
         def gross_at(day):
             if acquired > day:
                 return 0.0
-            return gross - sum(partials.filtered(lambda m: m.date <= day).mapped('asset_disposed_value'))
+            return gross + sum(amount for amount, increase_day in increase_amounts if increase_day <= day) - sum(
+                partials.filtered(lambda m: m.date <= day).mapped('asset_disposed_value'))
 
         day_before = date_from - timedelta(days=1)
         gone_before = disposed and disposed < date_from
         values = {
             'gross_opening': 0.0 if gone_before else gross_at(day_before),
-            'gross_additions': gross if date_from <= acquired <= date_to else 0.0,
+            'gross_additions': (gross if date_from <= acquired <= date_to else 0.0) + sum(
+                amount for amount, day in increase_amounts if date_from <= day <= date_to),
             'dep_opening': 0.0 if gone_before else accumulated(day_before),
             # the depreciation booked before the asset came into Odoo counts in the period it was acquired in
             'dep_period': sum(moves.filtered(

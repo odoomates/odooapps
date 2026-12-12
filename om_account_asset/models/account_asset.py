@@ -468,6 +468,10 @@ class AccountAssetAsset(models.Model):
     increase_move_id = fields.Many2one(
         'account.move', string='Value Increase Entry', copy=False, readonly=True,
     )
+    value_increase_move_ids = fields.One2many(
+        'account.move', 'depreciation_asset_id', string='Value Increase Entries',
+        domain=[('asset_entry_type', '=', 'value_increase')],
+    )
 
     def unlink(self):
         for asset in self:
@@ -581,6 +585,23 @@ class AccountAssetAsset(models.Model):
     def _get_board_moves(self):
         """ Entries of the depreciation board, i.e. changing the value left to depreciate. """
         return self.depreciation_move_ids.filtered(lambda m: m.asset_entry_type in BOARD_ENTRY_TYPES)
+
+    def _get_own_increase_moves(self):
+        """ The value increases booked on the asset itself, its value including them (e.g. made in an older
+        version): not the entry of a value increase carried by an asset of its own (`increase_move_id`). """
+        self.ensure_one()
+        return self.value_increase_move_ids - self.increase_move_id
+
+    def _get_increase_amount(self, move):
+        """ Value added to the asset by its value increase entry `move`, in the currency of the asset. """
+        self.ensure_one()
+        company = self.company_id
+        lines = move.line_ids.filtered(lambda line: line.account_id == self.account_asset_id) \
+            or move.line_ids.filtered(lambda line: line.balance > 0)
+        return sum(
+            line.amount_currency if line.currency_id == self.currency_id
+            else company.currency_id._convert(line.balance, self.currency_id, company, move.date)
+            for line in lines)
 
     def _get_board_cursor(self, moves):
         """ Last day covered by the depreciation of `moves`. """
@@ -1181,7 +1202,12 @@ class AccountAssetAsset(models.Model):
             gross_value, accumulated = self._get_disposed_company_amounts(
                 disposed['value'], disposed['opening'], disposed['depreciation'], disposal_date)
         else:
-            gross_value = to_company_currency(self.value, self.date)
+            # the value increases booked on the asset come in on their date
+            increases = self._get_own_increase_moves().filtered(lambda m: m.state == 'posted')
+            increase_amounts = [(self._get_increase_amount(move), move.date) for move in increases]
+            gross_value = to_company_currency(self.value - sum(amount for amount, _day in increase_amounts), self.date)
+            for amount, day in increase_amounts:
+                gross_value += to_company_currency(amount, day)
             accumulated = to_company_currency(self.opening_depreciation, self.date)
             for move in self._get_board_moves().filtered(lambda m: m.state == 'posted'):
                 accumulated += to_company_currency(move.asset_depreciation_amount, move.date)
@@ -1342,7 +1368,8 @@ class AccountAssetAsset(models.Model):
                 continue
             if asset.state == 'draft':
                 raise UserError(_('Delete the draft asset "%s" instead of cancelling it.', asset.name))
-            moves = (asset.depreciation_move_ids | asset.disposal_move_id | asset.increase_move_id).filtered(
+            moves = (asset.depreciation_move_ids | asset.disposal_move_id | asset.increase_move_id
+                     | asset.value_increase_move_ids).filtered(
                 lambda m: m.state != 'cancel' and not m.reversed_entry_id and not m.reversal_move_ids)
             reversals = moves.with_context(om_asset_board_update=True)._unlink_or_reverse()
             asset.write({
@@ -1390,10 +1417,11 @@ class AccountAssetAsset(models.Model):
             if record.date_first_depreciation == 'manual':
                 record.first_depreciation_manual_date = record.date
 
-    @api.depends('depreciation_move_ids.state', 'disposal_move_id', 'increase_move_id')
+    @api.depends('depreciation_move_ids.state', 'disposal_move_id', 'increase_move_id', 'value_increase_move_ids.state')
     def _entry_count(self):
         for asset in self:
-            moves = asset.depreciation_move_ids | asset.disposal_move_id | asset.increase_move_id
+            moves = asset.depreciation_move_ids | asset.disposal_move_id | asset.increase_move_id \
+                | asset.value_increase_move_ids
             asset.entry_count = len(moves.filtered(lambda m: m.state == 'posted'))
 
     @api.constrains('method_time', 'method_end', 'method_rate')
@@ -1472,7 +1500,8 @@ class AccountAssetAsset(models.Model):
         return res
 
     def open_entries(self):
-        moves = self.depreciation_move_ids | self.disposal_move_id | self.increase_move_id
+        moves = (self.depreciation_move_ids | self.disposal_move_id | self.increase_move_id
+                 | self.value_increase_move_ids)
         # same list as the Journal Entries menu, with its "Posted" filter set as the button counts posted entries
         return {
             'name': _('Journal Entries'),
