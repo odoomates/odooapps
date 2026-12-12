@@ -173,6 +173,17 @@ class Base(models.AbstractModel):
                     result[field_name]['readonly'] = True
         return result
 
+    def _om_archive_changes(self, vals):
+        """ Whether vals archives or unarchives one of these records. A write repeating the current value,
+        as CRM does with active=True when a lead is won, is not archiving. """
+        for field_name in ARCHIVE_FIELDS & vals.keys():
+            if field_name not in self._fields:
+                return True
+            if any(bool(record[field_name]) != bool(vals[field_name])
+                   for record in self.sudo().with_context(active_test=False)):
+                return True
+        return False
+
     def write(self, vals):
         if self._name == 'hr.employee' and any(
                 name.startswith('employee') for name in self.env['om.access.profile']._om_user_fields_in_filters()):
@@ -180,7 +191,7 @@ class Base(models.AbstractModel):
             self.env.registry.clear_cache('default')
         # Odoo does not enforce read-only on write, so fields_get() only hides
         # Archive/Unarchive; this is what refuses them.
-        if not ARCHIVE_FIELDS.isdisjoint(vals):
+        if not ARCHIVE_FIELDS.isdisjoint(vals) and self._om_archive_changes(vals):
             rules = self.env['om.access.profile']._current_rules()
             if rules.enabled and rules.model_flag(self._name, 'hide_archive'):
                 raise UserError(_(
