@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_knowledge_article_view_form" model="ir.ui.view">
+        <field name="name">om.knowledge.article.form</field>
+        <field name="model">om.knowledge.article</field>
+        <field name="arch" type="xml">
+            <form string="Article" js_class="om_knowledge_article_form" class="o_om_knowledge_form" create="0" delete="0" disable_autofocus="1">
+                <field name="user_can_write" invisible="1"/>
+                <field name="active" invisible="1"/>
+                <field name="html_field_history_metadata" invisible="1"/>
+                <field name="is_favorite" invisible="1"/>
+                <field name="category" invisible="1"/>
+                <field name="parent_id" invisible="1"/>
+                <field name="breadcrumb" invisible="1"/>
+                <field name="write_date" invisible="1"/>
+                <field name="write_uid" invisible="1"/>
+                <sheet class="o_om_knowledge_sheet">
+                    <div class="o_om_knowledge_cover" invisible="not cover_image">
+                        <field name="cover_image" widget="image" readonly="not user_can_write"/>
+                    </div>
+                    <div class="alert alert-warning d-flex align-items-center gap-2 mb-3" role="status" invisible="active">
+                        <span class="flex-grow-1">This article is in the trash.</span>
+                        <button name="action_unarchive" type="object" string="Restore" class="btn btn-sm btn-primary"
+                                invisible="not user_can_write"/>
+                    </div>
+                    <widget name="om_knowledge_toolbar"/>
+                    <div class="o_om_knowledge_header">
+                        <field name="icon" widget="om_knowledge_icon" readonly="not user_can_write"/>
+                        <div class="o_om_knowledge_header_actions" invisible="not user_can_write or cover_image">
+                            <button name="action_add_cover" type="object" class="btn btn-link btn-sm text-muted p-0"
+                                    icon="image">
+                                Add cover
+                            </button>
+                        </div>
+                        <h1 class="o_om_knowledge_title">
+                            <field name="name" placeholder="Untitled" readonly="not user_can_write"/>
+                        </h1>
+                    </div>
+                    <field name="body" widget="om_knowledge_html" class="o_om_knowledge_body"
+                           placeholder="Type / for commands, or start writing..."
+                           readonly="not user_can_write" options="{'codeview': true}"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_knowledge_article_view_form_access" model="ir.ui.view">
+        <field name="name">om.knowledge.article.form.access</field>
+        <field name="model">om.knowledge.article</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <form string="Share">
+                <field name="parent_id" invisible="1"/>
+                <field name="user_can_write" invisible="1"/>
+                <group>
+                    <field name="inherit_access" invisible="not parent_id" readonly="not user_can_write"/>
+                    <field name="internal_permission" invisible="parent_id and inherit_access"
+                           readonly="not user_can_write" widget="radio"/>
+                    <field name="eff_internal_permission" invisible="not parent_id or not inherit_access"
+                           string="Everyone in the Company (from the parent)"/>
+                </group>
+                <label for="member_ids" string="Members"/>
+                <field name="member_ids" readonly="not user_can_write" nolabel="1">
+                    <list editable="bottom" no_open="1">
+                        <control>
+                            <create string="Add a member"/>
+                        </control>
+                        <field name="user_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
+                        <field name="permission"/>
+                    </list>
+                </field>
+                <group invisible="not parent_id or not inherit_access">
+                    <field name="eff_write_user_ids" widget="many2many_tags_avatar" string="Editors (with the parent)"/>
+                    <field name="eff_read_user_ids" widget="many2many_tags_avatar" string="Readers (with the parent)"/>
+                </group>
+                <p class="text-muted small">
+                    Sub-articles take this access, unless they are set to their own access.
+                    Members you add here are added to the access of the sub-articles too.
+                </p>
+                <footer>
+                    <button string="Save" special="save" class="btn-primary" data-hotkey="q"
+                            invisible="not user_can_write"/>
+                    <button string="Close" special="cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_knowledge_article_view_list" model="ir.ui.view">
+        <field name="name">om.knowledge.article.list</field>
+        <field name="model">om.knowledge.article</field>
+        <field name="arch" type="xml">
+            <list string="Articles" create="0" default_order="write_date desc">
+                <field name="icon" string="" width="40px"/>
+                <field name="name" placeholder="Untitled"/>
+                <field name="parent_id"/>
+                <field name="category"/>
+                <field name="write_uid" string="Last Edited by" widget="many2one_avatar_user"/>
+                <field name="write_date" string="Last Edited on"/>
+                <field name="active" column_invisible="True"/>
+                <field name="user_can_write" column_invisible="True"/>
+                <button name="action_open_article" type="object" string="Open" icon="east"
+                        invisible="not active"/>
+                <button name="action_unarchive" type="object" string="Restore" icon="restore_from_trash"
+                        invisible="active or not user_can_write" class="btn-link"/>
+                <button name="action_delete_permanently" type="object" string="Delete Permanently" icon="delete"
+                        invisible="active or not user_can_write" class="btn-link text-danger"
+                        confirm="Delete this article and its sub-articles for good? This cannot be undone."/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_knowledge_article_view_search" model="ir.ui.view">
+        <field name="name">om.knowledge.article.search</field>
+        <field name="model">om.knowledge.article</field>
+        <field name="arch" type="xml">
+            <search string="Articles">
+                <field name="name" string="Title or Content"
+                       filter_domain="['|', ('name', 'ilike', self), ('body', 'ilike', self)]"/>
+                <field name="name" string="Title"/>
+                <field name="parent_id"/>
+                <field name="write_uid" string="Last Edited by"/>
+                <filter name="favorites" string="My Favorites" domain="[('is_favorite', '=', True)]"/>
+                <separator/>
+                <filter name="workspace" string="Workspace" domain="[('category', '=', 'workspace')]"/>
+                <filter name="shared" string="Shared" domain="[('category', '=', 'shared')]"/>
+                <filter name="private" string="Private" domain="[('category', '=', 'private')]"/>
+                <separator/>
+                <filter name="trash" string="In the Trash" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_category" string="Section" context="{'group_by': 'category'}"/>
+                    <filter name="group_parent" string="Parent Article" context="{'group_by': 'parent_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_knowledge_article" model="ir.actions.act_window">
+        <field name="name">Knowledge</field>
+        <field name="res_model">om.knowledge.article</field>
+        <field name="path">knowledge</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="om_knowledge_article_view_form"/>
+    </record>
+
+    <record id="action_om_knowledge_home" model="ir.actions.server">
+        <field name="name">Knowledge</field>
+        <field name="model_id" ref="model_om_knowledge_article"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_home()</field>
+    </record>
+
+    <record id="action_om_knowledge_article_list" model="ir.actions.act_window">
+        <field name="name">All Articles</field>
+        <field name="res_model">om.knowledge.article</field>
+        <field name="path">knowledge-articles</field>
+        <field name="view_mode">list</field>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'list', 'view_id': ref('om_knowledge_article_view_list')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No article found</p>
+            <p>Search the title and the content of all the articles you can read.</p>
+        </field>
+    </record>
+
+    <record id="action_om_knowledge_article_trash" model="ir.actions.act_window">
+        <field name="name">Trash</field>
+        <field name="res_model">om.knowledge.article</field>
+        <field name="path">knowledge-trash</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('active', '=', False)]</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'list', 'view_id': ref('om_knowledge_article_view_list')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">The trash is empty</p>
+            <p>Articles moved to the trash stay here until you restore them or delete them for good.</p>
+        </field>
+    </record>
+
+</odoo>
