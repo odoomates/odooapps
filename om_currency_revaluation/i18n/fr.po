@@ -36,6 +36,11 @@ msgid "Account"
 msgstr "Compte"
 
 #. module: om_currency_revaluation
+#: model:ir.model,name:om_currency_revaluation.model_account_chart_template
+msgid "Account Chart Template"
+msgstr "Modèle de plan comptable"
+
+#. module: om_currency_revaluation
 #: model:ir.model.fields,field_description:om_currency_revaluation.field_currency_revaluation__adjustment
 #: model:ir.model.fields,field_description:om_currency_revaluation.field_currency_revaluation_line__adjustment
 #: model_terms:ir.ui.view,arch_db:om_currency_revaluation.currency_revaluation_view_form
@@ -53,6 +58,17 @@ msgid "Cancel"
 msgstr "Annuler"
 
 #. module: om_currency_revaluation
+#. odoo-python
+#: code:addons/om_currency_revaluation/wizard/currency_revaluation.py:0
+msgid ""
+"Choose %(missing)s to post the revaluation, or set them in the Currency "
+"Revaluation section of the Accounting settings."
+msgstr ""
+"Choisissez %(missing)s pour comptabiliser la réévaluation, ou définissez-les"
+" dans la section Réévaluation des devises des paramètres de la Comptabilité."
+
+#. module: om_currency_revaluation
+#: model:ir.model,name:om_currency_revaluation.model_res_company
 #: model:ir.model.fields,field_description:om_currency_revaluation.field_currency_revaluation__company_id
 msgid "Company"
 msgstr "Société"
@@ -61,6 +77,11 @@ msgstr "Société"
 #: model:ir.model.fields,field_description:om_currency_revaluation.field_currency_revaluation_line__company_currency_id
 msgid "Company Currency"
 msgstr "Devise de la société"
+
+#. module: om_currency_revaluation
+#: model:ir.model,name:om_currency_revaluation.model_res_config_settings
+msgid "Config Settings"
+msgstr "Paramètres de configuration"
 
 #. module: om_currency_revaluation
 #: model:ir.model.fields,field_description:om_currency_revaluation.field_currency_revaluation__create_uid
@@ -115,16 +136,24 @@ msgid "Currency revaluation of %s"
 msgstr "Réévaluation des devises de %s"
 
 #. module: om_currency_revaluation
+#: model:ir.model.fields,field_description:om_currency_revaluation.field_account_chart_template__display_name
 #: model:ir.model.fields,field_description:om_currency_revaluation.field_account_move__display_name
 #: model:ir.model.fields,field_description:om_currency_revaluation.field_currency_revaluation__display_name
 #: model:ir.model.fields,field_description:om_currency_revaluation.field_currency_revaluation_line__display_name
 #: model:ir.model.fields,field_description:om_currency_revaluation.field_ir_module_module__display_name
+#: model:ir.model.fields,field_description:om_currency_revaluation.field_res_company__display_name
+#: model:ir.model.fields,field_description:om_currency_revaluation.field_res_config_settings__display_name
 msgid "Display Name"
 msgstr "Nom d'affichage"
 
 #. module: om_currency_revaluation
+#: model:ir.model.fields,field_description:om_currency_revaluation.field_account_chart_template__id
+#: model:ir.model.fields,field_description:om_currency_revaluation.field_account_move__id
 #: model:ir.model.fields,field_description:om_currency_revaluation.field_currency_revaluation__id
 #: model:ir.model.fields,field_description:om_currency_revaluation.field_currency_revaluation_line__id
+#: model:ir.model.fields,field_description:om_currency_revaluation.field_ir_module_module__id
+#: model:ir.model.fields,field_description:om_currency_revaluation.field_res_company__id
+#: model:ir.model.fields,field_description:om_currency_revaluation.field_res_config_settings__id
 msgid "ID"
 msgstr "ID"
 
@@ -137,6 +166,11 @@ msgstr "Dans les livres"
 #: model:ir.model.fields,field_description:om_currency_revaluation.field_currency_revaluation__journal_id
 msgid "Journal"
 msgstr "Journal"
+
+#. module: om_currency_revaluation
+#: model:ir.model,name:om_currency_revaluation.model_account_move
+msgid "Journal Entry"
+msgstr "Pièce comptable"
 
 #. module: om_currency_revaluation
 #: model:ir.model.fields,field_description:om_currency_revaluation.field_currency_revaluation__write_uid
@@ -157,6 +191,11 @@ msgid ""
 msgstr ""
 "Laissez vide pour réévaluer toutes les devises autres que celle de la "
 "société."
+
+#. module: om_currency_revaluation
+#: model:ir.model,name:om_currency_revaluation.model_ir_module_module
+msgid "Module"
+msgstr "Module"
 
 #. module: om_currency_revaluation
 #: model_terms:ir.ui.view,arch_db:om_currency_revaluation.currency_revaluation_view_form
@@ -330,6 +369,16 @@ msgstr ""
 "dernier jour d'une période."
 
 #. module: om_currency_revaluation
+#. odoo-python
+#: code:addons/om_currency_revaluation/wizard/currency_revaluation.py:0
+msgid ""
+"The revaluation date %(date)s is in a locked period (up to %(lock_date)s): "
+"choose a later date."
+msgstr ""
+"La date de réévaluation %(date)s est dans une période verrouillée (jusqu'au "
+"%(lock_date)s) : choisissez une date ultérieure."
+
+#. module: om_currency_revaluation
 #: model:ir.model.fields,field_description:om_currency_revaluation.field_currency_revaluation__gain_account_id
 #: model:ir.model.fields,field_description:om_currency_revaluation.field_res_company__currency_reval_gain_account_id
 #: model:ir.model.fields,field_description:om_currency_revaluation.field_res_config_settings__currency_reval_gain_account_id
@@ -365,6 +414,24 @@ msgstr ""
 "Ce qui est encore ouvert en devise étrangère est réévalué au taux de la date de réévaluation.\n"
 "                        La différence est comptabilisée dans une seule pièce d'ajustement et extournée au début de la période\n"
 "                        suivante, puisque rien n'est gagné ni perdu tant que les factures ne sont pas payées."
+
+#. module: om_currency_revaluation
+#. odoo-python
+#: code:addons/om_currency_revaluation/wizard/currency_revaluation.py:0
+msgid "a journal"
+msgstr "un journal"
+
+#. module: om_currency_revaluation
+#. odoo-python
+#: code:addons/om_currency_revaluation/wizard/currency_revaluation.py:0
+msgid "an unrealized gain account"
+msgstr "un compte de gain de change latent"
+
+#. module: om_currency_revaluation
+#. odoo-python
+#: code:addons/om_currency_revaluation/wizard/currency_revaluation.py:0
+msgid "an unrealized loss account"
+msgstr "un compte de perte de change latente"
 
 #. module: om_currency_revaluation
 #: model_terms:ir.ui.view,arch_db:om_currency_revaluation.currency_revaluation_view_form

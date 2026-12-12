@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <menuitem id="menu_france"
+              name="France"
+              parent="account.menu_finance_reports"
+              sequence="25"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_bilan" model="ir.actions.client">
+        <field name="name">Balance Sheet (Bilan)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.fr.bilan', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_bilan" name="Balance Sheet (Bilan)" parent="menu_france" action="action_bilan" sequence="1"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_income_statement" model="ir.actions.client">
+        <field name="name">Income Statement (Compte de résultat)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.fr.income.statement', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_income_statement" name="Income Statement (Compte de résultat)" parent="menu_france"
+              action="action_income_statement" sequence="2"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_ca3" model="ir.actions.client">
+        <field name="name">VAT Return (CA3)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.fr.ca3', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_ca3" name="VAT Return (CA3)" parent="menu_france" action="action_ca3" sequence="3"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+</odoo>

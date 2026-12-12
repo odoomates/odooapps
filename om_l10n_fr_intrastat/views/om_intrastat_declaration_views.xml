@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_intrastat_declaration_form_fr" model="ir.ui.view">
+        <field name="name">om.intrastat.declaration.form.fr</field>
+        <field name="model">om.intrastat.declaration</field>
+        <field name="inherit_id" ref="om_account_intrastat.view_om_intrastat_declaration_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('alert-warning')]" position="before">
+                <field name="om_fr_is_french" invisible="1"/>
+                <div class="alert alert-info" role="status" invisible="not om_fr_is_french">
+                    <div invisible="not om_fr_survey_due">
+                        <field name="om_fr_survey_due" invisible="1"/>
+                        Statistical survey (EMEBI) due for this flow: export <b>France: DEBWEB2 XML, statistical
+                        survey</b>.
+                    </div>
+                    <div invisible="om_fr_survey_due">
+                        The company is not in the statistical survey of this flow for the year (French DEB Years).
+                    </div>
+                    <div invisible="not om_fr_vat_summary_due">
+                        <field name="om_fr_vat_summary_due" invisible="1"/>
+                        VAT summary statement due: export <b>France: DEBWEB2 XML, VAT summary statement</b>.
+                    </div>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='code_id']" position="after">
+                <field name="om_fr_regime" column_invisible="not parent.om_fr_is_french"/>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='region']" position="attributes">
+                <attribute name="optional">show</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

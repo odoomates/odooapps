@@ -1,0 +1,56 @@
+<odoo>
+    <record id="view_fec_import_wizard_form" model="ir.ui.view">
+        <field name="name">fec.import.wizard.form</field>
+        <field name="model">fec.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import FEC">
+                <group>
+                    <field name="company_id" options="{'no_create': True, 'no_open': True}"/>
+                    <field name="file_data" filename="file_name"/>
+                    <field name="file_name"/>
+                    <separator string="Import options"/>
+                    <field name="dry_run"/>
+                    <field name="auto_create_accounts"/>
+                    <field name="auto_create_journals"/>
+                    <field name="auto_create_partners"/>
+                    <field name="post_moves"/>
+                </group>
+                <separator string="Result"/>
+                <field name="result" readonly="1" nolabel="1" class="text-break"/>
+                <footer>
+                    <button name="action_import"
+                            type="object"
+                            string="Simulate / Import FEC"
+                            class="btn-primary"/>
+                    <button string="Close"
+                            special="cancel"
+                            class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_fec_import_wizard" model="ir.actions.act_window">
+        <field name="name">Import FEC</field>
+        <field name="res_model">fec.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!--
+        FEC France (DGFiP)
+        Menu root under Accounting > Reporting
+    -->
+    <menuitem id="menu_fec_root"
+              name="FEC France (DGFiP)"
+              parent="account.menu_finance_reports"
+              sequence="23"
+              groups="account.group_account_user"/>
+
+    <menuitem id="menu_fec_import"
+              name="Import FEC"
+              parent="menu_fec_root"
+              action="action_fec_import_wizard"
+              sequence="10"
+              groups="account.group_account_user"/>
+</odoo>
