@@ -17,7 +17,8 @@ REASON = re.compile(r'^(?:\w*Error|\w*Exception): (.*)$', re.M)
 # what Odoo's linter reports and we leave out: values equal to the default of a manifest, and the key of the Odoo
 # Apps store that older versions do not know
 NOISE = re.compile(r'Setting manifest key \w+ to the default manifest value')
-KNOWN_MANIFEST_KEYS = {'support'}
+# `excludes` is applied by Odoo at install (ir.module.module._update_exclusions) without being a known manifest key
+KNOWN_MANIFEST_KEYS = {'support', 'excludes'}
 
 
 def clean(text):
