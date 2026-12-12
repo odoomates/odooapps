@@ -108,10 +108,14 @@
                                     <field name="amount" widget="monetary" string="Depreciation"/>
                                     <field name="depreciated_value" readonly="1"/>
                                     <field name="remaining_value" readonly="1" widget="monetary" string="Residual"/>
-                                    <field name="move_check" widget="deprec_lines_toggler"
+                                    <field name="move_check" readonly="1"
                                            attrs="{'invisible': [('parent_state', '!=', 'open')]}"/>
-                                    <field name="move_posted_check" invisible="1"/>
+                                    <field name="move_posted_check" readonly="1"
+                                           attrs="{'invisible': [('parent_state', '!=', 'open')]}"/>
                                     <field name="parent_state" invisible="1"/>
+                                    <button name="action_create_move" type="object" icon="fa-circle"
+                                            title="Create Entry"
+                                            attrs="{'invisible': ['|', ('parent_state', '!=', 'open'), ('move_check', '=', True)]}"/>
                                 </tree>
                                 <form string="Depreciation Lines" create="false">
                                     <group>
