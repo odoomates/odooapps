@@ -74,7 +74,8 @@ class AccountTaxClosingWizard(models.TransientModel):
 
     def _get_closing_domain(self, company=None):
         """ The tax lines due on the period: posted, the cash basis taxes on their payment, without the
-        withholding taxes, which are owed apart
+        withholding taxes, which are owed apart, and without non-deductible tax amounts allocated to
+        the base line account.
 
         :param company: the company whose tax lines are read, the one of the closing by default """
         self.ensure_one()
@@ -85,6 +86,7 @@ class AccountTaxClosingWizard(models.TransientModel):
             ('date', '>=', self.date_from),
             ('date', '<=', self.date_to),
             ('tax_line_id', '!=', False),
+            ('tax_repartition_line_id.account_id', '!=', False),
         ]
         if 'is_withholding_tax' in self.env['account.tax']._fields:
             domain.append(('tax_line_id.is_withholding_tax', '=', False))
