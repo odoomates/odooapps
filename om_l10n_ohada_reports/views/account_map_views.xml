@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_account_map_list" model="ir.ui.view">
+        <field name="name">om.l10n.ohada.account.map.list</field>
+        <field name="model">om.l10n.ohada.account.map</field>
+        <field name="arch" type="xml">
+            <list string="SYSCOHADA Statement Mapping" editable="bottom">
+                <header>
+                    <button name="action_add_unmapped" type="object" string="Add Unmapped Accounts"
+                            class="btn-secondary" display="always"
+                            help="Add a line for each account that only its type places in the statements."/>
+                </header>
+                <field name="account_id" options="{'no_create': True}"/>
+                <field name="code_prefix"/>
+                <field name="line"/>
+                <field name="note" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_account_map_search" model="ir.ui.view">
+        <field name="name">om.l10n.ohada.account.map.search</field>
+        <field name="model">om.l10n.ohada.account.map</field>
+        <field name="arch" type="xml">
+            <search string="SYSCOHADA Statement Mapping">
+                <field name="account_id"/>
+                <field name="code_prefix"/>
+                <field name="line"/>
+                <filter name="to_check" string="To Check" domain="[('note', '!=', False)]"/>
+                <group>
+                    <filter name="group_line" string="Statement Line" context="{'group_by': 'line'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_account_map" model="ir.actions.act_window">
+        <field name="name">Statement Mapping</field>
+        <field name="res_model">om.l10n.ohada.account.map</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Map your own accounts to the SYSCOHADA statements</p>
+            <p>The accounts of the SYSCOHADA chart are placed by their number already. Map here the accounts with
+               codes of your own, or accounts you want on another line, one by one or by code prefix. "Add Unmapped
+               Accounts" lists the accounts that only their type places today.</p>
+        </field>
+    </record>
+
+</odoo>

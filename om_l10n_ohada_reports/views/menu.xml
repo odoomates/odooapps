@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- the OHADA folders of Accounting > Reporting and Accounting > Configuration -->
+    <menuitem id="menu_ohada_reporting"
+              name="OHADA"
+              parent="account.menu_finance_reports"
+              sequence="61"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <menuitem id="menu_ohada_configuration"
+              name="OHADA"
+              parent="account.menu_finance_configuration"
+              sequence="41"
+              groups="account.group_account_manager"/>
+
+    <record id="action_bilan" model="ir.actions.client">
+        <field name="name">Balance Sheet (Bilan)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.ohada.bilan', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_bilan" name="Balance Sheet (Bilan)" parent="menu_ohada_reporting"
+              action="action_bilan" sequence="1"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_income_statement" model="ir.actions.client">
+        <field name="name">Income Statement (Compte de résultat)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.ohada.income.statement', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_income_statement" name="Income Statement (Compte de résultat)" parent="menu_ohada_reporting"
+              action="action_income_statement" sequence="2"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_cash_flow" model="ir.actions.client">
+        <field name="name">Cash Flow Statement (TFT)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.ohada.cash.flow', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_cash_flow" name="Cash Flow Statement (TFT)" parent="menu_ohada_reporting"
+              action="action_cash_flow" sequence="3"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <menuitem id="menu_ohada_notes" name="Notes" parent="menu_ohada_reporting" sequence="4"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_fixed_asset_note" model="ir.actions.client">
+        <field name="name">Note: Fixed Assets (3A, 3C)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.ohada.fixed.asset.note', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_fixed_asset_note" name="Fixed Assets (3A, 3C)" parent="menu_ohada_notes"
+              action="action_fixed_asset_note" sequence="1"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_maturity_note" model="ir.actions.client">
+        <field name="name">Note: Receivables and Payables by Maturity</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.ohada.maturity.note', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_maturity_note" name="Receivables and Payables by Maturity" parent="menu_ohada_notes"
+              action="action_maturity_note" sequence="2"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_hao_note" model="ir.actions.client">
+        <field name="name">Note: Items Outside Ordinary Activities (HAO)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.ohada.hao.note', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_hao_note" name="Items Outside Ordinary Activities (HAO)" parent="menu_ohada_notes"
+              action="action_hao_note" sequence="3"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <menuitem id="menu_account_map" action="action_account_map" parent="menu_ohada_configuration"
+              sequence="1" groups="account.group_account_manager"/>
+
+</odoo>
