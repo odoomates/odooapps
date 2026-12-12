@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="asset_acquisition_form" model="ir.ui.view">
+        <field name="name">asset.acquisition.form</field>
+        <field name="model">asset.acquisition</field>
+        <field name="arch" type="xml">
+            <form string="Acquisition Entry">
+                <field name="asset_id" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <field name="asset_account_id" invisible="1"/>
+                <p>
+                    A draft entry puts the gross value of the asset on its asset account, against the counterpart
+                    account. The depreciation entries stay those of the depreciation board; an opening
+                    depreciation keeps no entry.
+                </p>
+                <group>
+                    <field name="date"/>
+                    <field name="counterpart_account_id" options="{'no_create': True}"/>
+                </group>
+                <footer>
+                    <button name="action_create" string="Create the Entry" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_asset_acquisition" model="ir.actions.act_window">
+        <field name="name">Acquisition Entry</field>
+        <field name="res_model">asset.acquisition</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="asset_acquisition_form"/>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

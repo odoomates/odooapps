@@ -85,6 +85,28 @@ class OmDynamicReportTax(models.AbstractModel):
             "%(company)s. A tax return is filed per company: choose Active company only in Companies to see "
             "the return of %(company)s and its branches.", company=self.env.company.name)
 
+    # ------------------------------------------------------------------
+    # Tax closing: the taxes of one company
+    # ------------------------------------------------------------------
+
+    @api.model
+    def _odr_tax_company(self, options):
+        """The company whose taxes the report shows, with its branches, or False for several companies."""
+        if self._odr_several_tax_companies() and options.get('tax_companies') != 'active':
+            return False
+        return self.env.company
+
+    @api.model
+    def _om_report_buttons(self, options):
+        return super()._om_report_buttons(options) + self._odr_tax_closing_button(
+            options, self._odr_tax_company(options))
+
+    @api.model
+    def _om_report_button_action(self, options, key):
+        if key == 'tax_closing':
+            return self._odr_tax_closing_action(options, self._odr_tax_company(options))
+        return super()._om_report_button_action(options, key)
+
     @api.model
     def _om_get_columns(self, options):
         periods = self._odr_period_options(options)

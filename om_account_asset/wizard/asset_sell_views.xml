@@ -22,9 +22,15 @@
                         <field name="date"/>
                         <field name="book_value"/>
                     </group>
-                    <group>
-                        <field name="asset_gain_account_id" required="action == 'sell'"/>
-                        <field name="asset_loss_account_id" required="1"/>
+                    <group invisible="asset_disposal_gross">
+                        <field name="asset_gain_account_id" required="action == 'sell' and not asset_disposal_gross"/>
+                        <field name="asset_loss_account_id" required="not asset_disposal_gross"/>
+                    </group>
+                    <group invisible="not asset_disposal_gross">
+                        <field name="asset_disposal_gross" invisible="1"/>
+                        <field name="asset_disposal_proceeds_account_id"
+                               required="action == 'sell' and asset_disposal_gross"/>
+                        <field name="asset_disposal_cost_account_id" required="asset_disposal_gross"/>
                     </group>
                 </group>
                 <group invisible="action != 'sell'">

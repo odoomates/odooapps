@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from unittest.mock import patch
 
 from freezegun import freeze_time
 
@@ -322,3 +323,143 @@ class TestTaxClosing(AccountTestInvoicingCommon):
         self.assertEqual(self._owed(self._close('2025-03-01', '2025-03-31', company=with_taxes)), 60.0)
         self.assertEqual(self._owed(self._close('2025-03-01', '2025-03-31')), 150.0)
         self.assertEqual(self.env.company.tax_lock_date, date(2025, 3, 31))
+
+    def _invoice(self, move_type, tax, amount, day):
+        move = self.env['account.move'].create({
+            'move_type': move_type, 'partner_id': self.partner_a.id, 'invoice_date': day, 'date': day,
+            'invoice_line_ids': [Command.create({'name': 'test line', 'price_unit': amount,
+                                                 'tax_ids': [Command.set(tax.ids)]})],
+        })
+        move.action_post()
+        return move
+
+    def _wizard(self, date_from, date_to, **values):
+        return self.env['account.tax.closing.wizard'].create(dict(self._closing_values(date_from, date_to), **values))
+
+    def _account_lines(self, move, account):
+        return move.line_ids.filtered(lambda line: line.account_id == account).sorted('balance').mapped('balance')
+
+    def test_closing_in_steps(self):
+        """ The closing entry first, to review, the period still open; then the period is locked. """
+        self._post('out_invoice', self.tax_sale_a, 1000.0)
+        self._closing_values('2025-03-01', '2025-03-31')  # the accounts of the closings, outside the savepoint
+        with self.assertRaises(UserError):
+            self._wizard('2025-03-01', '2025-03-31', step='lock').action_close()
+        move = self.env['account.move'].browse(self._wizard('2025-03-01', '2025-03-31', step='entry')
+                                               .action_close()['res_id'])
+        self.assertEqual(move.state, 'draft')
+        self.assertEqual(move.om_tax_closing_date, date(2025, 3, 31))
+        self.assertFalse(self.env.company.tax_lock_date, "the period stays open")
+        # once created, the entry is not created again, whatever the step
+        for step in ('entry', 'close'):
+            with self.assertRaises(UserError):
+                self._wizard('2025-03-01', '2025-03-31', step=step).action_close()
+        # a draft closing entry could still be deleted: the period is locked once it is posted
+        with self.assertRaises(UserError):
+            self._wizard('2025-03-01', '2025-03-31', step='lock').action_close()
+        move.action_post()
+        defaults = self.env['account.tax.closing.wizard'].with_context(
+            default_date_from='2025-03-01', default_date_to='2025-03-31').default_get(['step', 'date_to'])
+        self.assertEqual(defaults['step'], 'lock', "the entry posted, the wizard proposes to lock the period")
+        self._wizard('2025-03-01', '2025-03-31', step='lock').action_close()
+        self.assertEqual(self.env.company.tax_lock_date, date(2025, 3, 31))
+        self.assertEqual(self._owed(move), 150.0)
+        # the closing entry of a locked period stays
+        for action in (move.button_draft, move.button_cancel, move.unlink):
+            with self.assertRaises(UserError):
+                action()
+
+    def test_tax_credit_carried_forward_once(self):
+        """ March leaves a credit of 150; April owes 60 and takes the credit: 90 still to recover, which May
+        takes in turn: each credit is carried once. """
+        self._invoice('in_invoice', self.tax_purchase_a, 1000.0, '2025-03-10')
+        march = self._close('2025-03-01', '2025-03-31')
+        payable, receivable = self._closing_accounts
+        self.assertEqual(self._account_lines(march, receivable), [150.0])
+        self._invoice('out_invoice', self.tax_sale_a, 400.0, '2025-04-10')
+        april = self.env['account.move'].browse(
+            self._wizard('2025-04-01', '2025-04-30', carry_credit=True).action_close()['res_id'])
+        self.assertEqual(self._account_lines(april, receivable), [-150.0, 90.0])
+        self.assertFalse(self._account_lines(april, payable))
+        self.assertTrue(self.env.company.om_tax_carry_credit, 'proposed again next time')
+        self._invoice('out_invoice', self.tax_sale_a, 1000.0, '2025-05-10')
+        # the April entry is still a draft: its credit would be counted twice
+        with self.assertRaises(UserError):
+            self._wizard('2025-05-01', '2025-05-31').action_close()
+        april.action_post()
+        may = self._close('2025-05-01', '2025-05-31')
+        self.assertEqual(self._account_lines(may, receivable), [-90.0])
+        self.assertEqual(self._owed(may), 60.0)
+
+    def test_tax_credit_asked_for_refund_not_carried(self):
+        self.env.company.om_tax_carry_credit = True
+        self._invoice('in_invoice', self.tax_purchase_a, 1000.0, '2025-03-10')
+        self._close('2025-03-01', '2025-03-31')
+        payable, receivable = self._closing_accounts
+        refund_asked = self.env['account.account'].create({
+            'code': 'TAXREF', 'name': 'Tax Refund Asked', 'account_type': 'asset_current'})
+        request = self.env['account.move'].create({
+            'move_type': 'entry', 'date': '2025-04-05', 'journal_id': self.company_data['default_journal_misc'].id,
+            'line_ids': [Command.create({'name': 'refund asked', 'account_id': refund_asked.id, 'balance': 100.0}),
+                         Command.create({'name': 'refund asked', 'account_id': receivable.id, 'balance': -100.0})],
+        })
+        request.action_post()
+        self._invoice('out_invoice', self.tax_sale_a, 400.0, '2025-04-10')
+        april = self._close('2025-04-01', '2025-04-30')
+        self.assertEqual(self._account_lines(april, receivable), [-50.0])
+        self.assertEqual(self._owed(april), 10.0)
+
+    def test_tax_due_rounded(self):
+        gain, loss = self.env['account.account'].create([
+            {'code': 'TAXGAIN', 'name': 'Tax Rounding Gain', 'account_type': 'income_other'},
+            {'code': 'TAXLOSS', 'name': 'Tax Rounding Loss', 'account_type': 'expense'},
+        ])
+        rounding = {'rounding': 1.0, 'rounding_gain_account_id': gain.id, 'rounding_loss_account_id': loss.id}
+        self._invoice('out_invoice', self.tax_sale_a, 1003.0, '2025-03-10')
+        march = self.env['account.move'].browse(
+            self._wizard('2025-03-01', '2025-03-31', **rounding).action_close()['res_id'])
+        self.assertEqual(self._owed(march), 150.0)
+        self.assertEqual(self._account_lines(march, gain), [-0.45])
+        self.assertAlmostEqual(sum(march.line_ids.mapped('balance')), 0.0)
+        march.action_post()
+        self._invoice('out_invoice', self.tax_sale_a, 1006.0, '2025-04-10')
+        april = self.env['account.move'].browse(
+            self._wizard('2025-04-01', '2025-04-30', **rounding).action_close()['res_id'])
+        self.assertEqual(self._owed(april), 151.0)
+        self.assertEqual(self._account_lines(april, loss), [0.1])
+        # without the rounding accounts the tax due is not rounded silently
+        self._invoice('out_invoice', self.tax_sale_a, 1003.0, '2025-05-10')
+        with self.assertRaises(UserError):
+            self._wizard('2025-05-01', '2025-05-31', rounding=1.0, rounding_gain_account_id=False,
+                         rounding_loss_account_id=False).action_close()
+
+
+@tagged('post_install', '-at_install')
+class TestSettingsPrefill(AccountTestInvoicingCommon):
+    """ A localization fills the empty settings of the companies from their chart of accounts """
+
+    def _prefill_codes(self, codes):
+        def values(company):
+            return {name: company._om_prefill_account(code) for name, code in codes.items()}
+        return patch.object(type(self.env['res.company']), '_om_prefill_values', values)
+
+    def test_empty_settings_filled_never_overwritten(self):
+        company = self.env.company
+        payable = self.company_data['default_account_payable']
+        chosen = self.company_data['default_account_receivable']
+        company.om_tax_receivable_account_id = chosen
+        codes = {'om_tax_payable_account_id': payable.code, 'om_tax_receivable_account_id': payable.code,
+                 'om_tax_rounding_gain_account_id': 'NO-SUCH-CODE', 'not_a_field': payable.code}
+        with self._prefill_codes(codes):
+            company._om_prefill_settings()
+        self.assertEqual(company.om_tax_payable_account_id, payable)
+        self.assertEqual(company.om_tax_receivable_account_id, chosen, "a value the user set stays")
+        self.assertFalse(company.om_tax_rounding_gain_account_id, "no account is created")
+
+    def test_companies_created_later(self):
+        code = self.company_data['default_account_payable'].code
+        with self._prefill_codes({'om_tax_payable_account_id': code}):
+            other = self.setup_other_company(name='Later Company')
+        company = other['company']
+        self.assertEqual(company.om_tax_payable_account_id, company._om_prefill_account(code))
+        self.assertEqual(company.om_tax_payable_account_id.company_ids, company, "its own account")

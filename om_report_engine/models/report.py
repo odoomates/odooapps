@@ -815,6 +815,22 @@ class OmReport(models.AbstractModel):
         return False
 
     @api.model
+    def _om_report_buttons(self, options):
+        """Buttons of the report itself, next to the export menu: [{'key', 'label', 'help', 'primary'}] for
+        ``options``; a click runs ``_om_report_button_action`` with the options of the screen. None by default."""
+        return []
+
+    @api.model
+    def _om_report_button_action(self, options, key):
+        """The action of the report button ``key`` (see ``_om_report_buttons``), or False."""
+        return False
+
+    @api.model
+    def _om_report_buttons_meta(self, options):
+        return [{'key': button['key'], 'label': str(button['label']), 'help': str(button.get('help') or ''),
+                 'primary': bool(button.get('primary'))} for button in self._om_report_buttons(options)]
+
+    @api.model
     def _om_note_scope(self, options, column_key):
         """(column without its period, date_from, date_to) of the figures of a column: what a note
         on one of them is attached to."""
@@ -1202,6 +1218,7 @@ class OmReport(models.AbstractModel):
             'kpis': self._om_compare_kpis(self._om_get_kpis(data, options), data, options),
             'chart': self._om_get_chart(data, options),
             'digits': self._om_digits(),
+            'buttons': self._om_report_buttons_meta(options),
         }
 
     @api.model
@@ -1278,6 +1295,16 @@ class OmReport(models.AbstractModel):
         self._om_check_access()
         options = self._om_normalize_options(options)
         return self._om_prepare(options)._om_line_button(options, line_id, key) or False
+
+    @api.model
+    def om_report_button(self, options, key):
+        """The action of a button of the report, when the report shows it for these options."""
+        self._om_check_access()
+        options = self._om_normalize_options(options)
+        report = self._om_prepare(options)
+        if key not in {button['key'] for button in report._om_report_buttons(options)}:
+            return False
+        return report._om_report_button_action(options, key) or False
 
     @api.model
     def _om_currency(self):

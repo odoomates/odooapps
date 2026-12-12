@@ -514,6 +514,59 @@ class OmDynamicReport(models.AbstractModel):
         return action
 
     # ------------------------------------------------------------------
+    # Tax closing from a report of the taxes
+    # ------------------------------------------------------------------
+
+    @api.model
+    def _odr_tax_closing_button(self, options, company):
+        """The "Close Tax Period" button of a report of the taxes of ``company`` (False: the report shows
+        several companies), for the users allowed to close taxes and one period: not as of a date, nor
+        compared with others."""
+        if (not company or self._report_date_mode != 'range' or not options.get('date_from')
+                or not options.get('date_to') or options.get('compare')
+                or not self.env.user.has_group('account.group_account_manager')):
+            return []
+        return [{'key': 'tax_closing', 'label': self.env._("Close Tax Period"), 'help': self.env._(
+            "Close the taxes of %(company)s for the period of the report: the tax due moves to the tax payable or "
+            "receivable account in a draft entry, and the taxes of the period are locked.", company=company.name)}]
+
+    @api.model
+    def _odr_tax_closing_warning(self, options):
+        """What the report leaves out that the closing takes: the closing covers every posted tax item of the
+        period."""
+        filters = [str(spec['label']) for spec in self._om_filters() if options.get(spec['key'])]
+        warnings = []
+        if filters:
+            warnings.append(self.env._(
+                "The report is filtered (%(filters)s): the closing covers all the journals, partners and analytic "
+                "accounts of the period, not only the ones the report shows.", filters=', '.join(filters)))
+        if options.get('target_move') == 'all':
+            warnings.append(self.env._(
+                "The report also shows draft entries: the closing takes only the posted ones."))
+        return ' '.join(warnings)
+
+    @api.model
+    def _odr_tax_closing_action(self, options, company):
+        """The Tax Closing wizard on the period of the report, for ``company``."""
+        context = {
+            'default_company_id': company.id,
+            'default_date_from': options['date_from'],
+            'default_date_to': options['date_to'],
+        }
+        warning = self._odr_tax_closing_warning(options)
+        if warning:
+            context['default_odr_report_warning'] = warning
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Close Tax Period"),
+            'res_model': 'account.tax.closing.wizard',
+            'view_mode': 'form',
+            'views': [[False, 'form']],
+            'target': 'new',
+            'context': context,
+        }
+
+    # ------------------------------------------------------------------
     # Analytic columns
     # ------------------------------------------------------------------
 

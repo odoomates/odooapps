@@ -925,3 +925,67 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
         # depreciating directly on the asset account stays possible
         self.category.account_depreciation_id = self.asset_account
         self.assertEqual(self.category.account_depreciation_expense_id, self.expense_account)
+
+    def _gross_disposals(self):
+        Account = self.env['account.account']
+        proceeds = Account.create({'code': '775100', 'name': 'Disposal Proceeds', 'account_type': 'income_other'})
+        cost = Account.create({'code': '675100', 'name': 'Disposal Cost', 'account_type': 'expense'})
+        self.env.company.write({'asset_disposal_gross': True, 'asset_disposal_proceeds_account_id': proceeds.id,
+                                'asset_disposal_cost_account_id': cost.id})
+        return proceeds, cost
+
+    def test_sell_booked_gross(self):
+        """ With the option, the sale price and the book value are booked apart instead of the gain. """
+        proceeds, cost = self._gross_disposals()
+        asset = self._create_asset()
+        self._autopost('2025-03-31')
+        invoice = self.init_invoice('out_invoice', amounts=[1000.0], invoice_date='2025-03-31', post=True)
+        revenue_line = invoice.invoice_line_ids
+        wizard = self.env['asset.sell'].with_context(active_model='account.asset.asset', active_id=asset.id).create({
+            'action': 'sell', 'date': date(2025, 3, 31),
+            'sale_invoice_ids': [Command.set(invoice.ids)], 'sale_line_ids': [Command.set(revenue_line.ids)],
+        })
+        with freeze_time('2025-03-31'):
+            wizard.action_confirm()
+        self.assertEqual(asset.disposal_result, 100.0)
+        self.assertEqual(self._balances(asset.disposal_move_id), {
+            self.asset_account: -1200.0,
+            self.accumulated_account: 300.0,
+            revenue_line.account_id: 1000.0,
+            proceeds: -1000.0,
+            cost: 900.0,
+        })
+
+    def test_dispose_booked_gross(self):
+        _proceeds, cost = self._gross_disposals()
+        asset = self._create_asset()
+        self._autopost('2025-02-28')
+        with freeze_time('2025-03-16'):
+            asset.set_to_close(disposal_date=date(2025, 3, 16))
+        self.assertEqual(self._balances(asset.disposal_move_id), {
+            self.asset_account: -1200.0,
+            self.accumulated_account: 251.61,
+            cost: 948.39,
+        })
+
+    def test_acquisition_entry_on_request(self):
+        """ An asset entered by hand gets the entry of its gross value on request, once; the board is
+        unchanged. """
+        asset = self._create_asset(validate_on='2025-03-15')
+        board = self._board(asset).mapped('asset_depreciation_amount')
+        self.assertTrue(asset.can_create_acquisition)
+        wizard = self.env['asset.acquisition'].with_context(
+            active_model='account.asset.asset', active_id=asset.id).create(
+            {'counterpart_account_id': self.counterpart_account.id})
+        self.assertEqual(wizard.date, date(2025, 1, 1))
+        move = self.env['account.move'].browse(wizard.action_create()['res_id'])
+        self.assertEqual(move.state, 'draft')
+        self.assertEqual(self._balances(move), {self.asset_account: 1200.0, self.counterpart_account: -1200.0})
+        self.assertEqual(asset.acquisition_move_id, move)
+        self.assertFalse(asset.can_create_acquisition)
+        with self.assertRaises(UserError):
+            asset._create_acquisition_move(date(2025, 1, 1), self.counterpart_account)
+        self.assertEqual(self._board(asset).mapped('asset_depreciation_amount'), board)
+        # an asset of a bill is already in the books
+        bill = self.init_invoice('in_invoice', amounts=[500.0], invoice_date='2025-01-10', post=True)
+        self.assertFalse(self._create_asset(invoice_id=bill.id).can_create_acquisition)

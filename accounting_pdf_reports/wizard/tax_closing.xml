@@ -18,6 +18,7 @@
                     <group>
                         <field name="date_from"/>
                         <field name="date_to"/>
+                        <field name="step"/>
                         <field name="company_id" invisible="1"/>
                     </group>
                     <group>
@@ -25,9 +26,20 @@
                         <field name="payable_account_id"/>
                         <field name="receivable_account_id"/>
                     </group>
+                    <group invisible="step == 'lock'">
+                        <field name="carry_credit"/>
+                        <field name="rounding"/>
+                    </group>
+                    <group invisible="step == 'lock' or not rounding">
+                        <field name="rounding_gain_account_id" required="rounding"/>
+                        <field name="rounding_loss_account_id" required="rounding"/>
+                    </group>
                 </group>
                 <footer>
-                    <button name="action_close" string="Create the Closing Entry" type="object" class="btn-primary" data-hotkey="q"/>
+                    <button name="action_close" string="Create the Closing Entry" type="object" class="btn-primary"
+                            data-hotkey="q" invisible="step == 'lock'"/>
+                    <button name="action_close" string="Lock the Period" type="object" class="btn-primary"
+                            data-hotkey="q" invisible="step != 'lock'"/>
                     <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="z"/>
                 </footer>
             </form>

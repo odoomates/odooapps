@@ -2,8 +2,8 @@ from datetime import date, timedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
-from odoo.fields import Domain
-from odoo.tools import format_list
+from odoo.fields import Date, Domain
+from odoo.tools import float_round, format_list
 from odoo.tools.misc import format_date
 
 
@@ -28,6 +28,43 @@ class AccountTaxClosingWizard(models.TransientModel):
         default=lambda self: self.env.company.om_tax_receivable_account_id,
         help="Receives the tax to be refunded for the period.")
     lock_warning = fields.Char(compute='_compute_lock_warning')
+    step = fields.Selection([
+        ('close', 'Create the closing entry and lock the period'),
+        ('entry', 'Create the closing entry only'),
+        ('lock', 'Lock the period'),
+    ], required=True, default='close',
+        help="Create the closing entry only: a draft entry to review, the period stays open. Lock the period: "
+             "once its closing entry is created, the taxes of the period cannot change any more.")
+    carry_credit = fields.Boolean(
+        string='Carry Forward the Tax Credit', default=lambda self: self.env.company.om_tax_carry_credit,
+        help="Brings in the credit left on the Tax Receivable Account by the previous closings (the posted items "
+             "of the account up to the end of the period that are not tax lines). A refund asked for is moved "
+             "off that account and is not carried.")
+    rounding = fields.Float(
+        string='Round the Tax Due To', digits=(16, 4),
+        default=lambda self: self.env.company.om_tax_closing_rounding,
+        help="The tax owed or to be refunded is rounded to this unit (1.0 for whole units), the difference going "
+             "to the rounding accounts. 0 for no rounding.")
+    rounding_gain_account_id = fields.Many2one(
+        'account.account', check_company=True,
+        default=lambda self: self.env.company.om_tax_rounding_gain_account_id)
+    rounding_loss_account_id = fields.Many2one(
+        'account.account', check_company=True,
+        default=lambda self: self.env.company.om_tax_rounding_loss_account_id)
+
+    @api.model
+    def default_get(self, fields):
+        res = super().default_get(fields)
+        # the closing entry of the period is posted, the period still open: what is left is to lock it
+        if 'step' in fields and 'default_step' not in self.env.context and res.get('date_to'):
+            company = self.env['res.company'].browse(res.get('company_id')) or self.env.company
+            date_to = Date.to_date(res['date_to'])
+            lock_date = company.with_context(ignore_exceptions=True).user_tax_lock_date
+            if (not lock_date or lock_date < date_to) and self.env['account.move'].search_count([
+                    ('company_id', '=', company.id), ('om_tax_closing_date', '=', date_to),
+                    ('state', '=', 'posted')], limit=1):
+                res['step'] = 'lock'
+        return res
 
     def _tax_lock_date(self):
         """ The tax lock date of the company, the one of its parent companies included, as Odoo applies it """
@@ -92,6 +129,25 @@ class AccountTaxClosingWizard(models.TransientModel):
             domain.append(('tax_line_id.is_withholding_tax', '=', False))
         return Domain(domain) & MoveLine._get_tax_exigible_domain()
 
+    def _carried_credit(self):
+        """ The credit to carry forward: the debit balance of the Tax Receivable Account at the end of the
+        period, without its tax lines, that is what the previous closings left on it less what was refunded or
+        asked for """
+        self.ensure_one()
+        balance = sum(self.env['account.move.line']._read_group([
+            ('company_id', '=', self.company_id.id), ('account_id', '=', self.receivable_account_id.id),
+            ('parent_state', '=', 'posted'), ('date', '<=', self.date_to), ('tax_line_id', '=', False),
+        ], [], ['balance:sum'])[0])
+        return max(balance, 0.0)
+
+    def _closing_moves(self):
+        """ The closing entries of the period created by the wizard, not cancelled """
+        self.ensure_one()
+        return self.env['account.move'].search([
+            ('company_id', '=', self.company_id.id), ('om_tax_closing_date', '=', self.date_to),
+            ('state', '!=', 'cancel'),
+        ])
+
     def _prepare_move_lines(self):
         self.ensure_one()
         currency = self.company_id.currency_id
@@ -106,6 +162,23 @@ class AccountTaxClosingWizard(models.TransientModel):
             lines.append({'name': label, 'account_id': account.id, 'balance': -balance})
         if not lines:
             raise UserError(_('No tax is due on the period: there is nothing to close.'))
+        if self.carry_credit:
+            carried = currency.round(self._carried_credit())
+            if not currency.is_zero(carried):
+                net += carried
+                lines.append({'name': self.env._('Tax credit carried forward'),
+                              'account_id': self.receivable_account_id.id, 'balance': -carried})
+        if self.rounding > 0:
+            rounded = currency.round(float_round(net, precision_rounding=self.rounding))
+            difference = currency.round(net - rounded)
+            if not currency.is_zero(difference):
+                # a debit left is a loss: less tax refunded or more tax owed
+                account = self.rounding_loss_account_id if difference > 0 else self.rounding_gain_account_id
+                if not account:
+                    raise UserError(self.env._('Choose the rounding gain and loss accounts to round the tax due.'))
+                lines.append({'name': self.env._('Rounding of the tax due'), 'account_id': account.id,
+                              'balance': difference})
+                net = rounded
         if not currency.is_zero(net):
             # a debit left (net > 0) is tax to be refunded, a credit (net < 0) tax owed
             account = self.receivable_account_id if net > 0 else self.payable_account_id
@@ -122,11 +195,29 @@ class AccountTaxClosingWizard(models.TransientModel):
             if not self._is_closing_lock(lock_date):
                 message += ' ' + _('To close an earlier period, move the tax lock date back.')
             raise UserError(message)
-        # each company closes its own taxes, the branches first: the lock date of a company covers its branches
-        open_branches = self._branches_with_open_taxes()
-        if open_branches:
-            raise UserError(_('Close the taxes of %s for this period first.',
-                              format_list(self.env, open_branches.mapped('name'))))
+        if self.step != 'entry':
+            # each company closes its own taxes, the branches first: the lock date of a company covers its branches
+            open_branches = self._branches_with_open_taxes()
+            if open_branches:
+                raise UserError(self.env._('Close the taxes of %s for this period first.',
+                                           format_list(self.env, open_branches.mapped('name'))))
+        if self.step == 'lock':
+            closings = self._closing_moves()
+            if not closings:
+                raise UserError(self.env._('Create the closing entry of the period first.'))
+            if closings.filtered(lambda move: move.state != 'posted'):
+                raise UserError(self.env._('Post the closing entry of the period first: the period is locked once its '
+                                           'closing is booked.'))
+            self.company_id.sudo().tax_lock_date = self.date_to
+            return {'type': 'ir.actions.act_window_close'}
+        if self._closing_moves():
+            raise UserError(self.env._('The closing entry of the period is already created: review it, then lock the '
+                                       'period.'))
+        if self.carry_credit and self.env['account.move'].search_count([
+                ('company_id', '=', self.company_id.id), ('state', '=', 'draft'),
+                ('om_tax_closing_date', '<', self.date_from)], limit=1):
+            raise UserError(self.env._('Post or delete the closing entry of the previous period first: the credit it '
+                                       'carries forward would be counted twice.'))
         ref = self._closing_ref()
         move = self.env['account.move'].create({
             'move_type': 'entry',
@@ -134,15 +225,22 @@ class AccountTaxClosingWizard(models.TransientModel):
             'company_id': self.company_id.id,
             'date': self.date_to,
             'ref': ref,
+            'om_tax_closing_date': self.date_to,
             'line_ids': [fields.Command.create(vals) for vals in self._prepare_move_lines()],
         })
         # proposed again on the next closing; the taxes of the period cannot change any more
-        self.company_id.sudo().write({
+        values = {
             'om_tax_closing_journal_id': self.journal_id.id,
             'om_tax_payable_account_id': self.payable_account_id.id,
             'om_tax_receivable_account_id': self.receivable_account_id.id,
-            'tax_lock_date': self.date_to,
-        })
+            'om_tax_carry_credit': self.carry_credit,
+            'om_tax_closing_rounding': self.rounding,
+            'om_tax_rounding_gain_account_id': self.rounding_gain_account_id.id,
+            'om_tax_rounding_loss_account_id': self.rounding_loss_account_id.id,
+        }
+        if self.step == 'close':
+            values['tax_lock_date'] = self.date_to
+        self.company_id.sudo().write(values)
         return {
             'type': 'ir.actions.act_window',
             'name': _('Tax Closing'),

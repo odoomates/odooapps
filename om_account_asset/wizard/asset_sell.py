@@ -40,6 +40,11 @@ class AssetSell(models.TransientModel):
     )
     asset_gain_account_id = fields.Many2one(related='company_id.asset_gain_account_id', readonly=False)
     asset_loss_account_id = fields.Many2one(related='company_id.asset_loss_account_id', readonly=False)
+    asset_disposal_gross = fields.Boolean(related='company_id.asset_disposal_gross')
+    asset_disposal_proceeds_account_id = fields.Many2one(
+        related='company_id.asset_disposal_proceeds_account_id', readonly=False)
+    asset_disposal_cost_account_id = fields.Many2one(
+        related='company_id.asset_disposal_cost_account_id', readonly=False)
     book_value = fields.Monetary(related='asset_id.book_value', string='Book Value Today')
     sale_amount = fields.Monetary(string='Sale Price', compute='_compute_sale_amount')
 

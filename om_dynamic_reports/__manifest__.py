@@ -23,6 +23,7 @@
         'views/res_config_settings_views.xml',
         'views/horizontal_group_views.xml',
         'views/account_financial_report_views.xml',
+        'wizard/account_tax_closing_views.xml',
     ],
     'assets': {
         'web.assets_tests': [

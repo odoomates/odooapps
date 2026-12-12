@@ -91,7 +91,10 @@ Reports
 * **Tax Report**: per tax, the base and the tax of the sales, the purchases and
   the withholding taxes, and the net tax due; a tax unfolds into its accounts.
   Only the tax due on the period counts (a cash basis tax on its payment), as in
-  the PDF report. Click a base or a tax to see its journal items.
+  the PDF report. Click a base or a tax to see its journal items. Close Tax
+  Period opens the Tax Closing on the period of the report, for one company
+  and one period; it warns when the report is filtered, as the closing takes
+  every posted tax item of the period.
 * **Tax Return**: the tax return of your country as its localization lays it
   out (Belgium, France, Germany...), grid by grid, with the totals of the
   grids; click a grid to see the journal items it adds up. The figures are those
