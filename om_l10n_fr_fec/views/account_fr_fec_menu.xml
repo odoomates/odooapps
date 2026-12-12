@@ -20,6 +20,46 @@
             </xpath>
         </field>
     </record>
+    <record id="fec_export_review_view" model="ir.ui.view">
+        <field name="name">l10n_fr.fec.export.wizard.review</field>
+        <field name="model">l10n_fr.fec.export.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Confirm character substitutions" dialog_size="large">
+                <div>Some characters are incompatible with ISO-8859-15.</div>
+                <field name="fec_review_summary" nolabel="1" readonly="1"/>
+                <field name="fec_review_blocked" invisible="1"/>
+                <div class="text-danger" invisible="not fec_review_blocked">Some characters cannot be substituted. Export in UTF-8 or cancel.</div>
+                <div>No accounting data will be modified by character substitutions.</div>
+                <footer>
+                    <button name="action_fec_review_authorize" type="object" string="Authorize and export" class="btn-primary" invisible="fec_review_blocked"/>
+                    <button name="action_fec_review_utf8" type="object" string="Export in UTF-8" class="btn-secondary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="fec_export_result_view" model="ir.ui.view">
+        <field name="name">l10n_fr.fec.export.wizard.result</field>
+        <field name="model">l10n_fr.fec.export.wizard</field>
+        <field name="arch" type="xml">
+            <form string="FEC export completed" create="0" edit="0">
+                <div class="alert alert-success" role="status">The FEC file has been generated successfully.</div>
+                <group>
+                    <field name="filename" string="File" readonly="1"/>
+                    <field name="fec_encoding" readonly="1"/>
+                    <field name="date_from" readonly="1"/>
+                    <field name="date_to" readonly="1"/>
+                    <field name="fec_substitution_count" string="Substitutions performed" readonly="1"/>
+                    <field name="test_file" readonly="1"/>
+                </group>
+                <div>No accounting data will be modified by character substitutions.</div>
+                <footer>
+                    <button name="action_fec_download" type="object" string="Download FEC" class="btn-primary"/>
+                    <button string="Close" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
     <record id="action_l10n_fr_fec_export_community" model="ir.actions.act_window">
         <field name="name">Export FEC</field>
         <field name="res_model">l10n_fr.fec.export.wizard</field>
