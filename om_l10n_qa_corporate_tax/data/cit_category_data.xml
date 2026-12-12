@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <!-- account tags: put them on the accounts of a category (or choose the accounts on the category) -->
+    <record id="tag_fines" model="account.account.tag">
+        <field name="name">Qatar CIT: Fines and penalties</field>
+        <field name="applicability">accounts</field>
+        <field name="country_id" ref="base.qa"/>
+    </record>
+    <record id="tag_goodwill" model="account.account.tag">
+        <field name="name">Qatar CIT: Goodwill amortisation</field>
+        <field name="applicability">accounts</field>
+        <field name="country_id" ref="base.qa"/>
+    </record>
+    <record id="tag_taxes" model="account.account.tag">
+        <field name="name">Qatar CIT: Non-deductible taxes</field>
+        <field name="applicability">accounts</field>
+        <field name="country_id" ref="base.qa"/>
+    </record>
+    <record id="tag_other_non_deductible" model="account.account.tag">
+        <field name="name">Qatar CIT: Other non-deductible expenses</field>
+        <field name="applicability">accounts</field>
+        <field name="country_id" ref="base.qa"/>
+    </record>
+    <record id="tag_donations" model="account.account.tag">
+        <field name="name">Qatar CIT: Donations</field>
+        <field name="applicability">accounts</field>
+        <field name="country_id" ref="base.qa"/>
+    </record>
+    <record id="tag_exempt_income" model="account.account.tag">
+        <field name="name">Qatar CIT: Exempt income</field>
+        <field name="applicability">accounts</field>
+        <field name="country_id" ref="base.qa"/>
+    </record>
+
+    <record id="category_fines" model="om.l10n.qa.cit.category">
+        <field name="name">Fines and penalties</field>
+        <field name="sequence">10</field>
+        <field name="kind">add</field>
+        <field name="source">tag</field>
+        <field name="tag_id" ref="tag_fines"/>
+        <field name="legal_reference">Executive Regulations</field>
+        <field name="note">Fines and penalties for breaching the laws of the State are not deductible.</field>
+    </record>
+    <record id="category_goodwill" model="om.l10n.qa.cit.category">
+        <field name="name">Goodwill amortisation and impairment</field>
+        <field name="sequence">20</field>
+        <field name="kind">add</field>
+        <field name="source">tag</field>
+        <field name="tag_id" ref="tag_goodwill"/>
+        <field name="legal_reference">Executive Regulations</field>
+        <field name="note">The depreciation of goodwill (business reputation and the like) is not deductible.</field>
+    </record>
+    <record id="category_taxes" model="om.l10n.qa.cit.category">
+        <field name="name">Income tax and other non-deductible taxes</field>
+        <field name="sequence">30</field>
+        <field name="kind">add</field>
+        <field name="source">tag</field>
+        <field name="tag_id" ref="tag_taxes"/>
+        <field name="legal_reference">Executive Regulations</field>
+        <field name="note">The income tax and the taxes the Executive Regulations exclude are not deductible.</field>
+    </record>
+    <record id="category_other_non_deductible" model="om.l10n.qa.cit.category">
+        <field name="name">Other non-deductible expenses</field>
+        <field name="sequence">40</field>
+        <field name="kind">add</field>
+        <field name="source">tag</field>
+        <field name="tag_id" ref="tag_other_non_deductible"/>
+        <field name="note">Personal expenses, expenses not for the business, provisions not allowed...</field>
+    </record>
+    <record id="category_donations" model="om.l10n.qa.cit.category">
+        <field name="name">Donations above the limit</field>
+        <field name="sequence">50</field>
+        <field name="kind">add</field>
+        <field name="source">donations</field>
+        <field name="tag_id" ref="tag_donations"/>
+        <field name="legal_reference">Income Tax Law No. 24 of 2018</field>
+        <field name="note">Donations to licensed charities are deductible up to 3 % of the net income; the part above is added.</field>
+    </record>
+    <record id="category_exempt_income" model="om.l10n.qa.cit.category">
+        <field name="name">Exempt income</field>
+        <field name="sequence">60</field>
+        <field name="kind">deduct</field>
+        <field name="source">tag</field>
+        <field name="tag_id" ref="tag_exempt_income"/>
+        <field name="legal_reference">Income Tax Law No. 24 of 2018, article 4</field>
+        <field name="note">Income the law exempts, for example dividends from companies already taxed in Qatar.</field>
+    </record>
+    <record id="category_depreciation" model="om.l10n.qa.cit.category">
+        <field name="name">Depreciation difference (books and tax rates)</field>
+        <field name="sequence">70</field>
+        <field name="kind">other</field>
+        <field name="source">manual</field>
+        <field name="note">Depreciation at the rates of the Executive Regulations instead of the books: positive when the books depreciate more.</field>
+    </record>
+    <record id="category_head_office" model="om.l10n.qa.cit.category">
+        <field name="name">Head office charges above the limit</field>
+        <field name="sequence">80</field>
+        <field name="kind">add</field>
+        <field name="source">manual</field>
+        <field name="note">Charges of a branch paid to its head office above what the Executive Regulations allow.</field>
+    </record>
+    <record id="category_other" model="om.l10n.qa.cit.category">
+        <field name="name">Other adjustments</field>
+        <field name="sequence">90</field>
+        <field name="kind">other</field>
+        <field name="source">manual</field>
+    </record>
+
+</odoo>

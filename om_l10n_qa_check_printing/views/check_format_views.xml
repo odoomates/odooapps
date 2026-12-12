@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_check_format_form" model="ir.ui.view">
+        <field name="name">account.check.format.form.qatar</field>
+        <field name="model">account.check.format</field>
+        <field name="inherit_id" ref="om_account_check_printing.view_check_format_form"/>
+        <field name="arch" type="xml">
+            <field name="words_fill" position="after">
+                <field name="om_qa_words"/>
+            </field>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='align']" position="after">
+                <field name="om_qa_rtl" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

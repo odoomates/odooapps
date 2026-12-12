@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- A Qatari cheque leaf with the amount in words in English and in Arabic. The size and the positions are
+             those of a common leaf: they vary by bank, calibrate them with a test print. After the Gulf Cheque
+             Leaf of the cheque formats, which stays the default of the Qatari bank journals without a format. -->
+        <record id="check_format_qa_leaf" model="account.check.format">
+            <field name="name">Qatar Cheque Leaf, Arabic and English (178 x 82 mm)</field>
+            <field name="sequence">100</field>
+            <field name="paper_size">custom</field>
+            <field name="page_width">178</field>
+            <field name="page_height">82</field>
+            <field name="date_format">%d/%m/%Y</field>
+            <field name="country_ids" eval="[Command.set([ref('base.qa')])]"/>
+            <field name="words_suffix">Only</field>
+            <field name="om_qa_words" eval="True"/>
+            <field name="line_ids" eval="[
+                Command.create({'sequence': 1, 'field': 'date', 'x': 128, 'y': 8, 'width': 45}),
+                Command.create({'sequence': 2, 'field': 'payee', 'x': 15, 'y': 21, 'width': 120}),
+                Command.create({'sequence': 3, 'field': 'amount_in_words', 'x': 15, 'y': 28, 'width': 115, 'height': 12, 'line_height': 6, 'font_size': 9}),
+                Command.create({'sequence': 4, 'field': 'amount_in_words_2', 'x': 15, 'y': 41, 'width': 115, 'height': 12, 'line_height': 6, 'font_size': 10, 'align': 'right', 'om_qa_rtl': True}),
+                Command.create({'sequence': 5, 'field': 'amount', 'x': 135, 'y': 36, 'width': 38, 'align': 'right', 'bold': True}),
+                Command.create({'sequence': 6, 'field': 'text', 'text': 'A/C PAYEE ONLY', 'x': 4, 'y': 14, 'width': 34, 'font_size': 8, 'rotation': -30, 'border': 'crossing', 'line_height': 5}),
+            ]"/>
+        </record>
+
+    </data>
+</odoo>
