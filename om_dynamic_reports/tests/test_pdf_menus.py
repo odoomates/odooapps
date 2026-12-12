@@ -84,7 +84,10 @@ class TestPdfReportMenus(TransactionCase):
 
     def test_dynamic_reports_come_first(self):
         reporting = self.env.ref('account.menu_finance_reports')
-        first = reporting.child_id.sorted(lambda menu: (menu.sequence, menu.id))[:1]
+        # Odoo hides an empty folder, e.g. the one of a localization whose reports are not installed
+        visible = self.env['ir.ui.menu']._visible_menu_ids()
+        shown = reporting.child_id.filtered(lambda menu: menu.id in visible)
+        first = shown.sorted(lambda menu: (menu.sequence, menu.id))[:1]
         self.assertEqual(first, self.env.ref('om_dynamic_reports.menu_dynamic_reports'))
 
     def test_upgrade_keeps_the_pdf_menus(self):
