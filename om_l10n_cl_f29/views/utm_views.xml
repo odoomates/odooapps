@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_utm_list" model="ir.ui.view">
+        <field name="name">om.l10n.cl.utm.list</field>
+        <field name="model">om.l10n.cl.utm</field>
+        <field name="arch" type="xml">
+            <list editable="top">
+                <field name="month" widget="date" options="{'format': 'MMMM yyyy'}"/>
+                <field name="value"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_utm" model="ir.actions.act_window">
+        <field name="name">UTM Values</field>
+        <field name="res_model">om.l10n.cl.utm</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Enter the UTM of each month</p>
+            <p>The value of the UTM the SII publishes for each month: the credit carried forward of the F29 is updated by
+                the variation of the UTM between the month before and the month of the F29.</p>
+        </field>
+    </record>
+
+</odoo>

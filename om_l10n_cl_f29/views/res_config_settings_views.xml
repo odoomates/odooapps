@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.l10n.cl.f29</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="om_account_tax_return.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <setting id="om_tax_return_period" position="after">
+                <setting id="om_cl_ppm_rate" string="Chile: PPM Rate" company_dependent="1"
+                         invisible="country_code != 'CL'"
+                         help="The rate of the monthly provisional payment (F29 code 115) applied to the gross income of the month.">
+                    <div class="row mt8">
+                        <label for="om_cl_ppm_rate" class="col-lg-5 o_light_label" string="Rate (%)"/>
+                        <field name="om_cl_ppm_rate"/>
+                    </div>
+                </setting>
+            </setting>
+        </field>
+    </record>
+</odoo>
