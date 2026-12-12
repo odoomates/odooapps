@@ -234,7 +234,7 @@ class TestFrIntrastat(AccountTestInvoicingCommon):
         # no year at all: the declaration says so
         self.year.unlink()
         arrival.invalidate_recordset(['issues'])
-        self.assertIn('French DEB year', arrival.issues)
+        self.assertIn('French EMEBI year', arrival.issues)
 
     def test_declarant_checks(self):
         """ The envelope data are checked before any French file; an agent sends under its own identifiers. """

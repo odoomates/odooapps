@@ -155,8 +155,9 @@ class OmIntrastatDeclaration(models.Model):
         year = self._om_fr_year()
         flows = dict(self._fields['flow']._description_selection(self.env))
         if not year:
-            issues.append(self.env._("No French DEB year %(year)s for the company: set the statistical survey and the "
-                            "threshold in Configuration, Intrastat, French DEB Years.", year=self.year))
+            issues.append(self.env._(
+                "No French EMEBI year %(year)s for the company: set the statistical survey and the threshold in "
+                "Configuration, Intrastat, French EMEBI Years.", year=self.year))
         elif not year[f'survey_{self.flow}'] and year[f'above_{self.flow}']:
             issues.append(self.env._(
                 "%(flow)s of %(year)s are above the threshold of %(threshold)s but the company is not marked in "
@@ -196,7 +197,8 @@ class OmIntrastatDeclaration(models.Model):
             agent_siret = (agent.l10n_fr_siret or '').replace(' ', '')
             if not agent or not VAT_FR_RE.match(normalize_vat(agent.vat)) or not (
                     len(agent_siret) == 14 and agent_siret.isdigit()):
-                errors.append(self.env._("Set the agent filing the DEB, with its French VAT number and SIRET."))
+                errors.append(self.env._(
+                    "Set the agent filing the declarations, with its French VAT number and SIRET."))
 
     def _om_fr_survey_items(self):
         """ Items of the statistical survey: the lines of régimes 11/19 or 21/29, added up by the data of the
@@ -291,7 +293,7 @@ class OmIntrastatDeclaration(models.Model):
                 flows = dict(self._fields['flow']._description_selection(self.env))
                 errors.append(self.env._(
                     "The company is not in the statistical survey of %(flow)s for %(year)s. Tick it in "
-                    "Configuration, Intrastat, French DEB Years when the customs sent you a letter (lettre-avis).",
+                    "Configuration, Intrastat, French EMEBI Years when the customs sent you a letter (lettre-avis).",
                     flow=flows[self.flow].lower(), year=self.year))
             items, item_errors = self._om_fr_survey_items()
         else:

@@ -1,6 +1,6 @@
-==========================================================
-France - Intrastat (DEB, EMEBI and VAT Summary Statement)
-==========================================================
+====================================================
+France - Intrastat (EMEBI and VAT Summary Statement)
+====================================================
 
 User guide of the French Intrastat module (``om_l10n_fr_intrastat``) for Odoo 20. It adds the French rules
 and the DEBWEB2 files to the Intrastat Reports module (``om_account_intrastat``); read the guide of that
@@ -9,7 +9,8 @@ module first for the commodity codes, products and invoices.
 What France asks
 ================
 
-Since 2022 the DEB has two parts, both filed monthly on DEBWEB2 (douane.gouv.fr):
+Since 2022 the DEB (déclaration d'échanges de biens) is replaced by two declarations, both filed monthly on
+DEBWEB2 (douane.gouv.fr):
 
 * the **statistical survey** (EMEBI): only the companies the customs selected for the year answer it. They
   receive a letter (lettre-avis) saying for which flow (arrivals, dispatches or both). The answer is due every
@@ -20,7 +21,7 @@ Since 2022 the DEB has two parts, both filed monthly on DEBWEB2 (douane.gouv.fr)
 Set up
 ======
 
-1. Invoicing, Configuration, Settings, block **Intrastat**, **France: DEB on DEBWEB2**:
+1. Invoicing, Configuration, Settings, block **Intrastat**, **France: EMEBI and VAT summary on DEBWEB2**:
 
    * **Approval Number**: the number (4 letters or digits) your collection centre (CISD or DNSCE) gives when it
      allows you to send DTI+ files;
@@ -28,7 +29,7 @@ Set up
    * **Declarant**: the company itself, or an agent filing for it; the agent needs its French VAT number and
      SIRET on its contact.
 
-2. Same block, **Survey Years and Thresholds** (also Configuration, Intrastat, French DEB Years): one line per
+2. Same block, **Survey Years and Thresholds** (also Configuration, Intrastat, French EMEBI Years): one line per
    year. Tick **Survey of Arrivals** and/or **Survey of Dispatches** as in your lettre-avis. The thresholds
    (460,000 euros by default) are compared with the values of the year in your declarations: above one while
    the survey is not ticked, the declarations remind you to check your mail.
@@ -41,9 +42,10 @@ On the invoices
 
 Other Info, Intrastat group, for a company in France:
 
-* **DEB Régime**: leave empty to let the module choose; force it for special cases (26 for an invoice that only
-  raises the value of earlier supplies, 19/29 for movements that are not acquisitions or supplies);
-* **DEB Department**: the department the goods left or arrived at, when it is not the usual one;
+* **Régime (EMEBI / VAT Summary)**: leave empty to let the module choose; force it for special cases (26 for an
+  invoice that only raises the value of earlier supplies, 19/29 for movements that are not acquisitions or
+  supplies);
+* **EMEBI Department**: the department the goods left or arrived at, when it is not the usual one;
 * **Triangular Operation** (customer invoices): goods sent directly from another member state to your
   customer in a third member state; declared with régime 31 in the VAT summary statement only.
 
