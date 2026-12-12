@@ -60,6 +60,32 @@ Search, templates, trash and comments
   still in the trash goes back to the top of its section.
 * **Comments**: the chatter under the article, open to its readers.
 
+Comments on the text
+====================
+
+* Select some text of an article and click **Comment**: readers can comment
+  too.
+* Threads have replies and can be resolved and reopened; the button of the
+  article lists them.
+* The commented text is highlighted without changing the article, and is
+  found again when the text around it, or the commented text itself, is
+  edited. A thread whose text was removed stays in the list.
+
+Embedded views
+==============
+
+* Type ``/Embedded View`` to show a live list or kanban of any kind of record,
+  with a filter, inside the article.
+* Each reader sees the records with their own access rights; a reader who may
+  not read that kind of record sees a short notice instead.
+
+Articles on records
+===================
+
+* The book button in the chatter of any record (contacts, projects, tasks,
+  tickets...) lists its articles, and links or creates one.
+* The article shows its linked records under its path.
+
 Usage
 =====
 

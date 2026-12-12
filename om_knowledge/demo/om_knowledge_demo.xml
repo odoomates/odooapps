@@ -155,6 +155,26 @@
         </field>
     </record>
 
+    <record id="demo_article_customers" model="om.knowledge.article">
+        <field name="name">Customer Directory</field>
+        <field name="icon">&#129309;</field>
+        <field name="sequence">5</field>
+        <field name="internal_permission">write</field>
+        <field name="body" type="html">
+<div>
+<p>Our customer companies, always up to date: the view below shows the records live, with the rights of the reader.</p>
+<div data-embedded="omKnowledgeView" class="o_om_knowledge_embedded_view_host" data-embedded-props='{"resModel": "res.partner", "viewType": "kanban", "domain": "[(\"is_company\", \"=\", True)]", "title": "Customer Companies"}'/>
+<p>Write one article per key account and link it to the customer from its chatter.</p>
+</div>
+        </field>
+    </record>
+
+    <record id="demo_article_link_customer" model="om.knowledge.article.link">
+        <field name="article_id" ref="demo_article_customers"/>
+        <field name="res_model">res.partner</field>
+        <field name="res_id" ref="base.res_partner_1"/>
+    </record>
+
     <!-- Shared: a page shared with one colleague -->
     <record id="demo_article_shared" model="om.knowledge.article">
         <field name="name">Q1 Sales Targets</field>

@@ -6,6 +6,8 @@ from odoo.fields import Command, Domain
 from odoo.tools import BinaryBytes, file_open
 from odoo.tools.mail import html_to_inner_content
 
+from .article_comment import CONTEXT_SIZE as COMMENT_CONTEXT_SIZE, body_text
+
 PERMISSIONS = [
     ('write', 'Can edit'),
     ('read', 'Can read'),
@@ -21,7 +23,8 @@ CATEGORIES = [
 SNIPPET_SIZE = 160
 COVER_COUNT = 6
 TECHNICAL_MODEL_PREFIXES = ('ir.', 'base.', 'bus.', 'res.users.', 'res.groups', 'html.', 'web.', 'auth.', 'iap.',
-                            'mail.', 'discuss.', 'om.knowledge.favorite', 'om.knowledge.article.member')
+                            'mail.', 'discuss.', 'om.knowledge.favorite', 'om.knowledge.article.member',
+                            'om.knowledge.article.link')
 
 
 class OmKnowledgeArticle(models.Model):
@@ -72,6 +75,9 @@ class OmKnowledgeArticle(models.Model):
     is_favorite = fields.Boolean(
         string='Favorite', compute='_compute_is_favorite', search='_search_is_favorite')
     breadcrumb = fields.Json(compute='_compute_breadcrumb')
+    # records
+    record_link_ids = fields.One2many('om.knowledge.article.link', 'article_id', string='Linked Records')
+    linked_records = fields.Json('Linked Records Summary', compute='_compute_linked_records')
 
     @api.model
     def _get_versioned_fields(self):
@@ -151,6 +157,20 @@ class OmKnowledgeArticle(models.Model):
                 {'id': a.id, 'name': a.display_name, 'icon': a.icon or ''}
                 for a in (by_id[i] for i in ancestor_ids if i in by_id)
             ]
+
+    @api.depends('record_link_ids')
+    def _compute_linked_records(self):
+        for article in self:
+            records = []
+            for link in article.record_link_ids:
+                record = link._get_record()
+                if record:
+                    records.append({
+                        'link_id': link.id, 'res_model': link.res_model, 'res_id': link.res_id,
+                        'name': record.display_name,
+                        'model_name': self.env['ir.model']._get(link.res_model).name,
+                    })
+            article.linked_records = records
 
     # ------------------------------------------------------------------
     # constraints
@@ -416,6 +436,105 @@ class OmKnowledgeArticle(models.Model):
         return sorted(result, key=lambda m: m['name'].lower())
 
     # ------------------------------------------------------------------
+    # records
+    # ------------------------------------------------------------------
+
+    @api.model
+    def get_record_articles(self, res_model, res_id):
+        """The articles linked to a record, that the user can read."""
+        Link = self.env['om.knowledge.article.link']
+        Link._check_record(res_model, res_id)
+        links = Link.search([('res_model', '=', res_model), ('res_id', '=', res_id)])
+        articles = links.article_id.filtered('active')
+        return {
+            'articles': [{
+                'id': link.article_id.id,
+                'link_id': link.id,
+                'name': link.article_id.display_name,
+                'icon': link.article_id.icon or '',
+                'path': ' / '.join(a['name'] for a in link.article_id.breadcrumb or []),
+                'can_unlink': link.has_access('unlink'),
+            } for link in links.sorted(lambda link: (link.article_id.name or '').lower()) if link.article_id in articles],
+        }
+
+    @api.model
+    def create_article_for_record(self, res_model, res_id):
+        """A new workspace article about a record, linked to it."""
+        record = self.env['om.knowledge.article.link']._check_record(res_model, res_id)
+        article = self.browse(self.create_article('workspace'))
+        article.write({'name': record.display_name})
+        article.link_record(res_model, res_id)
+        return article.id
+
+    def link_record(self, res_model, res_id):
+        """Link the articles to a record; the articles already linked to it are left as they are."""
+        self.check_access('read')
+        Link = self.env['om.knowledge.article.link']
+        existing = Link.search([
+            ('article_id', 'in', self.ids), ('res_model', '=', res_model), ('res_id', '=', res_id)])
+        return Link.create([
+            {'article_id': article.id, 'res_model': res_model, 'res_id': res_id}
+            for article in self - existing.article_id
+        ]).ids
+
+    # ------------------------------------------------------------------
+    # comments on the text
+    # ------------------------------------------------------------------
+
+    def get_comments(self):
+        """The comment threads of the article, with their messages and where their text is."""
+        self.ensure_one()
+        self.check_access('read')
+        text = body_text(self.body)
+        can_write = self.has_access('write')
+        threads = []
+        for comment in self.env['om.knowledge.comment'].search([('article_id', '=', self.id)]):
+            anchor = comment._get_anchor(text)
+            threads.append({
+                'id': comment.id,
+                'quote': comment.quote,
+                'prefix': comment.prefix or '',
+                'suffix': comment.suffix or '',
+                'detached': not anchor,
+                'is_resolved': comment.is_resolved,
+                'resolved_by': comment.resolved_uid.name or '',
+                'can_delete': can_write or comment.create_uid == self.env.user,
+                'messages': [{
+                    'id': message.id,
+                    'body': message.body,
+                    'author': message.author_id.name or '',
+                    'author_id': message.author_id.id,
+                    'date': fields.Datetime.to_string(message.create_date),
+                    'is_mine': message.author_id == self.env.user,
+                } for message in comment.message_ids],
+            })
+        return threads
+
+    def add_comment(self, quote, prefix, suffix, body):
+        """Start a comment thread on a part of the text."""
+        self.ensure_one()
+        body = (body or '').strip()
+        if not body:
+            raise UserError(self.env._('Write a message first.'))
+        self.env['om.knowledge.comment'].create({
+            'article_id': self.id,
+            'quote': quote,
+            'prefix': (prefix or '')[-COMMENT_CONTEXT_SIZE:],
+            'suffix': (suffix or '')[:COMMENT_CONTEXT_SIZE],
+            'message_ids': [Command.create({'body': body})],
+        })
+        return self.get_comments()
+
+    @api.model
+    def get_embedded_view_info(self, res_model):
+        """Whether the user may read the records of an embedded view, and the name of their kind."""
+        if (res_model not in self.env or res_model.startswith(TECHNICAL_MODEL_PREFIXES)
+                or self.env[res_model]._abstract or self.env[res_model]._transient
+                or not self.env[res_model].has_access('read')):
+            return {'allowed': False, 'name': ''}
+        return {'allowed': True, 'name': self.env['ir.model']._get(res_model).name}
+
+    # ------------------------------------------------------------------
     # search
     # ------------------------------------------------------------------
 
@@ -423,10 +542,25 @@ class OmKnowledgeArticle(models.Model):
     def search_articles(self, term, limit=30):
         """Full-text search on the title and the body: the articles with all the words of ``term``, with a
         snippet of their text."""
+        return [{
+            'id': article.id,
+            'name': article.display_name,
+            'icon': article.icon or '',
+            'snippet': snippet,
+            'path': ' / '.join(a['name'] for a in article.breadcrumb or []),
+        } for article, snippet in self._search_with_snippets(term, limit=limit)]
+
+    @api.model
+    def _search_with_snippets(self, term, domain=None, limit=30):
+        """Return ``(article, snippet)`` pairs of the articles within ``domain`` whose title or text has all
+        the words of ``term``."""
         words = (term or '').lower().split()
         if not words:
             return []
-        domain = Domain.AND(Domain('name', 'ilike', word) | Domain('body', 'ilike', word) for word in words)
+        domain = Domain.AND([
+            Domain(domain or Domain.TRUE),
+            *(Domain('name', 'ilike', word) | Domain('body', 'ilike', word) for word in words),
+        ])
         phrase = ' '.join(words)
         results = []
         for article in self.search(domain, limit=limit * 3):
@@ -440,14 +574,7 @@ class OmKnowledgeArticle(models.Model):
             if position < 0:
                 position = min((lowered.find(word) for word in words if word in lowered), default=-1)
             start = max(position - SNIPPET_SIZE // 3, 0) if position > 0 else 0
-            snippet = ('...' if start else '') + text[start:start + SNIPPET_SIZE]
-            results.append({
-                'id': article.id,
-                'name': article.display_name,
-                'icon': article.icon or '',
-                'snippet': snippet,
-                'path': ' / '.join(a['name'] for a in article.breadcrumb),
-            })
+            results.append((article, ('...' if start else '') + text[start:start + SNIPPET_SIZE]))
             if len(results) >= limit:
                 break
         return results

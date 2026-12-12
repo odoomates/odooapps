@@ -7,3 +7,10 @@ access_om_knowledge_article_member_write,om.knowledge.article.member.write,om.kn
 access_om_knowledge_favorite_user,om.knowledge.favorite.user,om.knowledge.favorite,base.group_user,crud,"[('user_id', '=', user.id)]"
 access_om_knowledge_template_user,om.knowledge.template.user,om.knowledge.template,base.group_user,r,
 access_om_knowledge_template_manager,om.knowledge.template.manager,om.knowledge.template,om_knowledge.group_om_knowledge_manager,crud,
+access_om_knowledge_article_link_read,om.knowledge.article.link.read,om.knowledge.article.link,base.group_user,r,"[('article_id', 'access', 'read')]"
+access_om_knowledge_article_link_create,om.knowledge.article.link.create,om.knowledge.article.link,base.group_user,c,"[('article_id', 'access', 'read')]"
+access_om_knowledge_article_link_write,om.knowledge.article.link.write,om.knowledge.article.link,base.group_user,ud,"['|', ('article_id', 'access', 'write'), ('create_uid', '=', user.id)]"
+access_om_knowledge_comment_read,om.knowledge.comment.read,om.knowledge.comment,base.group_user,cru,"[('article_id', 'access', 'read')]"
+access_om_knowledge_comment_unlink,om.knowledge.comment.unlink,om.knowledge.comment,base.group_user,d,"['|', ('article_id', 'access', 'write'), ('create_uid', '=', user.id)]"
+access_om_knowledge_comment_message_read,om.knowledge.comment.message.read,om.knowledge.comment.message,base.group_user,cr,"[('article_id', 'access', 'read')]"
+access_om_knowledge_comment_message_own,om.knowledge.comment.message.own,om.knowledge.comment.message,base.group_user,ud,"[('author_id', '=', user.id), ('article_id', 'access', 'read')]"

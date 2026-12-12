@@ -6,6 +6,7 @@ import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
+import { KnowledgeComments } from "../comments/comments";
 
 const CATEGORY_INFO = {
     workspace: { icon: "apartment", label: _t("Workspace") },
@@ -62,6 +63,7 @@ export async function openArticleHistory(env, record) {
 
 export class KnowledgeToolbar extends Component {
     static template = "om_knowledge.Toolbar";
+    static components = { KnowledgeComments };
     props = useProps({ ...standardWidgetProps });
 
     setup() {
@@ -71,6 +73,26 @@ export class KnowledgeToolbar extends Component {
 
     get record() {
         return this.props.record;
+    }
+
+    get linkedRecords() {
+        return this.record.data.linked_records || [];
+    }
+
+    async openRecord(link) {
+        await this.actionService.doAction({
+            type: "ir.actions.act_window",
+            res_model: link.res_model,
+            res_id: link.res_id,
+            views: [[false, "form"]],
+            target: "current",
+        });
+    }
+
+    async unlinkRecord(link) {
+        await this.record.save();
+        await this.orm.unlink("om.knowledge.article.link", [link.link_id]);
+        await this.record.load();
     }
 
     get breadcrumb() {
