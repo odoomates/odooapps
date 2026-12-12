@@ -373,11 +373,16 @@ class FecImportWizard(models.TransientModel):
                 return partners
 
         # A name alone is not sufficient evidence of identity.
+        # Homonymous partners with distinct references are allowed.
         if aux_lib:
             # Escape LIKE metacharacters for an exact case-insensitive search.
             name_pattern = aux_lib.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-            partners = self._search_partner_cached(Partner, [("name", "=ilike", name_pattern)] + domain,
-                                                   ("name", name_pattern), partner_cache)
+            # Homonymous partners with distinct references are allowed.
+            name_domain = [("name", "=ilike", name_pattern)]
+            if aux_num:
+                name_domain.append(("ref", "=", False))
+            partners = self._search_partner_cached(Partner, name_domain + domain,
+                                                   ("name", name_pattern, bool(aux_num)), partner_cache)
             if partners:
                 conflict(self.env._("Partner name already exists without a matching reference."))
 
@@ -636,8 +641,8 @@ class FecImportWizard(models.TransientModel):
                 preview["partners_conflicts"].add(message)
                 raise UserError(message)
 
-    def _preflight_check_partner_creation(self, aux_num, aux_lib, creation_names, auxiliary_refs, preview):
-        """ A partner created from the file needs a reference, one name per reference and one reference per name. """
+    def _preflight_check_partner_creation(self, aux_num, aux_lib, creation_names, preview):
+        """ A partner created from the file needs a reference and one name per reference. """
         if not aux_num:
             message = "%s: %s" % (aux_lib, self.env._("Automatic partner creation requires a reference."))
             preview["partners_conflicts"].add(message)
@@ -647,12 +652,6 @@ class FecImportWizard(models.TransientModel):
         previous_creation_name = creation_names.setdefault(aux_num, creation_name)
         if previous_creation_name != creation_name and aux_lib:
             message = "%s: %s" % (aux_num, self.env._("Conflicting names for the same FEC partner reference."))
-            preview["partners_conflicts"].add(message)
-            raise UserError(message)
-        previous_ref = auxiliary_refs.setdefault(creation_name, aux_num)
-        if previous_ref != aux_num:
-            message = "%s: %s" % (aux_lib or aux_num,
-                                  self.env._("Multiple new partner references share the same name."))
             preview["partners_conflicts"].add(message)
             raise UserError(message)
 
@@ -698,7 +697,6 @@ class FecImportWizard(models.TransientModel):
         skipped = 0
         seen = set()
         auxiliary_names = {}
-        auxiliary_refs = {}
         creation_names = {}
         debit = credit = Decimal("0")
         existing_moves = self._find_existing_moves(groups)
@@ -745,8 +743,7 @@ class FecImportWizard(models.TransientModel):
                                               partner_cache=partner_cache, currency_cache=currency_cache,
                                               parsed_amounts=amounts)
                     if self.auto_create_partners and (aux_num or aux_lib) in preview["partners_missing"]:
-                        self._preflight_check_partner_creation(aux_num, aux_lib, creation_names, auxiliary_refs,
-                                                               preview)
+                        self._preflight_check_partner_creation(aux_num, aux_lib, creation_names, preview)
                 except UserError as exc:
                     errors.append(label + ": " + str(exc))
             debit += d

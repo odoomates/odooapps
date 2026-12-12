@@ -139,3 +139,225 @@ class TestFecImport(AccountTestInvoicingCommon):
         self.assertEqual(len(receivable), 3)
         self.assertEqual(len(receivable.full_reconcile_id), 1)
         self.assertFalse(any(receivable.mapped('amount_residual')))
+
+    def test_homonymous_partners_distinct_references(self):
+        """ Homonymous partners with distinct references are imported separately. """
+        name = 'FEC Homonymous Customer'
+        refs = ['FEC-H001', 'FEC-H002']
+        Partner = self.env['res.partner']
+        domain = [('ref', 'in', refs)]
+
+        content = '\n'.join([
+            HEADER,
+            fec_line('VT', 'H1', '411000', refs[0], '10,00', '0,00').replace(
+                'Customer ' + refs[0], name),
+            fec_line('VT', 'H1', '706000', '', '0,00', '10,00'),
+            fec_line('VT', 'H2', '411000', refs[1], '20,00', '0,00').replace(
+                'Customer ' + refs[1], name),
+            fec_line('VT', 'H2', '706000', '', '0,00', '20,00'),
+            fec_line('VT', 'H3', '411000', refs[0], '30,00', '0,00').replace(
+                'Customer ' + refs[0], name),
+            fec_line('VT', 'H3', '706000', '', '0,00', '30,00'),
+        ]) + '\n'
+
+        # Simulation must not create partners or accounting entries.
+        self.assertFalse(Partner.search(domain))
+        wizard = self._import(content, dry_run=True)
+        self.assertIn('Blocking errors: 0', wizard.result)
+        self.assertFalse(Partner.search(domain))
+        self.assertFalse(self._moves(['H1', 'H2', 'H3']))
+
+        # Import must create two distinct partners.
+        self._import(content)
+        partners = Partner.search(domain)
+        self.assertEqual(len(partners), 2)
+        self.assertEqual(set(partners.mapped('ref')), set(refs))
+        self.assertEqual(set(partners.mapped('name')), {name})
+
+        first = partners.filtered(lambda partner: partner.ref == refs[0])
+        second = partners.filtered(lambda partner: partner.ref == refs[1])
+        self.assertNotEqual(first, second)
+
+        # Each accounting entry must use the correct partner.
+        for number, partner in [('H1', first), ('H2', second), ('H3', first)]:
+            move = self._moves([number])
+            self.assertEqual(len(move), 1)
+            receivable = move.line_ids.filtered(
+                lambda line: line.account_id.code == '411000')
+            self.assertEqual(len(receivable), 1)
+            self.assertEqual(receivable.partner_id, partner)
+
+        # Reimporting must not create duplicate partners or entries.
+        self._import(content)
+        self.assertEqual(Partner.search_count(domain), 2)
+        self.assertEqual(len(self._moves(['H1', 'H2', 'H3'])), 3)
+
+    def test_existing_homonymous_partner_distinct_reference(self):
+        """ An existing homonym with another reference must not prevent import. """
+        name = 'FEC Existing Homonym'
+        Partner = self.env['res.partner']
+
+        existing = Partner.create({
+            'name': name,
+            'ref': 'FEC-EX001',
+            'company_id': self.env.company.id,
+        })
+
+        new_ref = 'FEC-EX002'
+        domain = [('ref', '=', new_ref)]
+
+        content = '\n'.join([
+            HEADER,
+            fec_line('VT', 'EH1', '411000', new_ref, '50,00', '0,00').replace(
+                'Customer ' + new_ref, name),
+            fec_line('VT', 'EH1', '706000', '', '0,00', '50,00'),
+        ]) + '\n'
+
+        # Simulation must accept the new reference without creating a partner.
+        wizard = self._import(content, dry_run=True)
+        self.assertIn('Blocking errors: 0', wizard.result)
+        self.assertFalse(Partner.search(domain))
+        self.assertFalse(self._moves(['EH1']))
+
+        # Import must create a separate partner.
+        self._import(content)
+        new_partner = Partner.search(domain)
+        self.assertEqual(len(new_partner), 1)
+        self.assertNotEqual(new_partner, existing)
+        self.assertEqual(new_partner.name, name)
+
+        # The existing partner must remain unchanged.
+        self.assertEqual(existing.ref, 'FEC-EX001')
+        self.assertEqual(existing.name, name)
+
+        # The accounting entry must use the new partner.
+        receivable = self._moves(['EH1']).line_ids.filtered(
+            lambda line: line.account_id.code == '411000')
+        self.assertEqual(len(receivable), 1)
+        self.assertEqual(receivable.partner_id, new_partner)
+
+    def test_conflicting_names_for_same_partner_reference(self):
+        """ Different names for the same partner reference must block import. """
+        ref = 'FEC-CF001'
+        Partner = self.env['res.partner']
+        domain = [('ref', '=', ref)]
+
+        content = '\n'.join([
+            HEADER,
+            fec_line('VT', 'CF1', '411000', ref, '10,00', '0,00').replace(
+                'Customer ' + ref, 'FEC Customer One'),
+            fec_line('VT', 'CF1', '706000', '', '0,00', '10,00'),
+            fec_line('VT', 'CF2', '411000', ref, '20,00', '0,00').replace(
+                'Customer ' + ref, 'FEC Customer Two'),
+            fec_line('VT', 'CF2', '706000', '', '0,00', '20,00'),
+        ]) + '\n'
+
+        # Conflicting names must block the import.
+        with self.assertRaisesRegex(UserError, "Conflicting names for the same FEC partner reference"):
+            self._import(content)
+
+        # No partner or accounting entry must be created.
+        self.assertFalse(Partner.search(domain))
+        self.assertFalse(self._moves(['CF1', 'CF2']))
+
+    def test_duplicate_existing_partner_reference(self):
+        """ Multiple existing partners with the same reference must block import. """
+        ref = 'FEC-DUP001'
+        Partner = self.env['res.partner']
+        domain = [('ref', '=', ref)]
+
+        first = Partner.create({
+            'name': 'FEC Duplicate Customer',
+            'ref': ref,
+            'company_id': self.env.company.id,
+        })
+        second = Partner.create({
+            'name': 'FEC Duplicate Customer',
+            'ref': ref,
+            'company_id': self.env.company.id,
+        })
+
+        self.assertNotEqual(first, second)
+        self.assertEqual(Partner.search_count(domain), 2)
+
+        content = '\n'.join([
+            HEADER,
+            fec_line('VT', 'DP1', '411000', ref, '50,00', '0,00').replace(
+                'Customer ' + ref, 'FEC Duplicate Customer'),
+            fec_line('VT', 'DP1', '706000', '', '0,00', '50,00'),
+        ]) + '\n'
+
+        # An ambiguous existing reference must block import.
+        with self.assertRaisesRegex(UserError, "Multiple partners have the same reference"):
+            self._import(content)
+
+        # Existing partners must remain unchanged.
+        self.assertEqual(Partner.search(domain), first | second)
+        self.assertEqual(first.ref, ref)
+        self.assertEqual(second.ref, ref)
+        self.assertFalse(self._moves(['DP1']))
+
+    def test_existing_homonymous_partner_without_reference(self):
+        """ An existing homonym without a reference must block automatic import. """
+        name = 'FEC Unreferenced Customer'
+        ref = 'FEC-NR001'
+        Partner = self.env['res.partner']
+
+        existing = Partner.create({
+            'name': name,
+            'ref': False,
+            'company_id': self.env.company.id,
+        })
+
+        content = '\n'.join([
+            HEADER,
+            fec_line('VT', 'NR1', '411000', ref, '50,00', '0,00').replace(
+                'Customer ' + ref, name),
+            fec_line('VT', 'NR1', '706000', '', '0,00', '50,00'),
+        ]) + '\n'
+
+        # An existing homonym without a reference must block import.
+        with self.assertRaisesRegex(UserError, "Partner name already exists without a matching reference"):
+            self._import(content)
+
+        # The existing partner must remain unchanged.
+        self.assertFalse(existing.ref)
+        self.assertEqual(existing.name, name)
+
+        # No new partner or accounting entry must be created.
+        self.assertFalse(Partner.search([('ref', '=', ref)]))
+        self.assertFalse(self._moves(['NR1']))
+
+    def test_archived_partner_reference(self):
+        """ An archived partner matching the reference must block import. """
+        name = 'FEC Archived Customer'
+        ref = 'FEC-AR001'
+        Partner = self.env['res.partner'].with_context(active_test=False)
+        domain = [('ref', '=', ref)]
+
+        archived = Partner.create({
+            'name': name,
+            'ref': ref,
+            'company_id': self.env.company.id,
+            'active': False,
+        })
+
+        content = '\n'.join([
+            HEADER,
+            fec_line('VT', 'AR1', '411000', ref, '50,00', '0,00').replace(
+                'Customer ' + ref, name),
+            fec_line('VT', 'AR1', '706000', '', '0,00', '50,00'),
+        ]) + '\n'
+
+        # An archived partner must block automatic import.
+        with self.assertRaisesRegex(UserError, "Matching partner is archived"):
+            self._import(content)
+
+        # The archived partner must remain unchanged.
+        self.assertFalse(archived.active)
+        self.assertEqual(archived.ref, ref)
+        self.assertEqual(archived.name, name)
+
+        # No duplicate partner or accounting entry must be created.
+        self.assertEqual(Partner.search(domain), archived)
+        self.assertFalse(self._moves(['AR1']))
