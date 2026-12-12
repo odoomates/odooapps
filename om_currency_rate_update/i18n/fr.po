@@ -1,8 +1,13 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* om_currency_rate_update
 #
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-04 17:04+0000\n"
+"PO-Revision-Date: 2026-12-04 17:04+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: fr\n"
@@ -16,13 +21,17 @@ msgstr ""
 msgid ""
 "\n"
 "Update the currency rates of each company automatically, daily, weekly or monthly, from the source of your choice:\n"
-"European Central Bank, Frankfurter, Open Exchange Rates (every currency, with an App ID) or ExchangeRate-API, with a\n"
-"backup source for the currencies the main one does not quote.\n"
+"European Central Bank, Frankfurter, Open Exchange Rates (every currency, with an App ID), ExchangeRate-API or the\n"
+"official rates of a central bank (36 countries, among them the United Kingdom, Switzerland, the Nordics, India, Saudi\n"
+"Arabia, the UAE, Turkey, Poland, Brazil, Canada, Australia and Singapore), with a backup source for the currencies the\n"
+"main one does not quote.\n"
 msgstr ""
 "\n"
-"Mettez à jour automatiquement les taux de change de chaque société, chaque jour, chaque semaine ou chaque mois, depuis la source de votre choix :\n"
-"Banque centrale européenne, Frankfurter, Open Exchange Rates (toutes les devises, avec un App ID) ou ExchangeRate-API, avec une\n"
-"source de secours pour les devises que la source principale ne cote pas.\n"
+"Mettez à jour les taux de change de chaque société automatiquement, chaque jour, semaine ou mois, depuis la source de votre choix :\n"
+"Banque centrale européenne, Frankfurter, Open Exchange Rates (toutes les devises, avec un App ID), ExchangeRate-API ou les\n"
+"taux officiels d'une banque centrale (36 pays, dont le Royaume-Uni, la Suisse, les pays nordiques, l'Inde, l'Arabie\n"
+"saoudite, les EAU, la Turquie, la Pologne, le Brésil, le Canada, l'Australie et Singapour), avec une source de secours pour les devises\n"
+"que la source principale ne cote pas.\n"
 
 #. module: om_currency_rate_update
 #. odoo-python
@@ -35,6 +44,12 @@ msgstr "%(count)s taux disponible(s) pour le %(date)s, par ex. %(sample)s"
 #: code:addons/om_currency_rate_update/models/res_company.py:0
 msgid "%(count)s rate(s) saved for %(date)s."
 msgstr "%(count)s taux enregistré(s) pour le %(date)s."
+
+#. module: om_currency_rate_update
+#. odoo-python
+#: code:addons/om_currency_rate_update/models/res_company.py:0
+msgid "%(currency)s %(old)s → %(new)s from %(source)s"
+msgstr "%(currency)s %(old)s → %(new)s depuis %(source)s"
 
 #. module: om_currency_rate_update
 #. odoo-python
@@ -72,19 +87,273 @@ msgid "<span class=\"o_light_label\">Last update: </span>"
 msgstr "<span class=\"o_light_label\">Dernière mise à jour : </span>"
 
 #. module: om_currency_rate_update
+#: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
+msgid ""
+"<span invisible=\"rate_central_bank != 'rbi'\">\n"
+"                                The reference rates of the RBI, computed by FBIL each working day around 1:30 PM IST, for 7\n"
+"                                currencies (USD, GBP, EUR, JPY, AED, IDR, RUB).\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'sama'\">\n"
+"                                The exchange rates of the Saudi Central Bank, for about 70 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cbuae'\">\n"
+"                                The exchange rates of the Central Bank of the UAE, published each working day around 6 PM\n"
+"                                (UAE), for about 75 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cbo'\">\n"
+"                                The exchange rates of the Central Bank of Oman (mid of its buying and selling rates), for about\n"
+"                                45 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cbk_kuwait'\">\n"
+"                                The exchange rates of the Central Bank of Kuwait, for about 120 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cbb'\">\n"
+"                                The exchange rates of the Central Bank of Bahrain, for about 30 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cbj'\">\n"
+"                                The exchange rates of the Central Bank of Jordan (mid of its lowest and highest rates), for 5\n"
+"                                currencies (USD, EUR, GBP, JPY, CHF).\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'boi'\">\n"
+"                                The representative rates of the Bank of Israel, set each business day around 3:30 PM (Israel),\n"
+"                                for 13 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'bangladesh_bank'\">\n"
+"                                The exchange rates of Bangladesh Bank, for 11 currencies (the weighted average rate of\n"
+"                                the US dollar, the mid of the cross rates).\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cbn'\">\n"
+"                                The official central rates of the Central Bank of Nigeria, for 11 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cbk_kenya'\">\n"
+"                                The indicative rates of the Central Bank of Kenya, for about 20 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cbsl'\">\n"
+"                                The indicative exchange rates of the Central Bank of Sri Lanka, for about 50 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'tcmb'\">\n"
+"                                The indicative rates of the Central Bank of the Republic of Türkiye (mid of its forex buying and\n"
+"                                selling rates), set each working day at 3:30 PM (Türkiye), for about 20 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'nbp'\">\n"
+"                                The average exchange rates of Narodowy Bank Polski (table A), published each working day around\n"
+"                                noon (Poland), for about 30 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cnb'\">\n"
+"                                The exchange rate fixing of the Czech National Bank, set each working day at 2:30 PM (Prague), for\n"
+"                                about 30 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'bnr'\">\n"
+"                                The reference rates of the National Bank of Romania, set each working day around 1 PM (Romania),\n"
+"                                for about 35 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'mnb'\">\n"
+"                                The official exchange rates of the Magyar Nemzeti Bank, set each working day around noon\n"
+"                                (Budapest), for about 30 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'nbu'\">\n"
+"                                The official exchange rates of the National Bank of Ukraine, for about 40 currencies, set in the\n"
+"                                afternoon and saved under the next working day, the day they apply from.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'nbg'\">\n"
+"                                The official exchange rates of the National Bank of Georgia, for about 40 currencies, set around\n"
+"                                5 PM (Tbilisi) and saved under the next day, the day they apply from.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'nbk'\">\n"
+"                                The official exchange rates of the National Bank of Kazakhstan, for about 50 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'boc'\">\n"
+"                                The daily exchange rates of the Bank of Canada, published each business day by 4:30 PM (Eastern),\n"
+"                                for about 25 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'bcb'\">\n"
+"                                The PTAX closing rates of the Banco Central do Brasil (mid of the buying and selling rates),\n"
+"                                published each business day around 1:10 PM (Brasília), for about 150 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'bnm'\">\n"
+"                                The exchange rates of Bank Negara Malaysia (middle rates of the 5 PM session), for about 25\n"
+"                                currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'bsp'\">\n"
+"                                The reference exchange rates of the Bangko Sentral ng Pilipinas, for about 30 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'boe'\">\n"
+"                                The daily spot rates of the Bank of England, observed around 4 PM (London) and published\n"
+"                                the next working day, for 25 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'snb'\">\n"
+"                                The exchange rates of the Swiss National Bank at 11 AM (Zurich), for 4 currencies (EUR, USD,\n"
+"                                GBP, JPY).\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'norges_bank'\">\n"
+"                                The exchange rates of Norges Bank, set each business day around 4 PM (Oslo), for about 40\n"
+"                                currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'riksbank'\">\n"
+"                                The mid-market exchange rates of Sveriges Riksbank, for about 30 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'danmarks_nationalbank'\">\n"
+"                                The exchange rates of Danmarks Nationalbank, for about 30 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'sedlabanki'\">\n"
+"                                The official reference rates (mid rates) of the Central Bank of Iceland, for 9 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cba'\">\n"
+"                                The official exchange rates of the Central Bank of Armenia, for about 40 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'nbrb'\">\n"
+"                                The official exchange rates of the National Bank of the Republic of Belarus, for about 30\n"
+"                                currencies, set each working day and saved under the day they apply from.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'rba'\">\n"
+"                                The exchange rates of the Reserve Bank of Australia at 4 PM (Sydney), for about 20 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'mas'\">\n"
+"                                The exchange rates published by the Monetary Authority of Singapore (average of the interbank\n"
+"                                buying and selling rates around noon), for 21 currencies.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'banrep'\">\n"
+"                                The TRM of the US dollar, certified each working day by the Superintendencia Financiera and\n"
+"                                published by the Banco de la República, saved under the day it applies from.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'bcra'\">\n"
+"                                The closing exchange rates of the Banco Central de la República Argentina, for about 35\n"
+"                                currencies.\n"
+"                            </span>\n"
+"                            Without key. Set a backup source for the other currencies."
+msgstr ""
+"<span invisible=\"rate_central_bank != 'rbi'\">\n"
+"                                Les taux de référence de la RBI, calculés par FBIL chaque jour ouvré vers 13h30 IST, pour 7 devises (USD, GBP, EUR, JPY, AED, IDR, RUB).\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'sama'\">\n"
+"                                Les taux de change de la Banque centrale saoudienne, pour environ 70 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cbuae'\">\n"
+"                                Les taux de change de la Banque centrale des EAU, publiés chaque jour ouvré vers 18h (EAU), pour environ 75 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cbo'\">\n"
+"                                Les taux de change de la Banque centrale d'Oman (moyenne de ses cours acheteur et vendeur), pour environ 45 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cbk_kuwait'\">\n"
+"                                Les taux de change de la Banque centrale du Koweït, pour environ 120 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cbb'\">\n"
+"                                Les taux de change de la Banque centrale de Bahreïn, pour environ 30 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cbj'\">\n"
+"                                Les taux de change de la Banque centrale de Jordanie (moyenne de ses cours le plus bas et le plus haut), pour 5 devises (USD, EUR, GBP, JPY, CHF).\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'boi'\">\n"
+"                                Les taux représentatifs de la Banque d'Israël, fixés chaque jour ouvré vers 15h30 (Israël), pour 13 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'bangladesh_bank'\">\n"
+"                                Les taux de change de Bangladesh Bank, pour 11 devises (le taux moyen pondéré du dollar américain, la moyenne des taux croisés).\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cbn'\">\n"
+"                                Les taux centraux officiels de la Banque centrale du Nigeria, pour 11 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cbk_kenya'\">\n"
+"                                Les taux indicatifs de la Banque centrale du Kenya, pour environ 20 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cbsl'\">\n"
+"                                Les taux de change indicatifs de la Banque centrale du Sri Lanka, pour environ 50 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'tcmb'\">\n"
+"                                Les taux indicatifs de la Banque centrale de la République de Turquie (moyenne de ses cours acheteur et vendeur), fixés chaque jour ouvré à 15h30 (Turquie), pour environ 20 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'nbp'\">\n"
+"                                Les taux de change moyens de Narodowy Bank Polski (table A), publiés chaque jour ouvré vers midi (Pologne), pour environ 30 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cnb'\">\n"
+"                                Le fixing de la Banque nationale tchèque, fixé chaque jour ouvré à 14h30 (Prague), pour environ 30 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'bnr'\">\n"
+"                                Les taux de référence de la Banque nationale de Roumanie, fixés chaque jour ouvré vers 13h (Roumanie), pour environ 35 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'mnb'\">\n"
+"                                Les taux de change officiels de la Magyar Nemzeti Bank, fixés chaque jour ouvré vers midi (Budapest), pour environ 30 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'nbu'\">\n"
+"                                Les taux de change officiels de la Banque nationale d'Ukraine, pour environ 40 devises, fixés l'après-midi et enregistrés au jour ouvré suivant, le jour où ils s'appliquent.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'nbg'\">\n"
+"                                Les taux de change officiels de la Banque nationale de Géorgie, pour environ 40 devises, fixés vers 17h (Tbilissi) et enregistrés au lendemain, le jour où ils s'appliquent.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'nbk'\">\n"
+"                                Les taux de change officiels de la Banque nationale du Kazakhstan, pour environ 50 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'boc'\">\n"
+"                                Les taux de change quotidiens de la Banque du Canada, publiés chaque jour ouvré avant 16h30 (heure de l'Est), pour environ 25 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'bcb'\">\n"
+"                                Les taux de clôture PTAX du Banco Central do Brasil (moyenne des cours acheteur et vendeur), publiés chaque jour ouvré vers 13h10 (Brasília), pour environ 150 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'bnm'\">\n"
+"                                Les taux de change de Bank Negara Malaysia (cours moyens de la séance de 17h), pour environ 25 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'bsp'\">\n"
+"                                Les taux de change de référence de la Bangko Sentral ng Pilipinas, pour environ 30 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'boe'\">\n"
+"                                Les taux au comptant quotidiens de la Banque d'Angleterre, relevés vers 16h (Londres) et publiés le jour ouvré suivant, pour 25 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'snb'\">\n"
+"                                Les taux de change de la Banque nationale suisse à 11h (Zurich), pour 4 devises (EUR, USD,\n"
+"                                GBP, JPY).\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'norges_bank'\">\n"
+"                                Les taux de change de Norges Bank, fixés chaque jour ouvré vers 16h (Oslo), pour environ 40 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'riksbank'\">\n"
+"                                Les taux de change moyens du marché de Sveriges Riksbank, pour environ 30 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'danmarks_nationalbank'\">\n"
+"                                Les taux de change de Danmarks Nationalbank, pour environ 30 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'sedlabanki'\">\n"
+"                                Les taux de référence officiels (cours moyens) de la Banque centrale d'Islande, pour 9 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'cba'\">\n"
+"                                Les taux de change officiels de la Banque centrale d'Arménie, pour environ 40 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'nbrb'\">\n"
+"                                Les taux de change officiels de la Banque nationale de la République de Biélorussie, pour environ 30 devises, fixés chaque jour ouvré et enregistrés au jour où ils s'appliquent.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'rba'\">\n"
+"                                Les taux de change de la Reserve Bank of Australia à 16h (Sydney), pour environ 20 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'mas'\">\n"
+"                                Les taux de change publiés par la Monetary Authority of Singapore (moyenne des cours interbancaires acheteur et vendeur vers midi), pour 21 devises.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'banrep'\">\n"
+"                                La TRM du dollar américain, certifiée chaque jour ouvré par la Superintendencia Financiera et publiée par le Banco de la República, enregistrée au jour où elle s'applique.\n"
+"                            </span>\n"
+"                            <span invisible=\"rate_central_bank != 'bcra'\">\n"
+"                                Les taux de change de clôture du Banco Central de la República Argentina, pour environ 35 devises.\n"
+"                            </span>\n"
+"                            Sans clé. Définissez une source de secours pour les autres devises."
+
+#. module: om_currency_rate_update
 #: model:ir.model.fields,help:om_currency_rate_update.field_res_company__rate_max_change
 #: model:ir.model.fields,help:om_currency_rate_update.field_res_config_settings__rate_max_change
 msgid ""
-"A rate changing more than this percentage from the previous one is not "
-"saved, but reported. 0 saves every rate."
+"A rate moving more than this percentage from the latest rate of the currency"
+" is not saved but reported in the result of the update, to be checked and "
+"entered by hand. 0 saves every rate."
 msgstr ""
-"Un taux qui varie de plus de ce pourcentage par rapport au précédent n'est "
-"pas enregistré, mais signalé. 0 enregistre tous les taux."
+"Un taux qui s'écarte de plus de ce pourcentage du dernier taux de la devise "
+"n'est pas enregistré mais signalé dans le résultat de la mise à jour, pour "
+"être vérifié et saisi à la main. 0 enregistre tous les taux."
 
 #. module: om_currency_rate_update
 #: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
 msgid "API Key"
 msgstr "Clé API"
+
+#. module: om_currency_rate_update
+#: model:ir.model,name:om_currency_rate_update.model_account_chart_template
+msgid "Account Chart Template"
+msgstr "Modèle de plan comptable"
 
 #. module: om_currency_rate_update
 #: model:ir.actions.server,name:om_currency_rate_update.ir_cron_update_currency_rates_ir_actions_server
@@ -102,6 +371,21 @@ msgid "App ID"
 msgstr "App ID"
 
 #. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__bcra
+msgid "Argentina - Banco Central de la República Argentina"
+msgstr "Argentine - Banco Central de la República Argentina"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__cba
+msgid "Armenia - Central Bank of Armenia"
+msgstr "Arménie - Banque centrale d'Arménie"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__rba
+msgid "Australia - Reserve Bank of Australia"
+msgstr "Australie - Reserve Bank of Australia"
+
+#. module: om_currency_rate_update
 #: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
 msgid "Automatic Currency Rates"
 msgstr "Taux de change automatiques"
@@ -112,6 +396,67 @@ msgstr "Taux de change automatiques"
 #: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
 msgid "Backup Source"
 msgstr "Source de secours"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__cbb
+msgid "Bahrain - Central Bank of Bahrain"
+msgstr "Bahreïn - Banque centrale de Bahreïn"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__bangladesh_bank
+msgid "Bangladesh - Bangladesh Bank"
+msgstr "Bangladesh - Bangladesh Bank"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__nbrb
+msgid "Belarus - National Bank of the Republic of Belarus"
+msgstr "Biélorussie - Banque nationale de la République de Biélorussie"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__bcb
+msgid "Brazil - Banco Central do Brasil (PTAX)"
+msgstr "Brésil - Banco Central do Brasil (PTAX)"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__boc
+msgid "Canada - Bank of Canada"
+msgstr "Canada - Banque du Canada"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields,field_description:om_currency_rate_update.field_res_company__rate_central_bank
+#: model:ir.model.fields,field_description:om_currency_rate_update.field_res_config_settings__rate_central_bank
+#: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
+msgid "Central Bank"
+msgstr "Banque centrale"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_fallback_provider__central_bank
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_provider__central_bank
+msgid "Central Bank (official rates)"
+msgstr "Banque centrale (taux officiels)"
+
+#. module: om_currency_rate_update
+#: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
+msgid "Choose a bank"
+msgstr "Choisissez une banque"
+
+#. module: om_currency_rate_update
+#. odoo-python
+#: code:addons/om_currency_rate_update/models/rate_providers.py:0
+msgid "Choose the central bank of the Central Bank source in the settings."
+msgstr ""
+"Choisissez la banque centrale de la source Banque centrale dans les "
+"paramètres."
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__banrep
+msgid "Colombia - Banco de la República (TRM)"
+msgstr "Colombie - Banco de la República (TRM)"
+
+#. module: om_currency_rate_update
+#: model:ir.model,name:om_currency_rate_update.model_res_company
+msgid "Company"
+msgstr "Société"
 
 #. module: om_currency_rate_update
 #: model:ir.model,name:om_currency_rate_update.model_res_config_settings
@@ -147,6 +492,11 @@ msgid "Currency rates not updated"
 msgstr "Taux de change non mis à jour"
 
 #. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__cnb
+msgid "Czech Republic - Czech National Bank"
+msgstr "République tchèque - Banque nationale tchèque"
+
+#. module: om_currency_rate_update
 #: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_interval__daily
 msgid "Daily"
 msgstr "Quotidien"
@@ -168,6 +518,14 @@ msgid "Day of the update"
 msgstr "Jour de la mise à jour"
 
 #. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__danmarks_nationalbank
+msgid "Denmark - Danmarks Nationalbank"
+msgstr "Danemark - Danmarks Nationalbank"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields,field_description:om_currency_rate_update.field_account_chart_template__display_name
+#: model:ir.model.fields,field_description:om_currency_rate_update.field_res_company__display_name
+#: model:ir.model.fields,field_description:om_currency_rate_update.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:om_currency_rate_update.field_res_currency_rate__display_name
 msgid "Display Name"
 msgstr "Nom d'affichage"
@@ -203,6 +561,17 @@ msgid "Frankfurter"
 msgstr "Frankfurter"
 
 #. module: om_currency_rate_update
+#. odoo-python
+#: code:addons/om_currency_rate_update/models/res_company.py:0
+msgid "From %s"
+msgstr "Depuis %s"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__nbg
+msgid "Georgia - National Bank of Georgia"
+msgstr "Géorgie - Banque nationale de Géorgie"
+
+#. module: om_currency_rate_update
 #: model:ir.model.fields,help:om_currency_rate_update.field_res_company__rate_fallback_provider
 #: model:ir.model.fields,help:om_currency_rate_update.field_res_config_settings__rate_fallback_provider
 msgid ""
@@ -213,10 +582,69 @@ msgstr ""
 "toutes lorsqu'elle échoue."
 
 #. module: om_currency_rate_update
+#. odoo-python
+#: code:addons/om_currency_rate_update/models/res_company.py:0
+msgid ""
+"Held back, more than %(max)s%% away from the latest rate (check them and "
+"enter them by hand if they are right): %(currencies)s"
+msgstr ""
+"Retenus, à plus de %(max)s%% du dernier taux (vérifiez-les et saisissez-les "
+"à la main s'ils sont justes) : %(currencies)s"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields,field_description:om_currency_rate_update.field_res_company__rate_max_change
+#: model:ir.model.fields,field_description:om_currency_rate_update.field_res_config_settings__rate_max_change
+#: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
+msgid "Hold Back Changes Above (%)"
+msgstr "Retenir les variations au-delà de (%)"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__mnb
+msgid "Hungary - Magyar Nemzeti Bank"
+msgstr "Hongrie - Magyar Nemzeti Bank"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields,field_description:om_currency_rate_update.field_account_chart_template__id
+#: model:ir.model.fields,field_description:om_currency_rate_update.field_res_company__id
 #: model:ir.model.fields,field_description:om_currency_rate_update.field_res_config_settings__id
 #: model:ir.model.fields,field_description:om_currency_rate_update.field_res_currency_rate__id
 msgid "ID"
 msgstr "ID"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__sedlabanki
+msgid "Iceland - Central Bank of Iceland"
+msgstr "Islande - Banque centrale d'Islande"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__rbi
+msgid "India - Reserve Bank of India (FBIL reference rates)"
+msgstr "Inde - Reserve Bank of India (taux de référence FBIL)"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__boi
+msgid "Israel - Bank of Israel"
+msgstr "Israël - Banque d'Israël"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__cbj
+msgid "Jordan - Central Bank of Jordan"
+msgstr "Jordanie - Banque centrale de Jordanie"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__nbk
+msgid "Kazakhstan - National Bank of Kazakhstan"
+msgstr "Kazakhstan - Banque nationale du Kazakhstan"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__cbk_kenya
+msgid "Kenya - Central Bank of Kenya"
+msgstr "Kenya - Banque centrale du Kenya"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__cbk_kuwait
+msgid "Kuwait - Central Bank of Kuwait"
+msgstr "Koweït - Banque centrale du Koweït"
 
 #. module: om_currency_rate_update
 #: model:ir.model.fields,field_description:om_currency_rate_update.field_res_company__rate_last_update
@@ -237,16 +665,22 @@ msgid "Leave empty to update every active currency."
 msgstr "Laissez vide pour mettre à jour toutes les devises actives."
 
 #. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__bnm
+msgid "Malaysia - Bank Negara Malaysia"
+msgstr "Malaisie - Bank Negara Malaysia"
+
+#. module: om_currency_rate_update
 #: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_interval__manual
 msgid "Manually"
 msgstr "Manuellement"
 
 #. module: om_currency_rate_update
-#: model:ir.model.fields,field_description:om_currency_rate_update.field_res_company__rate_max_change
-#: model:ir.model.fields,field_description:om_currency_rate_update.field_res_config_settings__rate_max_change
 #: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
-msgid "Maximum Change (%)"
-msgstr "Variation maximale (%)"
+msgid ""
+"Missing the rate you are looking for? Let us know, we will be happy to add "
+"it:"
+msgstr ""
+"Il vous manque un taux ? Dites-le-nous, nous l'ajouterons avec plaisir :"
 
 #. module: om_currency_rate_update
 #: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_interval__monthly
@@ -259,6 +693,11 @@ msgstr "Mensuel"
 #: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
 msgid "Next Update"
 msgstr "Prochaine mise à jour"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__cbn
+msgid "Nigeria - Central Bank of Nigeria"
+msgstr "Nigeria - Banque centrale du Nigeria"
 
 #. module: om_currency_rate_update
 #. odoo-python
@@ -278,21 +717,25 @@ msgid "None"
 msgstr "Aucun"
 
 #. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__norges_bank
+msgid "Norway - Norges Bank"
+msgstr "Norvège - Norges Bank"
+
+#. module: om_currency_rate_update
 #. odoo-python
 #: code:addons/om_currency_rate_update/models/res_company.py:0
 msgid "Not quoted by the sources: %s"
 msgstr "Non cotées par les sources : %s"
 
 #. module: om_currency_rate_update
-#. odoo-python
-#: code:addons/om_currency_rate_update/models/res_company.py:0
-msgid "Not saved, changed more than %(max)s%%: %(currencies)s"
-msgstr "Non enregistrés, variation supérieure à %(max)s%% : %(currencies)s"
-
-#. module: om_currency_rate_update
 #: model:ir.module.module,shortdesc:base.module_om_currency_rate_update
 msgid "Odoo 20 Automatic Currency Rates"
 msgstr "Taux de change automatiques Odoo 20"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__cbo
+msgid "Oman - Central Bank of Oman"
+msgstr "Oman - Banque centrale d'Oman"
 
 #. module: om_currency_rate_update
 #: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_fallback_provider__openexchangerates
@@ -312,6 +755,16 @@ msgid "Optional"
 msgstr "Facultatif"
 
 #. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__bsp
+msgid "Philippines - Bangko Sentral ng Pilipinas"
+msgstr "Philippines - Bangko Sentral ng Pilipinas"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__nbp
+msgid "Poland - Narodowy Bank Polski (NBP)"
+msgstr "Pologne - Narodowy Bank Polski (NBP)"
+
+#. module: om_currency_rate_update
 #: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
 msgid "Rate Date"
 msgstr "Date du taux"
@@ -328,15 +781,55 @@ msgid "Rates Source"
 msgstr "Source des taux"
 
 #. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__bnr
+msgid "Romania - National Bank of Romania"
+msgstr "Roumanie - Banque nationale de Roumanie"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__sama
+msgid "Saudi Arabia - Saudi Central Bank (SAMA)"
+msgstr "Arabie saoudite - Banque centrale saoudienne (SAMA)"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__mas
+msgid "Singapore - Monetary Authority of Singapore"
+msgstr "Singapour - Monetary Authority of Singapore"
+
+#. module: om_currency_rate_update
 #: model:ir.model.fields,field_description:om_currency_rate_update.field_res_currency_rate__rate_source
 #: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
 msgid "Source"
 msgstr "Source"
 
 #. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__cbsl
+msgid "Sri Lanka - Central Bank of Sri Lanka"
+msgstr "Sri Lanka - Banque centrale du Sri Lanka"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__riksbank
+msgid "Sweden - Sveriges Riksbank"
+msgstr "Suède - Sveriges Riksbank"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__snb
+msgid "Switzerland - Swiss National Bank"
+msgstr "Suisse - Banque nationale suisse"
+
+#. module: om_currency_rate_update
 #: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
 msgid "Test Connection"
 msgstr "Test de connexion"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields,help:om_currency_rate_update.field_res_company__rate_central_bank
+#: model:ir.model.fields,help:om_currency_rate_update.field_res_config_settings__rate_central_bank
+msgid ""
+"The bank whose official rates the Central Bank source reads; by default the "
+"bank of the country of the company."
+msgstr ""
+"La banque dont la source Banque centrale lit les taux officiels ; par défaut"
+" la banque du pays de la société."
 
 #. module: om_currency_rate_update
 #. odoo-python
@@ -364,6 +857,26 @@ msgstr ""
 "                            Exchange Rates (App ID sur openexchangerates.org) ou ExchangeRate-API comme source ou source de secours."
 
 #. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__tcmb
+msgid "Türkiye - Central Bank of the Republic of Türkiye"
+msgstr "Turquie - Banque centrale de la République de Turquie"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__nbu
+msgid "Ukraine - National Bank of Ukraine"
+msgstr "Ukraine - Banque nationale d'Ukraine"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__cbuae
+msgid "United Arab Emirates - Central Bank of the UAE"
+msgstr "Émirats arabes unis - Banque centrale des EAU"
+
+#. module: om_currency_rate_update
+#: model:ir.model.fields.selection,name:om_currency_rate_update.selection__res_company__rate_central_bank__boe
+msgid "United Kingdom - Bank of England"
+msgstr "Royaume-Uni - Banque d'Angleterre"
+
+#. module: om_currency_rate_update
 #: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
 msgid "Update"
 msgstr "Mettre à jour"
@@ -383,10 +896,12 @@ msgstr "Mettre à jour maintenant"
 #: model:ir.module.module,summary:base.module_om_currency_rate_update
 msgid ""
 "Update the exchange rates automatically from the European Central Bank, "
-"Frankfurter, Open Exchange Rates or ExchangeRate-API"
+"Frankfurter, Open Exchange Rates, ExchangeRate-API or the official rates of "
+"36 central banks"
 msgstr ""
 "Mettez à jour les taux de change automatiquement depuis la Banque centrale "
-"européenne, Frankfurter, Open Exchange Rates ou ExchangeRate-API"
+"européenne, Frankfurter, Open Exchange Rates, ExchangeRate-API ou les taux "
+"officiels de 36 banques centrales"
 
 #. module: om_currency_rate_update
 #: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
@@ -402,3 +917,22 @@ msgstr "Hebdomadaire"
 #: model:ir.model.fields,help:om_currency_rate_update.field_res_currency_rate__rate_source
 msgid "Where the rate comes from; empty when entered by hand."
 msgstr "Provenance du taux ; vide lorsqu'il est saisi manuellement."
+
+#. module: om_currency_rate_update
+#: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
+msgid "odoomates@gmail.com"
+msgstr ""
+
+#. module: om_currency_rate_update
+#: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
+msgid "open an issue"
+msgstr "ouvrez un ticket"
+
+#. module: om_currency_rate_update
+#: model_terms:ir.ui.view,arch_db:om_currency_rate_update.res_config_settings_view_form_rate_update
+msgid ""
+"or\n"
+"                            write to"
+msgstr ""
+"ou\n"
+"                            écrivez à"
