@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_account_tax_form" model="ir.ui.view">
+        <field name="name">account.tax.form.om.l10n.ke.wht</field>
+        <field name="model">account.tax</field>
+        <field name="inherit_id" ref="l10n_account_withholding_tax.view_tax_form"/>
+        <field name="arch" type="xml">
+            <field name="is_withholding_tax" position="after">
+                <field name="om_ke_wht_type" invisible="not is_withholding_tax or country_code != 'KE'"
+                       string="Nature of Transaction"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_withholding_register_list" model="ir.ui.view">
+        <field name="name">account.payment.withholding.line.list.om.l10n.ke.wht</field>
+        <field name="model">account.payment.withholding.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="comodel_company_currency_id" column_invisible="True"/>
+                <field name="comodel_date" string="Date of Payment"/>
+                <field name="payment_id"/>
+                <field name="om_ke_partner_id"/>
+                <field name="om_ke_wht_type" string="Nature of Transaction"/>
+                <field name="tax_id"/>
+                <field name="name" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="base_amount" string="Gross Amount" sum="Total"/>
+                <field name="amount" string="Tax Withheld" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_withholding_register_search" model="ir.ui.view">
+        <field name="name">account.payment.withholding.line.search.om.l10n.ke.wht</field>
+        <field name="model">account.payment.withholding.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="payment_id"/>
+                <field name="tax_id"/>
+                <group>
+                    <filter name="group_type" string="Nature of Transaction" context="{'group_by': 'om_ke_wht_type'}"/>
+                    <filter name="group_tax" string="Tax" context="{'group_by': 'tax_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_withholding_register" model="ir.actions.act_window">
+        <field name="name">Withholding Register</field>
+        <field name="res_model">account.payment.withholding.line</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_withholding_register_list"/>
+        <field name="search_view_id" ref="view_withholding_register_search"/>
+        <field name="domain">[('om_ke_wht_type', '!=', False), ('payment_id.state', 'not in', ('draft', 'canceled'))]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No income tax withheld yet</p>
+            <p>Add a Kenyan withholding tax (WHT 5% Professional, WHT 3% Contractual, WHT 10% Rent...) to the lines
+                of a vendor bill: the tax is withheld when the bill is paid and listed here.</p>
+        </field>
+    </record>
+
+    <record id="view_wht_sheet_form" model="ir.ui.view">
+        <field name="name">om.l10n.ke.wht.sheet.form</field>
+        <field name="model">om.l10n.ke.wht.sheet</field>
+        <field name="arch" type="xml">
+            <form string="iTax Withholding Sheet">
+                <group>
+                    <group>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                    </group>
+                    <group>
+                        <field name="line_count"/>
+                        <field name="total"/>
+                    </group>
+                </group>
+                <div class="alert alert-warning" role="alert" invisible="not missing_pin">
+                    These withholdees have no KRA PIN (Tax ID): the withholding cannot be declared without it.
+                    <field name="missing_pin" nolabel="1"/>
+                </div>
+                <p class="text-muted">
+                    One row per payment and withholding tax: PIN and name of the withholdee, nature of the transaction,
+                    date of payment, invoice number, gross amount, rate and tax withheld, to declare on iTax.
+                </p>
+                <footer>
+                    <button name="action_export" type="object" string="Download CSV" class="btn-primary"/>
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_wht_sheet" model="ir.actions.act_window">
+        <field name="name">iTax Withholding Sheet</field>
+        <field name="res_model">om.l10n.ke.wht.sheet</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>
