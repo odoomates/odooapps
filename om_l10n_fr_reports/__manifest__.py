@@ -14,4 +14,5 @@
     'data': [
         'views/menu.xml',
     ],
+    'post_init_hook': '_post_init_hook',
 }

@@ -34,6 +34,11 @@ How the accounts are placed
 
 * By the longest prefix of the account code, as the Plan Comptable Général
   lays out its model statements (ANC regulation 2014-03, basic system).
+* From the fiscal years beginning on 1 January 2025, the Compte de résultat
+  follows the reform of ANC regulation 2022-06: disposals of fixed assets
+  (757, 657) and investment grants released (747) in the operating result, no
+  expense transfers, exceptional income and expenses on one line each. The
+  year before is shown in the same layout; earlier years keep theirs.
 * Depreciation (28) and impairment (29, 39, 49, 59) go in the depreciation
   column of the asset they belong to.
 * Accounts that change side: banks (51), VAT and other tax accounts (44),
@@ -55,6 +60,12 @@ The CA3 reads the French tax report of the localization: the base and the VAT
 of each grid, the totals and the credit or the VAT due, rounded to the euro
 as the form asks. Copy the figures into the 3310-CA3 form on impots.gouv.fr;
 the module files nothing.
+
+Once filed, **Close Tax Period** (accounting managers) opens the tax closing
+of the period of the report: the VAT moves to 44551 (VAT due) or 44567 (VAT
+credit) in an entry to review and post, the amount rounded to the euro (cents
+on 758 or 658), then the period is locked. With "Carry Forward the Tax
+Credit", the credit of the closing is brought into the next return on line 22.
 
 Several companies
 =================
