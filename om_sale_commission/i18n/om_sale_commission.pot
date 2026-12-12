@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-27 12:32+0000\n"
-"PO-Revision-Date: 2026-11-27 12:32+0000\n"
+"POT-Creation-Date: 2026-12-12 08:58+0000\n"
+"PO-Revision-Date: 2026-12-12 08:58+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -71,6 +71,121 @@ msgstr ""
 #. module: om_sale_commission
 #: model_terms:ir.ui.view,arch_db:om_sale_commission.portal_commission_page
 msgid "<strong>Total:</strong>"
+msgstr ""
+
+#. module: om_sale_commission
+#: model:ir.module.module,description:base.module_om_sale_commission
+msgid ""
+"=================\n"
+"Sales Commissions\n"
+"=================\n"
+"\n"
+"Pay commissions to your salespersons, sales teams and resellers in Odoo 20\n"
+"Community: commission plans with rules or targets and achievement tiers,\n"
+"commission lines computed from sales, invoices or payments, statements approved by\n"
+"the sales manager and paid with a vendor bill, clawback of commissions already\n"
+"paid, an achievement dashboard and a portal page for resellers.\n"
+"\n"
+"Commission plans\n"
+"================\n"
+"\n"
+"* For **salespersons**, **sales teams** or **resellers**, per company, with a\n"
+"  validity and a period: monthly, quarterly or yearly.\n"
+"* The **basis** is chosen per plan:\n"
+"\n"
+"  * **Invoices**: posted customer invoices count at the invoice date, credit\n"
+"    notes reduce the commission.\n"
+"  * **Payments**: customer invoices count when fully paid, at the date of the\n"
+"    last payment; or, with **Count Partial Payments**, each payment counts the\n"
+"    invoice in proportion to the amount paid, in the period of the payment.\n"
+"  * **Sales**: the lines of the Sales Analysis count at the order date: the\n"
+"    confirmed sales orders and, with Point of Sale, the paid and posted orders\n"
+"    and their refunds, untaxed, after discounts, in the currency of the\n"
+"    company. A cancelled order is taken back.\n"
+"\n"
+"* Each sale counts once per plan: on the Sales basis the order, never its\n"
+"  invoice; on the Invoices and Payments bases the invoice.\n"
+"* **Down payments** are advances: their invoices earn no commission, the final\n"
+"  invoice counts the whole sale.\n"
+"* **Commission rules**: a percentage of the revenue, a percentage of the margin,\n"
+"  or a fixed amount per unit, for one product, a product category or all\n"
+"  products. A rule on a product comes before a rule on its category, which comes\n"
+"  before a rule on all products. The margin uses the cost of the sales order\n"
+"  line (or of the Point of Sale line), else the cost of the product.\n"
+"* **Target and achievement tiers**: a target per period (one for all or one per\n"
+"  salesperson, team or reseller) on the revenue or the margin, and tiers that\n"
+"  give the commission rate from the share of the target reached, for example\n"
+"  below 80%: 0%, from 80%: 3%, from 100%: 5%.\n"
+"* **Cap** of the commission of one person per period.\n"
+"* **Sales teams**: the commission goes to the salesperson of the document or is\n"
+"  split equally between the team members, and the team leader can earn an\n"
+"  override percentage of every commission of the team.\n"
+"\n"
+"Commission lines and achievements\n"
+"=================================\n"
+"\n"
+"* One line per invoice line, payment, order line and beneficiary, with the plan, the\n"
+"  rule, the revenue, the margin, the rate, the commission and a link to the\n"
+"  invoice or the sales order.\n"
+"* Computed every day by a scheduled action for the current and the previous\n"
+"  period, and on demand with **Recompute**.\n"
+"* Lines already approved or paid are never computed again. When their invoice is\n"
+"  cancelled or reset to draft, their order is cancelled or (on the Payments\n"
+"  basis) the payment is removed, a **clawback** line takes the commission\n"
+"  back in the current period. A credit note of an invoice already approved or\n"
+"  paid takes back the commission at its original rate.\n"
+"* **Achievements**: revenue, margin, target, share of the target reached, tier\n"
+"  rate and commission per salesperson, team or reseller and period, in kanban\n"
+"  with progress bars, list, pivot and graph.\n"
+"\n"
+"Statements and payment\n"
+"======================\n"
+"\n"
+"* **Create Statements**: one draft statement per salesperson or reseller with\n"
+"  every commission not settled yet up to a date, including late commissions and\n"
+"  clawbacks.\n"
+"* Draft, **Approved** (by a sales manager), **Paid**, Cancelled.\n"
+"* **Vendor bill**: invoicing users create the vendor bill of an approved\n"
+"  statement for the partner of the salesperson or the reseller, with the\n"
+"  commission product, journal and expense account of the settings; a negative\n"
+"  statement creates a vendor credit note. The statement is paid when the bill\n"
+"  is paid.\n"
+"* **Other** payout: mark the statement as paid by hand, or pay it with another\n"
+"  tool (such as payslips) using ``_get_payable_amounts()`` and\n"
+"  ``_set_paid_externally()`` on ``om.commission.statement``.\n"
+"* PDF commission statement.\n"
+"\n"
+"Resellers\n"
+"=========\n"
+"\n"
+"* A **Referrer** on sales orders and invoices, copied from the order to its\n"
+"  invoices and credit notes, and proposed from the **Referred By** partner of the\n"
+"  customer.\n"
+"* **Reseller grades** (such as Gold and Silver) on contacts: a reseller plan\n"
+"  applies to its resellers and to every reseller of its grades.\n"
+"* Reseller statements and vendor bills work like the ones of salespersons.\n"
+"* **Portal**: resellers with portal access see their approved and paid\n"
+"  statements under My Account, Commissions, and download them as PDF.\n"
+"\n"
+"Access rights\n"
+"=============\n"
+"\n"
+"* Salespersons see their own commission lines, achievements and statements.\n"
+"* Sales managers see everything, manage the plans, create and approve the\n"
+"  statements.\n"
+"* Invoicing users see the statements and create the vendor bills.\n"
+"\n"
+"Configuration\n"
+"=============\n"
+"\n"
+"* Sales > Configuration > Settings > Commissions: commission product, journal\n"
+"  and expense account of the vendor bills.\n"
+"* Commissions > Configuration: plans, reseller grades, resellers.\n"
+"\n"
+"Credits\n"
+"=======\n"
+"\n"
+"* Odoo Mates\n"
 msgstr ""
 
 #. module: om_sale_commission
@@ -461,15 +576,6 @@ msgid "Commission Vendor Bills"
 msgstr ""
 
 #. module: om_sale_commission
-#: model:ir.module.module,description:base.module_om_sale_commission
-msgid ""
-"Commission plans for salespersons, sales teams and resellers: percentage of "
-"revenue or margin, fixed amount per unit, targets with achievement tiers and"
-" caps, commission lines from invoices or sales orders, statements approved "
-"by the sales manager and paid with a vendor bill."
-msgstr ""
-
-#. module: om_sale_commission
 #: model:ir.actions.act_window,name:om_sale_commission.action_commission_line
 #: model:ir.model.fields,field_description:om_sale_commission.field_om_commission_statement__amount_commission
 #: model:ir.ui.menu,name:om_sale_commission.menu_commission_lines
@@ -543,18 +649,21 @@ msgid "Configuration"
 msgstr ""
 
 #. module: om_sale_commission
-#: model:ir.model.fields.selection,name:om_sale_commission.selection__om_commission_plan__base__order
-msgid "Confirmed Sales Orders"
-msgstr ""
-
-#. module: om_sale_commission
 #: model:ir.model,name:om_sale_commission.model_res_partner
 msgid "Contact"
 msgstr ""
 
 #. module: om_sale_commission
-#: model:ir.model.fields,field_description:om_sale_commission.field_om_commission_plan__invoice_state
-msgid "Count Invoices"
+#: model:ir.model.fields,field_description:om_sale_commission.field_om_commission_plan__payment_split
+msgid "Count Partial Payments"
+msgstr ""
+
+#. module: om_sale_commission
+#: model:ir.model.fields,help:om_sale_commission.field_om_commission_plan__payment_split
+msgid ""
+"Count each payment of an invoice in proportion to the amount paid, in the "
+"period of the payment. Otherwise an invoice counts once it is fully paid, at"
+" the date of its last payment."
 msgstr ""
 
 #. module: om_sale_commission
@@ -766,16 +875,6 @@ msgid "From Achievement (%)"
 msgstr ""
 
 #. module: om_sale_commission
-#: model:om.commission.grade,name:om_sale_commission.grade_gold
-msgid "Gold"
-msgstr ""
-
-#. module: om_sale_commission
-#: model:om.commission.plan,name:om_sale_commission.plan_reseller_gold
-msgid "Gold Resellers"
-msgstr ""
-
-#. module: om_sale_commission
 #: model_terms:ir.actions.act_window,help:om_sale_commission.action_commission_grade
 msgid ""
 "Grades such as Gold or Silver let one commission plan apply to every "
@@ -844,9 +943,11 @@ msgstr ""
 #. module: om_sale_commission
 #: model:ir.model.fields,help:om_sale_commission.field_om_commission_plan__base
 msgid ""
-"Invoices: customer invoices count and credit notes reduce the commission. "
-"Confirmed Sales Orders: the order lines count at the order date; a cancelled"
-" order is taken back."
+"Invoices: posted customer invoices count at the invoice date and credit "
+"notes reduce the commission. Payments: customer invoices count when they are"
+" paid. Sales: the sales of the Sales Analysis count at the order date, with "
+"the Point of Sale orders and their refunds; a cancelled order is taken back."
+" Each sale counts once: with Sales, the order and never its invoice."
 msgstr ""
 
 #. module: om_sale_commission
@@ -1149,6 +1250,11 @@ msgid ""
 msgstr ""
 
 #. module: om_sale_commission
+#: model:ir.model.fields.selection,name:om_sale_commission.selection__om_commission_plan__base__payment
+msgid "Payments"
+msgstr ""
+
+#. module: om_sale_commission
 #: model:ir.model.fields,field_description:om_sale_commission.field_om_commission_statement__payout_method
 #: model:ir.model.fields,field_description:om_sale_commission.field_om_commission_statement_wizard__payout_method
 msgid "Payout"
@@ -1261,11 +1367,6 @@ msgstr ""
 #. module: om_sale_commission
 #: model:ir.model.fields.selection,name:om_sale_commission.selection__om_commission_plan__period__quarter
 msgid "Quarterly"
-msgstr ""
-
-#. module: om_sale_commission
-#: model:om.commission.plan,name:om_sale_commission.plan_target_quarterly
-msgid "Quarterly Target Bonus"
 msgstr ""
 
 #. module: om_sale_commission
@@ -1457,6 +1558,11 @@ msgid "Sale"
 msgstr ""
 
 #. module: om_sale_commission
+#: model:ir.model.fields.selection,name:om_sale_commission.selection__om_commission_plan__base__order
+msgid "Sales"
+msgstr ""
+
+#. module: om_sale_commission
 #: model:product.template,name:om_sale_commission.product_commission_product_template
 msgid "Sales Commission"
 msgstr ""
@@ -1484,11 +1590,6 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:om_sale_commission.om_commission_achievement_view_search
 #: model_terms:ir.ui.view,arch_db:om_sale_commission.om_commission_line_view_search
 msgid "Sales Team"
-msgstr ""
-
-#. module: om_sale_commission
-#: model:om.commission.plan,name:om_sale_commission.plan_team_sales
-msgid "Sales Team Pool"
 msgstr ""
 
 #. module: om_sale_commission
@@ -1527,11 +1628,6 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:om_sale_commission.om_commission_plan_view_search
 #: model_terms:ir.ui.view,arch_db:om_sale_commission.om_commission_statement_view_search
 msgid "Salespersons"
-msgstr ""
-
-#. module: om_sale_commission
-#: model:om.commission.plan,name:om_sale_commission.plan_salesperson_monthly
-msgid "Salespersons - Monthly"
 msgstr ""
 
 #. module: om_sale_commission
@@ -1580,16 +1676,6 @@ msgstr ""
 #. module: om_sale_commission
 #: model:ir.ui.menu,name:om_sale_commission.menu_commission_settings
 msgid "Settings"
-msgstr ""
-
-#. module: om_sale_commission
-#: model:om.commission.grade,name:om_sale_commission.grade_silver
-msgid "Silver"
-msgstr ""
-
-#. module: om_sale_commission
-#: model:om.commission.plan,name:om_sale_commission.plan_reseller_silver
-msgid "Silver Resellers"
 msgstr ""
 
 #. module: om_sale_commission
@@ -1883,23 +1969,6 @@ msgid ""
 "Vendor Bill: the accounting creates a vendor bill for the beneficiary, and "
 "the statement is paid when the bill is paid. Other: mark the statement as "
 "paid once the commission is paid, for example with the salary."
-msgstr ""
-
-#. module: om_sale_commission
-#: model:ir.model.fields.selection,name:om_sale_commission.selection__om_commission_plan__invoice_state__paid
-msgid "When Paid"
-msgstr ""
-
-#. module: om_sale_commission
-#: model:ir.model.fields.selection,name:om_sale_commission.selection__om_commission_plan__invoice_state__posted
-msgid "When Posted"
-msgstr ""
-
-#. module: om_sale_commission
-#: model:ir.model.fields,help:om_sale_commission.field_om_commission_plan__invoice_state
-msgid ""
-"When Posted: at the invoice date. When Paid: at the date the invoice is "
-"fully paid."
 msgstr ""
 
 #. module: om_sale_commission

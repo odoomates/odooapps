@@ -24,7 +24,6 @@
             <field name="plan_type">user</field>
             <field name="period">month</field>
             <field name="base">invoice</field>
-            <field name="invoice_state">posted</field>
             <field name="commission_type">rules</field>
             <field name="user_ids" eval="[Command.set([ref('base.user_admin'), ref('base.user_demo')])]"/>
         </record>
@@ -47,8 +46,7 @@
             <field name="sequence">20</field>
             <field name="plan_type">user</field>
             <field name="period">quarter</field>
-            <field name="base">invoice</field>
-            <field name="invoice_state">paid</field>
+            <field name="base">payment</field>
             <field name="commission_type">target</field>
             <field name="target_amount">50000</field>
             <field name="cap_amount">5000</field>
@@ -79,8 +77,7 @@
             <field name="sequence">40</field>
             <field name="plan_type">partner</field>
             <field name="period">month</field>
-            <field name="base">invoice</field>
-            <field name="invoice_state">paid</field>
+            <field name="base">payment</field>
             <field name="commission_type">rules</field>
             <field name="grade_ids" eval="[Command.set([ref('grade_gold')])]"/>
             <field name="rule_ids" eval="[Command.create({'applies_on': 'all', 'compute_type': 'revenue', 'rate': 10})]"/>
@@ -92,7 +89,6 @@
             <field name="plan_type">partner</field>
             <field name="period">month</field>
             <field name="base">invoice</field>
-            <field name="invoice_state">posted</field>
             <field name="commission_type">rules</field>
             <field name="grade_ids" eval="[Command.set([ref('grade_silver')])]"/>
             <field name="rule_ids" eval="[Command.create({'applies_on': 'all', 'compute_type': 'revenue', 'rate': 5})]"/>

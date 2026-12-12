@@ -4,7 +4,8 @@ from datetime import timedelta
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.fields import Domain
-from odoo.tools import date_utils
+from odoo.tools import SQL, date_utils
+from odoo.tools.sql import column_exists
 
 PERIODS = [
     ('month', 'Monthly'),
@@ -37,15 +38,18 @@ class OmCommissionPlan(models.Model):
     date_to = fields.Date(string='Valid Until', tracking=True)
     base = fields.Selection([
         ('invoice', 'Invoices'),
-        ('order', 'Confirmed Sales Orders'),
+        ('payment', 'Payments'),
+        ('order', 'Sales'),
     ], string='Commission Based On', required=True, default='invoice', tracking=True,
-        help='Invoices: customer invoices count and credit notes reduce the commission. '
-             'Confirmed Sales Orders: the order lines count at the order date; a cancelled order is taken back.')
-    invoice_state = fields.Selection([
-        ('posted', 'When Posted'),
-        ('paid', 'When Paid'),
-    ], string='Count Invoices', required=True, default='posted', tracking=True,
-        help='When Posted: at the invoice date. When Paid: at the date the invoice is fully paid.')
+        help='Invoices: posted customer invoices count at the invoice date and credit notes reduce the commission. '
+             'Payments: customer invoices count when they are paid. '
+             'Sales: the sales of the Sales Analysis count at the order date, with the Point of Sale orders and '
+             'their refunds; a cancelled order is taken back. Each sale counts once: with Sales, the order '
+             'and never its invoice.')
+    payment_split = fields.Boolean(
+        string='Count Partial Payments', tracking=True,
+        help='Count each payment of an invoice in proportion to the amount paid, in the period of the payment. '
+             'Otherwise an invoice counts once it is fully paid, at the date of its last payment.')
     commission_type = fields.Selection([
         ('rules', 'Commission Rules'),
         ('target', 'Target and Achievement Tiers'),
@@ -91,6 +95,14 @@ class OmCommissionPlan(models.Model):
         'The end of the validity must come after its start.',
     )
     _cap_check = models.Constraint('CHECK(cap_amount >= 0)', 'The cap cannot be negative.')
+
+    def init(self):
+        # Plans that counted invoices when paid now have the payment basis.
+        if column_exists(self.env.cr, self._table, 'invoice_state'):
+            self.env.cr.execute(SQL(
+                "UPDATE %(table)s SET base = 'payment' WHERE base = 'invoice' AND invoice_state = 'paid'",
+                table=SQL.identifier(self._table)))
+            self.env.cr.execute(SQL('ALTER TABLE %s DROP COLUMN invoice_state', SQL.identifier(self._table)))
 
     def _compute_line_count(self):
         data = dict(self.env['om.commission.line']._read_group(
@@ -161,10 +173,11 @@ class OmCommissionPlan(models.Model):
     def _get_commission_sources(self, date_from, date_to):
         """Return the documents lines of the period that may earn a commission, as dicts with the keys
         key, date, name, user, team, referrer, customer, product, quantity, revenue, cost, move, order and
-        reversed_move. Amounts are in the currency of the company, negative for credit notes."""
+        reversed_move (the invoice or other document a refund takes back). Amounts are in the currency of the
+        company, negative for credit notes and refunds."""
         self.ensure_one()
         if self.base == 'order':
-            return self._get_order_sources(date_from, date_to)
+            return self._get_sale_sources(date_from, date_to)
         return self._get_invoice_sources(date_from, date_to)
 
     def _get_invoice_scope_domain(self):
@@ -179,17 +192,18 @@ class OmCommissionPlan(models.Model):
             return Domain('move_id.team_id', '!=', False)
         return Domain('move_id.om_referrer_id', '!=', False)
 
-    def _get_order_scope_domain(self):
+    def _get_sale_scope_domain(self):
+        """Domain on the Sales Analysis; the referrer of reseller plans is checked on each sale."""
         self.ensure_one()
         if self.plan_type == 'user':
             if self.user_ids:
-                return Domain('order_id.user_id', 'in', self.user_ids.ids)
-            return Domain('order_id.user_id', '!=', False)
+                return Domain('user_id', 'in', self.user_ids.ids)
+            return Domain('user_id', '!=', False)
         if self.plan_type == 'team':
             if self.team_ids:
-                return Domain('order_id.team_id', 'in', self.team_ids.ids)
-            return Domain('order_id.team_id', '!=', False)
-        return Domain('order_id.om_referrer_id', '!=', False)
+                return Domain('team_id', 'in', self.team_ids.ids)
+            return Domain('team_id', '!=', False)
+        return Domain.TRUE
 
     def _get_invoice_sources(self, date_from, date_to):
         self.ensure_one()
@@ -199,8 +213,10 @@ class OmCommissionPlan(models.Model):
             ('display_type', '=', 'product'),
             ('move_id.move_type', 'in', ('out_invoice', 'out_refund')),
         ]) & self._get_invoice_scope_domain()
+        if self.base == 'payment' and self.payment_split:
+            return self._get_payment_sources(domain, date_from, date_to)
         paid_dates = {}
-        if self.invoice_state == 'paid':
+        if self.base == 'payment':
             partials = self.env['account.partial.reconcile'].search([
                 ('company_id', '=', self.company_id.id),
                 ('max_date', '>=', date_from),
@@ -217,10 +233,46 @@ class OmCommissionPlan(models.Model):
             domain &= Domain([('move_id.invoice_date', '>=', date_from), ('move_id.invoice_date', '<=', date_to)])
         sources = []
         for line in self.env['account.move.line'].search(domain, order='date, id'):
+            if self._is_down_payment_line(line):
+                continue
             move = line.move_id
             date = paid_dates.get(move.id) or move.invoice_date
             sources.append(self._prepare_invoice_source(line, date))
         return sources
+
+    def _get_payment_sources(self, domain, date_from, date_to):
+        """Each payment of an invoice in the period counts the invoice lines in proportion to the paid share of the
+        invoice, at the payment date. A credit note matched with the invoice counts like a payment of both."""
+        self.ensure_one()
+        partials = self.env['account.partial.reconcile'].search([
+            ('company_id', '=', self.company_id.id),
+            ('max_date', '>=', date_from),
+            ('max_date', '<=', date_to),
+        ], order='max_date, id')
+        shares = defaultdict(list)
+        for partial in partials:
+            for move, amount in ((partial.debit_move_id.move_id, partial.debit_amount_currency),
+                                 (partial.credit_move_id.move_id, partial.credit_amount_currency)):
+                if move.move_type in ('out_invoice', 'out_refund') and not move.currency_id.is_zero(move.amount_total):
+                    shares[move].append((partial, amount / move.amount_total))
+        sources = []
+        lines = self.env['account.move.line'].search(
+            domain & Domain('move_id', 'in', [move.id for move in shares]), order='date, id')
+        for line in lines:
+            if self._is_down_payment_line(line):
+                continue
+            for partial, share in shares[line.move_id]:
+                source = self._prepare_invoice_source(line, partial.max_date)
+                source['key'] = f'{source["key"]},p{partial.id}'
+                for field in ('quantity', 'revenue', 'cost'):
+                    source[field] *= share
+                sources.append(source)
+        return sources
+
+    def _is_down_payment_line(self, line):
+        """Down payments are advances, not sales: the final invoice counts the whole sale and its line that
+        deducts the down payment is skipped too."""
+        return any(line.sale_line_ids.mapped('is_downpayment'))
 
     def _prepare_invoice_source(self, line, date):
         move = line.move_id
@@ -246,7 +298,7 @@ class OmCommissionPlan(models.Model):
         company = self.company_id
         qty = abs(line.quantity)
         sale_line = line.sale_line_ids[:1]
-        if sale_line and 'purchase_price' in sale_line._fields and sale_line.product_uom_id:
+        if sale_line and sale_line.product_uom_id:
             unit = sale_line.currency_id._convert(sale_line.purchase_price, company.currency_id, company, date)
             uom_qty = line.product_uom_id._compute_quantity(qty, sale_line.product_uom_id) \
                 if line.product_uom_id else qty
@@ -257,49 +309,63 @@ class OmCommissionPlan(models.Model):
             return product.with_company(company).standard_price * uom_qty
         return 0.0
 
-    def _get_order_sources(self, date_from, date_to):
+    def _get_sale_report(self):
+        """The Sales Analysis of the company of the plan, its amounts in the currency of the company."""
         self.ensure_one()
         company = self.company_id
+        return self.env['sale.report'].with_company(company).with_context(allowed_company_ids=company.ids)
+
+    def _get_sale_report_rows(self, date_from, date_to, domain=None):
+        """Lines of the Sales Analysis in a done state (confirmed sales orders, paid or posted Point of Sale
+        orders) ordered between the two dates."""
+        self.ensure_one()
+        report = self._get_sale_report()
         domain = Domain([
-            ('company_id', '=', company.id),
-            ('state', '=', 'sale'),
-            ('display_type', '=', False),
-            ('is_downpayment', '=', False),
-            ('order_id.date_order', '>=', fields.Datetime.to_datetime(date_from)),
-            ('order_id.date_order', '<', fields.Datetime.to_datetime(date_to + timedelta(days=1))),
-        ]) & self._get_order_scope_domain()
+            ('company_id', '=', self.company_id.id),
+            ('state', 'in', report._get_done_states()),
+            ('date', '>=', fields.Datetime.to_datetime(date_from)),
+            ('date', '<', fields.Datetime.to_datetime(date_to + timedelta(days=1))),
+        ]) & Domain(domain or Domain.TRUE)
+        return report.search(domain, order='date, id')
+
+    def _get_sale_sources(self, date_from, date_to):
+        self.ensure_one()
         sources = []
-        for line in self.env['sale.order.line'].search(domain, order='id'):
-            order = line.order_id
-            date = order.date_order.date()
-            revenue = order.currency_id._convert(line.price_subtotal, company.currency_id, company, date)
-            sources.append({
-                'key': f'sol,{line.id}',
-                'date': date,
-                'name': f'{order.name} - {line.product_id.display_name}',
-                'user': order.user_id,
-                'team': order.team_id,
-                'referrer': order.om_referrer_id,
-                'customer': order.partner_id.commercial_partner_id,
-                'product': line.product_id,
-                'quantity': line.product_uom_qty,
-                'revenue': revenue,
-                'cost': self._get_order_line_cost(line, date),
-                'move': self.env['account.move'],
-                'order': order,
-                'reversed_move': self.env['account.move'],
-            })
+        for row in self._get_sale_report_rows(date_from, date_to, self._get_sale_scope_domain()):
+            if not row.product_uom_qty and self.currency_id.is_zero(row.price_subtotal):
+                continue
+            source = self._prepare_sale_report_source(row)
+            if source:
+                sources.append(source)
         return sources
 
-    def _get_order_line_cost(self, line, date):
-        company = self.company_id
-        if 'purchase_price' in line._fields:
-            unit = line.currency_id._convert(line.purchase_price, company.currency_id, company, date)
-            return unit * line.product_uom_qty
-        product = line.product_id
-        qty = line.product_uom_id._compute_quantity(line.product_uom_qty, product.uom_id) \
-            if line.product_uom_id else line.product_uom_qty
-        return product.with_company(company).standard_price * qty
+    def _prepare_sale_report_source(self, row):
+        """Source of a line of the Sales Analysis. Lines of sales orders have the id of the order line; the
+        Point of Sale lines (negative ids) are prepared by the Point of Sale bridge."""
+        self.ensure_one()
+        if row.id < 0:
+            return None
+        order = self.env['sale.order.line'].browse(row.id).order_id
+        product = row.product_id
+        quantity = row.product_uom_qty
+        if product and row.product_uom_id and row.product_uom_id != product.uom_id:
+            quantity = product.uom_id._compute_quantity(quantity, row.product_uom_id, round=False)
+        return {
+            'key': f'sol,{row.id}',
+            'date': row.date.date(),
+            'name': f'{order.name} - {product.display_name or row.line_name or ""}'.strip(' -'),
+            'user': row.user_id,
+            'team': row.team_id,
+            'referrer': order.om_referrer_id,
+            'customer': row.commercial_partner_id,
+            'product': product,
+            'quantity': quantity,
+            'revenue': row.price_subtotal,
+            'cost': row.price_subtotal - row.margin,
+            'move': self.env['account.move'],
+            'order': order,
+            'reversed_move': self.env['account.move'],
+        }
 
     # ------------------------------------------------------------
     # Holders, targets, rules and beneficiaries
@@ -409,12 +475,13 @@ class OmCommissionPlan(models.Model):
             ]).unlink()
             locked = plan._get_locked_lines()
             locked_keys = {(line.source_key, line.user_id.id, line.partner_id.id, line.role) for line in locked}
-            locked_moves = locked.move_id
+            locked_documents = {line._get_source_document() for line in locked} - {None}
             line_vals, achievement_vals = [], []
             for start, end in periods:
                 sources = plan._get_commission_sources(
                     max(start, plan.date_from or start), min(end, plan.date_to or end))
-                vals, ach_vals = plan._prepare_period_values(sources, start, end, locked, locked_keys, locked_moves)
+                vals, ach_vals = plan._prepare_period_values(
+                    sources, start, end, locked, locked_keys, locked_documents)
                 line_vals += vals
                 achievement_vals += ach_vals
             new_lines |= Line.create(line_vals)
@@ -423,7 +490,7 @@ class OmCommissionPlan(models.Model):
         new_lines._attach_to_draft_statements()
         return new_lines
 
-    def _prepare_period_values(self, sources, start, end, locked, locked_keys, locked_moves):
+    def _prepare_period_values(self, sources, start, end, locked, locked_keys, locked_documents):
         self.ensure_one()
         currency = self.currency_id
         groups = defaultdict(list)
@@ -431,18 +498,21 @@ class OmCommissionPlan(models.Model):
             holder = self._get_source_holder(source)
             if holder:
                 groups[holder].append(source)
-        locked_by_move = defaultdict(lambda: self.env['om.commission.line'])
-        for line in locked.filtered('move_id'):
-            locked_by_move[line.move_id] |= line
+        locked_by_document = defaultdict(lambda: self.env['om.commission.line'])
+        for line in locked:
+            document = line._get_source_document()
+            if document:
+                locked_by_document[document] |= line
         locked_source_keys = set(locked.mapped('source_key'))
         line_vals, achievement_vals, holder_lines = [], [], []
         for holder, all_sources in groups.items():
-            # Credit notes of invoices already approved or paid take back the commission at its original
-            # rate, and do not count for the achievement of the period.
+            # Credit notes and refunds of documents already approved or paid take back the commission at its
+            # original rate, and do not count for the achievement of the period.
             holder_sources, refund_sources = [], []
             for source in all_sources:
                 reversed_move = source.get('reversed_move')
-                if reversed_move and reversed_move in locked_by_move and source['key'] not in locked_source_keys:
+                if reversed_move and reversed_move in locked_by_document \
+                        and source['key'] not in locked_source_keys:
                     refund_sources.append(source)
                 else:
                     holder_sources.append(source)
@@ -470,10 +540,11 @@ class OmCommissionPlan(models.Model):
                     if (source['key'], user.id, partner.id, role) in locked_keys:
                         continue
                     holder_vals.append(self._prepare_line_values(
-                        source, holder, user, partner, role, rate, amount * share, rule, start, end, locked_moves))
+                        source, holder, user, partner, role, rate, amount * share, rule, start, end, locked_documents))
             for source in refund_sources:
                 holder_vals += self._prepare_refund_line_values(
-                    source, holder, locked_by_move[source['reversed_move']], start, end, locked_keys, locked_moves)
+                    source, holder, locked_by_document[source['reversed_move']], start, end, locked_keys,
+                    locked_documents)
             line_vals += holder_vals
             achievement_vals.append({
                 'plan_id': self.id,
@@ -499,7 +570,8 @@ class OmCommissionPlan(models.Model):
             achievement_values['commission'] += sum(vals['amount'] for vals in holder_vals)
         return line_vals, achievement_vals
 
-    def _prepare_line_values(self, source, holder, user, partner, role, rate, amount, rule, start, end, locked_moves):
+    def _prepare_line_values(self, source, holder, user, partner, role, rate, amount, rule, start, end,
+                             locked_documents):
         self.ensure_one()
         reversed_move = source.get('reversed_move')
         return {
@@ -524,11 +596,12 @@ class OmCommissionPlan(models.Model):
             'move_id': source['move'].id,
             'order_id': source['order'].id,
             'source_key': source['key'],
-            'is_clawback': bool(reversed_move and reversed_move in locked_moves),
+            'is_clawback': bool(reversed_move and reversed_move in locked_documents),
         }
 
-    def _prepare_refund_line_values(self, source, holder, original_lines, start, end, locked_keys, locked_moves):
-        """Take back the commission of an approved or paid invoice in proportion to its credit note, with the
+    def _prepare_refund_line_values(self, source, holder, original_lines, start, end, locked_keys,
+                                    locked_documents):
+        """Take back the commission of an approved or paid document in proportion to its refund, with the
         rate and for the beneficiaries of the original commission."""
         self.ensure_one()
         lines = original_lines.filtered(lambda line: line.product_id == source['product']) or original_lines
@@ -546,7 +619,7 @@ class OmCommissionPlan(models.Model):
             if self.currency_id.is_zero(commission):
                 continue
             vals = self._prepare_line_values(source, holder, user, partner, role, group[:1].rate, commission,
-                                             group[:1].rule_id, start, end, locked_moves)
+                                             group[:1].rule_id, start, end, locked_documents)
             vals['is_clawback'] = True
             vals_list.append(vals)
         return vals_list

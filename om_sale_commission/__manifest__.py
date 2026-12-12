@@ -10,7 +10,7 @@
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
     'images': ['static/description/banner.png'],
-    'depends': ['sale_management', 'account'],
+    'depends': ['sale_management', 'sale_margin', 'account'],
     'data': [
         'security/ir.access.csv',
         'data/commission_data.xml',
