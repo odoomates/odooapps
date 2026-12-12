@@ -1,6 +1,6 @@
 {
     'name': 'User Access Manager',
-    'version': '0.11.14',
+    'version': '0.11.15',
     'author': 'Odoo Mates',
     'category': 'Tools',
     'description': 'Completely free. Decide what each group of users sees and does: apps and menus, '
