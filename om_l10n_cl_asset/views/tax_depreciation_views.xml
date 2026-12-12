@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_asset_class_list" model="ir.ui.view">
+        <field name="name">om.l10n.cl.asset.class.list</field>
+        <field name="model">om.l10n.cl.asset.class</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="section"/>
+                <field name="number"/>
+                <field name="name"/>
+                <field name="normal_life"/>
+                <field name="accelerated_life"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="note" optional="hide"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_asset_class_search" model="ir.ui.view">
+        <field name="name">om.l10n.cl.asset.class.search</field>
+        <field name="model">om.l10n.cl.asset.class</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_section" string="Section" context="{'group_by': 'section'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_asset_class" model="ir.actions.act_window">
+        <field name="name">SII Useful Lives</field>
+        <field name="res_model">om.l10n.cl.asset.class</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a useful life</p>
+            <p>The table of useful lives of the SII: add the lines of your industry that are not in the generic assets.</p>
+        </field>
+    </record>
+
+    <record id="view_tax_depreciation_list" model="ir.ui.view">
+        <field name="name">om.l10n.cl.tax.depreciation.list</field>
+        <field name="model">om.l10n.cl.tax.depreciation</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="year" options="{'enable_formatting': false}"/>
+                <field name="total_depreciation"/>
+                <field name="total_book_depreciation"/>
+                <field name="total_difference"/>
+                <field name="state" widget="badge" decoration-success="state == 'locked'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_tax_depreciation_form" model="ir.ui.view">
+        <field name="name">om.l10n.cl.tax.depreciation.form</field>
+        <field name="model">om.l10n.cl.tax.depreciation</field>
+        <field name="arch" type="xml">
+            <form string="Tax Depreciation">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft'" groups="account.group_account_manager"/>
+                    <button name="action_lock" type="object" string="Lock" invisible="state != 'draft' or not computed_on"
+                            groups="account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'locked'"
+                            groups="account.group_account_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="computed_on"/>
+                            <field name="company_id" invisible="1"/>
+                            <field name="year" readonly="computed_on" options="{'enable_formatting': false}"/>
+                            <field name="computed_on"/>
+                        </group>
+                        <group>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="total_depreciation"/>
+                            <field name="total_value_disposed"/>
+                            <field name="total_book_depreciation"/>
+                            <field name="total_difference"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Assets" name="assets">
+                            <field name="line_ids" readonly="1">
+                                <list>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="asset_id"/>
+                                    <field name="class_id" optional="hide"/>
+                                    <field name="method" optional="show"/>
+                                    <field name="use_date" optional="show"/>
+                                    <field name="life_months" optional="hide"/>
+                                    <field name="months" optional="show"/>
+                                    <field name="cost" sum="Total"/>
+                                    <field name="accumulated_start" sum="Total" optional="hide"/>
+                                    <field name="depreciation" sum="Total"/>
+                                    <field name="accumulated_end" sum="Total" optional="hide"/>
+                                    <field name="value_end" sum="Total"/>
+                                    <field name="disposal_date" optional="hide"/>
+                                    <field name="value_disposed" optional="hide" sum="Total"/>
+                                    <field name="book_depreciation" sum="Total"/>
+                                    <field name="difference" sum="Total"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">
+                                Each asset is depreciated on its cost, less one peso, over its tax life from the month it
+                                starts to be used: the normal or accelerated life of the SII table, one tenth of the
+                                normal life, or all at once under the Pro Pyme regime. In the year of disposal, the tax
+                                value left is shown. Nothing is booked in the ledger.
+                            </p>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_tax_depreciation" model="ir.actions.act_window">
+        <field name="name">Tax Depreciation (Chile)</field>
+        <field name="res_model">om.l10n.cl.tax.depreciation</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Compute the tax depreciation of a year</p>
+            <p>Give each asset category its useful life of the SII and its tax method, then create the register of the
+                year and compute it: the tax depreciation asset by asset, next to the book depreciation.</p>
+        </field>
+    </record>
+
+    <record id="view_account_asset_category_form_cl" model="ir.ui.view">
+        <field name="name">account.asset.category.form.cl</field>
+        <field name="model">account.asset.category</field>
+        <field name="inherit_id" ref="om_account_asset.view_account_asset_category_form"/>
+        <field name="arch" type="xml">
+            <field name="open_asset" position="before">
+                <field name="om_cl_class_id" string="SII Useful Life" invisible="type != 'purchase'"
+                       options="{'no_create': True}"/>
+                <field name="om_cl_method" string="Tax Depreciation" invisible="type != 'purchase'"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_account_asset_asset_form_cl" model="ir.ui.view">
+        <field name="name">account.asset.asset.form.cl</field>
+        <field name="model">account.asset.asset</field>
+        <field name="inherit_id" ref="om_account_asset.view_account_asset_asset_form"/>
+        <field name="arch" type="xml">
+            <page name="bills" position="before">
+                <page string="Tax Depreciation (Chile)" name="om_cl_tax" invisible="type != 'purchase'">
+                    <group>
+                        <group>
+                            <field name="om_cl_class_id" string="SII Useful Life" options="{'no_create': True}"/>
+                            <field name="om_cl_method" string="Tax Depreciation"/>
+                            <field name="om_cl_use_date" string="Used Since" required="om_cl_class_id"/>
+                        </group>
+                    </group>
+                    <div class="text-muted">
+                        The tax depreciation is computed asset by asset in Accounting &gt; Reporting &gt; Tax
+                        Depreciation (Chile); it is not booked in the ledger.
+                    </div>
+                </page>
+            </page>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_rcv_line_list" model="ir.ui.view">
+        <field name="name">om.l10n.cl.rcv.line.list</field>
+        <field name="model">om.l10n.cl.rcv.line</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-danger="match_state in ('difference', 'sii_only')"
+                  decoration-warning="match_state == 'books_only' or deadline_status in ('soon', 'passed')"
+                  decoration-success="match_state == 'matched'">
+                <header>
+                    <button name="action_reconcile_again" type="object" string="Reconcile Again"/>
+                </header>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="period" widget="date" options="{'format': 'MMM yyyy'}" optional="hide"/>
+                <field name="kind" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="sii_state" optional="show"/>
+                <field name="document_type_code" string="Type"/>
+                <field name="folio"/>
+                <field name="issuer_vat" optional="show" width="110px"/>
+                <field name="receiver_vat" optional="hide"/>
+                <field name="partner_name"/>
+                <field name="issue_date" optional="hide"/>
+                <field name="reception_date" optional="hide"/>
+                <field name="deadline" optional="show"/>
+                <field name="deadline_status" widget="badge" decoration-warning="deadline_status == 'soon'"
+                       decoration-danger="deadline_status == 'passed'" optional="show"/>
+                <field name="purchase_type" optional="show"/>
+                <field name="net_amount" sum="Total" optional="hide"/>
+                <field name="exempt_amount" sum="Total" optional="hide"/>
+                <field name="vat_amount" sum="Total" optional="hide"/>
+                <field name="total_amount" sum="Total"/>
+                <field name="books_total" sum="Total" optional="show"/>
+                <field name="difference" sum="Total" optional="show"/>
+                <field name="match_state" widget="badge" decoration-success="match_state == 'matched'"
+                       decoration-danger="match_state in ('difference', 'sii_only')"
+                       decoration-warning="match_state == 'books_only'"/>
+                <field name="move_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_rcv_line_form" model="ir.ui.view">
+        <field name="name">om.l10n.cl.rcv.line.form</field>
+        <field name="model">om.l10n.cl.rcv.line</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="display_name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Document">
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="kind"/>
+                            <field name="period" options="{'format': 'MMMM yyyy'}"/>
+                            <field name="sii_state" invisible="kind != 'purchase'"/>
+                            <field name="purchase_type" invisible="kind != 'purchase'"/>
+                            <field name="document_type_code"/>
+                            <field name="document_type_id"/>
+                            <field name="folio"/>
+                            <field name="issuer_vat"/>
+                            <field name="receiver_vat"/>
+                            <field name="partner_name"/>
+                            <field name="partner_id"/>
+                            <field name="is_summary"/>
+                            <field name="document_count" invisible="not is_summary"/>
+                        </group>
+                        <group string="Dates and Amounts">
+                            <field name="currency_id" invisible="1"/>
+                            <field name="issue_date"/>
+                            <field name="reception_date"/>
+                            <field name="ack_date"/>
+                            <field name="deadline" invisible="kind != 'purchase'"/>
+                            <field name="deadline_status" invisible="not deadline_status"/>
+                            <field name="net_amount"/>
+                            <field name="exempt_amount"/>
+                            <field name="vat_amount"/>
+                            <field name="non_recoverable_vat" invisible="kind != 'purchase'"/>
+                            <field name="common_use_vat" invisible="kind != 'purchase'"/>
+                            <field name="fixed_asset_vat" invisible="kind != 'purchase'"/>
+                            <field name="total_amount"/>
+                        </group>
+                    </group>
+                    <group string="Reconciliation">
+                        <group>
+                            <field name="match_state"/>
+                            <field name="move_id"/>
+                        </group>
+                        <group>
+                            <field name="books_total"/>
+                            <field name="difference"/>
+                            <field name="difference_note"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_rcv_line_search" model="ir.ui.view">
+        <field name="name">om.l10n.cl.rcv.line.search</field>
+        <field name="model">om.l10n.cl.rcv.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="folio"/>
+                <field name="partner_name"/>
+                <field name="issuer_vat"/>
+                <field name="move_id"/>
+                <filter name="purchases" string="Purchases" domain="[('kind', '=', 'purchase')]"/>
+                <filter name="sales" string="Sales" domain="[('kind', '=', 'sale')]"/>
+                <separator/>
+                <filter name="to_review" string="To Review"
+                        domain="[('match_state', 'in', ('difference', 'sii_only', 'books_only'))]"/>
+                <filter name="pending" string="Pending" domain="[('sii_state', '=', 'pending')]"/>
+                <filter name="period" string="Period" date="period"/>
+                <group>
+                    <filter name="group_period" string="Period" context="{'group_by': 'period:month'}"/>
+                    <filter name="group_kind" string="Register" context="{'group_by': 'kind'}"/>
+                    <filter name="group_match" string="Reconciliation" context="{'group_by': 'match_state'}"/>
+                    <filter name="group_type" string="Purchase Type" context="{'group_by': 'purchase_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_rcv_line" model="ir.actions.act_window">
+        <field name="name">RCV Documents</field>
+        <field name="res_model">om.l10n.cl.rcv.line</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_purchases': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Import your first register</p>
+            <p>Download the purchase or sales register of a month from the SII and import it: every document is matched
+                with the posted documents of Odoo on the RUT of the issuer, the document type and the folio.</p>
+        </field>
+    </record>
+
+    <record id="action_rcv_pending" model="ir.actions.act_window">
+        <field name="name">Pending Purchases</field>
+        <field name="res_model">om.l10n.cl.rcv.line</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('kind', '=', 'purchase'), ('sii_state', '=', 'pending')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No pending purchase</p>
+            <p>The purchases waiting to be accepted or claimed, with the deadline: 8 days from their reception by the
+                SII. Import the file of the pending purchases (PENDIENTE) to see them.</p>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_f29" model="ir.actions.report">
+        <field name="name">Chile F29</field>
+        <field name="model">om.l10n.cl.f29</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_cl_f29.report_f29</field>
+        <field name="print_report_name">'%s - %s' % (object.name, object.company_id.name)</field>
+        <field name="binding_model_id" ref="model_om_l10n_cl_f29"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- the F29 codes, then the working paper of the tax return frame (the tax report, adjustments, checks) -->
+    <template id="report_f29">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.internal_layout">
+                    <t t-set="company" t-value="o.company_id"/>
+                    <div class="page">
+                        <h4><span t-out="o.name"/> - <span t-out="o.company_id.name"/></h4>
+                        <p>RUT <span t-out="o.company_id.vat or ''"/> - Due <span t-field="o.date_due"/></p>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr><th>Line</th><th>Code</th><th class="text-end">Documents</th><th>Code</th>
+                                    <th>Description</th><th class="text-end">Amount</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.code_ids.filtered(lambda line: line.section != 'info')" t-as="line"
+                                    t-att-class="'fw-bold' if line.is_total else ''">
+                                    <td><span t-out="line.form_line or ''"/></td>
+                                    <td><span t-out="line.count_code or ''"/></td>
+                                    <td class="text-end"><span t-if="line.count_code" t-out="line.count"/></td>
+                                    <td><span t-out="line.code or ''"/></td>
+                                    <td><span t-out="line.name"/></td>
+                                    <td class="text-end"><span t-field="line.amount"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr t-foreach="o.code_ids.filtered(lambda line: line.section == 'info')" t-as="line">
+                                    <td><span t-out="line.name"/></td>
+                                    <td class="text-end"><span t-field="line.amount"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <t t-call="om_account_tax_return.report_tax_return_document"/>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>
