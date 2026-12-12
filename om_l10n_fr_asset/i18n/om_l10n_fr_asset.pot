@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 17:25+0000\n"
-"PO-Revision-Date: 2026-12-04 17:25+0000\n"
+"POT-Creation-Date: 2026-12-12 08:28+0000\n"
+"PO-Revision-Date: 2026-12-12 08:28+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -25,7 +25,7 @@ msgstr ""
 
 #. module: om_l10n_fr_asset
 #. odoo-python
-#: code:addons/om_l10n_fr_asset/models/asset_modify.py:0
+#: code:addons/om_l10n_fr_asset/wizard/asset_modify.py:0
 msgid ""
 "\"%s\" has a derogatory depreciation: its book value cannot be changed by a "
 "re-evaluation or a value increase yet. Change its duration only."
@@ -96,6 +96,17 @@ msgid "<strong>Fiscal Start Date:</strong>"
 msgstr ""
 
 #. module: om_l10n_fr_asset
+#: model:ir.module.module,description:base.module_om_l10n_fr_asset
+msgid ""
+"Give an asset a fiscal depreciation plan next to its accounting plan (linear"
+" or degressive with the coefficients of the French tax code) and book the "
+"difference every fiscal year as an amortissement dérogatoire: allowance on "
+"6872 against 145 when the fiscal depreciation is faster, reversal on 7872 "
+"when it slows down, and the remaining balance reversed when the asset is "
+"sold or disposed of."
+msgstr ""
+
+#. module: om_l10n_fr_asset
 #: model:ir.model,name:om_l10n_fr_asset.model_account_chart_template
 msgid "Account Chart Template"
 msgstr ""
@@ -107,6 +118,7 @@ msgstr ""
 
 #. module: om_l10n_fr_asset
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_derogatory_line__accounting_amount
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__depreciation
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.report_derogatory_schedule
 msgid "Accounting Depreciation"
 msgstr ""
@@ -129,6 +141,7 @@ msgstr ""
 
 #. module: om_l10n_fr_asset
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_derogatory_line__asset_id
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__asset_id
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_account_asset_derogatory_line_search
 msgid "Asset"
 msgstr ""
@@ -171,8 +184,15 @@ msgid "Booked on the reversal account (7872)."
 msgstr ""
 
 #. module: om_l10n_fr_asset
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_asset_tax_addback_form
+msgid "Cancel"
+msgstr ""
+
+#. module: om_l10n_fr_asset
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_derogatory_line__category_id
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__category_id
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_account_asset_derogatory_line_search
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_asset_tax_addback_line_search
 msgid "Category"
 msgstr ""
 
@@ -192,6 +212,8 @@ msgstr ""
 #. module: om_l10n_fr_asset
 #: model:ir.model,name:om_l10n_fr_asset.model_res_company
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_derogatory_line__company_id
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback__company_id
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__company_id
 msgid "Company"
 msgstr ""
 
@@ -215,11 +237,15 @@ msgstr ""
 
 #. module: om_l10n_fr_asset
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_derogatory_line__create_uid
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback__create_uid
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__create_uid
 msgid "Created by"
 msgstr ""
 
 #. module: om_l10n_fr_asset
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_derogatory_line__create_date
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback__create_date
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__create_date
 msgid "Created on"
 msgstr ""
 
@@ -235,6 +261,7 @@ msgstr ""
 
 #. module: om_l10n_fr_asset
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_derogatory_line__currency_id
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__currency_id
 msgid "Currency"
 msgstr ""
 
@@ -251,6 +278,11 @@ msgid ""
 msgstr ""
 
 #. module: om_l10n_fr_asset
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__deductible
+msgid "Deductible Depreciation"
+msgstr ""
+
+#. module: om_l10n_fr_asset
 #: model:ir.model.fields.selection,name:om_l10n_fr_asset.selection__account_asset_asset__fiscal_method__degressive
 #: model:ir.model.fields.selection,name:om_l10n_fr_asset.selection__account_asset_category__fiscal_method__degressive
 msgid "Degressive"
@@ -263,12 +295,32 @@ msgid "Degressive Coefficient"
 msgstr ""
 
 #. module: om_l10n_fr_asset
+#: model:ir.model.fields,help:om_l10n_fr_asset.field_asset_tax_addback_line__addback
+msgid "Depreciation above the ceiling, to add back to the taxable result."
+msgstr ""
+
+#. module: om_l10n_fr_asset
 #: model:ir.model.fields,help:om_l10n_fr_asset.field_account_asset_asset__fiscal_method
 #: model:ir.model.fields,help:om_l10n_fr_asset.field_account_asset_category__fiscal_method
 msgid ""
 "Depreciation allowed by the tax rules, compared every fiscal year with the accounting depreciation.\n"
 "  * Linear: the value spread evenly over the fiscal duration, prorata temporis from the fiscal start date.\n"
 "  * Degressive (French tax code, art. 39 A): linear rate times the coefficient, applied to the value left at the start of each fiscal year, from the first day of the month of the fiscal start date; it switches to linear when spreading the value left over the remaining years gives more."
+msgstr ""
+
+#. module: om_l10n_fr_asset
+#: model:ir.model.fields,help:om_l10n_fr_asset.field_asset_tax_addback_line__depreciation
+msgid "Depreciation of the asset posted in the fiscal year."
+msgstr ""
+
+#. module: om_l10n_fr_asset
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__addback
+msgid "Depreciation to Add Back"
+msgstr ""
+
+#. module: om_l10n_fr_asset
+#: model:ir.model.fields,help:om_l10n_fr_asset.field_asset_tax_addback_line__deductible
+msgid "Depreciation x tax deduction ceiling / gross value."
 msgstr ""
 
 #. module: om_l10n_fr_asset
@@ -376,6 +428,8 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_chart_template__display_name
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_move__display_name
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_modify__display_name
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback__display_name
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__display_name
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_res_company__display_name
 msgid "Display Name"
 msgstr ""
@@ -390,6 +444,11 @@ msgstr ""
 #: model:ir.model.fields,help:om_l10n_fr_asset.field_account_asset_asset__fiscal_duration
 #: model:ir.model.fields,help:om_l10n_fr_asset.field_account_asset_category__fiscal_duration
 msgid "Duration of the fiscal depreciation, in years."
+msgstr ""
+
+#. module: om_l10n_fr_asset
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback__date_to
+msgid "End Date"
 msgstr ""
 
 #. module: om_l10n_fr_asset
@@ -446,8 +505,10 @@ msgid "Fiscal Start Date"
 msgstr ""
 
 #. module: om_l10n_fr_asset
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__date_to
 #: model:ir.model.fields.selection,name:om_l10n_fr_asset.selection__account_asset_derogatory_line__line_type__year
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_account_asset_derogatory_line_search
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_asset_tax_addback_line_search
 msgid "Fiscal Year"
 msgstr ""
 
@@ -471,18 +532,13 @@ msgstr ""
 
 #. module: om_l10n_fr_asset
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_derogatory_line__date_from
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__date_from
 msgid "From"
 msgstr ""
 
 #. module: om_l10n_fr_asset
-#: model:ir.module.module,description:base.module_om_l10n_fr_asset
-msgid ""
-"Give an asset a fiscal depreciation plan next to its accounting plan (linear"
-" or degressive with the coefficients of the French tax code) and book the "
-"difference every fiscal year as an amortissement dérogatoire: allowance on "
-"6872 against 145 when the fiscal depreciation is faster, reversal on 7872 "
-"when it slows down, and the remaining balance reversed when the asset is "
-"sold or disposed of."
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__gross_value
+msgid "Gross Value"
 msgstr ""
 
 #. module: om_l10n_fr_asset
@@ -492,6 +548,8 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_chart_template__id
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_move__id
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_modify__id
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback__id
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__id
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_res_company__id
 msgid "ID"
 msgstr ""
@@ -510,17 +568,31 @@ msgstr ""
 
 #. module: om_l10n_fr_asset
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_derogatory_line__write_uid
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback__write_uid
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__write_uid
 msgid "Last Updated by"
 msgstr ""
 
 #. module: om_l10n_fr_asset
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_derogatory_line__write_date
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback__write_date
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__write_date
 msgid "Last Updated on"
 msgstr ""
 
 #. module: om_l10n_fr_asset
 #: model:ir.model.fields,help:om_l10n_fr_asset.field_account_asset_derogatory_line__date
 msgid "Last day of the fiscal year, or the disposal date."
+msgstr ""
+
+#. module: om_l10n_fr_asset
+#: model:ir.model.fields,help:om_l10n_fr_asset.field_asset_tax_addback_line__date_to
+msgid "Last day of the fiscal year."
+msgstr ""
+
+#. module: om_l10n_fr_asset
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback__line_ids
+msgid "Line"
 msgstr ""
 
 #. module: om_l10n_fr_asset
@@ -542,6 +614,22 @@ msgstr ""
 #. module: om_l10n_fr_asset
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.report_derogatory_schedule
 msgid "No derogatory depreciation."
+msgstr ""
+
+#. module: om_l10n_fr_asset
+#. odoo-python
+#: code:addons/om_l10n_fr_asset/wizard/asset_tax_addback.py:0
+#: model:ir.actions.act_window,name:om_l10n_fr_asset.action_asset_tax_addback
+#: model:ir.model,name:om_l10n_fr_asset.model_asset_tax_addback
+#: model:ir.ui.menu,name:om_l10n_fr_asset.menu_asset_tax_addback
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_asset_tax_addback_form
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_asset_tax_addback_line_pivot
+msgid "Non-Deductible Depreciation"
+msgstr ""
+
+#. module: om_l10n_fr_asset
+#: model:ir.model,name:om_l10n_fr_asset.model_asset_tax_addback_line
+msgid "Non-Deductible Depreciation Line"
 msgstr ""
 
 #. module: om_l10n_fr_asset
@@ -567,6 +655,17 @@ msgid "Open the journal entry"
 msgstr ""
 
 #. module: om_l10n_fr_asset
+#: model:ir.model.fields,help:om_l10n_fr_asset.field_account_asset_asset__tax_ceiling
+#: model:ir.model.fields,help:om_l10n_fr_asset.field_asset_tax_addback_line__tax_ceiling
+msgid ""
+"Part of the gross value whose depreciation is deductible for tax, e.g. the "
+"ceiling of a passenger vehicle (CGI art. 39-4). Each year the depreciation "
+"of the share above it, depreciation x (1 - ceiling / gross value), is added "
+"back to the taxable result (Non-Deductible Depreciation report). Nothing is "
+"booked. 0 for no ceiling."
+msgstr ""
+
+#. module: om_l10n_fr_asset
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.report_derogatory_schedule
 msgid "Period"
 msgstr ""
@@ -574,6 +673,11 @@ msgstr ""
 #. module: om_l10n_fr_asset
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_account_asset_derogatory_line_search
 msgid "Posted"
+msgstr ""
+
+#. module: om_l10n_fr_asset
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__report_id
+msgid "Report"
 msgstr ""
 
 #. module: om_l10n_fr_asset
@@ -609,8 +713,29 @@ msgid ""
 msgstr ""
 
 #. module: om_l10n_fr_asset
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_asset_tax_addback_form
+msgid "Show"
+msgstr ""
+
+#. module: om_l10n_fr_asset
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback__date_from
+msgid "Start Date"
+msgstr ""
+
+#. module: om_l10n_fr_asset
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_derogatory_line__move_state
 msgid "Status"
+msgstr ""
+
+#. module: om_l10n_fr_asset
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_account_asset_asset_form_derogatory
+msgid "Tax Deduction"
+msgstr ""
+
+#. module: om_l10n_fr_asset
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_asset__tax_ceiling
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__tax_ceiling
+msgid "Tax Deduction Ceiling"
 msgstr ""
 
 #. module: om_l10n_fr_asset
@@ -627,6 +752,14 @@ msgstr ""
 msgid ""
 "The degressive depreciation of \"%s\" needs a fiscal duration of at least "
 "three years."
+msgstr ""
+
+#. module: om_l10n_fr_asset
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_asset_tax_addback_form
+msgid ""
+"The depreciation of the assets with a tax deduction ceiling (e.g. passenger vehicles) above that\n"
+"                    ceiling, fiscal year by fiscal year: depreciation x (1 - ceiling / gross value), to add back to\n"
+"                    the taxable result. Nothing is booked."
 msgstr ""
 
 #. module: om_l10n_fr_asset
@@ -667,6 +800,20 @@ msgid ""
 msgstr ""
 
 #. module: om_l10n_fr_asset
+#. odoo-python
+#: code:addons/om_l10n_fr_asset/models/account_asset.py:0
+msgid "The tax deduction ceiling of \"%s\" cannot be negative."
+msgstr ""
+
+#. module: om_l10n_fr_asset
+#. odoo-python
+#: code:addons/om_l10n_fr_asset/models/account_asset.py:0
+msgid ""
+"The tax deduction ceiling of \"%s\" is in the currency of the company: give "
+"the asset the currency of the company or remove the ceiling."
+msgstr ""
+
+#. module: om_l10n_fr_asset
 #: model_terms:ir.actions.act_window,help:om_l10n_fr_asset.action_account_asset_derogatory_line
 msgid ""
 "Tick Derogatory Depreciation on an asset category or an asset: its fiscal plan is compared with the\n"
@@ -682,6 +829,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.report_derogatory_schedule
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_account_asset_asset_form_derogatory
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_account_asset_derogatory_line_list
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_asset_tax_addback_line_list
 msgid "Total"
 msgstr ""
 
