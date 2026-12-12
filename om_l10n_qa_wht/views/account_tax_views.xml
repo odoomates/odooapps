@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_account_tax_form" model="ir.ui.view">
+        <field name="name">account.tax.form.om.l10n.qa.wht</field>
+        <field name="model">account.tax</field>
+        <field name="inherit_id" ref="l10n_account_withholding_tax.view_tax_form"/>
+        <field name="arch" type="xml">
+            <field name="is_withholding_tax" position="after">
+                <field name="om_qa_wht_type" invisible="not is_withholding_tax or country_code != 'QA'"
+                       string="Type of Payment"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>

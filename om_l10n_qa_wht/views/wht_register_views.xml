@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_wht_register_list" model="ir.ui.view">
+        <field name="name">account.payment.withholding.line.list.om.l10n.qa.wht</field>
+        <field name="model">account.payment.withholding.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="comodel_currency_id" column_invisible="True"/>
+                <field name="comodel_date" string="Date of Payment"/>
+                <field name="payment_id"/>
+                <field name="om_qa_partner_id" string="Payee"/>
+                <field name="om_qa_country_id" string="Country" optional="show"/>
+                <field name="om_qa_wht_type" string="Type of Payment"/>
+                <field name="tax_id"/>
+                <field name="name" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="base_amount" string="Gross Amount" sum="Total"/>
+                <field name="amount" string="Tax Withheld" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_wht_register_search" model="ir.ui.view">
+        <field name="name">account.payment.withholding.line.search.om.l10n.qa.wht</field>
+        <field name="model">account.payment.withholding.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="payment_id"/>
+                <field name="om_qa_partner_id" string="Payee"/>
+                <field name="tax_id"/>
+                <group>
+                    <filter name="group_type" string="Type of Payment" context="{'group_by': 'om_qa_wht_type'}"/>
+                    <filter name="group_tax" string="Tax" context="{'group_by': 'tax_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_wht_register" model="ir.actions.act_window">
+        <field name="name">Withholding Register</field>
+        <field name="res_model">account.payment.withholding.line</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_wht_register_list"/>
+        <field name="search_view_id" ref="view_wht_register_search"/>
+        <field name="domain">[('om_qa_wht_type', '!=', False), ('payment_id.state', 'not in', ('draft', 'canceled'))]</field>
+        <field name="context">{'create': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No withholding tax yet</p>
+            <p>Add a Qatari withholding tax (WHT 5% Royalties, WHT 5% Technical Fees, WHT 5% Services...) to the
+                lines of the bill of a non-resident vendor: the tax is withheld when the bill is paid and listed
+                here.</p>
+        </field>
+    </record>
+
+</odoo>

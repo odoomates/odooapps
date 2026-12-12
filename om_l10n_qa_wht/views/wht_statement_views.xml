@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_wht_statement_list" model="ir.ui.view">
+        <field name="name">om.l10n.qa.wht.statement.list</field>
+        <field name="model">om.l10n.qa.wht.statement</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="date_from"/>
+                <field name="date_due"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="base_total" sum="Total"/>
+                <field name="tax_total" sum="Total"/>
+                <field name="rec_difference" optional="show" decoration-danger="rec_difference != 0"/>
+                <field name="payment_date" optional="show"/>
+                <field name="reference" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'filed'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_wht_statement_search" model="ir.ui.view">
+        <field name="name">om.l10n.qa.wht.statement.search</field>
+        <field name="model">om.l10n.qa.wht.statement</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="reference"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filed" string="Filed" domain="[('state', '=', 'filed')]"/>
+                <filter name="not_paid" string="Not Paid" domain="[('payment_move_id', '=', False)]"/>
+                <group>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_wht_statement_form" model="ir.ui.view">
+        <field name="name">om.l10n.qa.wht.statement.form</field>
+        <field name="model">om.l10n.qa.wht.statement</field>
+        <field name="arch" type="xml">
+            <form string="Withholding Tax Statement">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft' or compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_compute" type="object" string="Compute Again"
+                            invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"
+                            help="Figures changed by hand are kept; the figures of the books are refreshed next to them."/>
+                    <button name="action_export_xlsx" type="object" string="Export Excel" invisible="not compute_date"/>
+                    <button name="action_file" type="object" string="Mark as Filed" class="btn-primary"
+                            invisible="state != 'draft' or not compute_date"
+                            groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'filed'"
+                            groups="account.group_account_manager"
+                            confirm="The statement will be open to changes again. Continue?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_register" type="object" class="oe_stat_button" icon="list"
+                                invisible="not compute_date" string="Register"/>
+                        <button name="action_open_checks" type="object" class="oe_stat_button" icon="checklist"
+                                invisible="not check_count">
+                            <field name="check_count" widget="statinfo" string="Checks"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="not compute_date or line_ids">
+                        Nothing was withheld from the payments of this month.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state == 'filed' or compute_date"/>
+                            <field name="date_from" readonly="state == 'filed' or compute_date"/>
+                            <field name="date_to"/>
+                            <field name="date_due"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="base_total"/>
+                            <field name="tax_total"/>
+                        </group>
+                        <group>
+                            <field name="reference" readonly="state == 'filed'"/>
+                            <field name="filing_date" readonly="state == 'filed'"/>
+                            <field name="payment_move_id"/>
+                            <field name="payment_date" invisible="not payment_move_id"/>
+                            <field name="paid_amount" invisible="not payment_move_id"/>
+                            <field name="days_late" invisible="not days_late" decoration-danger="days_late"/>
+                            <field name="compute_date" invisible="not compute_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Payees" name="payees">
+                            <field name="line_ids" readonly="state == 'filed'">
+                                <list editable="bottom" decoration-info="is_manual">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="wht_type"/>
+                                    <field name="partner_id"/>
+                                    <field name="country_id" optional="show"/>
+                                    <field name="vat" optional="hide"/>
+                                    <field name="base_amount" sum="Total"/>
+                                    <field name="rate" optional="show"/>
+                                    <field name="tax_amount" sum="Total"/>
+                                    <field name="computed_tax" optional="hide"/>
+                                    <field name="note" optional="hide"/>
+                                    <field name="is_manual" optional="hide"/>
+                                    <button name="action_reset_to_books" type="object" icon="undo"
+                                            title="Back to the books" invisible="not is_manual or parent.state == 'filed'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Reconciliation" name="reconciliation" invisible="not compute_date">
+                            <group>
+                                <group string="Withholding Tax Payable">
+                                    <field name="account_ids" widget="many2many_tags" readonly="1"/>
+                                    <field name="rec_opening"/>
+                                    <field name="rec_withheld"/>
+                                    <field name="rec_other"/>
+                                    <field name="rec_paid"/>
+                                    <field name="rec_closing" class="fw-bold"/>
+                                </group>
+                                <group string="Against the Statements">
+                                    <field name="register_total"/>
+                                    <field name="rec_expected"/>
+                                    <field name="rec_difference" class="fw-bold" decoration-danger="rec_difference != 0"
+                                           decoration-success="rec_difference == 0"/>
+                                </group>
+                            </group>
+                            <p class="text-muted">
+                                The balance of the payable account at the end of the month should equal the tax withheld
+                                in this month and in the earlier months not paid to the General Tax Authority by the end
+                                of the month. Link the payment entry to each statement to follow it.
+                            </p>
+                        </page>
+                        <page string="Checks" name="checks" invisible="not check_count">
+                            <field name="check_ids" readonly="1">
+                                <list decoration-danger="severity == 'error'" decoration-warning="severity == 'warning'">
+                                    <field name="severity" widget="badge" decoration-danger="severity == 'error'"
+                                           decoration-warning="severity == 'warning'" decoration-info="severity == 'info'"/>
+                                    <field name="check"/>
+                                    <field name="partner_id"/>
+                                    <field name="move_id"/>
+                                    <field name="message"/>
+                                    <button name="action_open" type="object" icon="open_in_new" title="Open"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_wht_check_list" model="ir.ui.view">
+        <field name="name">om.l10n.qa.wht.check.list</field>
+        <field name="model">om.l10n.qa.wht.check</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" decoration-danger="severity == 'error'" decoration-warning="severity == 'warning'">
+                <field name="statement_id"/>
+                <field name="severity" widget="badge" decoration-danger="severity == 'error'"
+                       decoration-warning="severity == 'warning'" decoration-info="severity == 'info'"/>
+                <field name="check"/>
+                <field name="partner_id"/>
+                <field name="move_id"/>
+                <field name="message"/>
+                <button name="action_open" type="object" icon="open_in_new" title="Open"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_wht_statement" model="ir.actions.act_window">
+        <field name="name">Monthly WHT Statements</field>
+        <field name="res_model">om.l10n.qa.wht.statement</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Prepare your first monthly withholding tax statement</p>
+            <p>The tax withheld from the payments of a month to non-residents, per payee and type of payment, to
+                file on Dhareeba with the payment of the tax before the 16th of the next month.</p>
+        </field>
+    </record>
+
+</odoo>
