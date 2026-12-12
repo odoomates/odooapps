@@ -4,7 +4,7 @@ Sales Commissions
 
 Pay commissions to your salespersons, sales teams and resellers in Odoo 20
 Community: commission plans with rules or targets and achievement tiers,
-commission lines computed from invoices or sales orders, statements approved by
+commission lines computed from sales, invoices or payments, statements approved by
 the sales manager and paid with a vendor bill, clawback of commissions already
 paid, an achievement dashboard and a portal page for resellers.
 
@@ -13,14 +13,27 @@ Commission plans
 
 * For **salespersons**, **sales teams** or **resellers**, per company, with a
   validity and a period: monthly, quarterly or yearly.
-* Based on **invoices** (counted when posted or when paid; credit notes reduce
-  the commission) or on **confirmed sales orders** (a cancelled order is taken
-  back).
+* The **basis** is chosen per plan:
+
+  * **Invoices**: posted customer invoices count at the invoice date, credit
+    notes reduce the commission.
+  * **Payments**: customer invoices count when fully paid, at the date of the
+    last payment; or, with **Count Partial Payments**, each payment counts the
+    invoice in proportion to the amount paid, in the period of the payment.
+  * **Sales**: the lines of the Sales Analysis count at the order date: the
+    confirmed sales orders and, with Point of Sale, the paid and posted orders
+    and their refunds, untaxed, after discounts, in the currency of the
+    company. A cancelled order is taken back.
+
+* Each sale counts once per plan: on the Sales basis the order, never its
+  invoice; on the Invoices and Payments bases the invoice.
+* **Down payments** are advances: their invoices earn no commission, the final
+  invoice counts the whole sale.
 * **Commission rules**: a percentage of the revenue, a percentage of the margin,
   or a fixed amount per unit, for one product, a product category or all
   products. A rule on a product comes before a rule on its category, which comes
   before a rule on all products. The margin uses the cost of the sales order
-  line when Sales Margin is installed, else the cost of the product.
+  line (or of the Point of Sale line), else the cost of the product.
 * **Target and achievement tiers**: a target per period (one for all or one per
   salesperson, team or reseller) on the revenue or the margin, and tiers that
   give the commission rate from the share of the target reached, for example
@@ -33,14 +46,14 @@ Commission plans
 Commission lines and achievements
 =================================
 
-* One line per invoice line or order line and beneficiary, with the plan, the
+* One line per invoice line, payment, order line and beneficiary, with the plan, the
   rule, the revenue, the margin, the rate, the commission and a link to the
   invoice or the sales order.
 * Computed every day by a scheduled action for the current and the previous
   period, and on demand with **Recompute**.
 * Lines already approved or paid are never computed again. When their invoice is
-  cancelled or reset to draft, their order is cancelled or (when counted when
-  paid) the invoice is no longer paid, a **clawback** line takes the commission
+  cancelled or reset to draft, their order is cancelled or (on the Payments
+  basis) the payment is removed, a **clawback** line takes the commission
   back in the current period. A credit note of an invoice already approved or
   paid takes back the commission at its original rate.
 * **Achievements**: revenue, margin, target, share of the target reached, tier

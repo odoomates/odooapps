@@ -70,16 +70,28 @@ class OmCommissionLine(models.Model):
         return self.user_id
 
     def _is_source_valid(self):
-        """Whether the invoice or order of the line still counts for the commission."""
+        """Whether the invoice, payment or order of the line still counts for the commission."""
         self.ensure_one()
+        key = self.source_key or ''
         if self.move_id:
             move = self.move_id
             if move.state != 'posted':
                 return False
-            return self.plan_id.invoice_state != 'paid' or move.payment_state in PAID_STATES
-        if self.order_id and self.source_key.startswith('sol,'):
-            return self.order_id.state == 'sale'
-        return not self.source_key.startswith(('aml,', 'sol,'))
+            if self.plan_id.base != 'payment':
+                return True
+            __, __, partial = key.partition(',p')
+            if partial.isdigit():
+                return bool(self.env['account.partial.reconcile'].browse(int(partial)).exists())
+            return move.payment_state in PAID_STATES
+        if key.startswith('sol,'):
+            line = self.env['sale.order.line'].browse(int(key.split(',')[1].split(':')[0])).exists()
+            return bool(line) and line.order_id.state in self.env['sale.report']._get_done_states()
+        return not key.startswith(('aml,', 'sol,'))
+
+    def _get_source_document(self):
+        """The document a refund or credit note of the source takes back: the invoice of the line."""
+        self.ensure_one()
+        return self.move_id or None
 
     def _attach_to_draft_statements(self):
         """Add lines to settle to the draft statement of their beneficiary that covers their date."""
