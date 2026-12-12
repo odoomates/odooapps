@@ -87,6 +87,94 @@ class TestTaxClosing(AccountTestInvoicingCommon):
             ('account_id', 'in', accounts.ids), ('parent_state', '=', 'posted'), ('date', '<=', date_to),
         ]).mapped('balance'))
 
+    def _partially_deductible_tax(self, reverse_charge=False, cash_basis=False):
+        tax = self.tax_purchase_a.copy({
+            'name': 'Partially deductible tax 20%',
+            'amount': 20.0,
+        })
+        values = {}
+        for field_name in ('invoice_repartition_line_ids', 'refund_repartition_line_ids'):
+            tax_line = tax[field_name].filtered(lambda line: line.repartition_type == 'tax')
+            values[field_name] = [
+                Command.update(tax_line.id, {'factor_percent': 80.0}),
+                Command.create({'repartition_type': 'tax', 'factor_percent': 20.0, 'account_id': False}),
+            ]
+            if reverse_charge:
+                values[field_name].append(Command.create({
+                    'repartition_type': 'tax', 'factor_percent': -100.0,
+                    'account_id': self.tax_sale_a[field_name].filtered(
+                        lambda line: line.repartition_type == 'tax').account_id.id,
+                }))
+        if cash_basis:
+            transition = self.env['account.account'].create({
+                'name': 'Cash Basis Transition', 'code': 'TAXTRANS',
+                'account_type': 'asset_current', 'reconcile': True,
+            })
+            self.env.company.tax_exigibility = True
+            values.update(tax_exigibility='on_payment', cash_basis_transition_account_id=transition.id)
+        tax.write(values)
+        return tax
+
+    def _assert_partial_closing(self, bill, expected):
+        closing = self._close('2025-03-01', '2025-03-31')
+        self.assertAlmostEqual(self._owed(closing), expected)
+        self.assertFalse(closing.line_ids.filtered(
+            lambda line: line.account_id == bill.invoice_line_ids.account_id))
+        self.assertAlmostEqual(sum(closing.line_ids.mapped('balance')), 0.0)
+
+    def test_partially_deductible_tax_closing(self):
+        """ Non-deductible tax amounts must remain on the expense account. """
+        tax = self._partially_deductible_tax()
+        self._post('out_invoice', self.tax_sale_a, 1000.0)
+        bill = self._post('in_invoice', tax, 500.0)
+        self.assertAlmostEqual(sum(bill.line_ids.filtered(
+            lambda line: line.tax_line_id == tax
+            and line.account_id == bill.invoice_line_ids.account_id).mapped('balance')), 20.0)
+        self._assert_partial_closing(bill, 70.0)
+
+    def test_partially_deductible_reverse_charge_closing(self):
+        """ Only the deductible part of a reverse charge tax is cleared. """
+        tax = self._partially_deductible_tax(reverse_charge=True)
+        bill = self._post('in_invoice', tax, 1000.0)
+        self.assertAlmostEqual(sum(bill.line_ids.filtered(
+            lambda line: line.tax_line_id == tax
+            and line.account_id == bill.invoice_line_ids.account_id).mapped('balance')), 40.0)
+        self._assert_partial_closing(bill, 40.0)
+
+    def test_partially_deductible_cash_basis_closing(self):
+        """ Cash basis tax is cleared only after payment, excluding the non-deductible part. """
+        tax = self._partially_deductible_tax(cash_basis=True)
+        self._post('out_invoice', self.tax_sale_a, 1000.0)
+        bill = self._post('in_invoice', tax, 500.0)
+        wizard = self.env['account.tax.closing.wizard'].create(
+            self._closing_values('2025-03-01', '2025-03-31'))
+        self.assertFalse(self.env['account.move.line'].search(
+            wizard._get_closing_domain()).filtered(lambda line: line.tax_line_id == tax))
+        self.assertAlmostEqual(bill.amount_total, 600.0)
+        self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=bill.ids,
+        ).create({
+            'payment_date': '2025-03-20',
+        })._create_payments()
+        partials = bill.line_ids.matched_debit_ids
+        self.assertTrue(partials, 'The supplier bill must be reconciled')
+        caba_moves = self.env['account.move'].search([
+            ('tax_cash_basis_rec_id', 'in', partials.ids),
+        ])
+        self.assertTrue(caba_moves, 'Payment must generate a cash basis entry')
+        self.assertTrue(all(move.state == 'posted' for move in caba_moves))
+        deductible_account = tax.invoice_repartition_line_ids.filtered(
+            lambda line: line.repartition_type == 'tax' and line.factor_percent == 80.0
+        ).account_id
+        deductible_lines = caba_moves.line_ids.filtered(
+            lambda line: line.tax_line_id == tax and line.account_id == deductible_account)
+        self.assertAlmostEqual(sum(deductible_lines.mapped('balance')), 80.0)
+        eligible_lines = self.env['account.move.line'].search(
+            wizard._get_closing_domain()).filtered(lambda line: line.tax_line_id == tax)
+        self.assertAlmostEqual(sum(eligible_lines.mapped('balance')), 80.0,
+                               'Only the deductible cash basis tax must enter the closing')
+        self._assert_partial_closing(bill, 70.0)
+
     def test_a_locked_tax_period_is_closed_once(self):
         """ Once a tax period is closed and locked, a late invoice of that period goes to the next open one: its
         tax is closed there, once, and the closed period keeps the tax it was closed with. """
