@@ -1,6 +1,6 @@
 {
     'name': 'Inter-Company Invoices and Bills',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Accounting',
     'summary': 'Inter-company for groups of companies in one database: a customer invoice of one company '
                'becomes the vendor bill of the other, credit notes as refunds, account, tax, product and '

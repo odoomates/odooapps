@@ -1,6 +1,6 @@
 {
     'name': 'France - CFONB 120 Bank Statement Import',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Accounting',
     'summary': 'Import the CFONB 120 bank statements of the French banks',
     'description': """

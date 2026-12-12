@@ -1,6 +1,6 @@
 {
     'name': 'Bank Feeds: Salt Edge',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Accounting/Accounting',
     'summary': 'Salt Edge bank feeds, Salt Edge connector, Salt Edge integration, open banking, PSD2, '
                'automatic bank synchronization, bank transactions in bank journals, European banks',

@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 20 Currency Revaluation',
-    'version': '1.0.8',
+    'version': '1.0.9',
     'category': 'Accounting',
     'summary': 'Revalue the open foreign currency balances at the closing rate, with unrealized gains and losses',
     'description': """

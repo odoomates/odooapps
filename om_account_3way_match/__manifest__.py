@@ -1,6 +1,6 @@
 {
     'name': '3-Way Matching of Vendor Bills',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Accounting',
     'summary': '3-way matching of vendor bills with purchase orders and receipts, release to pay, price and '
                'quantity tolerances, bill exceptions, block or warn on payment of bills not released',
