@@ -307,6 +307,12 @@ class TestAccessProfile(TransactionCase):
         self.assertTrue(category.with_user(self.user).copy())
         category.with_user(self.user).write({'active': False})
         self.assertFalse(category.active)
+        partner = self.env['res.partner'].create({'name': 'Kept active'})
+        with self.assertRaises(UserError):
+            partner.with_user(self.user).write({'active': False})
+        # the same value again is not archiving: CRM writes active=True on a won lead
+        partner.with_user(self.user).write({'active': True})
+        self.assertTrue(partner.active)
 
     def test_hidden_report_is_refused_at_every_render_entry_point(self):
         report = self.env['ir.actions.report'].search(
