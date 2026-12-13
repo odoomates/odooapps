@@ -1,5 +1,5 @@
 from collections import defaultdict
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from dateutil.relativedelta import relativedelta
@@ -10,6 +10,8 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command, Domain
 from odoo.tools.date_utils import sum_intervals
 from odoo.tools.intervals import Intervals
+
+UTC = ZoneInfo('UTC')
 
 # changes on these fields make a published slot "changed since published"
 PUBLISHED_FIELDS = {'start_datetime', 'end_datetime', 'resource_ids', 'role_id', 'break_hours',

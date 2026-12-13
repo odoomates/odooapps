@@ -1,11 +1,13 @@
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Domain
 from odoo.tools import format_datetime
+
+UTC = ZoneInfo('UTC')
 
 
 class OmPlanningSchedule(models.Model):

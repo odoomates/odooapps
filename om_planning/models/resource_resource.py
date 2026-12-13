@@ -1,10 +1,13 @@
 import uuid
 from collections import defaultdict
-from datetime import UTC, datetime
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from odoo import api, fields, models
 from odoo.tools.date_utils import localized, sum_intervals
 from odoo.tools.intervals import Intervals
+
+UTC = ZoneInfo('UTC')
 
 
 class ResourceResource(models.Model):

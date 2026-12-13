@@ -1,10 +1,12 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools.date_utils import sum_intervals
 from odoo.tools.intervals import Intervals
+
+UTC = ZoneInfo('UTC')
 
 
 class OmPlanningLoadWizard(models.TransientModel):
