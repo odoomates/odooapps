@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_backup_destination_view_form" model="ir.ui.view">
+        <field name="name">om.backup.destination.form</field>
+        <field name="model">om.backup.destination</field>
+        <field name="arch" type="xml">
+            <form string="Destination">
+                <header>
+                    <button name="action_test_connection" type="object" string="Test Connection" invisible="not id"
+                            class="btn-primary"/>
+                    <button name="action_google_connect" type="object" string="Connect Google Drive"
+                            invisible="not id or kind != 'gdrive'"/>
+                    <button name="action_clear_host_key" type="object" string="Forget Host Key"
+                            invisible="not id or kind != 'sftp' or not sftp_host_key"/>
+                    <button name="action_cloud_connect" type="object" string="Connect Dropbox"
+                            invisible="not id or kind != 'dropbox'"/>
+                    <button name="action_cloud_connect" type="object" string="Connect OneDrive"
+                            invisible="not id or kind != 'onedrive'"/>
+                </header>
+                <sheet>
+                    <field name="active" invisible="1"/>
+                    <field name="config_id" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="kind"/>
+                        </group>
+                        <group invisible="not last_test_date">
+                            <field name="last_test_date" string="Last Test"/>
+                            <field name="last_test_ok" string="Test OK"/>
+                            <field name="last_test_message" string="Result"/>
+                        </group>
+                    </group>
+                    <div class="text-muted mb-2" invisible="id">Save once to test the connection.</div>
+
+                    <group string="Folder" invisible="kind != 'local'">
+                        <field name="local_path" required="kind == 'local'" placeholder="/mnt/nas/odoo-backups"/>
+                    </group>
+
+                    <group string="SFTP Server" invisible="kind != 'sftp'">
+                        <group>
+                            <field name="sftp_host" required="kind == 'sftp'"/>
+                            <field name="sftp_port" options="{'format': false}"/>
+                            <field name="sftp_user" required="kind == 'sftp'"/>
+                            <field name="sftp_path"/>
+                        </group>
+                        <group>
+                            <field name="sftp_auth" widget="radio"/>
+                            <field name="sftp_password" password="True" autocomplete="new-password"
+                                   invisible="sftp_auth != 'password'" placeholder="type to set or replace"/>
+                            <field name="sftp_private_key" invisible="sftp_auth != 'key'"
+                                   placeholder="-----BEGIN OPENSSH PRIVATE KEY----- (type to set or replace)"/>
+                            <field name="sftp_key_passphrase" password="True" autocomplete="new-password"
+                                   invisible="sftp_auth != 'key'"/>
+                            <field name="sftp_host_key"/>
+                            <field name="sftp_host_key_type" invisible="not sftp_host_key"/>
+                        </group>
+                    </group>
+
+                    <group string="S3-compatible Storage" invisible="kind != 's3'">
+                        <group>
+                            <field name="s3_endpoint" required="kind == 's3'"/>
+                            <field name="s3_region"/>
+                            <field name="s3_bucket" required="kind == 's3'"/>
+                            <field name="s3_prefix"/>
+                        </group>
+                        <group>
+                            <field name="s3_access_key" required="kind == 's3'"/>
+                            <field name="s3_secret_key" password="True" autocomplete="new-password"
+                                   placeholder="type to set or replace"/>
+                            <field name="s3_path_style"/>
+                        </group>
+                    </group>
+                    <group string="Delete Protection" invisible="kind != 's3'">
+                        <group>
+                            <field name="s3_object_lock"/>
+                            <field name="s3_lock_days" invisible="not s3_object_lock"/>
+                            <field name="s3_lock_mode" invisible="not s3_object_lock" widget="radio"/>
+                        </group>
+                        <div class="text-muted" invisible="not s3_object_lock">
+                            Needs a bucket created with Object Lock (AWS S3, Backblaze B2, Wasabi, MinIO...). A
+                            locked backup cannot be deleted or changed before the end of its lock, even with the
+                            access key; the retention keeps it until then.
+                        </div>
+                    </group>
+
+                    <group string="WebDAV" invisible="kind != 'webdav'">
+                        <group>
+                            <field name="webdav_url" required="kind == 'webdav'"
+                                   placeholder="https://cloud.example.com/remote.php/dav/files/me/odoo-backups"/>
+                            <field name="webdav_read_back"/>
+                        </group>
+                        <group>
+                            <field name="webdav_user" string="User" required="kind == 'webdav'"/>
+                            <field name="webdav_password" string="Password" password="True" autocomplete="new-password"
+                                   placeholder="type to set or replace"/>
+                        </group>
+                    </group>
+                    <div class="text-muted" invisible="kind != 'webdav'">
+                        Nextcloud and ownCloud: use the WebDAV address of the folder (Files > Settings) and an app
+                        password; large backups are sent in chunks. Synology and QNAP: enable their WebDAV server.
+                    </div>
+
+                    <group string="Account" invisible="kind not in ('dropbox', 'onedrive')">
+                        <group>
+                            <field name="cloud_auth_mode" widget="radio"/>
+                            <field name="cloud_folder" string="Folder"/>
+                            <field name="onedrive_access" invisible="kind != 'onedrive'" widget="radio"/>
+                            <field name="cloud_connected"/>
+                            <field name="cloud_account" invisible="not cloud_account"/>
+                        </group>
+                        <group invisible="cloud_auth_mode != 'own'">
+                            <field name="cloud_client_id"/>
+                            <field name="cloud_client_secret" password="True" autocomplete="new-password"
+                                   placeholder="type to set or replace"/>
+                            <field name="onedrive_tenant" invisible="kind != 'onedrive'"/>
+                            <field name="cloud_redirect_uri" string="Redirect URI" readonly="1"/>
+                        </group>
+                    </group>
+                    <div class="text-muted" invisible="kind != 'dropbox' or cloud_auth_mode != 'own'">
+                        In the Dropbox App Console: create an app with "App folder" access, add the redirect URI
+                        above, and give it the permissions files.content.write, files.content.read,
+                        files.metadata.read and account_info.read. Then Connect Dropbox.
+                    </div>
+                    <div class="text-muted" invisible="kind != 'onedrive' or cloud_auth_mode != 'own'">
+                        In Microsoft Entra (App registrations): register a web app with the redirect URI above,
+                        create a client secret, and add the delegated Microsoft Graph permissions
+                        Files.ReadWrite.AppFolder (or Files.ReadWrite), User.Read and offline_access. Then Connect
+                        OneDrive.
+                    </div>
+
+                    <group string="Azure Blob Storage" invisible="kind != 'azure'">
+                        <group>
+                            <field name="azure_account" required="kind == 'azure'"/>
+                            <field name="azure_container" required="kind == 'azure'"/>
+                            <field name="azure_prefix" string="Folder (prefix)"/>
+                            <field name="azure_endpoint" string="Endpoint URL" placeholder="https://&lt;account&gt;.blob.core.windows.net"/>
+                        </group>
+                        <group>
+                            <field name="azure_auth" widget="radio"/>
+                            <field name="azure_sas_token" password="True" autocomplete="new-password"
+                                   invisible="azure_auth != 'sas'" placeholder="type to set or replace"/>
+                            <field name="azure_account_key" password="True" autocomplete="new-password"
+                                   invisible="azure_auth != 'key'" placeholder="type to set or replace"/>
+                        </group>
+                    </group>
+
+                    <group string="Google Cloud Storage" invisible="kind != 'gcs'">
+                        <group>
+                            <field name="gcs_bucket" string="Bucket" required="kind == 'gcs'"/>
+                            <field name="gcs_prefix" string="Folder (prefix)"/>
+                        </group>
+                        <group>
+                            <field name="gcs_key_json" placeholder='{"type": "service_account", ...} (type to set or replace)'/>
+                        </group>
+                    </group>
+                    <div class="text-muted" invisible="kind != 'gcs'">
+                        In the Google Cloud console: create a service account, give it the role "Storage Object
+                        User" on the bucket, create a JSON key and paste it here. HMAC keys work too, with the
+                        S3-compatible type.
+                    </div>
+
+                    <group string="Google Drive" invisible="kind != 'gdrive'">
+                        <group>
+                            <field name="gdrive_auth_mode" widget="radio"/>
+                            <field name="gdrive_folder_name"/>
+                            <field name="gdrive_connected"/>
+                            <field name="gdrive_account" invisible="not gdrive_account"/>
+                        </group>
+                        <group invisible="gdrive_auth_mode != 'own'">
+                            <field name="gdrive_client_id"/>
+                            <field name="gdrive_client_secret" password="True" autocomplete="new-password"
+                                   placeholder="type to set or replace"/>
+                            <field name="gdrive_redirect_uri" readonly="1"/>
+                        </group>
+                    </group>
+                    <div class="text-muted" invisible="kind != 'gdrive' or gdrive_auth_mode != 'own'">
+                        In the Google Cloud console: create an OAuth client of type "Web application", add the
+                        redirect URI above, and enable the Google Drive API. The access is limited to the files
+                        this app creates.
+                    </div>
+
+                    <group string="Stored Secrets" invisible="not secrets_set">
+                        <field name="secrets_set" string="Set" readonly="1"/>
+                    </group>
+
+                    <group string="Retention">
+                        <group>
+                            <field name="keep_daily"/>
+                            <field name="keep_weekly"/>
+                            <field name="keep_monthly"/>
+                        </group>
+                        <div class="text-muted">
+                            Only good, checked backups count; old backups are removed only after today's backup is
+                            uploaded and checked, only files made by these backups, never the newest one, never a
+                            pinned one.
+                        </div>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+</odoo>
