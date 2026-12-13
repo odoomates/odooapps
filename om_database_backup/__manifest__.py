@@ -1,6 +1,6 @@
 {
     'name': 'Database Auto Backup & Restore - Odoo Backup Manager',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Administration',
     'summary': 'Automatic database backups for Odoo: scheduled, encrypted and checked backups to local folder, '
                'SFTP, Amazon S3, Google Drive, Dropbox, OneDrive, Nextcloud/WebDAV and Azure, with retention, '
