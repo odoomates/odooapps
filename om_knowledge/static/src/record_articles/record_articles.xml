@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_knowledge.RecordArticles">
+        <Dropdown position="'bottom-end'" menuClass="'o_om_knowledge_record_articles_menu'" onOpened="() => this.load()">
+            <button type="button" class="btn btn-link text-action px-1 o_om_knowledge_record_articles"
+                    t-att-title="this.title" t-att-aria-label="this.title">
+                <i class="oi oi-fw" data-icon="menu_book" role="img"/>
+                <sup t-if="this.state.articles.length" class="o_om_knowledge_record_articles_count"
+                     t-out="this.state.articles.length"/>
+            </button>
+            <t t-set-slot="content">
+                <div class="dropdown-header">Knowledge</div>
+                <t t-foreach="this.state.articles" t-as="article" t-key="article.link_id">
+                    <div class="d-flex align-items-center o_om_knowledge_record_article">
+                        <DropdownItem class="'flex-grow-1 text-truncate'" onSelected="() => this.openArticle(article.id)">
+                            <span class="me-1" t-out="article.icon or '&#128196;'"/>
+                            <t t-out="article.name"/>
+                            <div t-if="article.path" class="small text-muted text-truncate" t-out="article.path"/>
+                        </DropdownItem>
+                        <button t-if="article.can_unlink" type="button"
+                                class="btn btn-link text-muted px-2 o_om_knowledge_record_unlink" title="Remove the link"
+                                t-on-click.stop="() => this.unlink(article)">
+                            <i class="oi" data-icon="close"/>
+                        </button>
+                    </div>
+                </t>
+                <div t-if="this.state.loaded and !this.state.articles.length" class="px-3 py-1 text-muted small">
+                    No article about this record yet.
+                </div>
+                <div class="dropdown-divider"/>
+                <DropdownItem class="'o_om_knowledge_record_new'" onSelected="() => this.createArticle()">
+                    <i class="oi me-1" data-icon="add"/>New Article
+                </DropdownItem>
+                <DropdownItem class="'o_om_knowledge_record_link'" onSelected="() => this.linkArticle()">
+                    <i class="oi me-1" data-icon="link"/>Link an Article
+                </DropdownItem>
+            </t>
+        </Dropdown>
+    </t>
+
+    <t t-inherit="mail.Chatter" t-inherit-mode="extension">
+        <xpath expr="//button[@title='Search Messages']" position="before">
+            <KnowledgeRecordArticles t-if="this.state.thread.id and this.state.thread.model !== 'om.knowledge.article'"
+                                     resModel="this.state.thread.model" resId="this.state.thread.id"/>
+        </xpath>
+    </t>
+
+</templates>

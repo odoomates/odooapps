@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_knowledge.EmbeddedView">
+        <div class="o_om_knowledge_embedded_view border rounded my-2" t-att-data-model="this.props.resModel">
+            <div class="o_om_knowledge_embedded_view_header d-flex align-items-center gap-2 px-3 py-2 border-bottom">
+                <i class="oi text-muted" t-att-data-icon="this.settings.viewType === 'kanban' ? 'view_kanban' : 'list'"/>
+                <span class="fw-bold flex-grow-1 text-truncate o_om_knowledge_embedded_view_title" t-out="this.title"/>
+                <button t-if="this.editable" type="button" class="btn btn-link btn-sm text-muted p-0 o_om_knowledge_embedded_view_settings"
+                        title="Settings" t-on-click="() => this.openSettings()">
+                    <i class="oi" data-icon="settings"/>
+                </button>
+                <button t-if="this.info.allowed" type="button" class="btn btn-link btn-sm p-0 o_om_knowledge_embedded_view_open"
+                        t-on-click="() => this.openAll()">
+                    Open <i class="oi" data-icon="open_in_new"/>
+                </button>
+            </div>
+            <div t-if="!this.info.loaded" class="p-3 text-muted small">Loading...</div>
+            <div t-elif="!this.info.allowed" class="p-3 text-muted small o_om_knowledge_embedded_view_denied">
+                You cannot see these records.
+            </div>
+            <div t-else="" class="o_om_knowledge_embedded_view_content">
+                <View t-props="this.viewProps" t-key="this.viewKey"/>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="om_knowledge.EmbeddedViewBlueprint">
+        <div data-embedded="omKnowledgeView" data-oe-protected="true" contenteditable="false"
+             class="o_om_knowledge_embedded_view_host" t-att-data-embedded-props="embeddedProps"/>
+    </t>
+
+</templates>
