@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_backup_config_view_list" model="ir.ui.view">
+        <field name="name">om.backup.config.list</field>
+        <field name="model">om.backup.config</field>
+        <field name="arch" type="xml">
+            <list string="Backup Configurations">
+                <field name="name"/>
+                <field name="scope"/>
+                <field name="backup_format"/>
+                <field name="frequency"/>
+                <field name="encrypt" optional="show"/>
+                <field name="next_run"/>
+                <field name="last_good_date"/>
+                <field name="last_state" widget="badge" decoration-success="last_state == 'done'"
+                       decoration-danger="last_state == 'failed'" decoration-info="last_state == 'running'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_backup_config_view_form" model="ir.ui.view">
+        <field name="name">om.backup.config.form</field>
+        <field name="model">om.backup.config</field>
+        <field name="arch" type="xml">
+            <form string="Backup Configuration">
+                <header>
+                    <button name="action_backup_now" type="object" string="Back Up Now" class="btn-primary"
+                            invisible="not id or not active"/>
+                    <button name="action_test_connections" type="object" string="Test Connections"
+                            invisible="not id"/>
+                    <button name="action_restore_test_now" type="object" string="Test Restore Now"
+                            invisible="not id or not active"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_history" type="object" class="oe_stat_button" icon="fa-history">
+                            <field name="history_count" widget="statinfo" string="History"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Nightly backup"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not neutralized_note">
+                        <field name="neutralized_note" readonly="1"/>
+                    </div>
+                    <div class="alert alert-info" role="status">
+                        Changing the databases, destinations, encryption or retention needs a password, every
+                        time: type it below before saving. It is checked and never stored.
+                        <field name="protection_mode" class="d-block fw-bold" readonly="1"/>
+                    </div>
+                    <group>
+                        <group string="What">
+                            <field name="scope" widget="radio"/>
+                            <field name="database_names" invisible="scope != 'selected'"
+                                   required="scope == 'selected'" placeholder="db1, db2"/>
+                            <field name="available_databases" invisible="scope == 'current'" string="Available"/>
+                            <field name="backup_format" widget="radio"/>
+                        </group>
+                        <group string="Last Result">
+                            <field name="last_state" widget="badge" decoration-success="last_state == 'done'"
+                                   decoration-danger="last_state == 'failed'"
+                                   decoration-info="last_state == 'running'"/>
+                            <field name="last_good_date"/>
+                            <field name="last_run"/>
+                            <field name="next_run"/>
+                            <field name="last_restore_test_state" widget="badge"
+                                   decoration-success="last_restore_test_state == 'passed'"
+                                   decoration-danger="last_restore_test_state == 'failed'"
+                                   decoration-info="last_restore_test_state == 'running'"/>
+                            <field name="master_password" password="True" autocomplete="new-password"
+                                   placeholder="only to save a protected change"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Destinations" name="destinations">
+                            <field name="destination_ids">
+                                <list string="Destinations" decoration-muted="not active">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="kind"/>
+                                    <field name="keep_daily" string="Days"/>
+                                    <field name="keep_weekly" string="Weekly"/>
+                                    <field name="keep_monthly" string="Months"/>
+                                    <field name="last_good_date"/>
+                                    <field name="last_test_ok" string="Test OK"/>
+                                    <field name="active" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">
+                                One backup is made per run and sent to every active destination; each destination
+                                checks its upload and keeps its own history.
+                            </p>
+                        </page>
+                        <page string="Schedule" name="schedule">
+                            <group>
+                                <group>
+                                    <field name="frequency"/>
+                                    <field name="interval_hours" invisible="frequency != 'hours'"/>
+                                    <field name="weekday" invisible="frequency != 'weekly'"/>
+                                    <field name="month_day" invisible="frequency != 'monthly'"/>
+                                    <field name="time_of_day" widget="float_time" invisible="frequency == 'hours'"/>
+                                    <field name="tz" invisible="frequency == 'hours'"/>
+                                </group>
+                            </group>
+                            <p class="text-muted">
+                                Backups run in the scheduled actions worker. For large databases raise
+                                limit_time_real_cron in the server configuration (see the module description).
+                            </p>
+                        </page>
+                        <page string="Restore Test" name="restore_test">
+                            <group>
+                                <group>
+                                    <field name="restore_test" widget="radio"/>
+                                    <field name="restore_test_next" invisible="restore_test == 'none'"/>
+                                    <field name="last_restore_test_date"/>
+                                    <field name="last_restore_test_state"/>
+                                </group>
+                            </group>
+                            <p class="text-muted">
+                                The latest good backup of each destination is restored into a scratch database on this
+                                server, opened like a server does (modules, users, partners, attachment files), then
+                                the scratch database is dropped. Existing databases are never touched. A failure is
+                                alerted. The result is shown on each backup in the history. Not available on
+                                Odoo.sh, where databases cannot be created.
+                            </p>
+                        </page>
+                        <page string="Encryption" name="encryption">
+                            <group>
+                                <group>
+                                    <field name="encrypt"/>
+                                    <field name="passphrase" password="True" autocomplete="new-password"
+                                           invisible="not encrypt" placeholder="type to set or replace"/>
+                                    <field name="passphrase_source" invisible="not encrypt"/>
+                                </group>
+                            </group>
+                            <div class="alert alert-warning" role="alert" invisible="not encrypt">
+                                Keep the passphrase somewhere safe outside this server. <strong>Losing the
+                                passphrase means losing the backups</strong>: nobody can decrypt them without it.
+                                The module ships lib/backup_crypto.py to decrypt a backup on any computer with
+                                Python.
+                            </div>
+                        </page>
+                        <page string="Alerts" name="alerts">
+                            <group>
+                                <group>
+                                    <field name="email_mode" widget="radio"/>
+                                    <field name="alert_hours"/>
+                                    <field name="alert_partner_ids" widget="many2many_tags"/>
+                                </group>
+                                <group string="Webhook">
+                                    <field name="webhook_url" placeholder="https://hooks.example.com/..."/>
+                                    <field name="webhook_secret" password="True" autocomplete="new-password"
+                                           placeholder="type to set or replace" invisible="not webhook_url"/>
+                                    <field name="webhook_secret_set" invisible="not webhook_url"/>
+                                    <button name="action_send_test_webhook" type="object" string="Send Test"
+                                            class="btn-link ps-0" invisible="not webhook_url or not id"/>
+                                </group>
+                            </group>
+                            <p class="text-muted">
+                                The webhook receives the same alerts as JSON (failed backup, no good backup for N
+                                hours, failed restore test, and each good run when "On every run" is chosen), signed
+                                with the secret.
+                            </p>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note" placeholder="Where the backups are, who to call..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_backup_config_view_search" model="ir.ui.view">
+        <field name="name">om.backup.config.search</field>
+        <field name="model">om.backup.config</field>
+        <field name="arch" type="xml">
+            <search string="Backup Configurations">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_backup_config" model="ir.actions.act_window">
+        <field name="name">Configurations</field>
+        <field name="res_model">om.backup.config</field>
+        <field name="path">backup-configurations</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Set up your first backup</p>
+            <p>Choose the databases, where the backups go and how long they are kept.</p>
+        </field>
+    </record>
+
+</odoo>
