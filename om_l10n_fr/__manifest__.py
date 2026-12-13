@@ -1,6 +1,6 @@
 {
     'name': 'France - Accounting',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'All the French modules of Odoo Mates in one install: Bilan, Compte de résultat and CA3, FEC import, '
                'export and validation, amortissement dérogatoire, DAS2, EMEBI and VAT summary statement (Intrastat)',

@@ -1,6 +1,6 @@
 {
     'name': 'France - Financial Statements (Bilan, Compte de résultat, CA3)',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'French Bilan and Compte de résultat in the layout of the Plan Comptable Général, and the lines of '
                'the 3310-CA3 VAT return, on screen with drill-down and in PDF',
