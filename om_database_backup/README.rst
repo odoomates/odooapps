@@ -1,6 +1,6 @@
-================
-Database Backups
-================
+====================================================
+Database Auto Backup & Restore - Odoo Backup Manager
+====================================================
 
 Database backups you can trust: every backup is checked after the upload, can be
 encrypted and locked against deletion, is restore-tested on a schedule, is kept by
