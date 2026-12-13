@@ -1,0 +1,69 @@
+// The shell of Theme Pro: the sidebar on the left, the top bar and the page on the right.
+//
+// The web client keeps its own children (navbar, action manager, main components); the theme
+// only adds the sidebar in front of them and lays them out on a grid, so no Odoo template is
+// restructured. Phones keep Odoo's own layout and menu.
+
+body.o_web_client.o_pro {
+    display: grid;
+    grid-template-columns: var(--pro-sidebar-width, var(--pro-rail-width)) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    --pro-sidebar-width: var(--pro-rail-width);
+
+    &.o_pro_with_panel {
+        --pro-sidebar-width: calc(var(--pro-rail-width) + var(--pro-panel-width));
+    }
+
+    // Anything else added to the body spans the whole width: Odoo measures text in elements it
+    // appends there (the width of dates in lists), and in the narrow column of the rail that text
+    // would wrap and be measured far too narrow. Elements placed on their own (popovers, tooltips)
+    // are not affected by the grid.
+    > * {
+        grid-column: 1 / -1;
+    }
+
+    > .o_pro_sidebar {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        min-height: 0;
+    }
+
+    > .o_navbar {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+    }
+
+    > .o_action_manager {
+        grid-column: 2;
+        grid-row: 2;
+        height: auto;
+        min-height: 0;
+        min-width: 0;
+    }
+
+    > .o-main-components-container {
+        grid-column: 1 / span 2;
+        grid-row: 1;
+        height: 0;
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // the top bar: breadcrumbs and systray only, the apps and menus live in the sidebar
+    // ---------------------------------------------------------------------------------------
+    .o_main_navbar {
+        height: var(--pro-topbar-height);
+        padding: 0 1rem 0 1.25rem;
+        background: var(--pro-surface);
+        border-bottom: 1px solid var(--pro-border);
+        box-shadow: none;
+        color: var(--pro-text);
+
+        .o_navbar_apps_menu,
+        .o_menu_brand,
+        .o_menu_sections {
+            display: none !important;
+        }
+
+    }
+}
