@@ -5,7 +5,7 @@ DEFAULT_THRESHOLD = 460000.0
 
 class OmL10nFrIntrastatYear(models.Model):
     _name = 'om.l10n.fr.intrastat.year'
-    _description = 'French DEB Year'
+    _description = 'French EMEBI Year'
     _order = 'year desc'
     _rec_name = 'year'
     _check_company_auto = True

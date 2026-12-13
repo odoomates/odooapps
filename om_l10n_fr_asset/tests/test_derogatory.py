@@ -333,3 +333,25 @@ class TestDerogatoryDepreciation(AccountTestInvoicingCommon):
         for amount in ('262500', '112500', '58125', '170625'):
             self.assertIn(amount, digits)
         self.assertEqual(asset.derogatory_line_ids[-1].line_type, 'disposal')
+
+    def test_tax_ceiling_addback(self):
+        """ A passenger vehicle of 40,000 with a ceiling of 18,300 depreciated 8,000 a year: 3,660 deductible,
+        4,340 to add back; no derogatory depreciation and nothing booked for it. """
+        asset = self._create_asset(validate_on=False, name='Car', value=40000.0, date=date(2025, 1, 1),
+                                   derogatory=False, tax_ceiling=18300.0, prorata=False)
+        with freeze_time('2025-01-15'):
+            asset.validate()
+        self._autopost('2026-12-31')
+        entries = asset.depreciation_move_ids
+        report = self.env['asset.tax.addback'].create({'date_from': '2025-01-01', 'date_to': '2026-12-31'})
+        lines = self.env['asset.tax.addback.line'].search(report.action_show()['domain'])
+        self.assertEqual(lines.mapped('date_to'), [date(2025, 12, 31), date(2026, 12, 31)])
+        for line in lines:
+            self.assertEqual((line.depreciation, line.deductible, line.addback), (8000.0, 3660.0, 4340.0))
+        self.assertEqual(asset.depreciation_move_ids, entries, "nothing booked")
+        self.assertFalse(asset.derogatory_move_ids)
+        # an asset without ceiling is not in the report; a negative ceiling is refused
+        self.assertFalse(self._create_asset(validate_on=False)._get_tax_addback_rows(date(2025, 1, 1),
+                                                                                    date(2025, 12, 31)))
+        with self.assertRaises(ValidationError):
+            asset.tax_ceiling = -1.0

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_asset_tax_addback_form" model="ir.ui.view">
+        <field name="name">asset.tax.addback.form</field>
+        <field name="model">asset.tax.addback</field>
+        <field name="arch" type="xml">
+            <form string="Non-Deductible Depreciation">
+                <p class="text-muted">
+                    The depreciation of the assets with a tax deduction ceiling (e.g. passenger vehicles) above that
+                    ceiling, fiscal year by fiscal year: depreciation x (1 - ceiling / gross value), to add back to
+                    the taxable result. Nothing is booked.
+                </p>
+                <group>
+                    <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                    <field name="date_from"/>
+                    <field name="date_to"/>
+                </group>
+                <footer>
+                    <button name="action_show" string="Show" type="object" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_asset_tax_addback" model="ir.actions.act_window">
+        <field name="name">Non-Deductible Depreciation</field>
+        <field name="res_model">asset.tax.addback</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_asset_tax_addback_line_list" model="ir.ui.view">
+        <field name="name">asset.tax.addback.line.list</field>
+        <field name="model">asset.tax.addback.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="asset_id"/>
+                <field name="category_id" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="date_from" optional="hide"/>
+                <field name="date_to"/>
+                <field name="gross_value"/>
+                <field name="tax_ceiling"/>
+                <field name="depreciation" sum="Total"/>
+                <field name="deductible" sum="Total"/>
+                <field name="addback" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_asset_tax_addback_line_pivot" model="ir.ui.view">
+        <field name="name">asset.tax.addback.line.pivot</field>
+        <field name="model">asset.tax.addback.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Non-Deductible Depreciation">
+                <field name="asset_id" type="row"/>
+                <field name="date_to" interval="year" type="col"/>
+                <field name="addback" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_asset_tax_addback_line_search" model="ir.ui.view">
+        <field name="name">asset.tax.addback.line.search</field>
+        <field name="model">asset.tax.addback.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="asset_id"/>
+                <field name="category_id"/>
+                <group>
+                    <filter string="Fiscal Year" name="group_year" context="{'group_by': 'date_to:year'}"/>
+                    <filter string="Category" name="group_category" context="{'group_by': 'category_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <menuitem id="menu_asset_tax_addback"
+              name="Non-Deductible Depreciation"
+              action="action_asset_tax_addback"
+              parent="account.account_reports_management_menu"
+              groups="account.group_account_readonly,account.group_account_invoice"
+              sequence="24"/>
+
+</odoo>

@@ -79,6 +79,18 @@ class TestFrenchStatements(AccountTestInvoicingCommon):
         for code, line in cases:
             with self.subTest(code=code):
                 self.assertEqual(income_target(code), (line, True))
+        # the fiscal years from 2025 (ANC regulation 2022-06): disposals and grants released are operating items,
+        # no expense transfers, the exceptional items on one line each
+        cases_2025 = [
+            ('757000', 'other_income'), ('775000', 'other_income'), ('657000', 'other_expenses'),
+            ('675000', 'other_expenses'), ('747000', 'operating_grants'), ('777000', 'operating_grants'),
+            ('778000', 'exc_income'), ('771000', 'exc_income'), ('787250', 'exc_income'), ('678000', 'exc_expense'),
+            ('687250', 'exc_expense'), ('781100', 'operating_reversals_2025'), ('791000', 'other_income'),
+            ('786500', 'fin_reversals_2025'), ('707000', 'sales_goods'), ('695100', 'income_tax'),
+        ]
+        for code, line in cases_2025:
+            with self.subTest(code=code, layout='2025'):
+                self.assertEqual(income_target(code, '2025'), (line, True))
 
     # ------------------------------------------------------------------
     # Bilan
@@ -181,6 +193,41 @@ class TestFrenchStatements(AccountTestInvoicingCommon):
                 self.assertAlmostEqual(line['values']['n'], current)
                 self.assertAlmostEqual(line['values']['n1'], previous)
 
+    def test_income_statement_layout_by_fiscal_year(self):
+        """From the fiscal years beginning on 1 January 2025, the layout of ANC regulation 2022-06, the year before
+        shown in it; the fiscal years before keep their layout."""
+        def account(code, account_type):
+            return self.env['account.account'].search([('code', '=', code), ('company_ids', 'in', self.company.id)]) \
+                or self.env['account.account'].create({
+                    'code': code, 'name': code, 'account_type': account_type, 'company_ids': [self.company.id]})
+
+        bank = self.books['bank_account']
+        misc = self.env['account.journal'].search([('company_id', '=', self.company.id), ('type', '=', 'general')],
+                                                  limit=1)
+        for day, debit, credit, amount in (
+                ('2024-06-30', bank, account('775000', 'income_other'), 3000.0),
+                ('2024-06-30', account('675000', 'expense_other'), account('218300', 'asset_fixed'), 2000.0),
+                ('2024-12-31', account('131000', 'equity'), account('777000', 'income_other'), 500.0),
+                ('2025-06-30', bank, account('757000', 'income'), 3500.0)):
+            self.env['account.move'].create({'journal_id': misc.id, 'date': day, 'line_ids': [
+                Command.create({'account_id': debit.id, 'debit': amount}),
+                Command.create({'account_id': credit.id, 'credit': amount})]}).action_post()
+        year_2024 = {'date_preset': 'custom', 'date_from': '2024-01-01', 'date_to': '2024-12-31'}
+        year_2025 = {'date_preset': 'custom', 'date_from': '2025-01-01', 'date_to': '2025-12-31'}
+        old = self.report(INCOME, year_2024)
+        self.assertEqual(self.line(old, 'exc_capital')['values']['n'], 3500.0)
+        self.assertEqual(self.line(old, 'exc_capital_expense')['values']['n'], 2000.0)
+        self.assertFalse(any(line['id'] == 'l-exc_income' for line in old['lines']))
+        new = self.report(INCOME, year_2025)
+        self.assertFalse(any(line['id'] == 'l-exc_capital' for line in new['lines']))
+        self.assertEqual(self.line(new, 'other_income')['values']['n1'], 3000.0, "2024 disposal as in 2025")
+        self.assertEqual(self.line(new, 'other_expenses')['values']['n1'], 2000.0)
+        self.assertEqual(self.line(new, 'operating_grants')['values']['n1'], 500.0)
+        self.assertGreaterEqual(self.line(new, 'other_income')['values']['n'], 3500.0)
+        # the result of each year does not depend on the layout
+        self.assertAlmostEqual(self.line(new, 'net_result')['values']['n1'],
+                               self.line(old, 'net_result')['values']['n'])
+
     def test_net_result_is_the_result_of_the_bilan(self):
         bilan = self.line(self.report(BILAN), 'result')['values']
         income = self.line(self.report(INCOME), 'net_result')['values']
@@ -233,6 +280,60 @@ class TestFrenchStatements(AccountTestInvoicingCommon):
                         self.assertAlmostEqual(values[key][column] or 0.0, by_code[code] or 0.0)
                     compared += 1
         self.assertGreater(compared, 10)
+
+    def test_ca3_closing_carries_the_credit_to_the_next_return(self):
+        report = self.report(CA3, MARCH)
+        self.assertEqual([button['key'] for button in report['buttons']], ['tax_closing'])
+        self.assertEqual(self.line(report, '25')['values']['tax'], 734.0)
+        action = self.env[CA3].om_report_button(report['options'], 'tax_closing')
+        self.assertEqual(action['context']['default_company_id'], self.company.id)
+        self.assertEqual(action['context']['default_date_to'], '2026-03-31')
+        journal = self.env['account.journal'].search([('company_id', '=', self.company.id), ('type', '=', 'general')],
+                                                     limit=1)
+        wizard = self.env['account.tax.closing.wizard'].with_context(**action['context']).create({
+            'journal_id': journal.id, 'carry_credit': True})
+        # the French settings: 44551 / 44567, rounded to the euro on 758 / 658
+        self.assertEqual(wizard.payable_account_id.code, '445510')
+        self.assertEqual(wizard.receivable_account_id.code, '445670')
+        self.assertEqual(wizard.rounding, 1.0)
+        closing = self.env['account.move'].browse(wizard.action_close()['res_id'])
+        closing.action_post()
+        credit = sum(closing.line_ids.filtered(lambda line: line.account_id == wizard.receivable_account_id)
+                     .mapped('balance'))
+        self.assertEqual(credit, 734.0)
+        # the next return brings the credit in on line 22; the return of March is unchanged
+        april = {'date_preset': 'custom', 'date_from': '2026-04-01', 'date_to': '2026-04-30'}
+        self.assertEqual(self.line(self.report(CA3, april), '22')['values']['tax'], 734.0)
+        self.assertEqual(self.line(self.report(CA3, april), '27')['values']['tax'], 734.0)
+        self.assertEqual(self.line(self.report(CA3, MARCH), '25')['values']['tax'], 734.0)
+        march = self.report(CA3, MARCH)['lines']
+        self.assertFalse(any(line['id'] == 'l-22' and line['values']['tax'] for line in march))
+        # without carrying the credit, line 22 stays empty
+        self.company.om_tax_carry_credit = False
+        self.assertFalse(self.line(self.report(CA3, april, hide_zero=False), '22')['values']['tax'])
+
+    def test_french_settings_filled_from_the_chart(self):
+        expected = {
+            'om_tax_payable_account_id': '445510', 'om_tax_receivable_account_id': '445670',
+            'om_tax_rounding_gain_account_id': '758000', 'om_tax_rounding_loss_account_id': '658000',
+        }
+        for name, code in expected.items():
+            self.assertEqual(self.company[name].code, code)
+        self.assertEqual(self.company.om_tax_closing_rounding, 1.0)
+        if 'asset_disposal_gross' in self.company._fields:
+            self.assertTrue(self.company.asset_disposal_gross)
+            self.assertEqual(self.company.asset_disposal_proceeds_account_id.code, '757000')
+            self.assertEqual(self.company.asset_disposal_cost_account_id.code, '657000')
+        # a value the user set stays
+        chosen = self.env['account.account'].search([('code', '=', '658100'), ('company_ids', 'in', self.company.id)])
+        self.company.om_tax_rounding_loss_account_id = chosen
+        self.company._om_prefill_settings()
+        self.assertEqual(self.company.om_tax_rounding_loss_account_id, chosen)
+        # a company on another chart: nothing
+        other = self.env['res.company'].create({'name': 'Other Chart Co'})
+        self.env['account.chart.template'].try_loading('generic_coa', other, install_demo=False)
+        self.assertFalse(other.om_tax_payable_account_id)
+        self.assertFalse(other.om_tax_closing_rounding)
 
     def test_ca3_opens_the_journal_items_of_a_grid(self):
         report = self.report(CA3, MARCH)

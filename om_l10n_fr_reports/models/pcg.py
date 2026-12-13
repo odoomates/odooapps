@@ -160,6 +160,10 @@ LABELS = {
     'total_income': _lt("TOTAL INCOME (I + III + V + VII)"),
     'total_expenses': _lt("TOTAL EXPENSES (II + IV + VI + VIII + IX + X)"),
     'net_result': _lt("PROFIT OR LOSS (total income - total expenses)"),
+    'operating_reversals_2025': _lt("Reversals of depreciation, impairment and provisions"),
+    'fin_reversals_2025': _lt("Reversals of impairment and provisions"),
+    'exc_income': _lt("Exceptional income (VII)"),
+    'exc_expense': _lt("Exceptional expenses (VIII)"),
     'ca3_a': _lt("A. AMOUNT OF THE OPERATIONS CARRIED OUT"),
     'ca3_taxable': _lt("Taxable operations (excl. VAT)"),
     'A1': _lt("A1 - Sales, provision of services"),
@@ -580,11 +584,68 @@ INCOME_RULES = {
 
 INCOME_LINES = {row[1]: row[4] for row in INCOME_STATEMENT if row[0] == 'line'}
 
+# ---------------------------------------------------------------------------------------------------------------
+# Compte de resultat of the fiscal years beginning on or after 1 January 2025 (ANC regulation 2022-06)
+# ---------------------------------------------------------------------------------------------------------------
+# The disposals of fixed assets (757/657) and the investment grants released to profit or loss (747) are operating
+# items, the expense transfers (class 79) are gone, and the exceptional income and expenses (major and unusual
+# events only) are two lines. The accounts of the former chart (775, 675, 777, 79...) are placed as the regulation
+# asks for the comparative year: on the line of their new account.
 
-def income_target(code):
-    """(line, known) of the account ``code`` in the Compte de resultat; None for a line when the code is not one
-    of classes 6 and 7."""
-    rule = longest_prefix(code, INCOME_RULES)
+REFORM_2025 = '2025'
+REFORM_2025_START = (2025, 1, 1)
+
+# the lines of the layout before 2025 that the reform replaces
+_EXCEPTIONAL_2014 = {'r_exc_income', 'exc_management', 'exc_capital', 'exc_reversals', 'r_exc_expense',
+                     'exc_management_expense', 'exc_capital_expense', 'exc_allowances'}
+_RENAMED_2025 = {'operating_reversals': 'operating_reversals_2025', 'fin_reversals': 'fin_reversals_2025',
+                 'total_r7': 'exc_income', 'total_r8': 'exc_expense'}
+
+
+def _income_statement_2025():
+    rows = []
+    for kind, key, _label, level, extra in INCOME_STATEMENT:
+        if key in _EXCEPTIONAL_2014:
+            continue
+        if key == 'total_r7':
+            kind, level, extra = 'line', 0, 1
+        elif key == 'total_r8':
+            kind, level, extra = 'line', 0, -1
+        elif kind == 'total':
+            extra = [(sign, _RENAMED_2025.get(item, item)) for sign, item in extra]
+        key = _RENAMED_2025.get(key, key)
+        rows.append((kind, key, LABELS[key], level, extra))
+    return rows
+
+
+INCOME_STATEMENT_2025 = _income_statement_2025()
+
+INCOME_RULES_2025 = {
+    **{prefix: _RENAMED_2025.get(line, line) for prefix, line in INCOME_RULES.items()
+       if prefix[:2] not in ('67', '77', '79')},
+    # operating: disposals of fixed assets and investment grants released (former 775, 675, 777)
+    '775': 'other_income', '675': 'other_expenses', '777': 'operating_grants',
+    # disposals of financial assets (former 7756, 6756): with the financial disposals of 7671/6671
+    '7756': 'fin_disposal_gains', '6756': 'fin_disposal_losses',
+    # exceptional: one line each, the exceptional allowances and reversals (687, 787) included
+    '67': 'exc_expense', '687': 'exc_expense', '77': 'exc_income', '787': 'exc_income',
+    # the former expense transfers
+    '79': 'other_income', '791': 'other_income', '796': 'fin_interest', '797': 'exc_income',
+}
+
+INCOME_LINES_2025 = {row[1]: row[4] for row in INCOME_STATEMENT_2025 if row[0] == 'line'}
+
+# the layouts of the Compte de resultat: (rows, rules, lines with their side)
+INCOME_LAYOUTS = {
+    False: (INCOME_STATEMENT, INCOME_RULES, INCOME_LINES),
+    REFORM_2025: (INCOME_STATEMENT_2025, INCOME_RULES_2025, INCOME_LINES_2025),
+}
+
+
+def income_target(code, layout=False):
+    """(line, known) of the account ``code`` in the Compte de resultat of ``layout`` (False: before 2025); None for
+    a line when the code is not one of classes 6 and 7."""
+    rule = longest_prefix(code, INCOME_LAYOUTS[layout][1])
     return rule, rule is not None
 
 

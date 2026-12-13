@@ -23,9 +23,9 @@ Included modules
 * **om_l10n_fr_das2** - France - DAS2 Declaration: the fees, commissions,
   brokerage and royalties paid to third parties, checked and exported in the
   file format of the DGFiP.
-* **om_l10n_fr_intrastat** - France - Intrastat: the DEB on DEBWEB2,
-  statistical survey (EMEBI) and VAT summary statement, with the DTI+ XML
-  files.
+* **om_l10n_fr_intrastat** - France - Intrastat: the statistical survey
+  (EMEBI) and the VAT summary statement (état récapitulatif TVA) that replaced
+  the DEB in 2022, on DEBWEB2, with the DTI+ XML files.
 * **om_account_bank_statement_import_cfonb** - CFONB 120 bank statement files of
   French banks.
 

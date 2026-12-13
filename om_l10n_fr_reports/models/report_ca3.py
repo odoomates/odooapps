@@ -9,6 +9,23 @@ from .pcg import CA3
 _lt = LazyTranslate(__name__)
 
 TAX_REPORT = 'l10n_fr_account.tax_report'
+# line 22 of the form: the credit of line 27 of the previous return
+CARRIED_CREDIT = ('box_22', '_applied_carryover_balance')
+
+
+class _Ca3Evaluator(_Evaluator):
+    """ The figures of the French tax report, line 22 brought in from the closings of the previous periods """
+
+    def __init__(self, env, report, options, carried_credit=0.0):
+        super().__init__(env, report, options)
+        self.carried_credit = carried_credit
+        self.carried_expression = self.by_code.get((report.id, *CARRIED_CREDIT))
+
+    def _external_engine(self, expression):
+        value = super()._external_engine(expression)
+        if expression == self.carried_expression and not value:
+            return self.carried_credit
+        return value
 
 
 class OmL10nFrCa3(models.AbstractModel):
@@ -93,11 +110,29 @@ class OmL10nFrCa3(models.AbstractModel):
     @api.model
     def _fr_evaluator(self, options):
         report = self._fr_tax_report()
-        return _Evaluator(self.env, report, {
+        return _Ca3Evaluator(self.env, report, {
             'date_from': options['date_from'], 'date_to': options['date_to'],
             'target_move': options.get('target_move', 'posted'),
             'used_context': {'company_id': self.env.company.id, 'journal_ids': options.get('journal_ids') or []},
-        })
+        }, carried_credit=self._fr_carried_credit(options))
+
+    @api.model
+    def _fr_carried_credit(self, options):
+        """The VAT credit the closings of the previous periods carry forward to this return (line 22), when the
+        company carries its credit: what the Close Tax Period of the period brings in, the debit balance of the
+        Tax Receivable Account at the end of the period without its tax lines and without the closings of the
+        period itself."""
+        company = self.env.company
+        account = company.om_tax_receivable_account_id
+        if not company.om_tax_carry_credit or not account:
+            return 0.0
+        [balance] = self.env['account.move.line']._read_group([
+            ('company_id', '=', company.id), ('account_id', '=', account.id), ('parent_state', '=', 'posted'),
+            ('date', '<=', options['date_to']), ('tax_line_id', '=', False),
+            '|', ('move_id.om_tax_closing_date', '=', False),
+            ('move_id.om_tax_closing_date', '<', options['date_from']),
+        ], [], ['balance:sum'])[0]
+        return max(balance or 0.0, 0.0)
 
     @api.model
     def _fr_compute(self, options):
@@ -177,6 +212,25 @@ class OmL10nFrCa3(models.AbstractModel):
     @api.model
     def _om_line_action(self, options, line_id):
         return self._om_cell_action(options, line_id, 'tax') or self._om_cell_action(options, line_id, 'base')
+
+    # ------------------------------------------------------------------
+    # Tax closing: the taxes of the company of the return
+    # ------------------------------------------------------------------
+
+    @api.model
+    def _fr_tax_company(self):
+        company = self.env.company
+        return company if self._fr_is_french(company) else False
+
+    @api.model
+    def _om_report_buttons(self, options):
+        return super()._om_report_buttons(options) + self._odr_tax_closing_button(options, self._fr_tax_company())
+
+    @api.model
+    def _om_report_button_action(self, options, key):
+        if key == 'tax_closing':
+            return self._odr_tax_closing_action(options, self._fr_tax_company())
+        return super()._om_report_button_action(options, key)
 
     @api.model
     def _om_export_extra(self, options):

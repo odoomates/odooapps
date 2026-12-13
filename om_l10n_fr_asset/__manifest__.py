@@ -17,6 +17,7 @@
         'views/account_asset_views.xml',
         'views/derogatory_line_views.xml',
         'report/derogatory_report.xml',
+        'wizard/asset_tax_addback_views.xml',
     ],
     'post_init_hook': '_post_init_hook',
 }

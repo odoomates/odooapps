@@ -1,5 +1,5 @@
-""" French régime codes and departments of the DEB (EMEBI and VAT summary statement), as described in the
-customs notice of the monthly statistical survey on intra-EU trade in goods (EMEBI). """
+""" French régime codes and departments of the EMEBI and the VAT summary statement (formerly the DEB), as described
+in the customs notice of the monthly statistical survey on intra-EU trade in goods (EMEBI). """
 import re
 
 REGIMES = [

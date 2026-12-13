@@ -1,9 +1,9 @@
 {
-    'name': 'France - Intrastat (DEB, EMEBI and VAT Summary Statement)',
+    'name': 'France - Intrastat (EMEBI and VAT Summary Statement)',
     'version': '20.0.1.0.0',
     'category': 'Accounting/Localizations',
-    'summary': 'French DEB on DEBWEB2: statistical survey (EMEBI) and VAT summary statement (état récapitulatif), '
-               'régime codes, department, DTI+ XML file, survey years and checks',
+    'summary': 'French statistical survey (EMEBI) and VAT summary statement (état récapitulatif), which replaced the '
+               'DEB in 2022, on DEBWEB2: régime codes, department, DTI+ XML file, survey years and checks',
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
