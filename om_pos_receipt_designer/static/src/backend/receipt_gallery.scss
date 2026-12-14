@@ -1,0 +1,64 @@
+.o_om_gallery {
+    // the action dialog has no body padding
+    padding: 0 1rem 1rem;
+    .o_om_gallery_search {
+        width: 220px;
+        flex: 0 0 auto;
+    }
+    .o_om_gallery_grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+        gap: 16px;
+        max-height: 62vh;
+        overflow-y: auto;
+        padding: 4px;
+    }
+    .o_om_gallery_card {
+        border: 1px solid $border-color;
+        border-radius: 8px;
+        padding: 8px;
+        cursor: pointer;
+        background-color: $o-view-background-color;
+        &:hover,
+        &:focus {
+            border-color: $o-brand-primary;
+            box-shadow: 0 0 0 2px rgba($o-brand-primary, 0.25);
+            outline: none;
+        }
+    }
+    .o_om_gallery_thumb {
+        position: relative;
+        height: 300px;
+        overflow: hidden;
+        border-radius: 4px;
+        background-color: #f3f3f3;
+        iframe {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 540px;
+            height: 840px;
+            border: 0;
+            background-color: #ffffff;
+            pointer-events: none;
+            transform: translateX(-50%) scale(0.34);
+            transform-origin: top center;
+        }
+    }
+    .o_om_gallery_empty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        padding: 8px;
+        text-align: center;
+    }
+    .o_om_gallery_name {
+        font-weight: bold;
+        margin-top: 6px;
+    }
+    .o_om_gallery_tags .badge {
+        margin: 2px 2px 0 0;
+        font-weight: normal;
+    }
+}

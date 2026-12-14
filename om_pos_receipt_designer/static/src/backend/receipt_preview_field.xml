@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="om_pos_receipt_designer.ReceiptPreviewField" owl="1">
+        <div class="o_om_receipt_preview">
+            <div t-if="!this.hasValue" class="text-muted p-3">No paid order yet: sell one in the point of sale to see the preview.</div>
+            <div t-else="" class="o_om_receipt_frame">
+                <div t-if="!this.state.html" class="o_om_receipt_loading"><span class="spinner-border spinner-border-sm text-muted" role="status"/></div>
+                <div class="o_om_receipt_toolbar d-flex align-items-center gap-1">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-secondary" t-att-class="this.state.zoom === 'fit' ? 'active' : ''" t-on-click="() => this.setZoom('fit')" title="Show the whole receipt">Fit</button>
+                        <button type="button" class="btn btn-secondary" t-att-class="this.state.zoom === 1 ? 'active' : ''" t-on-click="() => this.setZoom(1)">100%</button>
+                        <button type="button" class="btn btn-secondary" t-on-click="() => this.zoomBy(-0.1)" title="Zoom out" aria-label="Zoom out">−</button>
+                        <button type="button" class="btn btn-secondary" t-on-click="() => this.zoomBy(0.1)" title="Zoom in" aria-label="Zoom in">+</button>
+                    </div>
+                    <span class="small px-1"><t t-out="this.state.percent"/>%</span>
+                    <button type="button" class="btn btn-sm btn-secondary" t-on-click="() => this.openFull()" >Full screen</button>
+                </div>
+                <div class="o_om_receipt_viewport" t-ref="viewport">
+                    <div class="o_om_receipt_stage" t-ref="stage">
+                        <iframe src="about:blank" class="o_om_receipt_iframe" t-ref="iframe"/>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="om_pos_receipt_designer.ReceiptFullDialog" owl="1">
+        <Dialog size="'xl'" title="this.title">
+            <div class="o_om_receipt_full">
+                <iframe class="o_om_receipt_iframe" t-att-srcdoc="this.props.html" t-ref="iframe" t-on-load="() => this.onLoad()"/>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-on-click="() => this.print()">Print</button>
+                <button class="btn btn-secondary" t-on-click="this.props.close">Close</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

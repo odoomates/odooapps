@@ -1,0 +1,493 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <!--
+        Receipt designer on top of the standard receipt. Every change is driven by `omr` (values of the
+        layout of the order's point of sale, see receipt_values.js): when it is false the receipt is the
+        standard one. Stock blocks get an `om-s-*` class only when a design applies, for the section
+        order and the rules of the layout.
+    -->
+    <t t-name="om_pos_receipt_designer.OrderReceipt" t-inherit="point_of_sale.OrderReceipt" t-inherit-mode="extension" owl="1">
+        <xpath expr="//div[hasclass('pos-receipt')]" position="attributes">
+            <attribute name="t-att-class">(omr and omr.design and omr.root_class) or ''</attribute>
+        </xpath>
+
+        <!-- header -->
+        <xpath expr="//t[@t-if='receipt.company.logo']" position="before">
+            <t t-if="omr and omr.design">
+                <style t-out="omr.css"/>
+                <div t-if="omr.deco_top or omr.frame_strip or (omr.deco_image and omr.decoration_image_position != 'footer')" class="om-top">
+                    <div t-if="omr.frame_strip" class="om-deco-top"><img t-att-src="omr.frame_strip"/></div>
+                    <div t-if="omr.deco_top" class="om-deco-top"><img t-att-src="omr.deco_top"/></div>
+                    <img t-if="omr.deco_image and omr.decoration_image_position == 'header'" class="om-deco-img mb-2" t-att-src="omr.deco_image"/>
+                    <img t-if="omr.deco_image and omr.decoration_image_position == 'side'" class="om-side-img" t-att-src="omr.deco_image"/>
+                </div>
+                <div class="w-100 mb-2 om-header">
+                    <div t-if="omr.show_logo and omr.logo_url" class="om-logo mb-2"><img t-att-src="omr.logo_url" alt="Logo"/></div>
+                    <div t-elif="omr.icon_uri" class="om-logo om-icon mb-1"><img t-att-src="omr.icon_uri"/></div>
+                    <div t-if="omr.brand_style == 'name' and omr.company_name" class="w-100 text-center om-brand-name" t-out="omr.company_name"/>
+                    <div t-if="omr.brand_style == 'name' and omr.tagline" class="w-100 text-center om-tagline om-brand-tagline" dir="auto" t-out="omr.tagline"/>
+                    <div t-if="omr.brand_style == 'name' and omr.tagline_2" class="w-100 text-center om-tagline" dir="auto" t-out="omr.tagline_2"/>
+                    <div t-if="omr.header_text" class="w-100 text-center mt-2 om-text" dir="auto" t-out="omr.header_text"/>
+                    <div t-if="omr.header_text_2" class="w-100 text-center mt-1 om-text" dir="auto" t-out="omr.header_text_2"/>
+                </div>
+                <div t-if="omr.header_curve" class="om-deco-top om-header-curve mb-2"><img t-att-src="omr.header_curve"/></div>
+                <t t-if="omr.company_header">
+                    <t t-set="om_company_class" t-value="'d-flex gap-2 pt-1 om-s-company om-company-top'"/>
+                    <t t-call="om_pos_receipt_designer.Company"/>
+                </t>
+                <div t-if="omr.big_number" class="w-100 text-center om-big-number" t-out="omr.big_number"/>
+            </t>
+        </xpath>
+        <xpath expr="//t[@t-if='receipt.company.logo']" position="attributes">
+            <attribute name="t-if">receipt.company.logo and !(omr and omr.design)</attribute>
+        </xpath>
+        <xpath expr="//t[@t-if='!receipt.company.logo']" position="attributes">
+            <attribute name="t-if">!receipt.company.logo and !(omr and omr.design)</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('pos-receipt-contact')]" position="before">
+            <t t-if="omr and omr.design">
+                <div t-if="omr.title_text" class="w-100 text-center mb-2 om-title" dir="auto" t-out="omr.title_text"/>
+                <t t-if="omr.info_style != 'standard'" t-call="om_pos_receipt_designer.OrderInfo"/>
+            </t>
+        </xpath>
+        <xpath expr="//div[hasclass('pos-receipt-contact')]" position="attributes">
+            <attribute name="t-att-class">(omr and omr.design and 'om-s-contact') or ''</attribute>
+        </xpath>
+        <!-- the company details of a design are printed by its company block -->
+        <xpath expr="//t[@t-if='receipt.company.contact_address']" position="attributes">
+            <attribute name="t-if">receipt.company.contact_address and !(omr and omr.design)</attribute>
+        </xpath>
+        <xpath expr="//t[@t-if='receipt.company.phone']" position="attributes">
+            <attribute name="t-if">receipt.company.phone and !(omr and omr.design)</attribute>
+        </xpath>
+        <xpath expr="//t[@t-if='receipt.company.vat']" position="attributes">
+            <attribute name="t-if">receipt.company.vat and !(omr and omr.design)</attribute>
+        </xpath>
+        <xpath expr="//t[@t-if='receipt.company.email']" position="attributes">
+            <attribute name="t-if">receipt.company.email and !(omr and omr.design)</attribute>
+        </xpath>
+        <xpath expr="//t[@t-if='receipt.company.website']" position="attributes">
+            <attribute name="t-if">receipt.company.website and !(omr and omr.design)</attribute>
+        </xpath>
+        <xpath expr="//t[@t-if='receipt.cashier']" position="attributes">
+            <attribute name="t-if">receipt.cashier and !(omr and omr.hide_cashier)</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('pos-receipt-contact')]" position="after">
+            <t t-if="omr and omr.design and omr.customer">
+                <t t-set="om_customer" t-value="omr.customer"/>
+                <div class="pos-receipt-customer mt-2 text-center om-customer">
+                    <div>
+                        <t t-if="om_customer.parent_name"><span t-esc="om_customer.parent_name"/>, </t>
+                        <span t-esc="om_customer.name"/>
+                    </div>
+                    <div t-if="omr.customer_address"><span t-esc="omr.customer_address"/></div>
+                    <div t-if="om_customer.vat"><span t-esc="om_customer.vat"/></div>
+                    <div t-if="omr.show_customer_phone and om_customer.phone" class="om-customer-phone"><span t-esc="om_customer.phone"/></div>
+                </div>
+            </t>
+        </xpath>
+
+        <!-- lines -->
+        <xpath expr="//div[hasclass('orderlines')]" position="before">
+            <div t-if="omr and omr.design and omr.separator" class="om-sep om-sep-lines"/>
+        </xpath>
+        <xpath expr="//div[hasclass('orderlines')]" position="attributes">
+            <attribute name="t-if">!(omr and omr.designed_lines)</attribute>
+            <attribute name="t-att-class">(omr and omr.design and 'om-s-lines') or ''</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('orderlines')]" position="after">
+            <t t-if="omr and omr.designed_lines">
+                <div class="om-lines-block">
+                    <t t-set="om_prices" t-value="!omr.basic"/>
+                    <t t-set="om_l2" t-value="omr.l2"/>
+                    <table class="om-lines om-normal mt-2">
+                        <thead t-if="omr.lines_style == 'table'">
+                            <tr>
+                                <th class="text-start"><t t-out="omr.l1.item"/><span t-if="om_l2 and om_l2.item" class="om-l2" t-out="om_l2.item"/></th>
+                                <th class="om-qty"><t t-out="omr.l1.qty"/><span t-if="om_l2 and om_l2.qty" class="om-l2" t-out="om_l2.qty"/></th>
+                                <th t-if="om_prices and omr.show_unit_price" class="om-num"><t t-out="omr.l1.price"/><span t-if="om_l2 and om_l2.price" class="om-l2" t-out="om_l2.price"/></th>
+                                <th t-if="om_prices" class="om-num"><t t-out="omr.l1.amount"/><span t-if="om_l2 and om_l2.amount" class="om-l2" t-out="om_l2.amount"/></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="omr.lines" t-as="om_line" t-key="om_line.key" class="om-line">
+                                <td class="text-start om-name">
+                                    <t t-if="omr.lines_style == 'minimal' and om_line.om_qty != '1'"><t t-out="om_line.om_qty"/> x </t><t t-out="om_line.name"/>
+                                    <div t-if="om_line.attributes" class="om-sub" t-out="om_line.attributes"/>
+                                    <div t-if="om_line.discount" class="om-sub">-<t t-out="om_line.discount"/>%</div>
+                                    <div t-if="om_line.note" class="om-sub" t-out="om_line.note"/>
+                                </td>
+                                <td t-if="omr.lines_style == 'table'" class="om-qty" t-out="om_line.om_qty"/>
+                                <td t-if="omr.lines_style == 'table' and om_prices and omr.show_unit_price" class="om-num" t-out="om_line.om_price"/>
+                                <td t-if="om_prices" class="om-num" t-out="om_line.om_total"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+            <!-- totals of the design, and the subtotal and taxes of the standard totals -->
+            <div t-if="omr and omr.design and omr.separator and !omr.basic" class="om-sep om-sep-totals"/>
+            <t t-if="omr and omr.design and !omr.basic and !omr.designed_totals and omr.hide_tax_groups and (omr.show_subtotal or omr.tax_total or omr.tax_table)">
+                <div class="om-tax-block">
+                    <div t-if="omr.show_subtotal" class="d-flex">
+                        <span class="text-nowrap mw-100">Subtotal</span>
+                        <span t-out="omr.subtotal" class="ms-auto"/>
+                    </div>
+                    <div t-if="omr.tax_total" class="d-flex">
+                        <span class="text-nowrap mw-100">Taxes</span>
+                        <span t-out="omr.tax_amount" class="ms-auto"/>
+                    </div>
+                    <table t-if="omr.tax_table" class="om-tax-table om-small mt-1 mb-1">
+                        <thead>
+                            <tr>
+                                <th class="text-start">Tax</th>
+                                <th class="text-end">Base</th>
+                                <th class="text-end">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="omr.taxes" t-as="om_tax" t-key="om_tax.id">
+                                <td class="text-start" t-out="om_tax.name"/>
+                                <td class="text-end" t-out="om_tax.base"/>
+                                <td class="text-end" t-out="om_tax.amount"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+            <t t-if="omr and omr.designed_totals and !omr.basic">
+                <t t-call="om_pos_receipt_designer.DesignedTotals"/>
+            </t>
+        </xpath>
+
+        <!-- standard totals and payments: hidden by a design, or kept with their class (section order) -->
+        <xpath expr="//t[@t-if='!isTaxIncluded']/div[hasclass('pos-receipt-right-align')]" position="attributes">
+            <attribute name="t-att-class">(omr and omr.design and (omr.designed_totals or omr.separator or omr.basic or omr.hide_tax_groups or omr.hide_subtotal ? 'om-s-dashes d-none' : 'om-s-dashes')) or ''</attribute>
+        </xpath>
+        <xpath expr="//span[@t-esc='env.pos.format_currency(receipt.subtotal)']/.." position="attributes">
+            <attribute name="t-att-class">(omr and omr.design and (omr.designed_totals or omr.basic or omr.hide_tax_groups or omr.hide_subtotal ? 'om-s-subtotal d-none' : 'om-s-subtotal')) or ''</attribute>
+        </xpath>
+        <xpath expr="//t[@t-if='!isTaxIncluded']/t[@t-foreach='receipt.tax_details']/div" position="attributes">
+            <attribute name="t-att-class">(omr and omr.design and (omr.designed_totals or omr.hide_tax_groups or omr.basic ? 'om-s-taxes d-none' : 'om-s-taxes')) or ''</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('pos-receipt')]/div[hasclass('pos-receipt-right-align')]" position="attributes">
+            <attribute name="t-att-class">(omr and omr.design and (omr.designed_totals or omr.separator or omr.basic ? 'om-s-dashes d-none' : 'om-s-dashes')) or ''</attribute>
+        </xpath>
+        <xpath expr="//span[@t-esc='env.pos.format_currency(receipt.total_with_tax)']/.." position="attributes">
+            <attribute name="t-att-class">(omr and omr.design and (omr.designed_totals or omr.basic ? 'om-s-total d-none' : 'om-s-total')) or ''</attribute>
+        </xpath>
+        <xpath expr="//span[@t-esc='env.pos.format_currency(receipt.total_with_tax)']/.." position="after">
+            <t t-if="omr and omr.tax_included and !omr.designed_totals and !omr.basic">
+                <div t-foreach="omr.taxes" t-as="om_tax" t-key="om_tax.id" class="d-flex om-included om-small">
+                    <span>(<t t-out="omr.l1.incl_tax"/> <t t-out="om_tax.name"/>)</span>
+                    <span t-out="om_tax.amount" class="ms-auto"/>
+                </div>
+            </t>
+        </xpath>
+        <xpath expr="//span[@t-esc='env.pos.format_currency(receipt.rounding_applied)']/.." position="attributes">
+            <attribute name="t-att-class">(omr and omr.design and (omr.hide_rounding or omr.basic ? 'om-s-rounding d-none' : 'om-s-rounding')) or ''</attribute>
+        </xpath>
+        <xpath expr="//span[@t-esc='env.pos.format_currency(receipt.total_rounded)']/.." position="attributes">
+            <attribute name="t-att-class">(omr and omr.design and (omr.designed_totals or omr.basic ? 'om-s-topay d-none' : 'om-s-topay')) or ''</attribute>
+        </xpath>
+        <xpath expr="//span[@t-esc='env.pos.format_currency_no_symbol(line.amount)']/.." position="attributes">
+            <attribute name="t-att-class">(omr and omr.design and (omr.hide_payments or omr.basic ? 'om-s-payment d-none' : 'om-s-payment')) or ''</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('receipt-change')]" position="attributes">
+            <attribute name="t-att-class">(omr and omr.design and (omr.hide_change or omr.basic ? 'om-s-change d-none' : 'om-s-change')) or ''</attribute>
+        </xpath>
+        <xpath expr="//span[@t-esc='env.pos.format_currency(receipt.total_discount)']/.." position="attributes">
+            <attribute name="t-att-class">(omr and omr.design and (omr.designed_totals or omr.basic ? 'om-s-discount d-none' : 'om-s-discount')) or ''</attribute>
+        </xpath>
+        <xpath expr="//t[@t-if='receipt.total_discount']" position="after">
+            <t t-if="omr and omr.design and !omr.designed_totals and !omr.basic">
+                <div t-if="omr.savings" class="text-center om-savings om-normal pt-1">You saved <span class="fw-bolder" t-out="omr.savings"/></div>
+                <div t-if="omr.item_count" class="d-flex om-item-count">
+                    <span>Total items</span>
+                    <span t-out="omr.item_count" class="ms-auto"/>
+                </div>
+            </t>
+        </xpath>
+        <xpath expr="//t[@id='tax-details']/div" position="attributes">
+            <attribute name="t-att-class">(omr and omr.design and (omr.designed_totals or omr.hide_tax_groups or omr.basic ? 'om-s-taxes-incl d-none' : 'om-s-taxes-incl')) or ''</attribute>
+        </xpath>
+        <xpath expr="//span[@t-esc='env.pos.format_currency(receipt.total_tax)']/.." position="attributes">
+            <attribute name="t-att-class">(omr and omr.design and (omr.designed_totals or omr.hide_tax_groups or omr.basic ? 'om-s-taxes-incl d-none' : 'om-s-taxes-incl')) or ''</attribute>
+        </xpath>
+        <!-- invoice request of self-invoicing: hidden, or printed in the QR code of the design -->
+        <xpath expr="//div[@t-if='receipt.pos_qr_code']" position="attributes">
+            <attribute name="t-if">receipt.pos_qr_code and !(omr and (omr.hide_stock_qr or omr.basic))</attribute>
+        </xpath>
+
+        <!-- footer -->
+        <xpath expr="//div[hasclass('after-footer')]" position="before">
+            <t t-if="omr and omr.design">
+                <t t-call="om_pos_receipt_designer.DesignedFooter"/>
+            </t>
+        </xpath>
+        <xpath expr="//div[hasclass('pos-receipt')]/div[hasclass('pos-receipt-order-data')]" position="before">
+            <t t-if="omr and omr.design and omr.company_footer">
+                <t t-set="om_company_class" t-value="'d-flex gap-2 pt-3 om-s-company'"/>
+                <t t-call="om_pos_receipt_designer.Company"/>
+            </t>
+        </xpath>
+        <xpath expr="//div[hasclass('pos-receipt')]/div[hasclass('pos-receipt-order-data')]/div[t[@t-esc='receipt.name']]" position="before">
+            <p t-if="omr and omr.show_powered_by" class="om-powered-by">Powered by Odoo</p>
+        </xpath>
+        <xpath expr="//div[hasclass('pos-receipt')]/div[hasclass('pos-receipt-order-data')]/div[t[@t-esc='receipt.name']]" position="attributes">
+            <attribute name="t-if">!(omr and omr.design and (omr.hide_ticket or omr.hide_ref))</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('pos-receipt')]/div[hasclass('pos-receipt-order-data')]/t[@t-if='receipt.date.localestring']" position="attributes">
+            <attribute name="t-if">receipt.date.localestring and !(omr and omr.design and (omr.hide_ticket or omr.hide_date))</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('pos-receipt')]/div[hasclass('pos-receipt-order-data')]/t[@t-else='']" position="attributes">
+            <attribute name="t-elif">!(omr and omr.design and (omr.hide_ticket or omr.hide_date))</attribute>
+            <attribute name="t-else"/>
+        </xpath>
+        <xpath expr="//div[hasclass('pos-receipt')]/div[hasclass('pos-receipt-order-data')]" position="after">
+            <div t-if="omr and omr.design and (omr.deco_bottom or omr.frame_strip or (omr.deco_image and omr.decoration_image_position == 'footer'))" class="om-bottom">
+                <img t-if="omr.deco_image and omr.decoration_image_position == 'footer'" class="om-deco-img mt-2" t-att-src="omr.deco_image"/>
+                <div t-if="omr.deco_bottom" class="om-deco-bottom mt-2"><img t-att-src="omr.deco_bottom"/></div>
+                <div t-if="omr.frame_strip" class="om-deco-bottom"><img t-att-src="omr.frame_strip"/></div>
+            </div>
+        </xpath>
+    </t>
+
+    <!-- lines of the standard receipt with the options of a design -->
+    <t t-name="om_pos_receipt_designer.OrderLinesReceipt" t-inherit="point_of_sale.OrderLinesReceipt" t-inherit-mode="extension" owl="1">
+        <xpath expr="//span[hasclass('price_display')]" position="before">
+            <span t-if="line.omQtyAfter" class="om-qty-after fw-bolder">x<t t-esc="line.omQtyAfter"/></span>
+        </xpath>
+        <xpath expr="//span[hasclass('price_display')]" position="attributes">
+            <attribute name="t-if">!line.omBasic</attribute>
+        </xpath>
+        <xpath expr="//t[@t-else='']/div[@t-esc='line.product_name_wrapped[0]']" position="attributes">
+            <attribute name="t-if">!line.omQtyAfter</attribute>
+        </xpath>
+        <xpath expr="//t[@t-else='']/div[@t-esc='line.product_name_wrapped[0]']" position="after">
+            <div t-if="line.omQtyAfter" class="responsive-price">
+                <t t-esc="line.product_name_wrapped[0]"/>
+                <span class="om-qty-after fw-bolder">x<t t-esc="line.omQtyAfter"/></span>
+                <span t-if="!line.omBasic" t-esc="env.pos.format_currency_no_symbol(line.price_display)" class="price_display pos-receipt-right-align"/>
+            </div>
+        </xpath>
+        <xpath expr="//t[@t-if=&quot;line.display_discount_policy == 'without_discount' and line.price != line.price_lst&quot;]" position="attributes">
+            <attribute name="t-if">line.display_discount_policy == 'without_discount' and line.price != line.price_lst and !line.omBasic</attribute>
+        </xpath>
+        <xpath expr="//t[@t-elif='line.discount !== 0']" position="attributes">
+            <attribute name="t-elif">line.discount !== 0 and !line.omBasic</attribute>
+        </xpath>
+        <xpath expr="//t[@t-if='line.discount !== 0']" position="attributes">
+            <attribute name="t-if">line.discount !== 0 and !line.omBasic and !line.omHideDiscount</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('pos-receipt-qty-per-price')]" position="attributes">
+            <attribute name="t-if">!line.omDesign</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('pos-receipt-qty-per-price')]" position="after">
+            <div t-if="line.omDesign and !line.omHidePriceLine" class="pos-receipt-qty-per-price pos-receipt-left-padding">
+                <t t-if="!line.omQtyAfter">
+                    <t t-esc="Math.round(line.quantity * Math.pow(10, env.pos.dp['Product Unit of Measure'])) / Math.pow(10, env.pos.dp['Product Unit of Measure'])"/>
+                    <t t-if="!line.is_in_unit" t-esc="line.unit_name"/>
+                </t>
+                <t t-if="!line.omHideUnitPrice">
+                    x
+                    <t t-esc="env.pos.format_currency(line.price_display_one)"/>
+                </t>
+                <span t-if="!line.omBasic and !line.omQtyAfter" class="price_display pos-receipt-right-align">
+                    <t t-esc="env.pos.format_currency_no_symbol(line.price_display)"/>
+                </span>
+            </div>
+        </xpath>
+        <xpath expr="//t[@t-if='line.customer_note']" position="before">
+            <div t-if="line.omAttributes" class="pos-receipt-left-padding om-attributes fst-italic" t-esc="line.omAttributes"/>
+        </xpath>
+    </t>
+
+    <t t-name="om_pos_receipt_designer.OrderInfo" owl="1">
+        <div class="w-100 om-normal om-info">
+            <div class="om-rule"/>
+            <table t-if="omr.info_style == 'labels' or omr.info_style == 'labels_till'" class="om-info-table"><tbody>
+                <tr t-if="omr.show_order_ref">
+                    <td class="om-k" t-out="omr.l1.receipt_no"/><td class="om-c">:</td>
+                    <td t-if="omr.info_style == 'labels'" t-out="omr.ref_no"/>
+                    <td t-else="" t-out="omr.trans_no"/>
+                </tr>
+                <tr t-if="omr.show_date">
+                    <td class="om-k" t-out="omr.l1.date"/><td class="om-c">:</td>
+                    <td t-out="omr.date"/>
+                </tr>
+                <tr t-if="omr.info_style == 'labels_till'">
+                    <td class="om-k" t-out="omr.l1.till"/><td class="om-c">:</td>
+                    <td><t t-out="omr.store_no"/><t t-if="omr.cashier">&#160;&#160;&#160;<t t-out="omr.l1.cashier"/>: <t t-out="omr.cashier"/></t></td>
+                </tr>
+                <tr t-if="omr.info_style == 'labels' and omr.cashier">
+                    <td class="om-k" t-out="omr.l1.cashier"/><td class="om-c">:</td>
+                    <td t-out="omr.cashier"/>
+                </tr>
+                <tr t-if="omr.table_name">
+                    <td class="om-k" t-out="omr.l1.table"/><td class="om-c">:</td>
+                    <td t-out="omr.table_name"/>
+                </tr>
+            </tbody></table>
+            <t t-if="omr.info_style == 'restaurant'">
+                <div class="w-100 text-center om-large"><t t-if="omr.table_name"><t t-out="omr.l1.table"/>: <t t-out="omr.table_name"/> | </t><t t-out="omr.l1.order"/>: #<t t-out="omr.trans_no"/></div>
+                <div t-if="omr.show_date" class="w-100 text-center"><t t-out="omr.l1.date"/>: <t t-out="omr.date"/></div>
+                <div t-if="omr.cashier" class="w-100 text-center"><t t-out="omr.l1.cashier"/>: <t t-out="omr.cashier"/></div>
+            </t>
+            <table t-if="omr.info_style == 'oneline'" class="w-100"><tbody><tr>
+                <td class="text-start" t-out="omr.ref_no"/>
+                <td t-if="omr.show_date" class="text-end" t-out="omr.date"/>
+            </tr></tbody></table>
+            <t t-if="omr.info_style == 'store_line'">
+                <table class="w-100"><tbody><tr>
+                    <td class="text-start"><t t-out="omr.l1.store"/>: <t t-out="omr.store_no"/></td>
+                    <td t-if="omr.till_no" class="text-center"><t t-out="omr.l1.till"/>: <t t-out="omr.till_no"/></td>
+                    <td class="text-end"><t t-out="omr.l1.trans"/>: <t t-out="omr.trans_no"/></td>
+                </tr></tbody></table>
+                <div t-if="omr.show_date" class="w-100 text-center"><t t-out="omr.date"/><t t-if="omr.cashier"> | <t t-out="omr.cashier"/></t></div>
+            </t>
+            <t t-if="omr.info_style == 'number_date'">
+                <div class="w-100 text-center om-large"><t t-out="omr.l1.number"/> <t t-out="omr.trans_no"/></div>
+                <div t-if="omr.show_date" class="w-100 text-center" t-out="omr.date_weekday"/>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="om_pos_receipt_designer.DesignedTotals" owl="1">
+        <t t-set="om_l2" t-value="omr.l2"/>
+        <table class="om-totals om-large om-totals-block"><tbody>
+            <tr t-if="omr.show_subtotal">
+                <td class="text-start"><t t-out="omr.l1.subtotal"/><span t-if="om_l2 and om_l2.subtotal" class="om-l2i" dir="auto"> <t t-out="om_l2.subtotal"/></span></td>
+                <td class="text-end" t-out="omr.subtotal"/>
+            </tr>
+            <t t-if="omr.tax_display == 'standard'">
+                <tr t-foreach="omr.taxes" t-as="om_tax" t-key="om_tax.id">
+                    <td class="text-start"><t t-out="om_tax.name"/><span t-if="om_tax.word" class="om-l2i" dir="auto"> <t t-out="om_tax.word"/></span></td>
+                    <td class="text-end" t-out="om_tax.amount"/>
+                </tr>
+            </t>
+            <tr t-if="omr.tax_total">
+                <td class="text-start"><t t-out="omr.l1.tax"/><span t-if="om_l2 and om_l2.tax" class="om-l2i" dir="auto"> <t t-out="om_l2.tax"/></span></td>
+                <td class="text-end" t-out="omr.tax_amount"/>
+            </tr>
+            <tr t-if="omr.tax_table">
+                <td colspan="2" class="pt-1 pb-1">
+                    <table class="om-tax-table om-small">
+                        <thead><tr><th class="text-start"><t t-out="omr.l1.tax"/><span t-if="om_l2 and om_l2.tax" class="om-l2i" dir="auto"> <t t-out="om_l2.tax"/></span></th><th class="text-end"><t t-out="omr.l1.subtotal"/><span t-if="om_l2 and om_l2.subtotal" class="om-l2i" dir="auto"> <t t-out="om_l2.subtotal"/></span></th><th class="text-end"><t t-out="omr.l1.amount"/><span t-if="om_l2 and om_l2.amount" class="om-l2i" dir="auto"> <t t-out="om_l2.amount"/></span></th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="omr.taxes" t-as="om_tax" t-key="om_tax.id">
+                                <td class="text-start" t-out="om_tax.name"/>
+                                <td class="text-end" t-out="om_tax.base"/>
+                                <td class="text-end" t-out="om_tax.amount"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                </td>
+            </tr>
+            <tr t-if="omr.rounding">
+                <td class="text-start"><t t-out="omr.l1.rounding"/><span t-if="om_l2 and om_l2.rounding" class="om-l2i" dir="auto"> <t t-out="om_l2.rounding"/></span></td>
+                <td class="text-end" t-out="omr.rounding"/>
+            </tr>
+            <tr class="om-total-row fw-bolder">
+                <td class="text-start"><t t-out="omr.l1.total"/><span t-if="om_l2 and om_l2.total" class="om-l2i" dir="auto"> <t t-out="om_l2.total"/></span></td>
+                <td class="text-end" t-out="omr.to_pay or omr.total"/>
+            </tr>
+            <t t-if="omr.tax_included">
+                <tr t-foreach="omr.taxes" t-as="om_tax" t-key="om_tax.id" class="om-normal">
+                    <td class="text-start">(<t t-out="omr.l1.incl_tax"/> <t t-out="om_tax.name"/>)</td>
+                    <td class="text-end" t-out="om_tax.amount"/>
+                </tr>
+            </t>
+            <tr t-if="omr.savings">
+                <td class="text-start om-normal"><t t-out="omr.l1.you_saved"/><span t-if="om_l2 and om_l2.you_saved" class="om-l2i" dir="auto"> <t t-out="om_l2.you_saved"/></span></td>
+                <td class="text-end om-normal" t-out="omr.savings"/>
+            </tr>
+            <tr t-if="omr.item_count" class="om-normal">
+                <td class="text-start">Total items</td>
+                <td class="text-end" t-out="omr.item_count"/>
+            </tr>
+        </tbody></table>
+        <table t-if="omr.show_payments" class="om-totals om-large om-payments-block"><tbody>
+            <tr t-if="omr.payment_style == 'tendered'" class="om-normal">
+                <td class="text-start"><t t-out="omr.l1.tendered"/><span t-if="om_l2 and om_l2.tendered" class="om-l2i" dir="auto"> <t t-out="om_l2.tendered"/></span></td>
+                <td class="text-end" t-out="omr.tendered"/>
+            </tr>
+            <t t-else="">
+                <tr t-foreach="omr.payments" t-as="om_payment" t-key="om_payment.index" class="om-normal">
+                    <td t-if="om_payment.card" class="text-start"><img class="om-pay-icon" t-att-src="omr.contactless_uri"/><t t-out="om_payment.card_label"/> <t t-out="om_payment.card"/></td>
+                    <td t-else="" class="text-start" t-out="om_payment.name"/>
+                    <td class="text-end" t-out="om_payment.amount"/>
+                </tr>
+            </t>
+            <tr t-if="omr.change" class="om-normal">
+                <td class="text-start"><t t-out="omr.l1.change"/><span t-if="om_l2 and om_l2.change" class="om-l2i" dir="auto"> <t t-out="om_l2.change"/></span></td>
+                <td class="text-end" t-out="omr.change"/>
+            </tr>
+        </tbody></table>
+    </t>
+
+    <t t-name="om_pos_receipt_designer.Thanks" owl="1">
+        <div class="w-100 mt-2 mb-2 om-thanks">
+            <table class="w-100"><tbody><tr>
+                <td t-if="omr.orn_left" t-att-class="omr.orn_left_class"><img t-att-src="omr.orn_left"/></td>
+                <td class="text-center">
+                    <div t-if="omr.thank_you_text" t-att-class="omr.ty_class" dir="auto" t-out="omr.thank_you_text"/>
+                    <div t-if="omr.thank_you_text_2" class="om-thank-you om-large fw-bolder" dir="auto" t-out="omr.thank_you_text_2"/>
+                    <div t-if="omr.thank_you_subline" class="om-normal" dir="auto" t-out="omr.thank_you_subline"/>
+                    <div t-if="omr.thank_you_subline_2" class="om-normal" dir="auto" t-out="omr.thank_you_subline_2"/>
+                </td>
+                <td t-if="omr.orn_right" class="om-orn"><img t-att-src="omr.orn_right"/></td>
+            </tr></tbody></table>
+        </div>
+    </t>
+
+    <t t-name="om_pos_receipt_designer.DesignedFooter" owl="1">
+        <div class="w-100 text-center mt-2 om-footer">
+            <div t-if="omr.separator" class="om-sep"/>
+            <t t-if="omr.thank_you_position == 'top' and (omr.thank_you_text or omr.thank_you_subline)" t-call="om_pos_receipt_designer.Thanks"/>
+            <div t-if="omr.footer_text" class="w-100 mb-2 om-text" dir="auto" t-out="omr.footer_text"/>
+            <div t-if="omr.footer_text_2" class="w-100 mb-2 om-text" dir="auto" t-out="omr.footer_text_2"/>
+            <div t-if="omr.return_policy" class="w-100 mb-2 om-small om-text om-return-policy">
+                <div class="fw-bolder">Return policy</div>
+                <div dir="auto" t-out="omr.return_policy"/>
+                <div t-if="omr.return_policy_2" dir="auto" t-out="omr.return_policy_2"/>
+            </div>
+            <div t-if="omr.qr_image and omr.qr_layout == 'stacked'" class="w-100 mt-2 mb-2 om-qr-block">
+                <img class="om-qr" t-att-src="omr.qr_image"/>
+                <div t-if="omr.qr_invoice" class="fw-bolder om-normal">Scan me to request an invoice for your purchase.</div>
+                <div t-elif="omr.qr_caption" class="om-small" t-out="omr.qr_caption"/>
+            </div>
+            <table t-if="omr.qr_image and omr.qr_layout == 'side'" class="w-100 mt-2 mb-2 om-qr-side"><tbody><tr>
+                <td class="om-qr-cell" style="width: 38%;"><img t-att-src="omr.qr_image"/></td>
+                <td t-if="omr.qr_invoice" class="text-start ps-3 fw-bolder om-normal">Scan me to request an invoice for your purchase.</td>
+                <td t-else="" class="text-start ps-3 om-normal" t-out="omr.qr_caption"/>
+            </tr></tbody></table>
+            <div t-if="omr.barcode_image" class="w-100 mt-2 mb-2 om-barcode-block">
+                <img class="om-barcode" t-att-src="omr.barcode_image"/>
+                <div class="om-small" t-out="omr.barcode_text"/>
+            </div>
+            <div t-if="omr.footer_website" class="w-100 om-small" t-out="omr.footer_website"/>
+            <t t-foreach="omr.social_links" t-as="om_social" t-key="om_social_index">
+                <div class="w-100 om-small" t-out="om_social"/>
+            </t>
+            <t t-if="omr.thank_you_position == 'bottom' and (omr.thank_you_text or omr.thank_you_subline)" t-call="om_pos_receipt_designer.Thanks"/>
+            <div t-if="omr.footer_icon_uri" class="w-100"><img class="om-footer-icon" t-att-src="omr.footer_icon_uri"/></div>
+        </div>
+    </t>
+
+    <t t-name="om_pos_receipt_designer.Company" owl="1">
+        <div t-att-class="om_company_class">
+            <div class="w-50 text-break text-start" style="font-size: 75%;">
+                <div t-if="omr.show_company_name and omr.company_name" class="fw-bolder om-company-name" t-out="omr.company_name"/>
+                <div t-if="omr.show_shop_name and omr.shop_name" class="pos-config-name" t-out="omr.shop_name"/>
+                <div t-if="omr.show_address and omr.address" t-out="omr.address"/>
+            </div>
+            <div class="w-50 text-break text-end" style="font-size: 75%;">
+                <div t-if="omr.show_vat and omr.vat_text" t-out="omr.vat_text"/>
+                <div t-if="omr.show_phone and omr.company_phone">Tel: <span dir="ltr" t-out="omr.company_phone"/></div>
+                <div t-if="omr.show_email and omr.company_email" t-out="omr.company_email"/>
+                <div t-if="omr.show_website and omr.company_website" t-out="omr.company_website"/>
+            </div>
+        </div>
+    </t>
+</templates>
