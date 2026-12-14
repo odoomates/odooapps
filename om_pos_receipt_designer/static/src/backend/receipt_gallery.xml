@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="om_pos_receipt_designer.ReceiptGallery" owl="1">
+        <div class="o_om_gallery" t-ref="root">
+            <ul class="nav nav-tabs mb-2">
+                <li class="nav-item"><a href="#" class="nav-link" t-att-class="this.state.tab === 'designs' ? 'active' : ''" t-on-click.prevent="() => this.setTab('designs')">Designs</a></li>
+                <li class="nav-item"><a href="#" class="nav-link" t-att-class="this.state.tab === 'mine' ? 'active' : ''" t-on-click.prevent="() => this.setTab('mine')">My layouts</a></li>
+            </ul>
+            <div class="o_om_gallery_filters d-flex flex-wrap align-items-center gap-2 mb-3">
+                <t t-if="this.state.tab === 'designs'">
+                <button type="button" class="btn btn-sm" t-att-class="this.state.category === 'all' ? 'btn-primary' : 'btn-light'"
+                        t-on-click="() => this.setCategory('all')">All</button>
+                <t t-foreach="this.categories" t-as="category" t-key="category">
+                    <button type="button" class="btn btn-sm" t-att-class="this.state.category === category ? 'btn-primary' : 'btn-light'"
+                            t-on-click="() => this.setCategory(category)" t-out="this.tagLabel(category)"/>
+                </t>
+                <select class="form-select form-select-sm w-auto" aria-label="Country" t-on-change="(ev) => this.state.country = ev.target.value">
+                    <option value="">All countries</option>
+                    <t t-foreach="this.countries" t-as="country" t-key="country">
+                        <option t-att-value="country" t-att-selected="country === this.state.country" t-out="country"/>
+                    </t>
+                </select>
+                <label class="form-check form-switch mb-0 ms-1">
+                    <input type="checkbox" class="form-check-input" t-att-checked="this.state.bwOnly" t-on-change="(ev) => this.state.bwOnly = ev.target.checked"/>
+                    <span class="form-check-label">Black &amp; white only</span>
+                </label>
+                </t>
+                <input type="search" class="form-control form-control-sm ms-auto o_om_gallery_search" placeholder="Search designs..."
+                       t-att-value="this.state.search" t-on-input="(ev) => this.state.search = ev.target.value"/>
+            </div>
+            <div class="o_om_gallery_grid">
+                <div t-if="!this.filteredDesigns.length &amp;&amp; this.state.tab === 'mine' &amp;&amp; !this.hasOwnLayouts" class="text-muted p-4">No receipt layout yet: start from one of the designs.</div>
+                <div t-elif="!this.filteredDesigns.length" class="text-muted p-4">No design matches these filters.</div>
+                <t t-foreach="this.filteredDesigns" t-as="design" t-key="this.previewKey(design)">
+                    <div class="o_om_gallery_card" role="button" tabindex="0" t-att-aria-label="design.name"
+                         t-on-click="() => this.choose(design)" t-on-keydown="(ev) => this.onCardKeydown(ev, design)">
+                        <div class="o_om_gallery_thumb" t-att-data-design="this.previewKey(design)">
+                            <iframe t-if="this.state.previews[this.previewKey(design)]" tabindex="-1" loading="lazy"
+                                    t-att-srcdoc="this.state.previews[this.previewKey(design)]"/>
+                            <div t-elif="this.previewKey(design) in this.state.previews" class="o_om_gallery_empty text-muted">No paid order to preview yet.</div>
+                            <div t-else="" class="o_om_gallery_empty"><span class="spinner-border spinner-border-sm text-muted" role="status"/></div>
+                        </div>
+                        <div class="o_om_gallery_name" t-out="design.name"/>
+                        <div class="o_om_gallery_tags">
+                            <t t-foreach="design.tags" t-as="tag" t-key="tag">
+                                <span class="badge rounded-pill bg-light text-dark" t-out="this.tagLabel(tag)"/>
+                            </t>
+                            <span t-if="design.country" class="badge rounded-pill bg-info text-dark" t-out="design.country"/>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <!-- the table and the guests pos_restaurant prints in the receipt (preview only: the point of sale
+         prints them with the template of pos_restaurant) -->
+    <t t-name="om_pos_receipt_designer.PreviewRestaurant" t-inherit="point_of_sale.OrderReceipt" t-inherit-mode="extension" owl="1">
+        <xpath expr="//div[hasclass('cashier')]" position="after">
+            <t t-if="receipt.table">
+                at table <t t-esc="receipt.table" />
+            </t>
+            <t t-if="receipt.table and receipt.customer_count">
+                <div>Guests: <t t-esc="receipt.customer_count" /></div>
+            </t>
+        </xpath>
+    </t>
+</templates>
