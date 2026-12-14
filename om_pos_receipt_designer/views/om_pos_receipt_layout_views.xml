@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_pos_receipt_layout_view_list" model="ir.ui.view">
+        <field name="name">om.pos.receipt.layout.list</field>
+        <field name="model">om.pos.receipt.layout</field>
+        <field name="arch" type="xml">
+            <tree string="Receipt Layouts" js_class="om_receipt_layout_list">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="template"/>
+                <field name="paper_width"/>
+                <field name="config_ids" widget="many2many_tags" string="Points of Sale"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="om_pos_receipt_layout_view_search" model="ir.ui.view">
+        <field name="name">om.pos.receipt.layout.search</field>
+        <field name="model">om.pos.receipt.layout</field>
+        <field name="arch" type="xml">
+            <search string="Receipt Layouts">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_pos_receipt_layout_view_form" model="ir.ui.view">
+        <field name="name">om.pos.receipt.layout.form</field>
+        <field name="model">om.pos.receipt.layout</field>
+        <field name="arch" type="xml">
+            <form string="Receipt Layout">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="bg-danger" attrs="{'invisible': [('active', '=', True)]}"/>
+                    <field name="active" invisible="1"/>
+                    <div class="row">
+                        <div class="col-xl-7">
+                            <div class="oe_title">
+                                <label for="name"/>
+                                <h1><field name="name" placeholder="e.g. Shop receipt"/></h1>
+                            </div>
+                            <group>
+                                <group>
+                                    <field name="template"/>
+                                    <field name="preview_order_id" options="{'no_create': True, 'no_open': True}" placeholder="Last paid order"/>
+                                    <field name="paper_width"/>
+                                    <field name="font_family"/>
+                                    <field name="font_size"/>
+                                    <field name="separator"/>
+                                    <field name="text_direction"/>
+                                    <field name="bw_mode"/>
+                                </group>
+                                <group>
+                                    <field name="config_ids" widget="many2many_tags" string="Points of Sale" readonly="1"/>
+                                    <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                                    <field name="title_text" placeholder="e.g. TAX INVOICE"/>
+                                    <field name="hide_prices"/>
+                                </group>
+                            </group>
+                            <notebook>
+                                <page string="Design" name="design">
+                                    <group>
+                                        <group string="Brand">
+                                            <field name="brand_style"/>
+                                            <field name="brand_size" attrs="{'invisible': [('brand_style', '=', 'none')]}"/>
+                                            <field name="brand_font" attrs="{'invisible': [('brand_style', '=', 'none')]}"/>
+                                            <field name="tagline" attrs="{'invisible': [('brand_style', '=', 'none')]}" placeholder="e.g. Fresh every day"/>
+                                            <field name="tagline_2" attrs="{'invisible': ['|', ('brand_style', '=', 'none'), ('second_lang', '=', False)]}"/>
+                                            <field name="header_icon"/>
+                                            <field name="header_icon_style" attrs="{'invisible': [('header_icon', '=', 'none')]}"/>
+                                        </group>
+                                        <group string="Colours">
+                                            <field name="accent_color" widget="color" attrs="{'readonly': [('bw_mode', '=', True)]}"/>
+                                            <field name="accent_color_2" widget="color" attrs="{'readonly': [('bw_mode', '=', True)]}"/>
+                                            <field name="decoration"/>
+                                            <field name="logo_white" attrs="{'invisible': [('decoration', '!=', 'dark_header')]}"/>
+                                            <field name="frame"/>
+                                            <field name="decoration_image" widget="image" options="{'size': [0, 90]}"/>
+                                            <field name="decoration_image_position" attrs="{'invisible': [('decoration_image', '=', False)]}"/>
+                                        </group>
+                                        <group string="Blocks">
+                                            <field name="info_style"/>
+                                            <field name="lines_style"/>
+                                            <field name="amount_symbol" attrs="{'invisible': [('lines_style', '=', 'standard')]}"/>
+                                            <field name="totals_style"/>
+                                            <field name="total_style"/>
+                                            <field name="payment_style" attrs="{'invisible': [('totals_style', '=', 'standard')]}"/>
+                                        </group>
+                                        <group string="Thank You">
+                                            <field name="thank_you_style"/>
+                                            <field name="thank_you_subline" placeholder="e.g. Visit again soon"/>
+                                            <field name="thank_you_subline_2" attrs="{'invisible': [('second_lang', '=', False)]}"/>
+                                            <field name="thank_you_position"/>
+                                            <field name="ornament"/>
+                                            <field name="footer_icon"/>
+                                            <field name="qr_layout" attrs="{'invisible': [('qr_mode', '=', 'off')]}"/>
+                                        </group>
+                                    </group>
+                                    <div class="text-muted">Thermal printers print in black only: colours, decorations and images are for the screen, the email and office printers. Turn on Black and White for a clean thermal print.</div>
+                                </page>
+                                <page string="Languages" name="languages">
+                                    <group>
+                                        <group>
+                                            <field name="receipt_lang"/>
+                                            <field name="receipt_lang_code" attrs="{'invisible': [('receipt_lang', '!=', 'fixed')], 'required': [('receipt_lang', '=', 'fixed')]}"/>
+                                            <field name="second_lang"/>
+                                        </group>
+                                    </group>
+                                    <div attrs="{'invisible': [('second_lang', '=', False)]}">
+                                        <p class="text-muted">The words of the design are printed a second time in this language. Your word wins over the translation; without either, only the first language is printed.</p>
+                                        <field name="label_ids" nolabel="1">
+                                            <tree editable="bottom" create="0" delete="0">
+                                                <field name="code" readonly="1"/>
+                                                <field name="translation"/>
+                                                <field name="value" placeholder="Your word"/>
+                                            </tree>
+                                        </field>
+                                        <button name="action_copy_label_translations" type="object" string="Copy the translations to my words" class="btn-link pl-0" icon="fa-copy"/>
+                                    </div>
+                                </page>
+                                <page string="Header" name="header">
+                                    <group>
+                                        <group string="Logo">
+                                            <field name="show_logo"/>
+                                            <field name="logo_size" attrs="{'invisible': [('show_logo', '=', False)]}"/>
+                                            <field name="logo_align" attrs="{'invisible': [('show_logo', '=', False)]}"/>
+                                        </group>
+                                        <group string="Company">
+                                            <field name="company_position"/>
+                                            <field name="show_company_name"/>
+                                            <field name="show_shop_name"/>
+                                            <field name="show_address"/>
+                                            <field name="show_phone"/>
+                                            <field name="show_email"/>
+                                            <field name="show_website"/>
+                                            <field name="show_vat"/>
+                                        </group>
+                                    </group>
+                                    <label for="header_text"/>
+                                    <field name="header_text" placeholder="e.g. Open every day from 9 am to 9 pm"/>
+                                    <label for="header_text_2"/>
+                                    <field name="header_text_2" placeholder="Same text in a second language, e.g. Arabic"/>
+                                </page>
+                                <page string="Order &amp; Lines" name="order">
+                                    <group>
+                                        <group string="Order Info">
+                                            <field name="show_order_ref"/>
+                                            <field name="show_date"/>
+                                            <field name="show_cashier"/>
+                                            <field name="show_customer"/>
+                                            <field name="show_customer_phone"/>
+                                            <field name="show_customer_address"/>
+                                            <field name="show_table"/>
+                                            <field name="show_order_note"/>
+                                            <field name="big_order_number"/>
+                                        </group>
+                                        <group string="Lines">
+                                            <field name="qty_position"/>
+                                            <field name="show_unit_price"/>
+                                            <field name="unit_price_format" attrs="{'invisible': [('show_unit_price', '=', False)]}"/>
+                                            <field name="show_line_discount"/>
+                                            <field name="show_internal_ref"/>
+                                            <field name="show_line_note"/>
+                                            <field name="line_indent"/>
+                                        </group>
+                                    </group>
+                                </page>
+                                <page string="Totals" name="totals">
+                                    <group>
+                                        <group>
+                                            <field name="show_subtotal"/>
+                                            <field name="tax_display"/>
+                                            <field name="show_savings"/>
+                                            <field name="show_rounding"/>
+                                            <field name="big_total"/>
+                                        </group>
+                                        <group>
+                                            <field name="show_item_count"/>
+                                            <field name="show_payments"/>
+                                            <field name="show_change"/>
+                                        </group>
+                                    </group>
+                                </page>
+                                <page string="Footer" name="footer">
+                                    <group>
+                                        <group string="QR Code and Barcode">
+                                            <field name="qr_mode"/>
+                                            <field name="qr_value" attrs="{'invisible': [('qr_mode', 'not in', ('url', 'text'))], 'required': [('qr_mode', 'in', ('url', 'text'))]}"/>
+                                            <field name="qr_caption" attrs="{'invisible': [('qr_mode', '=', 'off')]}" placeholder="e.g. Scan for your invoices"/>
+                                            <field name="qr_size" attrs="{'invisible': [('qr_mode', '=', 'off')]}"/>
+                                            <field name="show_powered_by"/>
+                                            <field name="show_barcode"/>
+                                        </group>
+                                        <group string="Texts">
+                                            <field name="thank_you_text" placeholder="e.g. Thank you for shopping with us!"/>
+                                            <field name="thank_you_text_2" placeholder="Second language"/>
+                                            <field name="show_footer_website"/>
+                                            <field name="social_links" placeholder="instagram.com/yourshop"/>
+                                        </group>
+                                    </group>
+                                    <label for="footer_text"/>
+                                    <field name="footer_text" placeholder="e.g. Follow us and get 10% off your next visit"/>
+                                    <label for="return_policy"/>
+                                    <field name="return_policy" placeholder="e.g. Items can be returned within 30 days with this receipt."/>
+                                    <label for="footer_text_2"/>
+                                    <field name="footer_text_2" placeholder="Footer text in a second language"/>
+                                    <label for="return_policy_2"/>
+                                    <field name="return_policy_2" placeholder="Return policy in a second language"/>
+                                </page>
+                                <page string="Section Order" name="sections">
+                                    <p class="text-muted">Drag the sections to change their order on the receipt.</p>
+                                    <field name="section_ids" nolabel="1">
+                                        <tree editable="bottom" create="0" delete="0">
+                                            <field name="sequence" widget="handle"/>
+                                            <field name="code" readonly="1"/>
+                                        </tree>
+                                    </field>
+                                    <button name="action_reset_sections" type="object" string="Standard order" class="btn-link pl-0" icon="fa-undo"/>
+                                </page>
+                            </notebook>
+                        </div>
+                        <div class="col-xl-5 o_om_preview_col">
+                            <div class="o_om_preview_sticky">
+                                <field name="preview_data" widget="om_receipt_preview" nolabel="1"/>
+                            </div>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_om_pos_receipt_layout" model="ir.actions.act_window">
+        <field name="name">Receipt Layouts</field>
+        <field name="res_model">om.pos.receipt.layout</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Design your point of sale receipts</p>
+            <p>Start from one of the ready layouts or a template, choose what to print and how it looks, and see the receipt live.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_om_pos_receipt_layout" name="Receipt Layouts" parent="point_of_sale.menu_point_config_product"
+              action="action_om_pos_receipt_layout" sequence="40" groups="point_of_sale.group_pos_manager"/>
+</odoo>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="om_pos_receipt_designer.ReceiptGallery" owl="1">
+        <div class="o_om_gallery" t-ref="root">
+            <ul class="nav nav-tabs mb-2">
+                <li class="nav-item"><a href="#" class="nav-link" t-att-class="state.tab === 'designs' ? 'active' : ''" t-on-click.prevent="setTab('designs')">Designs</a></li>
+                <li class="nav-item"><a href="#" class="nav-link" t-att-class="state.tab === 'mine' ? 'active' : ''" t-on-click.prevent="setTab('mine')">My layouts</a></li>
+            </ul>
+            <div class="o_om_gallery_filters d-flex flex-wrap align-items-center mb-3">
+                <t t-if="state.tab === 'designs'">
+                <button type="button" class="btn btn-sm mr-2 mb-1" t-att-class="state.category === 'all' ? 'btn-primary' : 'btn-light'"
+                        t-on-click="setCategory('all')">All</button>
+                <t t-foreach="categories" t-as="category" t-key="category">
+                    <button type="button" class="btn btn-sm mr-2 mb-1" t-att-class="state.category === category ? 'btn-primary' : 'btn-light'"
+                            t-on-click="setCategory(category)" t-esc="tagLabel(category)"/>
+                </t>
+                <select class="custom-select custom-select-sm w-auto mr-2 mb-1" aria-label="Country" t-on-change="onCountryChange">
+                    <option value="">All countries</option>
+                    <t t-foreach="countries" t-as="country" t-key="country">
+                        <option t-att-value="country" t-att-selected="country === state.country" t-esc="country"/>
+                    </t>
+                </select>
+                <div class="custom-control custom-switch mb-1 ml-1">
+                    <input type="checkbox" class="custom-control-input" id="o_om_gallery_bw" t-att-checked="state.bwOnly" t-on-change="onBwChange"/>
+                    <label class="custom-control-label" for="o_om_gallery_bw">Black &amp; white only</label>
+                </div>
+                </t>
+                <input type="search" class="form-control form-control-sm ml-auto mb-1 o_om_gallery_search" placeholder="Search designs..."
+                       t-att-value="state.search" t-on-input="onSearchInput"/>
+            </div>
+            <div class="o_om_gallery_grid">
+                <div t-if="!filteredDesigns.length &amp;&amp; state.tab === 'mine' &amp;&amp; !hasOwnLayouts" class="text-muted p-4">No receipt layout yet: start from one of the designs.</div>
+                <div t-elif="!filteredDesigns.length" class="text-muted p-4">No design matches these filters.</div>
+                <t t-foreach="filteredDesigns" t-as="design" t-key="design.key">
+                    <div class="o_om_gallery_card" role="button" tabindex="0" t-att-aria-label="design.name"
+                         t-on-click="choose(design)" t-on-keydown="onCardKeydown(design)">
+                        <div class="o_om_gallery_thumb" t-att-data-design="design.key">
+                            <iframe t-if="state.previews[design.key]" tabindex="-1" loading="lazy"
+                                    t-att-srcdoc="state.previews[design.key]"/>
+                            <div t-elif="hasPreview(design)" class="o_om_gallery_empty text-muted">No paid order to preview yet.</div>
+                            <div t-else="" class="o_om_gallery_empty"><span class="spinner-border spinner-border-sm text-muted" role="status"/></div>
+                        </div>
+                        <div class="o_om_gallery_name" t-esc="design.name"/>
+                        <div class="o_om_gallery_tags">
+                            <t t-foreach="design.tags" t-as="tag" t-key="tag">
+                                <span class="badge badge-pill badge-light" t-esc="tagLabel(tag)"/>
+                            </t>
+                            <span t-if="design.country" class="badge badge-pill badge-info" t-esc="design.country"/>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,134 @@
+from odoo import fields, models
+
+
+class PosOrder(models.Model):
+    _inherit = 'pos.order'
+
+    def _om_line_prices(self, line, quantity=None, discount=None):
+        """Prices of one line for a quantity, like get_all_prices of the line in the point of sale."""
+        self.ensure_one()
+        discount = line.discount if discount is None else discount
+        quantity = line.qty if quantity is None else quantity
+        price = line.price_unit * (1.0 - discount / 100.0)
+        result = line.tax_ids_after_fiscal_position.compute_all(
+            price, self.currency_id, quantity, product=line.product_id, partner=self.partner_id)
+        return {
+            'included': result['total_included'],
+            'excluded': result['total_excluded'],
+            'taxes': [{'id': tax['id'], 'amount': tax['amount'], 'base': tax['base']} for tax in result['taxes']],
+        }
+
+    def _om_receipt_preview_data(self):
+        """Values of the order for the receipt preview of the designer: the browser builds the printed
+        data of the order (export_for_printing of the point of sale) from them and renders the receipt
+        components with it."""
+        self.ensure_one()
+        config = self.config_id
+        company = self.company_id
+        currency = self.currency_id
+
+        taxes = {}
+        lines = []
+        unit = self.env.ref('uom.product_uom_unit', raise_if_not_found=False)
+        for line in self.lines:
+            product = line.product_id
+            uom = product.uom_id
+            own = self._om_line_prices(line)
+            unit_prices = self._om_line_prices(line, quantity=1.0)
+            unit_no_discount = self._om_line_prices(line, quantity=1.0, discount=0.0)
+            for tax in line.tax_ids_after_fiscal_position.flatten_taxes_hierarchy():
+                taxes[tax.id] = {'id': tax.id, 'name': tax.name, 'amount': tax.amount, 'amount_type': tax.amount_type}
+            lines.append({
+                'id': line.id,
+                'full_product_name': line.full_product_name or product.display_name,
+                'display_name': product.with_context(display_default_code=False).display_name or '',
+                'default_code': product.default_code or False,
+                'uom_name': uom.name or '',
+                'is_in_unit': uom == unit,
+                'tracking': product.tracking,
+                'qty': line.qty,
+                'discount': line.discount,
+                'customer_note': line.customer_note or '',
+                'lots': [lot.lot_name for lot in line.pack_lot_ids if lot.lot_name],
+                'price_included': own['included'],
+                'price_excluded': own['excluded'],
+                'tax_details': own['taxes'],
+                'unit_included': unit_prices['included'],
+                'unit_excluded': unit_prices['excluded'],
+                'unit_no_discount_included': unit_no_discount['included'],
+                'unit_no_discount_excluded': unit_no_discount['excluded'],
+            })
+
+        partner = self.partner_id
+        table = self.table_id if 'table_id' in self._fields else False
+        payments = self.payment_ids.filtered(lambda payment: not payment.is_change)
+        rounding = config.rounding_method
+        return {
+            'id': self.id,
+            'state': self.state,
+            'pos_reference': self.pos_reference or '',
+            'date_order': fields.Datetime.to_string(self.date_order),
+            'cashier': self.user_id.name or '',
+            'customer_count': self.customer_count if 'customer_count' in self._fields else 0,
+            'table_name': table.name if table else False,
+            'amount_return': self.amount_return,
+            'currency_id': currency.id,
+            'currency_rounding': currency.rounding,
+            'currency_decimal_places': currency.decimal_places,
+            'currency_symbol': currency.symbol or '',
+            'currency_position': currency.position,
+            'qty_digits': self.env['decimal.precision'].precision_get('Product Unit of Measure'),
+            'taxes': taxes,
+            'partner': {
+                'name': partner.name or '',
+                'parent_name': partner.parent_name or False,
+                'street': partner.street or False,
+                'city': partner.city or False,
+                'zip': partner.zip or False,
+                'vat': partner.vat or False,
+                'phone': partner.phone or False,
+                'mobile': partner.mobile or False,
+            } if partner else False,
+            'lines': lines,
+            'payments': [{
+                'id': payment.id,
+                'name': payment.payment_method_id.name,
+                'amount': payment.amount,
+                'ticket': payment.ticket or '',
+                'card_type': payment.card_type or False,
+                'is_cash_count': payment.payment_method_id.is_cash_count,
+            } for payment in payments],
+            'config': {
+                'id': config.id,
+                'name': config.name,
+                'receipt_header': config.receipt_header or False,
+                'receipt_footer': config.receipt_footer or False,
+                'iface_tax_included': config.iface_tax_included,
+                'module_pos_restaurant': bool(config.module_pos_restaurant),
+                'set_tip_after_payment': (config.set_tip_after_payment
+                                          if 'set_tip_after_payment' in config._fields else False),
+                'cash_rounding': config.cash_rounding,
+                'only_round_cash_method': config.only_round_cash_method,
+                'rounding_method': {
+                    'rounding': rounding.rounding,
+                    'rounding_method': rounding.rounding_method,
+                } if rounding else False,
+                'base_url': config.get_base_url(),
+            },
+            'company': {
+                'id': company.id,
+                'name': company.name,
+                'partner_name': company.partner_id.display_name,
+                'company_registry': company.company_registry or False,
+                'street': company.street or False,
+                'city': company.city or False,
+                'state_code': company.state_id.code or False,
+                'zip': company.zip or False,
+                'vat': company.vat or False,
+                'vat_label': company.country_id.vat_label or False,
+                'phone': company.phone or False,
+                'email': company.email or False,
+                'website': company.website or False,
+                'tax_calculation_rounding_method': company.tax_calculation_rounding_method,
+            },
+        }

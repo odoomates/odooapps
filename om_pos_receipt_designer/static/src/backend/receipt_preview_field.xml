@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="om_pos_receipt_designer.ReceiptPreviewField" owl="1">
+        <div class="o_om_receipt_preview">
+            <div t-if="!hasValue" class="text-muted p-3">No paid order yet: sell one in the point of sale to see the preview.</div>
+            <div t-else="" class="o_om_receipt_frame">
+                <div t-if="!state.html" class="o_om_receipt_loading"><span class="spinner-border spinner-border-sm text-muted" role="status"/></div>
+                <div class="o_om_receipt_toolbar d-flex align-items-center">
+                    <div class="btn-group btn-group-sm mr-1" role="group">
+                        <button type="button" class="btn btn-secondary" t-att-class="state.zoom === 'fit' ? 'active' : ''" t-on-click="setZoom('fit')" title="Show the whole receipt">Fit</button>
+                        <button type="button" class="btn btn-secondary" t-att-class="state.zoom === 1 ? 'active' : ''" t-on-click="setZoom(1)">100%</button>
+                        <button type="button" class="btn btn-secondary" t-on-click="zoomBy(-0.1)" title="Zoom out" aria-label="Zoom out">−</button>
+                        <button type="button" class="btn btn-secondary" t-on-click="zoomBy(0.1)" title="Zoom in" aria-label="Zoom in">+</button>
+                    </div>
+                    <span class="small px-1"><t t-esc="state.percent"/>%</span>
+                    <button type="button" class="btn btn-sm btn-secondary ml-1" t-on-click="openFull">Full screen</button>
+                </div>
+                <div class="o_om_receipt_viewport" t-ref="viewport">
+                    <div class="o_om_receipt_stage" t-ref="stage">
+                        <iframe src="about:blank" class="o_om_receipt_iframe" t-ref="iframe"/>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>
