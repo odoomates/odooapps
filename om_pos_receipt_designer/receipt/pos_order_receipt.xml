@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Receipt designer on top of the standard receipt templates.
+        Every change is driven by `om_receipt` (the layout options of the order's point of sale):
+        when it is missing (no layout, or a layout with the standard values) the receipt is the standard one.
+        `omr_sec` is the section being rendered when the layout changes the section order.
+        Expressions stay in the subset that point_of_sale converts to JavaScript (and/or/not, ==, [], .get()).
+    -->
+    <!--
+        Whitespace: the standard receipt must stay byte-identical when no layout applies. Inserted nodes
+        therefore carry no surrounding whitespace, and every moved block is wrapped in an empty
+        t-if="False" / t-else pair: the indentation the block leaves behind becomes the tail of the t-if,
+        which QWeb drops, so the moved blocks keep exactly the stock indentation.
+    -->
+    <template id="pos_order_receipt" inherit_id="point_of_sale.pos_order_receipt">
+        <xpath expr="//head" position="inside"><t t-if="om_receipt"><style t-out="om_receipt['css']"/><style t-if="om_receipt and om_receipt['rtl']">#pos-receipt { direction: rtl; } #pos-receipt .text-start { text-align: right !important; } #pos-receipt .text-end { text-align: left !important; } #pos-receipt .om-attributes { padding-left: 0; padding-right: 16px; }</style></t></xpath>
+
+        <!-- sections loop: the stock blocks are moved inside, a single pass when the order is the standard one -->
+        <xpath expr="//t[@t-call='point_of_sale.pos_order_receipt_header']/.." position="before"><t t-foreach="om_receipt and om_receipt['sections'] or [False]" t-as="omr_sec" name="om_sections"/></xpath>
+        <xpath expr="//t[@name='om_sections']" position="before"><t t-if="om_receipt and (om_receipt['deco_top'] or om_receipt['frame_strip'] or om_receipt['deco_image'])" name="om_top">
+                    <div t-if="om_receipt['frame_strip']" class="om-deco-top"><img t-att-src="om_receipt['frame_strip']"/></div>
+                    <div t-if="om_receipt['deco_top']" class="om-deco-top"><img t-att-src="om_receipt['deco_top']"/></div>
+                    <img t-if="om_receipt['deco_image'] and om_receipt['decoration_image_position'] == 'header'" class="om-deco-img mb-2" t-att-src="om_receipt['deco_image']"/>
+                    <img t-if="om_receipt['deco_image'] and om_receipt['decoration_image_position'] == 'side'" class="om-side-img" t-att-src="om_receipt['deco_image']"/>
+                </t></xpath>
+        <xpath expr="//t[@t-call='point_of_sale.pos_order_receipt_footer']" position="after"><t t-if="om_receipt and (om_receipt['deco_bottom'] or om_receipt['frame_strip'] or om_receipt['deco_image'])" name="om_bottom">
+                    <img t-if="om_receipt['deco_image'] and om_receipt['decoration_image_position'] == 'footer'" class="om-deco-img mt-2" t-att-src="om_receipt['deco_image']"/>
+                    <div t-if="om_receipt['deco_bottom']" class="om-deco-bottom mt-2"><img t-att-src="om_receipt['deco_bottom']"/></div>
+                    <div t-if="om_receipt['frame_strip']" class="om-deco-bottom"><img t-att-src="om_receipt['frame_strip']"/></div>
+                </t></xpath>
+        <xpath expr="//t[@t-call='point_of_sale.pos_order_receipt_header']/.." position="before"><t t-if="False"/></xpath>
+        <xpath expr="//t[@t-call='point_of_sale.pos_order_receipt_header']/.." position="after"><t t-else=""><t t-set="om_ws" t-value="False"/></t></xpath>
+        <xpath expr="//div[@name='prices']" position="before"><t t-if="False"/></xpath>
+        <xpath expr="//div[@name='prices']" position="after"><t t-else=""><t t-set="om_ws" t-value="False"/></t></xpath>
+        <xpath expr="//table[@name='total_item_count']" position="before"><t t-if="False"/></xpath>
+        <xpath expr="//table[@name='total_item_count']" position="after"><t t-else=""><t t-set="om_ws" t-value="False"/></t></xpath>
+        <xpath expr="//t[@name='om_sections']" position="inside"><div t-if="om_receipt and (not omr_sec or omr_sec == 'header')" class="w-100 mb-2 om-header" name="om_header">
+                <div t-if="om_receipt['show_logo'] and image['logo']" class="om-logo mb-2"><img t-att-src="image['logo']"/></div>
+                <div t-elif="om_receipt['icon_uri']" class="om-logo om-icon mb-1"><img t-att-src="om_receipt['icon_uri']"/></div>
+                <div t-if="om_receipt['brand_style'] == 'name' and om_receipt['company_name']" class="w-100 text-center om-brand-name" t-out="om_receipt['company_name']"/>
+                <div t-if="om_receipt['brand_style'] == 'name' and om_receipt['tagline']" class="w-100 text-center om-tagline om-brand-tagline" dir="auto" t-out="om_receipt['tagline']"/>
+                <div t-if="om_receipt['brand_style'] == 'name' and om_receipt['tagline_2']" class="w-100 text-center om-tagline" dir="auto" t-out="om_receipt['tagline_2']"/>
+                <div t-if="om_receipt['company_position'] == 'header'" class="om-company"><t t-call="point_of_sale.company_info_receipt"/></div>
+                <div t-if="om_receipt['header_text']" class="w-100 text-center mt-2 om-text" dir="auto" t-out="om_receipt['header_text']"/>
+                <div t-if="om_receipt['header_text_2']" class="w-100 text-center mt-1 om-text" dir="auto" t-out="om_receipt['header_text_2']"/>
+            </div><div t-if="om_receipt and om_receipt['header_curve'] and (not omr_sec or omr_sec == 'header')" class="om-deco-top mb-2"><img t-att-src="om_receipt['header_curve']"/></div>
+                    <xpath expr="//t[@t-call='point_of_sale.pos_order_receipt_header']/.." position="move"/>
+                    <xpath expr="//div[@name='prices']" position="move"/>
+                    <xpath expr="//table[@name='total_item_count']" position="move"/><div t-if="om_receipt and (not omr_sec or omr_sec == 'footer')" class="w-100 text-center mt-2 om-footer" name="om_footer">
+                <div t-if="om_receipt['separator']" class="om-sep"/>
+                <div t-if="om_receipt['thank_you_position'] == 'top' and (om_receipt['thank_you_text'] or om_receipt['thank_you_subline'])" class="w-100 mt-2 mb-2 om-thanks">
+                    <table class="w-100"><tbody><tr>
+                        <td t-if="om_receipt['orn_left']" t-att-class="om_receipt['orn_left_class']"><img t-att-src="om_receipt['orn_left']"/></td>
+                        <td class="text-center">
+                            <div t-if="om_receipt['thank_you_text']" t-att-class="om_receipt['ty_class']" dir="auto" t-out="om_receipt['thank_you_text']"/>
+                            <div t-if="om_receipt['thank_you_text_2']" class="om-thank-you text-large text-bold" dir="auto" t-out="om_receipt['thank_you_text_2']"/>
+                            <div t-if="om_receipt['thank_you_subline']" class="text-normal" dir="auto" t-out="om_receipt['thank_you_subline']"/>
+                            <div t-if="om_receipt['thank_you_subline_2']" class="text-normal" dir="auto" t-out="om_receipt['thank_you_subline_2']"/>
+                        </td>
+                        <td t-if="om_receipt['orn_right']" class="om-orn"><img t-att-src="om_receipt['orn_right']"/></td>
+                    </tr></tbody></table>
+                </div>
+                <div t-if="om_receipt['footer_text']" class="w-100 mb-2 om-text" dir="auto" t-out="om_receipt['footer_text']"/>
+                <div t-if="om_receipt['footer_text_2']" class="w-100 mb-2 om-text" dir="auto" t-out="om_receipt['footer_text_2']"/>
+                <div t-if="om_receipt['return_policy']" class="w-100 mb-2 text-small om-text om-return-policy">
+                    <div class="text-bold">Return policy</div>
+                    <div dir="auto" t-out="om_receipt['return_policy']"/>
+                    <div t-if="om_receipt['return_policy_2']" dir="auto" t-out="om_receipt['return_policy_2']"/>
+                </div>
+                <div t-if="om_receipt['qr_image'] and om_receipt['qr_layout'] == 'stacked'" class="w-100 mt-2 mb-2 om-qr-block">
+                    <img class="om-qr" t-att-src="om_receipt['qr_image']"/>
+                    <t t-if="om_receipt['qr_invoice']"><div class="text-bold text-normal">Need an invoice?</div><div class="text-small" t-out="extra_data['self_invoicing_url']"/><div class="text-small">Code: <t t-out="order['ticket_code']"/></div></t>
+                    <div t-elif="om_receipt['qr_caption']" class="text-small" t-out="om_receipt['qr_caption']"/>
+                </div>
+                <table t-if="om_receipt['qr_image'] and om_receipt['qr_layout'] == 'side'" class="w-100 mt-2 mb-2 om-qr-side"><tbody><tr>
+                    <td class="om-qr-cell" style="width: 38%;"><img t-att-src="om_receipt['qr_image']"/></td>
+                    <td t-if="om_receipt['qr_invoice']" class="text-start ps-3"><div class="text-bold text-normal">Need an invoice?</div><div class="text-small" t-out="extra_data['self_invoicing_url']"/><div class="text-small">Code: <t t-out="order['ticket_code']"/></div></td>
+                    <td t-else="" class="text-start ps-3 text-normal" t-out="om_receipt['qr_caption']"/>
+                </tr></tbody></table>
+                <div t-if="om_receipt['barcode_image']" class="w-100 mt-2 mb-2 om-barcode-block">
+                    <img class="om-barcode" t-att-src="om_receipt['barcode_image']"/>
+                    <div class="text-small" t-out="order['pos_reference']"/>
+                </div>
+                <div t-if="om_receipt['show_footer_website'] and config.get('website')" class="w-100 text-small" t-out="config['website']"/>
+                <t t-foreach="om_receipt['social_links']" t-as="om_social">
+                    <div class="w-100 text-small" t-out="om_social"/>
+                </t>
+                <div t-if="om_receipt['thank_you_position'] == 'bottom' and (om_receipt['thank_you_text'] or om_receipt['thank_you_subline'])" class="w-100 mt-2 mb-2 om-thanks">
+                    <table class="w-100"><tbody><tr>
+                        <td t-if="om_receipt['orn_left']" t-att-class="om_receipt['orn_left_class']"><img t-att-src="om_receipt['orn_left']"/></td>
+                        <td class="text-center">
+                            <div t-if="om_receipt['thank_you_text']" t-att-class="om_receipt['ty_class']" dir="auto" t-out="om_receipt['thank_you_text']"/>
+                            <div t-if="om_receipt['thank_you_text_2']" class="om-thank-you text-large text-bold" dir="auto" t-out="om_receipt['thank_you_text_2']"/>
+                            <div t-if="om_receipt['thank_you_subline']" class="text-normal" dir="auto" t-out="om_receipt['thank_you_subline']"/>
+                            <div t-if="om_receipt['thank_you_subline_2']" class="text-normal" dir="auto" t-out="om_receipt['thank_you_subline_2']"/>
+                        </td>
+                        <td t-if="om_receipt['orn_right']" class="om-orn"><img t-att-src="om_receipt['orn_right']"/></td>
+                    </tr></tbody></table>
+                </div>
+                <div t-if="om_receipt['footer_icon_uri']" class="w-100"><img class="om-footer-icon" t-att-src="om_receipt['footer_icon_uri']"/></div>
+            </div></xpath>
+
+        <!-- header + order info + lines block -->
+        <xpath expr="//t[@t-call='point_of_sale.pos_order_receipt_header']/.." position="attributes">
+            <attribute name="t-if">not omr_sec or omr_sec == 'order' or omr_sec == 'lines'</attribute></xpath>
+        <xpath expr="//t[@t-call='point_of_sale.pos_order_receipt_header']" position="attributes">
+            <attribute name="t-if">not omr_sec or omr_sec == 'order'</attribute>
+        </xpath>
+        <xpath expr="//div[@name='simplified_receipt_label']" position="before"><t t-if="not omr_sec or omr_sec == 'lines'" name="om_lines"/></xpath>
+        <xpath expr="//div[@name='simplified_receipt_label']" position="before"><t t-if="False"/></xpath>
+        <xpath expr="//table[@t-as='line']/.." position="after"><t t-else=""><t t-set="om_ws" t-value="False"/></t></xpath>
+        <xpath expr="//table[@t-as='line']" position="attributes">
+            <attribute name="t-if">not om_receipt or om_receipt['lines_style'] == 'standard'</attribute>
+        </xpath>
+        <xpath expr="//t[@name='om_lines']" position="inside"><div t-if="om_receipt and om_receipt['separator']" class="om-sep"/>
+                        <xpath expr="//div[@name='simplified_receipt_label']" position="move"/><xpath expr="//table[@t-as='line']/.." position="move"/><t t-if="om_receipt and om_receipt['lines_style'] != 'standard' and not conditions.get('simplified_receipt')" name="om_lines_designed">
+                        <t t-set="om_prices" t-value="not conditions['basic_receipt']"/>
+                        <t t-set="om_l2" t-value="om_receipt['l2']"/>
+                        <table class="om-lines text-normal mt-2">
+                            <thead t-if="om_receipt['lines_style'] == 'table'">
+                                <tr>
+                                    <th class="text-start"><t t-out="om_receipt['l1']['item']"/><span t-if="om_l2 and om_l2['item']" class="om-l2" t-out="om_l2['item']"/></th>
+                                    <th class="om-qty"><t t-out="om_receipt['l1']['qty']"/><span t-if="om_l2 and om_l2['qty']" class="om-l2" t-out="om_l2['qty']"/></th>
+                                    <th t-if="om_prices and om_receipt['show_unit_price']" class="om-num"><t t-out="om_receipt['l1']['price']"/><span t-if="om_l2 and om_l2['price']" class="om-l2" t-out="om_l2['price']"/></th>
+                                    <th t-if="om_prices" class="om-num"><t t-out="om_receipt['l1']['amount']"/><span t-if="om_l2 and om_l2['amount']" class="om-l2" t-out="om_l2['amount']"/></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="lines" t-as="om_line" t-att-class="om_line['combo_parent_id'] and 'om-combo-child' or 'om-line'">
+                                    <td class="text-start om-name">
+                                        <t t-if="om_receipt['lines_style'] == 'minimal' and om_line['om_qty'] != '1'"><t t-out="om_line['om_qty']"/> x </t><t t-out="om_line['product_data']['display_name']"/>
+                                        <div t-if="om_line.get('om_attributes')" class="om-sub" t-out="om_line['om_attributes']"/>
+                                        <div t-if="om_line['discount'] and om_prices and not om_line['combo_parent_id']" class="om-sub">-<t t-out="om_line['discount']"/>%</div>
+                                        <div t-if="om_line['customer_note']" class="om-sub" t-out="om_line['customer_note']"/>
+                                    </td>
+                                    <td t-if="om_receipt['lines_style'] == 'table'" class="om-qty" t-out="om_line['om_qty']"/>
+                                    <td t-if="om_receipt['lines_style'] == 'table' and om_prices and om_receipt['show_unit_price']" class="om-num"><t t-if="not om_line['combo_parent_id']" t-out="om_line['om_price']"/></td>
+                                    <td t-if="om_prices" class="om-num"><t t-if="not om_line['combo_parent_id']" t-out="om_line['om_total']"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </t></xpath>
+        <xpath expr="//span[hasclass('order-general-customer-note')]/.." position="attributes">
+            <attribute name="t-if">order.get('general_customer_note') and (not omr_sec or omr_sec == 'lines')</attribute></xpath>
+
+        <!-- totals and payments -->
+        <xpath expr="//div[@name='prices']" position="attributes">
+            <attribute name="t-if">not conditions['basic_receipt'] and (not omr_sec or omr_sec == 'totals' or omr_sec == 'payments')</attribute>
+        </xpath>
+        <xpath expr="//div[@name='prices']/table" position="before"><div t-if="om_receipt and om_receipt['separator']" class="om-sep"/></xpath>
+        <xpath expr="//div[@name='prices']/table" position="attributes">
+            <attribute name="t-if">not om_receipt or om_receipt['totals_style'] == 'standard'</attribute>
+        </xpath>
+        <xpath expr="//div[@name='prices']/table" position="after"><table t-if="om_receipt and om_receipt['totals_style'] != 'standard'" class="om-totals text-large" name="om_totals"><tbody>
+                    <t t-if="not omr_sec or omr_sec == 'totals'">
+                        <tr t-if="om_receipt['show_subtotal']">
+                            <td class="text-start"><t t-out="om_receipt['l1']['subtotal']"/><span t-if="om_receipt['l2'] and om_receipt['l2']['subtotal']" class="om-l2i" dir="auto"> <t t-out="om_receipt['l2']['subtotal']"/></span></td>
+                            <td class="text-end" t-out="extra_data['prices']['subtotal_amount']"/>
+                        </tr>
+                        <t t-if="om_receipt['tax_display'] == 'standard'">
+                            <tr t-foreach="extra_data['prices']['taxes']" t-as="om_tax">
+                                <td class="text-start"><t t-out="om_tax['name']"/><span t-if="om_receipt['l2'] and om_receipt['l2']['tax']" class="om-l2i" dir="auto"> <t t-out="om_receipt['l2']['tax']"/></span></td>
+                                <td class="text-end" t-out="om_tax['amount']"/>
+                            </tr>
+                        </t>
+                        <tr t-if="om_receipt['tax_display'] == 'total'">
+                            <td class="text-start"><t t-out="om_receipt['l1']['tax']"/><span t-if="om_receipt['l2'] and om_receipt['l2']['tax']" class="om-l2i" dir="auto"> <t t-out="om_receipt['l2']['tax']"/></span></td>
+                            <td class="text-end" t-out="extra_data['prices']['tax_amount']"/>
+                        </tr>
+                        <tr t-if="om_receipt['tax_display'] == 'table' and extra_data['prices']['taxes']">
+                            <td colspan="2" class="pt-1 pb-1">
+                                <table class="om-tax-table text-small">
+                                    <thead><tr><th class="text-start"><t t-out="om_receipt['l1']['tax']"/><span t-if="om_receipt['l2'] and om_receipt['l2']['tax']" class="om-l2i" dir="auto"> <t t-out="om_receipt['l2']['tax']"/></span></th><th class="text-end"><t t-out="om_receipt['l1']['subtotal']"/><span t-if="om_receipt['l2'] and om_receipt['l2']['subtotal']" class="om-l2i" dir="auto"> <t t-out="om_receipt['l2']['subtotal']"/></span></th><th class="text-end"><t t-out="om_receipt['l1']['amount']"/><span t-if="om_receipt['l2'] and om_receipt['l2']['amount']" class="om-l2i" dir="auto"> <t t-out="om_receipt['l2']['amount']"/></span></th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="extra_data['prices']['taxes']" t-as="om_tax">
+                                            <td class="text-start" t-out="om_tax['name']"/>
+                                            <td class="text-end" t-out="om_tax['amount_base']"/>
+                                            <td class="text-end" t-out="om_tax['amount']"/>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
+                        <tr t-if="extra_data['prices'].get('rounding_amount')">
+                            <td class="text-start"><t t-out="om_receipt['l1']['rounding']"/><span t-if="om_receipt['l2'] and om_receipt['l2']['rounding']" class="om-l2i" dir="auto"> <t t-out="om_receipt['l2']['rounding']"/></span></td>
+                            <td class="text-end" t-out="extra_data['prices']['rounding_amount']"/>
+                        </tr>
+                        <tr class="om-total-row text-bold">
+                            <td class="text-start"><t t-out="om_receipt['l1']['total']"/><span t-if="om_receipt['l2'] and om_receipt['l2']['total']" class="om-l2i" dir="auto"> <t t-out="om_receipt['l2']['total']"/></span></td>
+                            <td class="text-end" t-out="extra_data['prices']['total_amount']"/>
+                        </tr>
+                        <t t-if="om_receipt['tax_display'] == 'included'">
+                            <tr t-foreach="extra_data['prices']['taxes']" t-as="om_tax" class="text-normal">
+                                <td class="text-start">(<t t-out="om_receipt['l1']['incl_tax']"/> <t t-out="om_tax['name']"/>)</td>
+                                <td class="text-end" t-out="om_tax['amount']"/>
+                            </tr>
+                        </t>
+                        <tr t-if="om_receipt['savings']">
+                            <td class="text-start text-normal"><t t-out="om_receipt['l1']['you_saved']"/><span t-if="om_receipt['l2'] and om_receipt['l2']['you_saved']" class="om-l2i" dir="auto"> <t t-out="om_receipt['l2']['you_saved']"/></span></td>
+                            <td class="text-end text-normal" t-out="om_receipt['savings']"/>
+                        </tr>
+                    </t>
+                    <t t-if="(not omr_sec or omr_sec == 'payments') and om_receipt['show_payments']">
+                        <tr t-if="om_receipt['payment_style'] == 'tendered'" class="text-normal">
+                            <td class="text-start"><t t-out="om_receipt['l1']['tendered']"/><span t-if="om_receipt['l2'] and om_receipt['l2']['tendered']" class="om-l2i" dir="auto"> <t t-out="om_receipt['l2']['tendered']"/></span></td>
+                            <td class="text-end" t-out="om_receipt['tendered']"/>
+                        </tr>
+                        <t t-else="">
+                            <tr t-foreach="payments" t-as="om_payment" class="text-normal">
+                                <td t-if="om_payment['om_card']" class="text-start"><img class="om-pay-icon" t-att-src="om_receipt['contactless_uri']"/><t t-out="om_payment['om_card_label']"/> <t t-out="om_payment['om_card']"/></td>
+                                <td t-else="" class="text-start" t-out="om_payment['payment_method_data']['name']"/>
+                                <td class="text-end" t-out="om_payment['amount']"/>
+                            </tr>
+                        </t>
+                        <tr t-if="extra_data.get('change_amount')" class="text-normal">
+                            <td class="text-start"><t t-out="om_receipt['l1']['change']"/><span t-if="om_receipt['l2'] and om_receipt['l2']['change']" class="om-l2i" dir="auto"> <t t-out="om_receipt['l2']['change']"/></span></td>
+                            <td class="text-end" t-out="extra_data['change_amount']"/>
+                        </tr>
+                    </t>
+                </tbody></table></xpath>
+        <xpath expr="//tr[@name='subtotal']" position="attributes">
+            <attribute name="t-if">(not omr_sec or omr_sec == 'totals') and (not om_receipt or om_receipt['show_subtotal'])</attribute>
+        </xpath>
+        <xpath expr="//t[@name='taxes_foreach']" position="attributes">
+            <attribute name="t-if">(not omr_sec or omr_sec == 'totals') and (not om_receipt or om_receipt['tax_display'] == 'standard')</attribute>
+        </xpath>
+        <xpath expr="//t[@name='taxes_foreach']" position="after"><t t-if="om_receipt and om_receipt['tax_display'] != 'standard'" name="om_taxes"><tr t-if="om_receipt and om_receipt['tax_display'] == 'total' and (not omr_sec or omr_sec == 'totals')" name="om_tax_total">
+                <td class="text-start w-70">Taxes:</td>
+                <td class="text-end w-30 font-monospace" t-out="extra_data['prices']['tax_amount']"/>
+            </tr>
+            <tr t-if="om_receipt and om_receipt['tax_display'] == 'table' and extra_data['prices']['taxes'] and (not omr_sec or omr_sec == 'totals')" name="om_tax_table">
+                <td colspan="2" class="pt-1 pb-1">
+                    <table class="om-tax-table text-small">
+                        <thead>
+                            <tr>
+                                <th class="text-start">Tax</th>
+                                <th class="text-end">Base</th>
+                                <th class="text-end">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="extra_data['prices']['taxes']" t-as="om_tax">
+                                <td class="text-start" t-out="om_tax['name']"/>
+                                <td class="text-end font-monospace" t-out="om_tax['amount_base']"/>
+                                <td class="text-end font-monospace" t-out="om_tax['amount']"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                </td>
+            </tr></t></xpath>
+        <xpath expr="//td[@name='rounding']/.." position="attributes">
+            <attribute name="t-if">extra_data['prices'].get('rounding_amount') and (not omr_sec or omr_sec == 'totals')</attribute>
+        </xpath>
+        <xpath expr="//td[@name='total']/.." position="attributes">
+            <attribute name="t-if">not omr_sec or omr_sec == 'totals'</attribute>
+        </xpath>
+        <xpath expr="//td[@name='discount']/.." position="attributes">
+            <attribute name="t-if">extra_data['prices'].get('discount_amount') and (not omr_sec or omr_sec == 'totals')</attribute>
+        </xpath>
+        <xpath expr="//td[@name='discount']/.." position="after"><tr t-if="om_receipt and om_receipt['savings'] and (not omr_sec or omr_sec == 'totals')" name="om_savings">
+                <td colspan="2" class="text-center text-normal pt-1">You saved <span class="text-bold" t-out="om_receipt['savings']"/></td>
+            </tr></xpath>
+        <xpath expr="//t[@name='payments']" position="attributes">
+            <attribute name="t-if">(not omr_sec or omr_sec == 'payments') and (not om_receipt or om_receipt['show_payments'])</attribute>
+        </xpath>
+        <xpath expr="//td[@name='change']/.." position="attributes">
+            <attribute name="t-if">extra_data.get('change_amount') and (not omr_sec or omr_sec == 'payments')</attribute>
+        </xpath>
+        <xpath expr="//img[hasclass('invoice-qr-code')]/ancestor::div[1]" position="attributes">
+            <attribute name="t-if">conditions['use_self_invoicing'] and order['state'] != 'draft' and not conditions['basic_receipt'] and not (om_receipt and (om_receipt['qr_mode'] == 'invoice' or om_receipt['invoice_qr'] == 'hide' or om_receipt['qr_invoice']))</attribute>
+        </xpath>
+        <xpath expr="//table[@name='total_item_count']" position="attributes">
+            <attribute name="t-if">extra_data['total_item_count'] and (not omr_sec or omr_sec == 'totals')</attribute>
+        </xpath>
+    </template>
+
+    <template id="pos_order_receipt_header" inherit_id="point_of_sale.pos_order_receipt_header">
+        <xpath expr="//div[@name='ticket_reference']/.." position="before"><div t-if="om_receipt and om_receipt['title_text']" class="w-100 text-center mb-2 om-title" dir="auto" t-out="om_receipt['title_text']"/><div t-if="om_receipt and om_receipt['info_style'] != 'standard'" class="w-100 text-normal om-info" name="om_info">
+                <div class="om-rule"/>
+                <table t-if="om_receipt['info_style'] == 'labels' or om_receipt['info_style'] == 'labels_till'" class="om-info-table"><tbody>
+                    <tr t-if="om_receipt['show_order_ref']">
+                        <td class="om-k" t-out="om_receipt['l1']['receipt_no']"/><td class="om-c">:</td>
+                        <td t-if="om_receipt['info_style'] == 'labels'" t-out="om_receipt['ref_no']"/>
+                        <td t-else="" t-out="om_receipt['trans_no']"/>
+                    </tr>
+                    <tr t-if="om_receipt['show_date']">
+                        <td class="om-k" t-out="om_receipt['l1']['date']"/><td class="om-c">:</td>
+                        <td t-out="extra_data['formated_date_order']"/>
+                    </tr>
+                    <tr t-if="om_receipt['info_style'] == 'labels_till'">
+                        <td class="om-k" t-out="om_receipt['l1']['till']"/><td class="om-c">:</td>
+                        <td><t t-out="om_receipt['store_no']"/><t t-if="extra_data['cashier_name']">&#160;&#160;&#160;<t t-out="om_receipt['l1']['cashier']"/>: <t t-out="extra_data['cashier_name']"/></t></td>
+                    </tr>
+                    <tr t-if="om_receipt['info_style'] == 'labels' and extra_data['cashier_name']">
+                        <td class="om-k" t-out="om_receipt['l1']['cashier']"/><td class="om-c">:</td>
+                        <td t-out="extra_data['cashier_name']"/>
+                    </tr>
+                    <tr t-if="om_receipt['table_name']">
+                        <td class="om-k" t-out="om_receipt['l1']['table']"/><td class="om-c">:</td>
+                        <td t-out="om_receipt['table_name']"/>
+                    </tr>
+                </tbody></table>
+                <t t-if="om_receipt['info_style'] == 'restaurant'">
+                    <div class="w-100 text-center text-large"><t t-if="om_receipt['table_name']"><t t-out="om_receipt['l1']['table']"/>: <t t-out="om_receipt['table_name']"/> | </t><t t-out="om_receipt['l1']['order']"/>: #<t t-out="om_receipt['tracking_no'] or om_receipt['trans_no']"/></div>
+                    <div t-if="om_receipt['show_date']" class="w-100 text-center"><t t-out="om_receipt['l1']['date']"/>: <t t-out="extra_data['formated_date_order']"/></div>
+                    <div t-if="extra_data['cashier_name']" class="w-100 text-center"><t t-out="om_receipt['l1']['cashier']"/>: <t t-out="extra_data['cashier_name']"/></div>
+                </t>
+                <table t-if="om_receipt['info_style'] == 'oneline'" class="w-100"><tbody><tr>
+                    <td class="text-start" t-out="om_receipt['ref_no']"/>
+                    <td t-if="om_receipt['show_date']" class="text-end" t-out="extra_data['formated_date_order']"/>
+                </tr></tbody></table>
+                <t t-if="om_receipt['info_style'] == 'store_line'">
+                    <table class="w-100"><tbody><tr>
+                        <td class="text-start"><t t-out="om_receipt['l1']['store']"/>: <t t-out="om_receipt['store_no']"/></td>
+                        <td t-if="om_receipt['till_no']" class="text-center"><t t-out="om_receipt['l1']['till']"/>: <t t-out="om_receipt['till_no']"/></td>
+                        <td class="text-end"><t t-out="om_receipt['l1']['trans']"/>: <t t-out="om_receipt['trans_no']"/></td>
+                    </tr></tbody></table>
+                    <div t-if="om_receipt['show_date']" class="w-100 text-center"><t t-out="extra_data['formated_date_order']"/><t t-if="extra_data['cashier_name']"> | <t t-out="extra_data['cashier_name']"/></t></div>
+                </t>
+                <t t-if="om_receipt['info_style'] == 'number_date'">
+                    <div class="w-100 text-center text-large"><t t-out="om_receipt['l1']['number']"/> <t t-out="om_receipt['trans_no']"/></div>
+                    <div t-if="om_receipt['show_date']" class="w-100 text-center" t-out="om_receipt['date_weekday']"/>
+                </t>
+            </div></xpath>
+        <xpath expr="//div[@name='ticket_reference']/.." position="attributes">
+            <attribute name="t-if">not om_receipt or om_receipt['info_style'] == 'standard'</attribute>
+        </xpath>
+        <xpath expr="//div[@name='tracking-number']" position="attributes">
+            <attribute name="t-if" add="(not om_receipt or om_receipt['info_style'] == 'standard' or om_receipt['big_order_number'])" separator=" and "/>
+        </xpath>
+        <xpath expr="//div[@name='cashier_name']" position="attributes">
+            <attribute name="t-if">extra_data['cashier_name'] and (not om_receipt or om_receipt['info_style'] == 'standard')</attribute>
+        </xpath>
+        <xpath expr="//div[@name='logo']/img" position="attributes">
+            <attribute name="t-if">image['logo'] and not om_receipt</attribute>
+        </xpath>
+        <xpath expr="//div[@name='ticket_reference']" position="attributes">
+            <attribute name="t-if">not om_receipt or om_receipt['show_order_ref']</attribute>
+        </xpath>
+        <xpath expr="//span[@t-out=&quot;extra_data['formated_date_order']&quot;]" position="attributes">
+            <attribute name="t-if">not om_receipt or om_receipt['show_date']</attribute>
+        </xpath>
+        <xpath expr="(//div[@name='partner_info']//span[@t-out=&quot;partner.get('name')&quot;])[1]" position="attributes">
+            <attribute name="t-if">not om_receipt or om_receipt['show_customer']</attribute>
+        </xpath>
+        <xpath expr="(//div[@name='partner_info']//span[@t-out=&quot;partner.get('name')&quot;])[2]" position="attributes">
+            <attribute name="t-if">not om_receipt or om_receipt['show_customer']</attribute>
+        </xpath>
+        <xpath expr="//div[@name='partner_info']" position="after"><div t-if="om_receipt and partner and (om_receipt['show_customer_phone'] or om_receipt['show_customer_address']) and (not preset or preset.get('identification') == 'none')" class="w-100 text-center text-small om-customer">
+                <t t-if="om_receipt['show_customer_address']">
+                    <div t-if="partner.get('street')" t-out="partner['street']"/>
+                    <div t-if="partner.get('street2')" t-out="partner['street2']"/>
+                    <div t-if="partner.get('city') or partner.get('zip')"><t t-out="partner.get('zip') or ''"/> <t t-out="partner.get('city') or ''"/></div>
+                </t>
+                <div t-if="om_receipt['show_customer_phone'] and partner.get('phone')" t-out="partner['phone']"/>
+            </div></xpath>
+    </template>
+
+    <template id="pos_orderline_receipt" inherit_id="point_of_sale.pos_orderline_receipt">
+        <xpath expr="//tr[@name='standard-line']/td[1]" position="attributes">
+            <attribute name="t-if">not om_receipt or om_receipt['qty_position'] == 'before'</attribute>
+        </xpath>
+        <xpath expr="//tr[@name='standard-line']/td[2]" position="after"><td t-if="om_receipt and om_receipt['qty_position'] == 'after'" class="text-end w-10 top om-qty-after">
+                <span class="qty text-large">x<t t-out="line['qty']"/></span>
+            </td></xpath>
+    </template>
+
+    <template id="pos_orderline_receipt_information" inherit_id="point_of_sale.pos_orderline_receipt_information">
+        <xpath expr="//div[@name='product-name']" position="after"><div t-if="line.get('om_attributes')" class="text-small om-attributes" t-out="line['om_attributes']"/></xpath>
+        <xpath expr="//span[@name='standard-unit-price']" position="attributes">
+            <attribute name="t-if">not conditions['basic_receipt'] and not len(line['combo_line_ids']) and not line['is_service_fee_line'] and (not om_receipt or (om_receipt['show_unit_price'] and om_receipt['unit_price_format'] == 'standard'))</attribute>
+        </xpath>
+        <xpath expr="//span[@name='standard-unit-price']" position="after"><span t-if="om_receipt and om_receipt['show_unit_price'] and om_receipt['unit_price_format'] == 'qty_x_price' and not conditions['basic_receipt'] and not len(line['combo_line_ids']) and not line['is_service_fee_line']" class="text-normal price-unit font-monospace om-qty-price"><t t-out="line['qty']"/> x <t t-out="line['unit_price']"/></span></xpath>
+    </template>
+
+    <template id="pos_order_receipt_footer" inherit_id="point_of_sale.pos_order_receipt_footer">
+        <xpath expr="//t[@t-call='point_of_sale.company_info_receipt']" position="attributes">
+            <attribute name="t-if">not om_receipt or om_receipt['company_position'] == 'footer'</attribute>
+        </xpath>
+        <xpath expr="//div[@name='footer_powered_by']" position="attributes">
+            <attribute name="t-if">not om_no_powered_by and (not om_receipt or om_receipt['show_powered_by'])</attribute>
+        </xpath>
+    </template>
+
+    <template id="company_info_receipt" inherit_id="point_of_sale.company_info_receipt">
+        <xpath expr="//div[@t-out=&quot;config['name']&quot;]" position="before"><div t-if="om_receipt and om_receipt['show_company_name'] and om_receipt.get('company_name')" class="text-bold om-company-name" t-out="om_receipt['company_name']"/></xpath>
+        <xpath expr="//div[@t-out=&quot;config['name']&quot;]" position="attributes">
+            <attribute name="t-if">config.get('name') and (not om_receipt or om_receipt['show_shop_name'])</attribute>
+        </xpath>
+        <xpath expr="//div[@t-out=&quot;config['receipt_address']&quot;]" position="attributes">
+            <attribute name="t-if">config.get('receipt_address') and (not om_receipt or om_receipt['show_address'])</attribute>
+        </xpath>
+        <xpath expr="//div[@t-if=&quot;config.get('phone')&quot;]" position="attributes">
+            <attribute name="t-if">config.get('phone') and (not om_receipt or om_receipt['show_phone'])</attribute>
+        </xpath>
+        <xpath expr="//div[@t-out=&quot;config['email']&quot;]" position="attributes">
+            <attribute name="t-if">config.get('email') and (not om_receipt or om_receipt['show_email'])</attribute>
+        </xpath>
+        <xpath expr="//div[@t-out=&quot;config['website']&quot;]" position="attributes">
+            <attribute name="t-if">config.get('website') and (not om_receipt or om_receipt['show_website'])</attribute>
+        </xpath>
+        <xpath expr="//td[@name='company_info_vat']" position="attributes">
+            <attribute name="t-if">company.get('vat') and extra_data.get('vat_label') and (not om_receipt or om_receipt['show_vat'])</attribute>
+        </xpath>
+    </template>
+</odoo>
