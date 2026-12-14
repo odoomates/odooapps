@@ -154,8 +154,9 @@ point of sale:
 
 * **Look**: Touch & Scan, Retail Dashboard, Clean Retail, Dark Elegant, Big
   Touch, Restaurant, Modern, or Odoo standard (the stock screens, untouched).
-  New points of sale start with Touch & Scan; on an update, points of sale keep
-  their look.
+  New points of sale start with Touch & Scan; points of sale that exist when
+  the module is installed keep the Odoo standard screens until a look is
+  chosen. On an update, points of sale keep their look.
 * **Welcome Banner**: on or off, title and subtitle (Retail Dashboard, Clean
   Retail, Dark Elegant).
 * **Colors**: Light, Dark, Follow the device.

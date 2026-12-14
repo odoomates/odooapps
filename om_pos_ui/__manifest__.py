@@ -13,6 +13,7 @@
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
+    'post_init_hook': '_om_keep_existing_look',
     'images': ['static/description/banner.png'],
     'depends': ['point_of_sale'],
     'data': [
