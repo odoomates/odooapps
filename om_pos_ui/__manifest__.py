@@ -1,6 +1,6 @@
 {
     'name': 'Point of Sale Themes - POS Themes',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Sales/Point of Sale',
     'summary': '8 point of sale themes and layouts for Odoo POS: Touch & Scan, Retail Dashboard, '
                'Restaurant, Big Touch, Dark Elegant, Clean Retail, Modern and Odoo standard. Custom colours '
