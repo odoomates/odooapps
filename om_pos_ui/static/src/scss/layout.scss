@@ -1,0 +1,111 @@
+// Odoo Mates POS UI: the screens of the point of sale arranged for the looks.
+// The looks are drawn on one layout of the product screen: the keypad over a
+// full-width Payment button, the categories in their own list and the search in
+// the top bar.
+
+body.om-pos-ui {
+    // Top bar: the room of the logo goes to the search and the status
+    .pos-topheader .pos-branding .pos-logo {
+        display: none !important;
+    }
+
+    .pos-topheader .om-search {
+        flex: 0 1 340px;
+        min-width: 160px;
+        padding: 0 6px;
+
+        > div {
+            width: 100%;
+        }
+    }
+
+    // The category row sits in the scrolling product column: keep its height
+    .products-widget > .category-list {
+        flex-shrink: 0;
+    }
+
+    // Keypad over the Payment button, both the width of the cart
+    .product-screen .pads .subpads {
+        flex-direction: column-reverse !important;
+        gap: 8px;
+        padding: 8px;
+
+        .actionpad {
+            flex: 0 0 auto !important;
+            flex-direction: row !important;
+            max-width: none !important;
+            width: auto !important;
+            align-self: stretch;
+            gap: 8px;
+            border: 0 !important;
+        }
+
+        .actionpad .set-partner {
+            display: none !important;
+        }
+
+        .actionpad .pay-order-button {
+            flex: 1 1 0;
+            align-self: stretch;
+            height: auto;
+            flex-direction: row !important;
+            gap: 10px;
+            min-height: 56px;
+            padding: 10px 16px;
+        }
+
+        .actionpad .submit-order {
+            width: auto !important;
+            flex: 1 1 0;
+            order: -1;
+        }
+
+        .numpad {
+            width: 100% !important;
+        }
+    }
+}
+
+// Keypad: a grid of four columns, as the keypad of the looks
+body.om-pos-ui .numpad.row {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0 !important;
+
+    > button {
+        width: auto !important;
+        max-width: none !important;
+        padding: 0.6rem 0.25rem !important;
+    }
+}
+
+body.om-pos-ui .pos-topheader .cashier-name .username {
+    white-space: nowrap;
+}
+
+// Order lines: the product image beside the name, price and details
+body.om-pos-ui .leftpane .orderline.om-line-has-img {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: center;
+
+    > .o_line_container {
+        grid-row: 1 / span 2;
+        align-self: center;
+    }
+
+    > div:not(.o_line_container),
+    > ul {
+        grid-column: 2;
+    }
+}
+
+body.om-pos-ui .leftpane .orderline .om-line-actions {
+    width: fit-content;
+}
+
+// The Payment button of the looks: no round arrow over the label
+body.om-pos-ui .product-screen .actionpad .pay-circle {
+    display: none !important;
+}

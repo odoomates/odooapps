@@ -1,0 +1,905 @@
+// Odoo Mates POS UI: the screens of the point of sale laid out as the
+// screens the looks are drawn on (flex columns, cart beside the products, keypad
+// over the Payment button), before the looks add their colours and sizes.
+// Every rule is scoped under body.om-pos-ui: the Odoo standard look stays untouched.
+
+body.om-pos-ui {
+    --om-header-h: 64px;
+
+    &.om-touch {
+        --om-header-h: 76px;
+    }
+
+    @media (max-width: 768px) {
+        --om-header-h: 56px;
+
+        &.om-touch {
+            --om-header-h: 60px;
+        }
+    }
+
+    // The looks size their boxes with the borders and paddings inside.
+    .pos,
+    .pos *,
+    .pos *::before,
+    .pos *::after {
+        box-sizing: border-box;
+    }
+
+    // ------------------------------------------------------------------
+    // Shell: top bar and screens
+    // ------------------------------------------------------------------
+    .pos {
+        font-size: 14px;
+        color: var(--om-text);
+        background-color: var(--om-bg);
+    }
+
+    .pos .pos-topheader {
+        height: var(--om-header-h);
+        align-items: center;
+        gap: 10px;
+        padding: 0 14px;
+        background: var(--om-surface);
+        color: var(--om-text);
+        box-shadow: 0 1px 0 var(--om-border);
+        z-index: 2;
+    }
+
+    .pos .pos-content {
+        top: var(--om-header-h);
+        background: var(--om-bg);
+    }
+
+    .pos .pos-branding {
+        flex: 0 0 auto;
+        max-width: none;
+        height: auto;
+        align-items: center;
+        gap: 8px;
+        line-height: 1.2;
+    }
+
+    .pos .pos-logo {
+        display: none;
+    }
+
+    .pos .pos-rightheader {
+        flex: 1 1 auto;
+        height: auto;
+        min-width: 0;
+        overflow: visible;
+
+        > * {
+            border-right: 0;
+        }
+    }
+
+    .pos .status-buttons {
+        height: auto;
+        min-width: 0;
+        align-items: center;
+        gap: 8px;
+        color: var(--om-text);
+
+        > div {
+            padding: 0;
+        }
+    }
+
+    // Orders, Cash In/Out, Close and the restaurant floor: calm pill buttons
+    .pos .pos-topheader .ticket-button,
+    .pos .pos-topheader .cash-move-button,
+    .pos .pos-topheader .header-button,
+    .pos .pos-topheader .order-button.floor-button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 44px;
+        margin: 0;
+        padding: 0 14px;
+        border: 1px solid var(--om-border);
+        border-radius: var(--om-radius-sm);
+        background: var(--om-surface-2);
+        color: var(--om-text);
+        font-size: 0.95rem;
+        font-weight: 600;
+        line-height: 1;
+        cursor: pointer;
+        white-space: nowrap;
+
+        &:hover {
+            border-color: var(--om-accent);
+        }
+
+        > span {
+            padding-left: 0 !important;
+        }
+
+        .fa {
+            font-size: 1.1rem;
+        }
+    }
+
+    .pos .pos-topheader .ticket-button.highlight {
+        background: var(--om-accent-soft);
+        border-color: var(--om-accent);
+        color: var(--om-accent-ink, var(--om-accent));
+    }
+
+    .pos .pos-topheader .with-badge[badge]:not([badge="0"])::after {
+        background: var(--om-accent);
+        color: var(--om-accent-text);
+        border: 0;
+    }
+
+    .pos .pos-topheader .oe_status {
+        color: var(--om-text);
+    }
+
+    // Scan and network pills keep their size; the search box gives way.
+    .pos-topheader .om-scan-state,
+    .pos-topheader .om-net,
+    .pos-topheader .om-clock {
+        flex-shrink: 0;
+    }
+
+    // Touch looks on narrow desktops: the buttons of the top bar keep their icon only.
+    @media (max-width: 1599.98px) {
+        &.om-touch .pos .pos-topheader .cash-move-button > span {
+            display: none;
+        }
+    }
+
+    // Cashier: avatar and name
+    .pos .status-buttons .avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 999px;
+        object-fit: cover;
+    }
+
+    .pos .pos-topheader .oe_status > span {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    @media (max-width: 1679.98px) {
+        &.om-touch .pos .status-buttons .username {
+            display: none;
+        }
+    }
+
+    .pos .status-buttons .username {
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    // Product search of the top bar
+    .pos-topheader .om-search {
+        flex: 0 1 340px;
+        min-width: 160px;
+        margin-right: auto;
+    }
+
+    .om-search-box {
+        height: 44px;
+        gap: 8px;
+        padding: 0 14px;
+        border: 1px solid var(--om-border);
+        border-radius: 999px;
+        background: var(--om-surface-2);
+        color: var(--om-muted);
+
+        &:focus-within {
+            border-color: var(--om-accent);
+            box-shadow: 0 0 0 3px var(--om-accent-soft);
+        }
+
+        input {
+            min-width: 0;
+            height: 100%;
+            padding: 0;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: var(--om-text);
+            font-size: 15px;
+            box-shadow: none;
+        }
+
+        .om-search-clear {
+            cursor: pointer;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Product screen: products on the left, the cart on the right
+    // ------------------------------------------------------------------
+    .pos .screen.product-screen {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: auto;
+        overflow: hidden;
+        background: var(--om-bg);
+    }
+
+    .product-screen {
+        display: flex;
+
+        > .screen-full-width {
+            display: contents;
+        }
+    }
+
+    .pos .pane-border {
+        border-right: 0;
+    }
+
+    .product-screen .leftpane {
+        flex: 0 0 auto;
+        width: clamp(340px, 35vw, 500px);
+        min-height: 0;
+        height: auto;
+        max-width: none;
+        background: var(--om-surface);
+    }
+
+    .product-screen .rightpane {
+        flex: 1 1 0;
+        min-width: 0;
+        height: auto;
+        overflow: hidden;
+        background: var(--om-bg);
+    }
+
+    @media (max-width: 768px) {
+        .product-screen .leftpane,
+        .product-screen .rightpane {
+            flex: 1 1 auto;
+            width: 100%;
+            max-width: none !important;
+        }
+    }
+
+    .products-widget {
+        min-height: 0;
+    }
+
+    .product-list-container {
+        min-height: 0;
+    }
+
+    // Product cards: the image over the name and the price
+    .pos .product-list:not(.category-list) {
+        align-content: start;
+    }
+
+    .pos .product {
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        text-align: left;
+
+        .product-img {
+            position: relative;
+        }
+
+        .product-img {
+            width: 100%;
+            height: auto;
+        }
+
+        .product-img img {
+            width: 100%;
+            height: 100px;
+            max-height: none;
+            max-width: none;
+            object-fit: contain;
+        }
+
+        .product-content {
+            display: flex;
+            justify-content: flex-start;
+            height: auto;
+        }
+
+        .product-name {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.25;
+        }
+    }
+
+    // Categories: the list of the looks
+    .pos .category-list {
+        background: transparent;
+        text-align: left;
+    }
+
+    .pos .category-button {
+        display: flex;
+        width: auto;
+        margin: 0 !important;
+        font-size: 0.95rem;
+        text-align: left;
+        border-bottom-width: 1px;
+    }
+
+    .om-cat-all {
+        cursor: pointer;
+    }
+
+    // ------------------------------------------------------------------
+    // Cart
+    // ------------------------------------------------------------------
+    .pos .order-container {
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        min-height: 0;
+        background: var(--om-surface);
+    }
+
+    .pos .order {
+        max-width: none;
+        height: auto;
+        flex: 1 1 auto;
+        min-height: 0;
+        font-size: 15px;
+        background: transparent;
+    }
+
+    .pos .order .orderlines {
+        gap: 4px;
+        padding: 6px 8px;
+    }
+
+    .pos .order .order-empty {
+        margin: 48px 16px;
+        color: var(--om-muted);
+        opacity: 0.6;
+    }
+
+    .pos .order .orderline {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 8px;
+        align-items: start;
+        padding: 8px 10px;
+        color: var(--om-text);
+
+        > .product-name {
+            width: auto;
+            min-width: 0;
+            grid-column: 1;
+        }
+
+        > .price {
+            float: none;
+            grid-column: 2;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        > ul,
+        > .om-line-unit,
+        > .om-line-actions {
+            grid-column: 1 / -1;
+        }
+
+        .info-list {
+            margin: 2px 0 0 0;
+            color: var(--om-muted);
+            font-size: 0.85rem;
+
+            em {
+                color: var(--om-text);
+            }
+        }
+
+        &.om-line-has-img {
+            grid-template-columns: auto minmax(0, 1fr) auto;
+
+            > .om-line-img {
+                grid-column: 1;
+                grid-row: 1 / span 3;
+                align-self: center;
+            }
+
+            > .product-name {
+                grid-column: 2;
+            }
+
+            > .price {
+                grid-column: 3;
+            }
+
+            > ul,
+            > .om-line-unit,
+            > .om-line-actions {
+                grid-column: 2 / -1;
+            }
+        }
+    }
+
+    .om-line-img img {
+        width: 48px;
+        height: 48px;
+        object-fit: cover;
+        border-radius: 10px;
+        background-color: var(--om-surface-2);
+    }
+
+    .pos .order .summary.order-summary {
+        position: sticky;
+        bottom: 0;
+        text-align: left;
+        font-weight: 700;
+        background: var(--om-surface);
+        border-top: 1px solid var(--om-border);
+
+        .subentry {
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .om-total-row {
+            font-size: 1.6rem;
+            font-weight: 800;
+        }
+
+        .total {
+            font-size: inherit;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Action buttons, keypad and Payment button under the cart
+    // ------------------------------------------------------------------
+    .pos .leftpane .pads {
+        flex-shrink: 0;
+        border-top: 1px solid var(--om-border);
+    }
+
+    .pos .leftpane .pads .subpads {
+        display: flex;
+    }
+
+    .pos .control-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px 0;
+    }
+
+    .pos .control-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 44px;
+        min-width: 0;
+        padding: 4px 10px;
+        line-height: 1.15;
+        border: 1px solid var(--om-border);
+        border-radius: var(--om-radius-sm);
+        background: var(--om-surface-2);
+        color: var(--om-text);
+        font-size: 0.9rem;
+        font-weight: 600;
+
+        &:hover {
+            background: var(--om-surface-3);
+        }
+
+        &:active {
+            background: var(--om-accent-soft);
+            border-color: var(--om-accent);
+            color: var(--om-text);
+        }
+
+        &.highlight {
+            background: var(--om-accent) !important;
+            border-color: var(--om-accent) !important;
+            color: var(--om-accent-text) !important;
+        }
+    }
+
+    .pos .leftpane .control-buttons .control-button {
+        flex: 1 1 22%;
+    }
+
+    .pos .actionpad {
+        border-right: 0;
+    }
+
+    .pos .actionpad .button.pay {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        height: auto;
+        min-height: 56px;
+        padding: 10px 16px;
+        border: 0;
+        border-radius: var(--om-radius);
+        background: var(--om-pay, var(--om-accent));
+        color: var(--om-accent-text);
+        font-size: 1.15rem;
+        font-weight: 800;
+
+        &:hover {
+            background: var(--om-pay-strong, var(--om-accent-strong)) !important;
+        }
+    }
+
+    .pos .numpad {
+        gap: 6px;
+        min-width: 0;
+        width: 100%;
+        border: 0;
+
+        button {
+            height: auto;
+            min-height: 48px;
+            border: 1px solid var(--om-surface-2);
+            border-radius: var(--om-radius-sm);
+            background: var(--om-surface-2);
+            color: var(--om-text);
+            font-size: 1.2rem;
+            font-weight: 700;
+
+            &:hover {
+                background: var(--om-surface-3);
+                border-color: var(--om-surface-3);
+            }
+
+            &:active {
+                background: var(--om-accent-soft);
+                border-color: var(--om-accent);
+                color: var(--om-text);
+            }
+        }
+
+        .mode-button {
+            font-size: 1.05rem;
+            color: var(--om-accent-ink, var(--om-accent));
+            background: var(--om-surface);
+            border-color: var(--om-border);
+
+            &.selected-mode,
+            &.selected-mode:hover {
+                background: var(--om-accent) !important;
+                border-color: var(--om-accent);
+                color: var(--om-accent-text) !important;
+            }
+        }
+
+        .numpad-backspace {
+            color: var(--om-danger);
+        }
+
+        .disabled-mode,
+        .disabled-mode:hover {
+            background: var(--om-surface-3) !important;
+            color: var(--om-muted) !important;
+            opacity: 0.7;
+        }
+    }
+
+    .numpad-backspace img {
+        display: none;
+    }
+
+    .numpad-backspace::before {
+        content: "\232B";
+        font-size: 1.3rem;
+    }
+
+    // ------------------------------------------------------------------
+    // Payment screen
+    // ------------------------------------------------------------------
+    .payment-screen .screen-content,
+    .screen .screen-content {
+        background: var(--om-bg);
+        color: var(--om-text);
+    }
+
+    .screen .top-content {
+        border-bottom: 1px solid var(--om-border);
+        background: var(--om-surface);
+    }
+
+    .screen .top-content .button,
+    .screen .button.back {
+        border-radius: var(--om-radius-sm);
+        border: 1px solid var(--om-border);
+        background: var(--om-surface-2);
+        color: var(--om-text);
+    }
+
+    .payment-screen .main-content {
+        min-height: 0;
+        gap: 12px;
+        padding: 12px;
+    }
+
+    @media (min-width: 769px) {
+        .payment-screen .main-content {
+            flex-wrap: nowrap;
+        }
+
+        .payment-screen .main-content > .left-content {
+            flex: 1 1 0;
+            min-width: 260px;
+            overflow-y: auto;
+        }
+
+        .payment-screen .main-content > .center-content {
+            flex: 1.4 1 0;
+            min-width: 0;
+        }
+
+        .payment-screen .main-content > .right-content {
+            flex: 0 0 210px;
+            min-width: 0;
+            overflow-y: auto;
+        }
+    }
+
+    .payment-screen .right-content {
+        padding: 8px;
+
+        .payment-buttons,
+        .payment-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin: 0;
+        }
+
+        .payment-controls {
+            margin-top: 8px;
+        }
+
+        .button {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: auto;
+            min-height: 52px;
+            margin: 0;
+            padding: 8px 14px;
+            border: 1px solid var(--om-border);
+            border-radius: var(--om-radius-sm);
+            background: var(--om-surface-2);
+            color: var(--om-text);
+            font-size: 1rem;
+            line-height: 1.2;
+            text-align: left;
+
+            &.highlight {
+                background: var(--om-accent) !important;
+                border-color: var(--om-accent) !important;
+                color: var(--om-accent-text) !important;
+            }
+        }
+    }
+
+    .payment-status-container {
+        gap: 16px;
+
+        .label {
+            margin-right: 8px;
+        }
+    }
+
+    .payment-screen .left-content,
+    .payment-screen .right-content {
+        border-radius: var(--om-radius);
+        border: 1px solid var(--om-border);
+        background: var(--om-surface);
+    }
+
+    .payment-screen .center-content {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow-y: auto;
+        border: 0;
+        background: transparent;
+        gap: 10px;
+
+        > .om-cash-notes {
+            order: 2;
+            flex-shrink: 0;
+        }
+
+        > .payment-buttons-container {
+            order: 3;
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+    }
+
+    .payment-screen .title-category {
+        margin: 0;
+        padding: 10px 16px 6px 16px;
+        background: transparent;
+        color: var(--om-muted);
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+    }
+
+    .payment-screen .button.next.validation {
+        .pay-circle {
+            background: rgba(0, 0, 0, 0.18);
+            color: var(--om-accent-text);
+        }
+    }
+
+    .payment-screen .paymentmethod {
+        display: flex;
+        align-items: center;
+        min-height: 64px;
+        margin: 0 0 8px 0;
+        padding: 0 16px;
+        border: 1px solid var(--om-border);
+        border-radius: var(--om-radius-sm);
+        background: var(--om-surface-2);
+        color: var(--om-text);
+        font-size: 1.05rem;
+        font-weight: 600;
+
+        &:hover {
+            border-color: var(--om-accent);
+            background: var(--om-accent-soft);
+        }
+    }
+
+    .pos .paymentline {
+        border-radius: var(--om-radius-sm);
+        background: var(--om-surface);
+        color: var(--om-text);
+
+        &.selected {
+            background: var(--om-accent-soft);
+            color: var(--om-text);
+        }
+    }
+
+    .pos .paymentlines-container {
+        border-bottom: 0;
+        background: transparent;
+        color: var(--om-text);
+    }
+
+    .payment-screen .paymentlines-empty .total {
+        color: var(--om-text);
+        font-size: clamp(2.5rem, 5vw, 4.5rem);
+        white-space: nowrap;
+    }
+
+    .payment-status-container .amount {
+        white-space: nowrap;
+    }
+
+    @media (max-width: 768px) {
+        .payment-screen .main-content {
+            flex-direction: column;
+            flex-wrap: nowrap;
+            overflow-y: auto;
+
+            > * {
+                flex: 0 0 auto;
+                width: 100%;
+                max-width: none;
+            }
+        }
+
+        .payment-status-container {
+            font-size: 1.2rem !important;
+        }
+    }
+
+    .payment-screen .button.next.validation {
+        border-radius: var(--om-radius);
+        background: var(--om-pay, var(--om-accent)) !important;
+        color: var(--om-accent-text) !important;
+
+        &:not(.highlight) {
+            opacity: 0.75;
+        }
+    }
+
+    .payment-screen .payment-buttons .button {
+        border: 1px solid var(--om-border);
+        border-radius: var(--om-radius-sm);
+        background: var(--om-surface-2);
+        color: var(--om-text);
+
+        &.highlight {
+            background: var(--om-accent) !important;
+            border-color: var(--om-accent) !important;
+            color: var(--om-accent-text) !important;
+        }
+    }
+
+    .payment-status-container {
+        color: var(--om-text);
+    }
+
+    .payment-status-container .amount.highlight {
+        color: var(--om-danger);
+    }
+
+    .payment-status-change .amount.highlight {
+        color: var(--om-success);
+    }
+
+    .om-pay-summary {
+        margin: 0;
+    }
+
+    // ------------------------------------------------------------------
+    // Popups
+    // ------------------------------------------------------------------
+    .popups .modal-dialog .popup {
+        border-radius: var(--om-radius);
+        border: 1px solid var(--om-border);
+        background: var(--om-surface);
+        color: var(--om-text);
+        overflow: hidden;
+    }
+
+    .popups .popup .title,
+    .popups .popup header {
+        background: var(--om-surface-2);
+        color: var(--om-text);
+        border-bottom: 1px solid var(--om-border);
+    }
+
+    .popups .popup .footer,
+    .popups .popup footer {
+        background: var(--om-surface);
+        border-top: 1px solid var(--om-border);
+    }
+
+    .popups .popup .button {
+        border-radius: var(--om-radius-sm);
+        border: 1px solid var(--om-border);
+        background: var(--om-surface-2);
+        color: var(--om-text);
+
+        &.confirm,
+        &.highlight {
+            background: var(--om-accent) !important;
+            border-color: var(--om-accent) !important;
+            color: var(--om-accent-text) !important;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Retail Dashboard status bar under the screens
+    // ------------------------------------------------------------------
+    &.om-dash-dashboard .pos .pos-content {
+        bottom: var(--om-status-h, 56px);
+    }
+
+    .pos > .om-status-bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: var(--om-status-h, 56px);
+    }
+}

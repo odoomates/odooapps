@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.om_pos_ui</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="point_of_sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <div id="pos_interface_section" position="after">
+                <h2 name="om_pos_ui">POS Look &amp; Feel</h2>
+                <div class="row mt16 o_settings_container" id="om_pos_ui_section">
+                    <div class="col-12 col-lg-6 o_setting_box" id="om_pos_ui_style">
+                        <div class="o_setting_right_pane">
+                            <span class="o_form_label">POS Look</span>
+                            <div class="text-muted">
+                                Touch &amp; Scan, Retail Dashboard, Clean Retail, Dark Elegant, Big Touch, Restaurant, Modern, or the Odoo standard screens
+                            </div>
+                            <div class="content-group">
+                                <div class="row mt8">
+                                    <label for="pos_om_ui_style" string="Look" class="col-lg-4 o_light_label"/>
+                                    <field name="pos_om_ui_style" class="w-auto"/>
+                                </div>
+                                <div class="row" attrs="{'invisible': [('pos_om_ui_style', 'in', ('stock', 'elegant'))]}">
+                                    <label for="pos_om_ui_color_mode" string="Colors" class="col-lg-4 o_light_label"/>
+                                    <field name="pos_om_ui_color_mode" class="w-auto"/>
+                                </div>
+                                <div class="row" attrs="{'invisible': [('pos_om_ui_style', '=', 'stock')]}">
+                                    <label for="pos_om_ui_density" class="col-lg-4 o_light_label"/>
+                                    <field name="pos_om_ui_density" class="w-auto"/>
+                                </div>
+                                <div class="row" attrs="{'invisible': [('pos_om_ui_style', 'not in', ('touch', 'modern'))]}">
+                                    <label for="pos_om_ui_category_position" class="col-lg-4 o_light_label"/>
+                                    <field name="pos_om_ui_category_position" class="w-auto"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box" id="om_pos_ui_colors" attrs="{'invisible': [('pos_om_ui_style', '=', 'stock')]}">
+                        <div class="o_setting_left_pane">
+                            <field name="pos_om_ui_custom_colors"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="pos_om_ui_custom_colors" string="Custom Colors"/>
+                            <div class="text-muted">
+                                Your own main, background and bar colours on the look of this point of sale
+                            </div>
+                            <div class="content-group" attrs="{'invisible': [('pos_om_ui_custom_colors', '=', False)]}">
+                                <div class="row mt8">
+                                    <label for="pos_om_ui_color_accent" string="Main" class="col-lg-4 o_light_label"/>
+                                    <field name="pos_om_ui_color_accent" widget="color" class="w-auto"/>
+                                </div>
+                                <div class="d-flex flex-wrap gap-1 mt4 mb8 o_om_ui_swatches">
+                                        <button name="action_om_ui_swatch" type="object" context="{'om_swatch': 'red'}" title="Red" aria-label="Red" class="btn btn-sm rounded-circle border p-0"/>
+                                        <button name="action_om_ui_swatch" type="object" context="{'om_swatch': 'orange'}" title="Orange" aria-label="Orange" class="btn btn-sm rounded-circle border p-0"/>
+                                        <button name="action_om_ui_swatch" type="object" context="{'om_swatch': 'green'}" title="Green" aria-label="Green" class="btn btn-sm rounded-circle border p-0"/>
+                                        <button name="action_om_ui_swatch" type="object" context="{'om_swatch': 'teal'}" title="Teal" aria-label="Teal" class="btn btn-sm rounded-circle border p-0"/>
+                                        <button name="action_om_ui_swatch" type="object" context="{'om_swatch': 'blue'}" title="Blue" aria-label="Blue" class="btn btn-sm rounded-circle border p-0"/>
+                                        <button name="action_om_ui_swatch" type="object" context="{'om_swatch': 'violet'}" title="Violet" aria-label="Violet" class="btn btn-sm rounded-circle border p-0"/>
+                                        <button name="action_om_ui_swatch" type="object" context="{'om_swatch': 'pink'}" title="Pink" aria-label="Pink" class="btn btn-sm rounded-circle border p-0"/>
+                                        <button name="action_om_ui_swatch" type="object" context="{'om_swatch': 'graphite'}" title="Graphite" aria-label="Graphite" class="btn btn-sm rounded-circle border p-0"/>
+                                </div>
+                                <div class="row">
+                                    <label for="pos_om_ui_color_bg" string="Background" class="col-lg-4 o_light_label"/>
+                                    <field name="pos_om_ui_color_bg" widget="color" class="w-auto"/>
+                                </div>
+                                <div class="row">
+                                    <label for="pos_om_ui_color_bar" string="Bar" class="col-lg-4 o_light_label"/>
+                                    <field name="pos_om_ui_color_bar" widget="color" class="w-auto"/>
+                                </div>
+                                <div class="text-muted small mt4">Empty colours keep the colours of the look. In dark mode only the main colour is used.</div>
+                                <button name="action_om_ui_reset_colors" type="object" string="Reset to the style's colours" class="btn-link ps-0 mt4"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box" id="om_pos_ui_welcome" attrs="{'invisible': [('pos_om_ui_style', 'not in', ('dashboard', 'clean', 'elegant'))]}">
+                        <div class="o_setting_left_pane">
+                            <field name="pos_om_ui_welcome"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="pos_om_ui_welcome" string="Welcome Banner"/>
+                            <div class="text-muted">
+                                Banner over the products and greeting card in the sidebar
+                            </div>
+                            <div class="content-group" attrs="{'invisible': [('pos_om_ui_welcome', '=', False)]}">
+                                <div class="row mt8">
+                                    <label for="pos_om_ui_welcome_title" string="Title" class="col-lg-4 o_light_label"/>
+                                    <field name="pos_om_ui_welcome_title" placeholder="Welcome to the name of the point of sale"/>
+                                </div>
+                                <div class="row">
+                                    <label for="pos_om_ui_welcome_subtitle" string="Subtitle" class="col-lg-4 o_light_label"/>
+                                    <field name="pos_om_ui_welcome_subtitle" placeholder="Fast. Simple. Powerful."/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box" id="om_pos_ui_cards" attrs="{'invisible': [('pos_om_ui_style', '=', 'stock')]}">
+                        <div class="o_setting_right_pane">
+                            <span class="o_form_label">Product Cards</span>
+                            <div class="text-muted">
+                                What the product cards and the product screen show
+                            </div>
+                            <div class="content-group mt8">
+                                <div>
+                                    <field name="pos_om_ui_card_price"/>
+                                    <label for="pos_om_ui_card_price" string="Price" class="fw-normal me-1"/>
+                                </div>
+                                <div>
+                                    <field name="pos_om_ui_card_stock"/>
+                                    <label for="pos_om_ui_card_stock" string="Stock on hand (with Inventory)" class="fw-normal me-1"/>
+                                </div>
+                                <div>
+                                    <field name="pos_om_ui_quick_keys"/>
+                                    <label for="pos_om_ui_quick_keys" string="Favourites and recent products row" class="fw-normal me-1"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box" id="om_pos_ui_order" attrs="{'invisible': [('pos_om_ui_style', '=', 'stock')]}">
+                        <div class="o_setting_right_pane">
+                            <span class="o_form_label">Order and Payment</span>
+                            <div class="text-muted">
+                                Shortcuts on the order and the payment screen
+                            </div>
+                            <div class="content-group mt8">
+                                <div>
+                                    <field name="pos_om_ui_cart_controls"/>
+                                    <label for="pos_om_ui_cart_controls" string="Minus, plus and remove buttons on order lines" class="fw-normal me-1"/>
+                                </div>
+                                <div>
+                                    <field name="pos_om_ui_cash_notes"/>
+                                    <label for="pos_om_ui_cash_notes" string="Quick cash notes of the currency" class="fw-normal me-1"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </field>
+    </record>
+</odoo>

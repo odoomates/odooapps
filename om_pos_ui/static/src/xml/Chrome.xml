@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_ui.TopSearch" owl="1">
+        <div class="om-search d-flex align-items-center">
+            <div class="om-search-box d-flex align-items-center w-100">
+                <i class="fa fa-search" aria-hidden="true"/>
+                <input t-ref="input" type="text" class="flex-grow-1" t-att-placeholder="props.placeholder"
+                    t-att-value="search.word" t-on-input="onInput" t-on-keyup="onKeyUp"/>
+                <i t-if="search.word" class="fa fa-times om-search-clear" role="button" aria-label="Clear" title="Clear"
+                    t-on-click="() => this.clear()"/>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="om_pos_ui.StatusBar" owl="1">
+        <t t-set="net" t-value="network"/>
+        <div class="om-status-bar d-flex align-items-center gap-2 flex-shrink-0">
+            <span class="om-sb-net d-flex align-items-center gap-2" t-attf-class="om-sb-{{net.state}}">
+                <span class="om-sb-dot" aria-hidden="true"/>
+                <span t-esc="net.label"/>
+            </span>
+            <span class="om-sb-sep" aria-hidden="true"/>
+            <span class="om-sb-stat">Sales: <t t-esc="salesText"/></span>
+            <span class="om-sb-sep" aria-hidden="true"/>
+            <span class="om-sb-stat">Orders: <t t-esc="ordersCount"/></span>
+            <span class="flex-grow-1"/>
+            <button t-if="canLock" class="om-sb-btn btn d-flex align-items-center gap-2" t-on-click="() => this.lock()">
+                <i class="om-i om-i-users" aria-hidden="true"/>
+                <span class="d-none d-md-inline">Switch User</span>
+            </button>
+            <button t-if="canLock" class="om-sb-btn om-sb-lock btn d-flex align-items-center gap-2" t-on-click="() => this.lock()">
+                <i class="om-i om-i-lock" aria-hidden="true"/>
+                <span class="d-none d-md-inline">Lock POS</span>
+            </button>
+            <button class="om-sb-btn btn d-flex align-items-center" t-att-title="fullscreenTitle" t-att-aria-label="fullscreenTitle"
+                t-on-click="() => this.toggleFullscreen()">
+                <i class="om-i" t-att-class="state.fullscreen ? 'om-i-shrink' : 'om-i-expand'" aria-hidden="true"/>
+            </button>
+        </div>
+    </t>
+
+    <t t-name="om_pos_ui.Chrome" t-inherit="point_of_sale.Chrome" t-inherit-mode="extension" owl="1">
+        <xpath expr="//div[hasclass('pos-topheader')]/div[hasclass('pos-branding')]" position="before">
+            <div t-if="omDash and !env.isMobile" class="om-dash-brand d-flex align-items-center gap-2 flex-shrink-0">
+                <img t-if="omLogoUrl" class="om-dash-logo" t-att-src="omLogoUrl" alt="" draggable="false"/>
+                <span t-else="" class="om-dash-mono" aria-hidden="true" t-esc="omMonogram"/>
+                <span class="om-dash-shop d-flex align-items-center gap-2" t-att-title="omSessionName">
+                    <i class="om-i om-i-store" aria-hidden="true"/>
+                    <span class="text-truncate" t-esc="env.pos.config.name"/>
+                </span>
+            </div>
+            <div t-elif="omTouch and !env.isMobile" class="om-tb-brand d-flex align-items-center gap-2 flex-shrink-0">
+                <span class="om-tb-mark"><i class="om-i om-i-scan" aria-hidden="true"/></span>
+                <span class="d-flex flex-column lh-sm min-w-0">
+                    <span class="om-tb-shop text-truncate" t-esc="env.pos.config.name"/>
+                    <span class="om-tb-session text-truncate" t-esc="omSessionName"/>
+                </span>
+            </div>
+        </xpath>
+        <xpath expr="//div[hasclass('status-buttons')]/CashierName" position="before">
+            <OmTopSearch t-if="omShowSearch" placeholder="omSearchPlaceholder"/>
+            <div t-if="omTouch and !env.isMobile and omShowSearch" class="om-scan-state d-flex align-items-center gap-2"
+                t-att-class="{'om-scan-live': omScanLive}" role="button" tabindex="-1"
+                t-att-title="omScanTitle"
+                t-on-pointerdown.prevent="() => this.omArmScanner()">
+                <span class="om-scan-dot"><i class="om-i om-i-scan" aria-hidden="true"/></span>
+                <span class="om-scan-label d-none d-xxl-inline">
+                    <t t-if="omScanLive">Ready to scan</t>
+                    <t t-else="">Tap to scan</t>
+                </span>
+            </div>
+            <t t-if="omTouch">
+                <t t-set="omNet" t-value="omNetwork"/>
+                <div class="om-net d-flex align-items-center gap-2" t-attf-class="om-net-{{omNet.state}}" t-att-title="omNet.label"
+                    role="button" t-on-click="() => this.omSync()">
+                    <i class="om-i" t-attf-class="om-i-{{omNet.state === 'offline' ? 'offline' : omNet.state === 'online' ? 'online' : 'sync'}}" aria-hidden="true"/>
+                    <span class="om-net-label d-none d-xxl-inline" t-esc="omNet.label"/>
+                    <span t-if="omNet.pending" class="om-net-count" t-esc="omNet.pending"/>
+                </div>
+                <div t-if="!env.isMobile and omDash" class="om-clock om-clock-dash d-none d-lg-flex flex-column justify-content-center lh-sm">
+                    <span class="om-clock-time" t-esc="omClock"/>
+                    <span class="om-clock-date" t-esc="omDate"/>
+                </div>
+                <div t-elif="!env.isMobile" class="om-clock d-none d-lg-flex align-items-center" t-esc="omClock"/>
+            </t>
+        </xpath>
+        <!-- Touch & Scan shows the connection in its own indicator -->
+        <xpath expr="//SyncNotification" position="attributes">
+            <attribute name="t-if">!omTouch</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('pos-content')]" position="after">
+            <OmStatusBar t-if="omStatusBar"/>
+        </xpath>
+    </t>
+</templates>

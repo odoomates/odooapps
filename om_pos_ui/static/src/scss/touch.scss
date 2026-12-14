@@ -1,0 +1,1403 @@
+// Odoo Mates POS UI: the "Touch & Scan" look.
+// body.om-touch is set together with body.om-pos-ui, so this layer starts from the
+// Modern layout and gives it its own palette, line icons, type scale, top bar,
+// touch sizes and scan feedback. Nothing here applies to the other looks.
+
+// ----------------------------------------------------------------------
+// Line icons (24px grid, 1.9 stroke), drawn for this module
+// ----------------------------------------------------------------------
+$om-icons: (
+    "menu": "<path d='M4 6.5h16M4 12h16M4 17.5h16'/>",
+    "search": "<circle cx='10.5' cy='10.5' r='6'/><path d='M15 15l5 5'/>",
+    "scan": "<path d='M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8 8.5v7M11 8.5v7M13.5 8.5v7M16 8.5v7'/>",
+    "user": "<circle cx='12' cy='8.5' r='3.6'/><path d='M5 20c1.1-3.5 3.8-5.5 7-5.5s5.9 2 7 5.5'/>",
+    "user-plus": "<circle cx='10' cy='8.5' r='3.6'/><path d='M3.5 20c1-3.4 3.5-5.5 6.5-5.5 1.9 0 3.6.8 4.8 2.2M18.5 8.5v6M15.5 11.5h6'/>",
+    "plus": "<path d='M12 5v14M5 12h14'/>",
+    "minus": "<path d='M5 12h14'/>",
+    "trash": "<path d='M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12a1.2 1.2 0 0 0 1.2 1.1h6.8a1.2 1.2 0 0 0 1.2-1.1l.9-12M10 11v5.5M14 11v5.5'/>",
+    "chevron-right": "<path d='M9.5 5.5L16 12l-6.5 6.5'/>",
+    "chevron-down": "<path d='M6 9.5l6 6 6-6'/>",
+    "chevron-left": "<path d='M14.5 5.5L8 12l6.5 6.5'/>",
+    "up": "<path d='M5.5 15L12 8.5l6.5 6.5'/>",
+    "down": "<path d='M5.5 9L12 15.5 18.5 9'/>",
+    "box": "<path d='M4 7.8L12 4l8 3.8v8.4L12 20l-8-3.8zM4 7.8l8 3.8 8-3.8M12 11.6V20'/>",
+    "star": "<path d='M12 4.2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z'/>",
+    "clock": "<circle cx='12' cy='12' r='8'/><path d='M12 7.8V12l2.8 1.9'/>",
+    "grid": "<path d='M5 5h5.5v5.5H5zM13.5 5H19v5.5h-5.5zM5 13.5h5.5V19H5zM13.5 13.5H19V19h-5.5z'/>",
+    "online": "<path d='M2.8 9.2a13.5 13.5 0 0 1 18.4 0M5.6 12.6a9.3 9.3 0 0 1 12.8 0M8.5 16a5 5 0 0 1 7 0'/><circle cx='12' cy='19.2' r='.6'/>",
+    "offline": "<path d='M3.5 3.5l17 17M9.5 6.1a13.6 13.6 0 0 1 11.7 3.1M2.8 9.2a13.5 13.5 0 0 1 3.5-2.3M14 10.2a9.3 9.3 0 0 1 4.4 2.4M5.6 12.6a9.3 9.3 0 0 1 4-2.2M8.5 16a5 5 0 0 1 6.2-.6'/><circle cx='12' cy='19.2' r='.6'/>",
+    "sync": "<path d='M19.5 11a7.6 7.6 0 0 0-13.6-3.8M4.5 4v3.7h3.7M4.5 13a7.6 7.6 0 0 0 13.6 3.8M19.5 20v-3.7h-3.7'/>",
+    "cart": "<path d='M3 4h2.2l2.1 10.3a1.2 1.2 0 0 0 1.2 1h8.4a1.2 1.2 0 0 0 1.2-.9L20 7.5H6'/><circle cx='9.5' cy='19.3' r='1.2'/><circle cx='16.5' cy='19.3' r='1.2'/>",
+    "receipt": "<path d='M6 3.5h12v17l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6L6 20.5zM9 8h6M9 11.5h6M9 15h3.5'/>",
+    "keypad": "<circle cx='7' cy='6' r='1.3'/><circle cx='12' cy='6' r='1.3'/><circle cx='17' cy='6' r='1.3'/><circle cx='7' cy='11' r='1.3'/><circle cx='12' cy='11' r='1.3'/><circle cx='17' cy='11' r='1.3'/><circle cx='7' cy='16' r='1.3'/><circle cx='12' cy='16' r='1.3'/><circle cx='17' cy='16' r='1.3'/><circle cx='12' cy='21' r='1.3'/>",
+    "close": "<path d='M6.5 6.5l11 11M17.5 6.5l-11 11'/>",
+    "check": "<path d='M5 12.5l4.5 4.5L19 7.5'/>",
+    "alert": "<path d='M12 4.2l8.8 15.3H3.2zM12 10v4.3'/><circle cx='12' cy='17' r='.6'/>",
+    "printer": "<path d='M7 8.5V4h10v4.5M7 16.5H5a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 5 8.5h14a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-2M7 13.5h10V20H7z'/>",
+    "send": "<path d='M20.5 3.5L10 14M20.5 3.5l-6.5 17-4-6.5-6.5-4z'/>",
+    "back": "<path d='M19.5 12h-15M10.5 6l-6 6 6 6'/>",
+    "upload": "<path d='M12 15.5V4M7 8.5L12 3.5l5 5M4.5 15v3.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V15'/>",
+    "more": "<circle cx='12' cy='5.5' r='1.2'/><circle cx='12' cy='12' r='1.2'/><circle cx='12' cy='18.5' r='1.2'/>",
+    "note": "<path d='M5 4.5h14v10l-5 5H5zM14 19.5v-5h5M8.5 9h7M8.5 12.5h4'/>",
+    "camera": "<path d='M4 8.5A1.5 1.5 0 0 1 5.5 7h2.3l1.5-2.2h5.4L16.2 7h2.3A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z'/><circle cx='12' cy='12.8' r='3.3'/>",
+);
+
+@function om-icon-src($body, $fill: "none") {
+    @return url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='#{$fill}' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'>#{$body}</svg>");
+}
+
+@mixin om-mask($url) {
+    -webkit-mask: $url center / contain no-repeat;
+    mask: $url center / contain no-repeat;
+}
+
+.om-i {
+    display: inline-block;
+    width: 1.3em;
+    height: 1.3em;
+    flex-shrink: 0;
+    vertical-align: -0.28em;
+    background-color: currentColor;
+    @include om-mask(var(--om-i));
+}
+
+@each $name, $body in $om-icons {
+    .om-i-#{$name} {
+        --om-i: #{om-icon-src($body)};
+    }
+}
+
+// The icons of this module (data-icon names), drawn in the same line style in every look.
+$om-oi-map: (
+    "person": "user",
+    "person_add": "user-plus",
+    "add": "plus",
+    "remove": "minus",
+    "chevron_right": "chevron-right",
+    "inventory_2": "box",
+    "history": "clock",
+    "apps": "grid",
+);
+
+// The icons of the point of sale (FontAwesome and Odoo UI classes), drawn again in the same
+// line style by Touch & Scan. The classes stay, so nothing that looks for them changes.
+$om-fa-map: (
+    "fa-bars": "menu",
+    "fa-search": "search",
+    "oi-search": "search",
+    "fa-barcode": "camera",
+    "fa-user": "user",
+    "fa-pencil": "cart",
+    "fa-book": "receipt",
+    "fa-print": "printer",
+    "fa-paper-plane": "send",
+    "fa-upload": "upload",
+    "oi-ellipsis-v": "more",
+    "fa-sticky-note": "note",
+    "fa-chain-broken": "offline",
+    "fa-circle-o-notch": "sync",
+    "fa-plus-circle": "plus",
+    "oi-chevron-left": "chevron-left",
+    "oi-close": "close",
+    "fa-caret-down": "chevron-down",
+    "fa-undo": "back",
+    "fa-th-list": "grid",
+    "fa-files-o": "grid",
+    "fa-wifi": "online",
+    "fa-angle-double-left": "chevron-left",
+);
+
+@mixin om-glyph($name, $size: 1.25em, $fill: "none") {
+    content: "";
+    display: inline-block;
+    width: $size;
+    height: $size;
+    vertical-align: -0.2em;
+    background-color: currentColor;
+    @include om-mask(om-icon-src(map-get($om-icons, $name), $fill));
+}
+
+body.om-pos-ui {
+    @each $oi, $name in $om-oi-map {
+        .oi[data-icon="#{$oi}"]::before {
+            @include om-glyph($name);
+        }
+    }
+
+    .oi[data-icon="star"]::before {
+        @include om-glyph("star", 1.2em, "black");
+    }
+
+    .oi.om-oi-trash::before {
+        @include om-glyph("trash");
+    }
+}
+
+body.om-touch {
+    @each $fa, $name in $om-fa-map {
+        .#{$fa}::before {
+            @include om-glyph($name);
+        }
+    }
+
+    .fa-spin.fa-circle-o-notch::before {
+        vertical-align: 0;
+    }
+}
+
+// ----------------------------------------------------------------------
+// Palette and type scale
+// ----------------------------------------------------------------------
+body.om-pos-ui.om-touch {
+    --om-bg: #e9eef0;
+    --om-surface: #ffffff;
+    --om-surface-2: #f3f6f7;
+    --om-surface-3: #e3eaed;
+    --om-border: #d3dde1;
+    --om-text: #10202a;
+    --om-muted: #5a6b74;
+    --om-accent: #0b7a75;
+    --om-accent-strong: #08625e;
+    --om-accent-soft: rgba(11, 122, 117, 0.12);
+    --om-accent-text: #ffffff;
+    --om-danger: #d4373d;
+    --om-danger-soft: rgba(212, 55, 61, 0.1);
+    --om-success: #13804a;
+    --om-success-soft: rgba(19, 128, 74, 0.12);
+    --om-warn: #b86e00;
+    --om-star: #e6a10f;
+    --om-shadow: 0 1px 2px rgba(10, 30, 40, 0.06), 0 2px 6px rgba(10, 30, 40, 0.06);
+    --om-radius: 18px;
+    --om-radius-sm: 14px;
+    --om-card-min: 176px;
+    --om-touch: 56px;
+    --om-touch-lg: 72px;
+    --om-rail: 148px;
+    --om-font: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --link-color: var(--om-accent-ink, var(--om-accent));
+    --link-hover-color: var(--om-accent-strong);
+
+    @media (max-width: 767.98px) {
+        --om-card-min: 150px;
+    }
+
+    &.om-density-compact {
+        --om-card-min: 140px;
+        --om-radius: 14px;
+        --om-rail: 128px;
+    }
+
+    @media (pointer: coarse) {
+        --om-touch: 56px;
+    }
+
+    .pos,
+    .modal,
+    .o_notification {
+        font-family: var(--om-font);
+        font-feature-settings: "tnum" 1, "cv11" 1;
+    }
+
+    .pos {
+        font-size: 15px;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .pos .btn,
+    .modal .btn {
+        font-family: var(--om-font);
+        letter-spacing: 0;
+    }
+
+    .pos .btn-lg,
+    .modal .btn-lg {
+        min-height: var(--om-touch);
+        border-radius: var(--om-radius-sm);
+        font-size: 1.02rem;
+        font-weight: 600;
+    }
+
+    .pos .btn-primary,
+    .modal .btn-primary {
+        --btn-bg: var(--om-accent);
+        --btn-border-color: var(--om-accent);
+        --btn-hover-bg: var(--om-accent-strong);
+        --btn-hover-border-color: var(--om-accent-strong);
+        --btn-active-bg: var(--om-accent-strong);
+        --btn-active-border-color: var(--om-accent-strong);
+        --btn-disabled-bg: var(--om-accent);
+        --btn-disabled-border-color: var(--om-accent);
+        --btn-color: var(--om-accent-text);
+        --btn-hover-color: var(--om-accent-text);
+        --btn-active-color: var(--om-accent-text);
+        // Bootstrap 5.1 reads no --btn-* property
+        background-color: var(--btn-bg);
+        border-color: var(--btn-border-color);
+        color: var(--btn-color);
+        &:hover { background-color: var(--btn-hover-bg); border-color: var(--btn-hover-border-color); color: var(--btn-hover-color); }
+        &:active, &.active { background-color: var(--btn-active-bg); border-color: var(--btn-active-border-color); color: var(--btn-active-color); }
+        &:disabled, &.disabled { background-color: var(--btn-disabled-bg); border-color: var(--btn-disabled-border-color); }
+    }
+
+    .text-primary,
+    .modal .text-primary {
+        color: var(--om-accent-ink, var(--om-accent)) !important;
+    }
+
+    .bg-primary {
+        --background-color: var(--om-accent);
+    }
+
+    .form-check-input:checked {
+        background-color: var(--om-accent);
+        border-color: var(--om-accent);
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: var(--om-accent);
+        box-shadow: 0 0 0 3px var(--om-accent-soft);
+    }
+
+    .modal-content {
+        border-radius: var(--om-radius);
+        border: 1px solid var(--om-border);
+    }
+
+    .modal-header {
+        border-bottom-color: var(--om-border);
+    }
+
+    .modal-footer .btn {
+        min-height: var(--om-touch);
+        min-width: 120px;
+        border-radius: var(--om-radius-sm);
+    }
+
+    // ------------------------------------------------------------------
+    // Top bar: shop, register and orders, scan bar, status, clock, cashier, menu
+    // ------------------------------------------------------------------
+    .pos-topheader {
+        min-height: 76px;
+        padding: 10px 14px !important;
+        gap: 12px !important;
+        --background-color: var(--om-surface);
+        box-shadow: 0 1px 0 var(--om-border);
+        border-bottom: 0 !important;
+    }
+
+    @media (min-width: 768px) {
+        // The order tabs keep their room; the scan bar takes what is left.
+        .pos-leftheader {
+            flex: 1 1 auto !important;
+            width: auto !important;
+            min-width: 0;
+            max-width: none !important;
+
+            > .d-flex {
+                gap: 12px !important;
+            }
+        }
+
+        // The status bar keeps the room of its buttons; the order tabs scroll.
+        .pos-rightheader {
+            flex: 0 0 auto !important;
+            width: auto !important;
+            min-width: 0;
+            max-width: none !important;
+
+            // a set width: the status bar is as wide as its content
+            .status-buttons > .d-flex:has(> .input-group) {
+                flex: 0 1 280px !important;
+                width: 280px !important;
+                max-width: 280px;
+            }
+        }
+    }
+
+    .pos-rightheader .status-buttons {
+        gap: 6px !important;
+    }
+
+    @media (min-width: 768px) and (max-width: 1679.98px) {
+        // Two or more order tabs: the network and cashier labels give their room to the search bar.
+        .om-net-label,
+        .cashier-name .username {
+            display: none !important;
+        }
+    }
+
+    @media (max-width: 767.98px) {
+        // Phones: the register, orders and new order buttons keep their size, no scrolling bar.
+        .pos-leftheader {
+            flex: 0 0 auto !important;
+            overflow: visible !important;
+
+            .fa-caret-down,
+            .om-net {
+                display: none !important;
+            }
+        }
+
+        .pos-rightheader {
+            flex: 1 1 auto !important;
+            justify-content: flex-end;
+            min-width: 0;
+
+            .btn-lg {
+                min-width: 48px !important;
+                padding-inline: 10px !important;
+            }
+
+            .om-net {
+                display: none !important;
+            }
+        }
+    }
+
+    .om-tb-brand {
+        padding-right: 6px;
+        max-width: 220px;
+
+        @media (max-width: 1439.98px) {
+            > .flex-column {
+                display: none !important;
+            }
+        }
+
+        // Tablets: the room goes to the open orders
+        @media (max-width: 1199.98px) {
+            display: none !important;
+        }
+    }
+
+    .om-tb-mark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        background-color: var(--om-accent);
+        color: var(--om-accent-text);
+        font-size: 22px;
+        flex-shrink: 0;
+    }
+
+    .om-tb-shop {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--om-text);
+    }
+
+    .om-tb-session {
+        font-size: 0.78rem;
+        color: var(--om-muted);
+    }
+
+    .navbar-menu {
+        gap: 4px;
+        padding: 4px;
+        border-radius: calc(var(--om-radius-sm) + 4px);
+        background-color: var(--om-surface-2);
+        border: 1px solid var(--om-border);
+
+        .btn {
+            min-height: 52px;
+            padding: 0 14px;
+            border: 0 !important;
+            border-radius: var(--om-radius-sm) !important;
+            background-color: transparent;
+            color: var(--om-muted);
+            font-weight: 700;
+
+            &.active {
+                background-color: var(--om-surface);
+                color: var(--om-accent-ink, var(--om-accent));
+                box-shadow: var(--om-shadow);
+            }
+        }
+    }
+
+    .pos-topheader .btn-light,
+    .pos-topheader .cashier-name {
+        min-height: var(--om-touch);
+        min-width: var(--om-touch);
+        border-radius: var(--om-radius-sm);
+        background-color: var(--om-surface-2);
+        border: 1px solid var(--om-border);
+        color: var(--om-text);
+    }
+
+    .pos-rightheader button:has(> .fa-bars) {
+        width: 64px;
+        height: 56px;
+        font-size: 1.45rem;
+        background-color: var(--om-custom-accent, var(--om-text)) !important;
+        border-color: var(--om-custom-accent, var(--om-text)) !important;
+        color: var(--om-custom-text, var(--om-surface)) !important;
+    }
+
+    .cashier-name {
+        padding: 4px 12px 4px 4px !important;
+        max-width: 220px;
+
+        .avatar {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px !important;
+            object-fit: cover;
+        }
+    }
+
+    .cashier-name .username {
+        font-weight: 600;
+        max-width: 140px;
+    }
+
+    // The scan or search bar
+    .status-buttons > .d-flex:has(> .input-group) {
+        flex: 0 1 220px;
+        min-width: 0;
+
+        @media (min-width: 768px) {
+            min-width: 160px;
+        }
+
+        width: auto !important;
+        max-width: 420px;
+        margin-right: 0 !important;
+    }
+
+    .pos-topheader .input-container {
+        min-height: 56px;
+        border-radius: var(--om-radius-sm) !important;
+        border: 2px solid var(--om-border) !important;
+        background-color: var(--om-surface-2) !important;
+        font-size: 1.05rem;
+
+        &:focus-within {
+            border-color: var(--om-accent) !important;
+            background-color: var(--om-surface) !important;
+            box-shadow: 0 0 0 4px var(--om-accent-soft);
+        }
+
+        input {
+            background: transparent;
+            font-size: 1.05rem;
+        }
+
+        .oi,
+        .fa {
+            color: var(--om-muted);
+        }
+    }
+
+    .om-scan-state {
+        min-height: 56px;
+        padding: 0 6px;
+        border-radius: var(--om-radius-sm);
+        border: 2px dashed var(--om-border);
+        color: var(--om-muted);
+        font-weight: 700;
+        cursor: pointer;
+        user-select: none;
+        white-space: nowrap;
+
+        .om-scan-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 999px;
+            background-color: var(--om-surface-3);
+            font-size: 21px;
+        }
+
+        &.om-scan-live {
+            border-style: solid;
+            border-color: var(--om-accent);
+            color: var(--om-accent-ink, var(--om-accent));
+            background-color: var(--om-accent-soft);
+
+            .om-scan-dot {
+                background-color: var(--om-accent);
+                color: var(--om-accent-text);
+                animation: om-scan-pulse 1.8s ease-out infinite;
+            }
+        }
+    }
+
+    .om-net {
+        min-height: 44px;
+        padding: 0 12px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.86rem;
+        white-space: nowrap;
+        background-color: var(--om-success-soft);
+        color: var(--om-success);
+
+        .om-i {
+            font-size: 18px;
+        }
+
+        &.om-net-offline {
+            background-color: var(--om-danger-soft);
+            color: var(--om-danger);
+        }
+
+        &.om-net-syncing,
+        &.om-net-pending {
+            background-color: rgba(184, 110, 0, 0.12);
+            color: var(--om-warn);
+        }
+
+        &.om-net-syncing .om-i {
+            animation: om-spin 1.2s linear infinite;
+        }
+    }
+
+    .om-net-count {
+        min-width: 22px;
+        padding: 0 6px;
+        border-radius: 999px;
+        text-align: center;
+        line-height: 22px;
+        font-size: 0.78rem;
+        background-color: var(--om-text);
+        color: var(--om-surface);
+    }
+
+    .om-clock {
+        white-space: nowrap;
+        min-height: 44px;
+        padding: 0 2px;
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: var(--om-text);
+        font-variant-numeric: tabular-nums;
+    }
+
+    // ------------------------------------------------------------------
+    // Product screen: products on the left, the cart on the right
+    // ------------------------------------------------------------------
+    @media (min-width: 768px) {
+        .product-screen {
+            flex-direction: row-reverse;
+
+            > .screen-full-width > .leftpane {
+                border-right: 0 !important;
+                border-left: 1px solid var(--om-border);
+                width: clamp(360px, 33vw, 470px);
+                max-width: clamp(360px, 33vw, 470px);
+            }
+        }
+    }
+
+    .product-screen {
+        position: relative;
+    }
+
+    .rightpane .product-list:not(.category-list) {
+        gap: 14px !important;
+        padding: 14px 16px 20px 16px !important;
+    }
+
+    .rightpane .product {
+        border-radius: var(--om-radius) !important;
+        border-bottom-width: 1px;
+        box-shadow: var(--om-shadow);
+
+        &::after {
+            content: "";
+            position: absolute;
+            left: 14px;
+            right: 14px;
+            bottom: 0;
+            height: 4px;
+            border-radius: 4px 4px 0 0;
+            background-color: var(--border-color, transparent);
+            pointer-events: none;
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                border-color: var(--om-accent);
+                border-bottom-color: var(--om-accent);
+            }
+        }
+
+        &:active {
+            transform: scale(0.97);
+        }
+
+        .product-content {
+            padding: 10px 14px 14px 14px !important;
+            gap: 4px;
+        }
+
+        .product-name {
+            font-size: 0.98rem;
+            font-weight: 650;
+            line-height: 1.25;
+        }
+
+        .product-cart-qty {
+            top: 10px !important;
+            right: 42px !important;
+            min-width: 36px;
+            font-size: 1rem !important;
+            line-height: 1.9;
+            background-color: var(--om-accent) !important;
+        }
+    }
+
+    .om-card-meta {
+        font-size: 0.9rem;
+    }
+
+    .om-card-price {
+        font-size: 1.08rem;
+        font-weight: 800;
+        color: var(--om-text);
+    }
+
+    .om-card-stock {
+        font-size: 0.8rem;
+    }
+
+    // Lines with the quick buttons: the quantity is in the buttons, the total on the line.
+    .orderline:has(.om-line-actions) .price-per-unit {
+        display: none !important;
+    }
+
+    .om-card-fav {
+        width: 30px;
+        height: 30px;
+        line-height: 30px;
+        top: 10px;
+        left: 10px;
+    }
+
+    &.om-density-compact .rightpane .product .product-name {
+        font-size: 0.9rem;
+    }
+
+    // Category rail with large tiles; the icons of the looks replace the stock images.
+    .category-button > .ratio {
+        display: none !important;
+    }
+
+    .category-button > .line-clamp-3 {
+        width: auto !important;
+    }
+
+    .category-button,
+    .om-cat-all {
+        min-height: var(--om-touch);
+        border-radius: var(--om-radius-sm) !important;
+        font-size: 0.98rem;
+        font-weight: 700;
+        box-shadow: inset 5px 0 0 var(--background-color, transparent);
+
+        &[data-om-selected],
+        &.om-cat-all-active {
+            background-color: var(--om-custom-accent, var(--om-text)) !important;
+            border-color: var(--om-custom-accent, var(--om-text)) !important;
+            color: var(--om-custom-text, var(--om-surface)) !important;
+        }
+    }
+
+    &.om-cat-top .category-list,
+    .product-screen .category-list.d-flex {
+        padding: 12px 16px 4px 16px !important;
+        gap: 10px !important;
+
+        .category-button,
+        .om-cat-all {
+            padding: 0 18px !important;
+        }
+    }
+
+    .om-breadcrumb {
+        font-size: 0.95rem;
+        padding: 10px 16px 0 16px !important;
+
+        .om-crumb {
+            display: inline-flex;
+            align-items: center;
+            min-height: 40px;
+            padding: 0 12px;
+            border-radius: 999px;
+            background-color: var(--om-surface);
+            border: 1px solid var(--om-border);
+
+            &.om-crumb-current {
+                background-color: var(--om-accent-soft);
+                border-color: transparent;
+                color: var(--om-accent-ink, var(--om-accent));
+            }
+        }
+    }
+
+    .om-quick-keys {
+        gap: 10px !important;
+        padding: 12px 16px 2px 16px !important;
+    }
+
+    .om-quick-key {
+        min-height: var(--om-touch);
+        padding: 6px 16px 6px 6px;
+        border-radius: var(--om-radius-sm);
+        font-size: 0.95rem;
+        font-weight: 600;
+    }
+
+    .om-quick-key-img {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+    }
+
+    .om-quick-key-icon {
+        width: 44px;
+        height: 44px;
+        line-height: 44px;
+        font-size: 1.2rem;
+    }
+
+    // Cart
+    .om-customer-chip {
+        min-height: 60px;
+        margin: 12px 12px 4px 12px !important;
+        padding: 8px 14px 8px 8px !important;
+        border-radius: var(--om-radius-sm);
+        border-style: solid;
+        font-size: 1rem;
+    }
+
+    .om-customer-avatar {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        font-size: 1.25rem;
+    }
+
+    .leftpane .order-container {
+        padding: 8px 12px;
+        gap: 8px;
+    }
+
+    .leftpane .orderline {
+        position: relative;
+        min-height: 72px;
+        padding: 12px 14px !important;
+        border-radius: var(--om-radius-sm);
+        border: 1px solid var(--om-border);
+        background-color: var(--om-surface);
+        font-size: 1rem;
+
+        &.selected {
+            background-color: var(--om-accent-soft);
+            border-color: var(--om-accent);
+            box-shadow: inset 4px 0 0 var(--om-accent);
+        }
+
+        // Room for - qty + at the right; the remove button shows on the selected line.
+        &:has(.om-line-actions) {
+            padding-right: 168px !important;
+
+            .line-details .qty {
+                display: none !important;
+            }
+        }
+
+        &.selected:has(.om-line-btn-remove) {
+            padding-right: 226px !important;
+        }
+
+        .line-details {
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .line-details .product-price {
+            text-align: left;
+        }
+
+        .qty {
+            min-width: 2.2rem;
+            line-height: 1.7;
+            border-radius: 8px;
+        }
+
+        .product-price {
+            font-size: 1.02rem;
+            font-weight: 800;
+        }
+    }
+
+    // - qty + on every line, at the right of the line
+    .orderline:not(.selected) .om-line-actions {
+        display: flex !important;
+
+        .om-line-btn-remove {
+            display: none;
+        }
+    }
+
+    .leftpane .om-line-actions {
+        position: absolute;
+        top: 50%;
+        right: 10px;
+        transform: translateY(-50%);
+        margin: 0;
+        gap: 6px !important;
+    }
+
+    .om-line-btn {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        font-size: 1.3rem;
+        background-color: var(--om-surface-2);
+
+        &.om-line-btn-remove {
+            margin-left: 2px;
+            background-color: var(--om-danger-soft);
+            border-color: transparent;
+        }
+    }
+
+    .om-line-qty {
+        min-width: 30px;
+        text-align: center;
+        font-size: 1.1rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .orderline.om-flash {
+        animation: om-line-flash 1.2s ease-out;
+    }
+
+    .leftpane .order-summary {
+        padding: 12px 18px !important;
+        font-size: 1rem;
+
+        .total {
+            color: var(--om-text);
+            font-size: 1.6rem;
+            font-weight: 800;
+        }
+    }
+
+    .product-screen .pads {
+        padding: 0 12px !important;
+    }
+
+    .product-screen .pads .control-buttons {
+        gap: 8px !important;
+
+        .btn,
+        .control-button {
+            min-height: var(--om-touch);
+            border-radius: var(--om-radius-sm);
+            font-weight: 700;
+        }
+    }
+
+    .om-keypad-toggle {
+        width: var(--om-touch);
+        height: var(--om-touch);
+        border-radius: var(--om-radius-sm);
+        border: 1px solid var(--om-accent);
+        background-color: var(--om-accent-soft);
+        color: var(--om-accent-ink, var(--om-accent));
+        font-size: 1.3rem;
+        cursor: pointer;
+        user-select: none;
+
+        &.om-keypad-off {
+            border-color: var(--om-border);
+            background-color: var(--om-surface-2);
+            color: var(--om-muted);
+        }
+    }
+
+    // Keypad hidden on this device (the restaurant table keypad stays)
+    .product-screen.om-keypad-hidden .subpads > .numpad {
+        display: none !important;
+    }
+
+    // The keypad slides in under the cart when a line is selected
+    .product-screen .subpads .numpad {
+        gap: 6px;
+        grid-auto-rows: minmax(52px, 1fr);
+        animation: om-slide-in 180ms ease-out;
+    }
+
+    :is(.numpad-button, .numpad > button) {
+        font-size: 1.2rem;
+        font-weight: 700;
+        border-radius: 12px !important;
+    }
+
+    .pay-order-button,
+    .product-screen .switchpane .pay-button {
+        min-height: var(--om-touch-lg);
+        padding: 0 24px !important;
+        border-radius: var(--om-radius) !important;
+        font-size: 1.3rem;
+        font-weight: 800;
+        gap: 12px;
+    }
+
+    .pay-order-button {
+        justify-content: space-between !important;
+    }
+
+    .om-pay-total {
+        font-size: 1.45rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .product-screen .switchpane .btn {
+        min-height: var(--om-touch-lg);
+        border-radius: var(--om-radius) !important;
+    }
+
+    // Scan feedback banners, over the products
+    .om-scan-banner-zone {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        z-index: 20;
+        display: flex;
+        justify-content: center;
+        pointer-events: none;
+
+        > .om-scan-banner {
+            width: 100%;
+            max-width: 560px;
+        }
+
+        // Over the products, not over the cart
+        @media (min-width: 768px) {
+            right: calc(clamp(360px, 33vw, 470px) + 12px);
+        }
+    }
+
+    .om-scan-banner {
+        pointer-events: auto;
+        min-height: 88px;
+        padding: 12px 18px 12px 12px;
+        border-radius: var(--om-radius);
+        background-color: var(--om-surface);
+        border: 2px solid var(--om-success);
+        box-shadow: 0 12px 32px rgba(10, 30, 40, 0.22);
+        color: var(--om-text);
+        cursor: pointer;
+        animation: om-banner-in 220ms ease-out;
+    }
+
+    .om-scan-banner-error {
+        border-color: var(--om-danger);
+        background-color: #fff5f5;
+        animation: om-banner-in 220ms ease-out, om-shake 360ms ease-in-out 220ms;
+    }
+
+    .om-scan-img {
+        width: 64px;
+        height: 64px;
+        flex-shrink: 0;
+        border-radius: 12px;
+        object-fit: cover;
+        background-color: var(--om-surface-2);
+    }
+
+    .om-scan-img-empty,
+    .om-scan-img-error {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+        color: var(--om-success);
+        background-color: var(--om-success-soft);
+    }
+
+    .om-scan-img-error {
+        color: var(--om-danger);
+        background-color: var(--om-danger-soft);
+    }
+
+    .om-scan-kicker {
+        font-size: 0.78rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: var(--om-success);
+    }
+
+    .om-scan-banner-error .om-scan-kicker {
+        color: var(--om-danger);
+    }
+
+    .om-scan-name {
+        font-size: 1.2rem;
+        font-weight: 800;
+    }
+
+    .om-scan-attr {
+        font-size: 0.85rem;
+        color: var(--om-muted);
+    }
+
+    .om-scan-qty-value {
+        font-size: 1.6rem;
+        font-weight: 800;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+
+        small {
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+    }
+
+    .om-scan-price {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--om-muted);
+    }
+
+    .om-scan-close {
+        font-size: 24px;
+        color: var(--om-muted);
+    }
+
+    // ------------------------------------------------------------------
+    // Payment screen: big tiles, huge amount, change in big type
+    // ------------------------------------------------------------------
+    .payment-screen {
+        .paymentmethods {
+            gap: 10px !important;
+        }
+
+        .left-content > .flex-grow-1 {
+            flex: 0 0 auto !important;
+        }
+
+        .paymentmethod,
+        .button.paymentmethod {
+            min-height: 76px;
+            border-radius: var(--om-radius) !important;
+            font-size: 1.1rem;
+            font-weight: 700;
+
+            .payment-method-display {
+                flex-direction: row !important;
+                align-items: center !important;
+                gap: 12px !important;
+            }
+
+            .payment-method-icon {
+                width: 44px;
+                max-width: 44px;
+                max-height: 44px;
+            }
+        }
+
+        .center-content .paymentlines-container .total {
+            font-size: clamp(64px, 8.5vw, 128px) !important;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .paymentline {
+            min-height: 64px;
+            border-radius: var(--om-radius-sm) !important;
+            font-size: 1.15rem;
+        }
+
+        .validation-button,
+        .button.next {
+            min-height: var(--om-touch-lg);
+            border-radius: var(--om-radius) !important;
+            font-size: 1.35rem !important;
+            font-weight: 800;
+        }
+
+        .left-content :is(.numpad-button, .numpad > button),
+        .left-content .btn-lg {
+            min-height: var(--om-touch);
+        }
+
+        .partner-button .btn,
+        .left-content .btn-secondary {
+            border-radius: var(--om-radius-sm) !important;
+        }
+    }
+
+    .om-cash-note {
+        min-height: var(--om-touch);
+        border-radius: var(--om-radius-sm) !important;
+        font-size: 1.15rem;
+        font-weight: 800;
+    }
+
+    // Short screens (768 px high): the left column of the payment screen fits without scrolling
+    @media (max-height: 820px) {
+        .payment-screen {
+            .paymentmethod,
+            .button.paymentmethod {
+                min-height: 58px;
+            }
+
+            .left-content :is(.numpad-button, .numpad > button),
+            .left-content .btn-lg {
+                min-height: 44px;
+            }
+
+            .validation-button,
+            .button.next {
+                min-height: 58px;
+            }
+        }
+
+        .om-cash-note {
+            min-height: 44px;
+        }
+    }
+
+    .om-pay-stats {
+        border-radius: var(--om-radius);
+    }
+
+    .payment-screen .payment-status-container .amount {
+        font-size: 2.6rem;
+    }
+
+    .om-pay-stat {
+        padding: 14px 18px;
+        font-size: 1.7rem;
+        font-weight: 800;
+
+        small {
+            font-size: 0.72rem;
+        }
+
+    }
+
+    // Orders list
+    .order-row.highlight {
+        background-color: var(--om-accent-soft) !important;
+        color: var(--om-text);
+        box-shadow: inset 4px 0 0 var(--om-accent);
+    }
+
+    .ticket-screen .order-row td {
+        padding-top: 14px;
+        padding-bottom: 14px;
+    }
+
+    .text-action,
+    .link-primary {
+        color: var(--om-accent-ink, var(--om-accent)) !important;
+    }
+
+    // ------------------------------------------------------------------
+    // Receipt screen: print, send and New Order
+    // ------------------------------------------------------------------
+    .receipt-screen {
+        .btn,
+        .button.next.validation {
+            min-height: var(--om-touch-lg);
+            border-radius: var(--om-radius) !important;
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+    }
+}
+
+// Category rail on desktop and tablet
+@media (min-width: 768px) {
+    body.om-pos-ui.om-touch.om-cat-side {
+        .rightpane > .position-relative:has(> .category-list) {
+            padding-left: var(--om-rail);
+        }
+
+        .rightpane .category-list {
+            width: var(--om-rail);
+            gap: 8px !important;
+            padding: 14px 10px !important;
+
+            .category-button,
+            .om-cat-all {
+                min-height: 76px;
+                padding: 8px 10px 8px 16px !important;
+                justify-content: center !important;
+                white-space: normal;
+
+                .o_line_clamp,
+                .line-clamp-3 {
+                    -webkit-line-clamp: 3;
+                    line-height: 1.2;
+                }
+            }
+
+            .om-cat-all {
+                flex-direction: column;
+                justify-content: center !important;
+                gap: 2px !important;
+                font-size: 1rem;
+            }
+
+            .category-button[data-om-depth="1"],
+            .category-button[data-om-depth="2"],
+            .category-button[data-om-depth="3"] {
+                min-height: 60px;
+                margin-left: 10px;
+                width: calc(100% - 10px) !important;
+                font-weight: 600;
+            }
+        }
+    }
+}
+
+// ----------------------------------------------------------------------
+// Dark colours of the Touch & Scan look
+// ----------------------------------------------------------------------
+body.om-pos-ui.om-touch.om-dark {
+    --om-bg: #0c1316;
+    --om-surface: #131d21;
+    --om-surface-2: #192529;
+    --om-surface-3: #213036;
+    --om-border: #2a3a41;
+    --om-text: #e2ebee;
+    --om-muted: #8ea1aa;
+    --om-accent: #34bfb2;
+    --om-accent-strong: #5ad1c6;
+    --om-accent-soft: rgba(52, 191, 178, 0.16);
+    --om-accent-text: #032220;
+    --om-danger: #f07b7b;
+    --om-danger-soft: rgba(240, 123, 123, 0.14);
+    --om-success: #45cf8c;
+    --om-success-soft: rgba(69, 207, 140, 0.14);
+    --om-warn: #f0b04a;
+    --om-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    --body-bg-rgb: 12, 19, 22;
+    --light-rgb: 25, 37, 41;
+    background-color: var(--om-bg);
+
+    .pos .btn-primary,
+    .modal .btn-primary {
+        --btn-bg: var(--om-accent);
+        --btn-border-color: var(--om-accent);
+        --btn-hover-bg: var(--om-accent-strong);
+        --btn-hover-border-color: var(--om-accent-strong);
+        --btn-color: var(--om-accent-text);
+        --btn-hover-color: var(--om-accent-text);
+        --btn-active-color: var(--om-accent-text);
+        --btn-disabled-color: var(--om-accent-text);
+        // Bootstrap 5.1 reads no --btn-* property
+        background-color: var(--btn-bg);
+        border-color: var(--btn-border-color);
+        color: var(--btn-color);
+        &:hover { background-color: var(--btn-hover-bg); border-color: var(--btn-hover-border-color); color: var(--btn-hover-color); }
+        &:active, &.active { color: var(--btn-active-color); }
+        &:disabled, &.disabled { color: var(--btn-disabled-color); }
+    }
+
+    .om-scan-banner-error {
+        background-color: #2a1618;
+    }
+
+    .login-overlay {
+        --homeMenu-bg-image: linear-gradient(160deg, #0c1316 0%, #12312f 100%);
+    }
+}
+
+@keyframes om-scan-pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(var(--om-custom-rgb, 11, 122, 117), 0.55);
+    }
+    70% {
+        box-shadow: 0 0 0 12px rgba(var(--om-custom-rgb, 11, 122, 117), 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(var(--om-custom-rgb, 11, 122, 117), 0);
+    }
+}
+
+@keyframes om-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes om-line-flash {
+    0% {
+        background-color: rgba(19, 128, 74, 0.35);
+        border-color: #13804a;
+    }
+    100% {
+        background-color: var(--om-accent-soft);
+    }
+}
+
+@keyframes om-slide-in {
+    from {
+        transform: translateY(24px);
+        opacity: 0;
+    }
+    to {
+        transform: none;
+        opacity: 1;
+    }
+}
+
+@keyframes om-banner-in {
+    from {
+        transform: translateY(-16px);
+        opacity: 0;
+    }
+    to {
+        transform: none;
+        opacity: 1;
+    }
+}
+
+@keyframes om-shake {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    25% {
+        transform: translateX(-8px);
+    }
+    50% {
+        transform: translateX(7px);
+    }
+    75% {
+        transform: translateX(-4px);
+    }
+}
+
+// The cart pane and the box around the cart never scroll: a scroll there (selected line brought
+// into view) moved the cart by a few pixels and closed the open list of a
+// dialog field (lot numbers, for example). The cart list itself keeps its
+// scroll position while a dialog is open.
+body.om-pos-ui .leftpane,
+body.om-pos-ui .leftpane .overflow-hidden:has(.order-container) {
+    overflow: clip !important;
+    min-height: 0;
+}
+
+body.om-pos-ui:has(.modal) .leftpane .order-container {
+    overflow: clip !important;
+    min-height: 0;
+}
