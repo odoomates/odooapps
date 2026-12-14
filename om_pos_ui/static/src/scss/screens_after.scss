@@ -1,0 +1,421 @@
+// Odoo Mates POS UI: corrections loaded after the looks, where a rule of the
+// looks meets the stock screens of the point of sale.
+
+// Touch & Scan: the line buttons sit at the right of the line, out of its grid.
+body.om-pos-ui.om-touch:not(.om-dash) .pos .order .orderline {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+
+    > .price {
+        grid-column: 1;
+        text-align: left;
+        font-weight: 800;
+    }
+
+    > .om-line-actions {
+        grid-column: auto;
+        grid-row: auto;
+    }
+}
+
+// Cards without an image: the favourite star keeps the name clear.
+body.om-pos-ui .pos .product:not(:has(.product-img)):has(.om-card-fav) .product-content {
+    padding-top: 36px !important;
+}
+
+// Phones: the buttons of the top bar keep their icon, the search takes the rest.
+@media (max-width: 768px) {
+    body.om-pos-ui .pos .pos-topheader {
+        gap: 6px;
+        padding: 0 8px;
+
+        .pos-rightheader {
+            gap: 6px;
+        }
+
+        .cash-move-button > span {
+            display: none;
+        }
+
+        .ticket-button,
+        .cash-move-button,
+        .header-button {
+            height: 40px;
+            padding: 0 10px;
+        }
+
+        .om-search {
+            flex: 1 1 auto;
+            min-width: 0;
+            margin-right: 0;
+        }
+
+        .status-buttons .username {
+            display: none;
+        }
+    }
+}
+
+// Phones: Pay and Review buttons under the screens in the colours of the look.
+body.om-pos-ui .pos .switchpane {
+    gap: 0;
+
+    .btn-switchpane {
+        border: 0;
+        border-top: 1px solid var(--om-border);
+        background: var(--om-pay, var(--om-accent));
+        color: var(--om-accent-text);
+
+        &.secondary {
+            background: var(--om-surface-2);
+            color: var(--om-text);
+        }
+    }
+}
+
+// Receipt screen: New Order as one wide button under the receipt.
+body.om-pos-ui .pos .receipt-screen .button.next.validation {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    height: auto;
+    min-height: 72px;
+    margin: 12px;
+    padding: 12px 24px;
+
+    .pay-circle {
+        width: 44px;
+        height: 44px;
+        line-height: 44px;
+        margin: 0;
+    }
+}
+
+// Customer list and orders screen in the colours of the look, light or dark.
+body.om-pos-ui .pos {
+    .partnerlist-screen,
+    .ticket-screen {
+        .screen-content,
+        .full-content,
+        .orders,
+        .leftpane,
+        .rightpane {
+            background-color: var(--om-bg);
+            color: var(--om-text);
+        }
+
+        .top-content,
+        .controls {
+            background-color: var(--om-surface);
+            border-bottom: 1px solid var(--om-border);
+        }
+
+        input {
+            background-color: var(--om-surface);
+            border: 1px solid var(--om-border);
+            color: var(--om-text);
+        }
+    }
+
+    .partnerlist-screen .partner-list {
+        tr {
+            background: var(--om-surface);
+            color: var(--om-text);
+        }
+
+        thead > tr,
+        tr:nth-child(even) {
+            background: var(--om-surface-2);
+        }
+
+        tr.highlight,
+        tr.partner-line:hover {
+            background: var(--om-accent-soft);
+            color: var(--om-text);
+        }
+
+        .edit-partner-button {
+            border: 1px solid var(--om-border);
+            border-radius: var(--om-radius-sm);
+            background: var(--om-surface-2);
+            color: var(--om-text);
+        }
+    }
+
+    .orders {
+        .header-row {
+            background: var(--om-surface-2);
+            color: var(--om-text);
+        }
+
+        .order-row,
+        .order-row:nth-child(odd) {
+            background: var(--om-surface);
+            color: var(--om-text);
+        }
+
+        .order-row:nth-child(even) {
+            background: var(--om-surface-2);
+        }
+
+        .order-row:hover,
+        .order-row.highlight {
+            background: var(--om-accent-soft);
+            color: var(--om-text);
+        }
+    }
+
+    .partnerlist-screen .pos-search-bar {
+        background: var(--om-surface);
+        color: var(--om-text);
+    }
+
+    .ticket-screen .pos-search-bar .filter,
+    .ticket-screen .pos-search-bar .search ul {
+        background: var(--om-surface);
+        color: var(--om-text);
+        border-color: var(--om-border);
+    }
+
+    .ticket-screen .actionpad .button.set-customer {
+        border: 1px solid var(--om-border);
+        background: var(--om-surface-2);
+        color: var(--om-text);
+    }
+}
+
+// ----------------------------------------------------------------------
+// Odoo 15 payment screen: the methods and payment lines on the left; the
+// amounts, quick cash notes, keypad and the customer and invoice buttons in
+// the right part (the middle column of the looks); the order summary beside
+// it. Validate stays in the top bar, as a large button.
+// ----------------------------------------------------------------------
+body.om-pos-ui {
+    .payment-screen .screen-content {
+        max-width: none;
+        border: 0;
+    }
+
+    .payment-screen .top-content {
+        height: auto;
+        min-height: 64px;
+        align-items: center;
+        padding: 8px 12px;
+        gap: 8px;
+
+        .button {
+            margin: 0;
+        }
+
+        .top-content-center h1 {
+            margin: 0;
+        }
+
+        .button.next {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-width: 190px;
+            min-height: 52px;
+            padding: 8px 22px;
+            border: 0;
+            border-radius: var(--om-radius);
+            background: var(--om-pay, var(--om-accent));
+            color: var(--om-accent-text);
+            font-size: 1.15rem;
+            font-weight: 800;
+            opacity: 0.75;
+
+            // .pos .button.highlight of the point of sale is !important
+            &.highlight {
+                opacity: 1;
+                background: var(--om-pay, var(--om-accent)) !important;
+                border: 0 !important;
+                color: var(--om-accent-text) !important;
+            }
+
+            &:hover {
+                background: var(--om-pay-strong, var(--om-accent-strong));
+            }
+        }
+    }
+
+    .payment-screen .main-content {
+        flex-wrap: nowrap;
+        overflow: hidden;
+    }
+
+    .payment-screen .main-content > .left-content {
+        flex: 0 1 30%;
+        min-width: 240px;
+        max-width: 380px;
+    }
+
+    .payment-screen .left-content {
+        display: flex;
+        flex-direction: column;
+        border-right: 0;
+        padding: 8px;
+    }
+
+    // methods first, then the payment lines under them
+    .payment-screen .paymentmethods-container {
+        display: flex;
+        flex-direction: column;
+
+        > .paymentmethods {
+            order: 0;
+            flex-direction: column;
+            flex-wrap: nowrap;
+            margin: 0;
+        }
+
+        > .paymentlines {
+            order: 1;
+            margin: 8px 0 0 0;
+        }
+    }
+
+    .payment-screen .paymentmethods .button {
+        flex-basis: auto;
+        line-height: 1.2;
+    }
+
+    .payment-screen .main-content > .right-content {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 0;
+        border: 0;
+        background: transparent;
+
+        > .paymentlines-container {
+            order: 0;
+            min-height: 0;
+            padding: 0;
+        }
+
+        > .om-pay-stats {
+            order: 1;
+        }
+
+        > .om-cash-notes {
+            order: 2;
+            flex-shrink: 0;
+            margin: 0;
+        }
+
+        > .payment-buttons-container {
+            order: 3;
+            flex: 1 1 auto;
+            flex-wrap: nowrap;
+            gap: 10px;
+            min-height: 0;
+        }
+    }
+
+    .payment-screen .payment-numpad {
+        flex: 1 1 auto;
+        margin: 0;
+    }
+
+    .payment-screen .payment-numpad .numpad {
+        width: 100%;
+        height: auto;
+        border: 0;
+        gap: 6px;
+        grid-auto-rows: minmax(52px, 1fr);
+
+        button {
+            width: 100%;
+            height: auto;
+            min-height: 52px;
+            border-radius: var(--om-radius-sm);
+        }
+    }
+
+    .payment-screen .payment-buttons {
+        display: flex;
+        flex-direction: column;
+        flex: 0 0 190px;
+        gap: 8px;
+        margin: 0;
+        padding: 8px;
+        border: 1px solid var(--om-border);
+        border-radius: var(--om-radius);
+        background: var(--om-surface);
+
+        .customer-button {
+            margin: 0;
+        }
+
+        .payment-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .button {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 52px;
+            margin: 0;
+            padding: 8px 14px;
+            line-height: 1.2;
+            text-align: left;
+            border: 1px solid var(--om-border);
+            border-radius: var(--om-radius-sm);
+            background: var(--om-surface-2);
+            color: var(--om-text);
+            font-size: 1rem;
+
+            .fa {
+                position: static;
+                width: auto;
+                height: auto;
+                margin: 0;
+                line-height: 1;
+                border: 0;
+                background: none;
+                font-size: 1.1rem;
+            }
+
+            &.highlight {
+                background: var(--om-accent) !important;
+                border-color: var(--om-accent) !important;
+                color: var(--om-accent-text) !important;
+            }
+        }
+    }
+
+    .payment-screen .main-content > .om-pay-summary {
+        flex: 0 0 300px;
+    }
+
+    @media (max-width: 768px) {
+        .payment-screen .main-content {
+            overflow-y: auto;
+        }
+
+        .payment-screen .main-content > .right-content {
+            overflow: visible;
+        }
+
+        .payment-screen .payment-buttons-container {
+            flex-direction: column;
+        }
+
+        .payment-screen .payment-buttons {
+            flex: 0 0 auto;
+        }
+    }
+}

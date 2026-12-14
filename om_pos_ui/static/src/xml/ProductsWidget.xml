@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_ui.CategoryList" owl="1">
+        <div class="d-grid product-list category-list gap-2 p-2" t-att-class="{'scrollbar-hidden': env.isMobile}">
+            <div class="om-cat-all d-flex align-items-center justify-content-center gap-1 rounded-3" role="button" tabindex="0"
+                t-att-class="{'om-cat-all-active': omAllSelected}"
+                t-on-click="select(0)">
+                <i t-if="omDash" class="om-i om-i-cat-all om-cat-ic" aria-hidden="true"/>
+                <i t-else="" class="oi" data-icon="apps" aria-hidden="true"/>
+                <span t-if="omDash" class="om-cat-label">All Products</span>
+                <span t-else="">All</span>
+            </div>
+            <t t-foreach="props.categories" t-as="category" t-key="category.id">
+                <button t-on-click="select(category.id)"
+                    t-attf-class="o_colorlist_item_color_{{!category.isSelected and !category.isChildren ? 'transparent_': ''}}none"
+                    t-att-class="{'opacity-50': !category.isChildren and !category.isSelected, 'justify-content-center': env.isMobile}"
+                    class="category-button p-1 btn btn-light d-flex align-items-center rounded-3 gap-2"
+                    t-att-data-om-depth="category.omDepth"
+                    t-att-data-om-selected="category.isSelected ? '1' : false"
+                    t-att-data-om-tile="omDash ? category.omTile : false"
+                    style="height: 4rem;">
+                    <t t-if="omDash">
+                        <i t-if="category.omIcon" class="om-i om-cat-ic" t-attf-class="om-i-cat-{{category.omIcon}}" aria-hidden="true"/>
+                        <img t-elif="category.omImg" class="om-cat-ic om-cat-img" t-att-src="category.omImg" alt="" draggable="false"/>
+                        <i t-else="" class="om-i om-cat-ic om-i-cat-tag" aria-hidden="true"/>
+                    </t>
+                    <div t-if="omShowImage(category)" class="overflow-hidden flex-shrink-0 ratio ratio-1x1" style="width:33%;">
+                        <img class="object-fit-cover h-100 w-100" t-att-src="category.omImg" alt="Category"/>
+                    </div>
+                    <div class="line-clamp-3" t-att-class="{'w-100': !omShowImage(category)}" t-att-style="omShowImage(category) ? 'width: 67%;' : ''">
+                        <span t-if="category.name" class="text-center" t-esc="category.name"/>
+                    </div>
+                </button>
+            </t>
+            <t t-if="omSidebarExtras">
+                <div class="om-side-fill"/>
+                <div t-if="omShowGreeting" class="om-greet d-flex flex-column align-items-center text-center">
+                    <span class="om-greet-art" aria-hidden="true">
+                        <i t-if="omStyle === 'elegant'" class="om-i om-i-bolt"/>
+                        <i t-else="" class="om-i om-i-bag"/>
+                    </span>
+                    <t t-if="omStyle === 'elegant'">
+                        <span class="om-greet-title">Fast Checkout</span>
+                        <span class="om-greet-text">with <t t-esc="env.pos.config.name"/></span>
+                    </t>
+                    <t t-else="">
+                        <span class="om-greet-title">Happy Shopping!</span>
+                        <span class="om-greet-text">Thank you for choosing <t t-esc="omCompanyName"/></span>
+                    </t>
+                </div>
+                <div t-if="omStyle === 'dashboard'" class="om-side-tiles d-flex gap-2">
+                    <div class="om-side-tile" role="button" tabindex="0" t-on-click="omOpenOrders">
+                        <i class="om-i om-i-receipt" aria-hidden="true"/><span>Orders</span>
+                    </div>
+                    <div class="om-side-tile" role="button" tabindex="0" t-on-click="omSelectCustomer">
+                        <i class="om-i om-i-users" aria-hidden="true"/><span>Customer</span>
+                    </div>
+                    <div class="om-side-tile" role="button" tabindex="0" t-on-click="omMore">
+                        <i class="om-i om-i-dots" aria-hidden="true"/><span>More</span>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="om_pos_ui.ProductsWidget" t-inherit="point_of_sale.ProductsWidget" t-inherit-mode="extension" owl="1">
+        <xpath expr="//div[hasclass('products-widget')]" position="attributes">
+            <attribute name="t-att-class">{'position-relative om-products-widget': omModern}</attribute>
+        </xpath>
+        <!-- The looks: the search goes to the top bar, the categories get their own list -->
+        <xpath expr="//ProductsWidgetControlPanel" position="attributes">
+            <attribute name="t-if">!omModern</attribute>
+        </xpath>
+        <xpath expr="//ProductsWidgetControlPanel" position="after">
+            <OmCategoryList t-if="omModern and omHasCategories" categories="omCategories"/>
+        </xpath>
+        <xpath expr="//ProductList" position="before">
+            <t t-if="omModern">
+                <t t-set="omWel" t-value="omWelcome"/>
+                <div t-if="omWel" class="om-welcome d-flex align-items-center flex-shrink-0">
+                    <div class="om-welcome-text d-flex flex-column min-w-0">
+                        <span class="om-welcome-title" t-esc="omWel.title"/>
+                        <span class="om-welcome-sub text-truncate" t-esc="omWel.subtitle"/>
+                    </div>
+                    <svg class="om-welcome-art ms-auto flex-shrink-0" viewBox="0 0 180 110" aria-hidden="true">
+                            <circle cx="128" cy="40" r="46" fill="#ffffff" fill-opacity="0.12"/>
+                            <circle cx="40" cy="100" r="30" fill="#ffffff" fill-opacity="0.08"/>
+                            <path d="M44 22l12 10M60 12l2 14M34 40l14 2" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+                            <rect x="98" y="88" width="58" height="12" rx="4" fill="#2b1f4d"/>
+                            <path d="M118 88l6-22h12l6 22z" fill="#3b2c66"/>
+                            <rect x="84" y="20" width="84" height="54" rx="8" fill="#2b1f4d" transform="rotate(-8 126 47)"/>
+                            <rect x="90" y="26" width="72" height="42" rx="5" fill="#ede8ff" transform="rotate(-8 126 47)"/>
+                            <g transform="rotate(-8 126 47)" fill="#7c5cf0">
+                                <rect x="96" y="31" width="18" height="13" rx="3"/>
+                                <rect x="117" y="31" width="18" height="13" rx="3"/>
+                                <rect x="138" y="31" width="18" height="13" rx="3" fill-opacity="0.6"/>
+                                <rect x="96" y="49" width="18" height="13" rx="3" fill-opacity="0.6"/>
+                                <rect x="117" y="49" width="18" height="13" rx="3"/>
+                                <rect x="138" y="49" width="18" height="13" rx="3"/>
+                            </g>
+                            <path d="M66 58l10 4-8 8" stroke="#ffd36b" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                </div>
+                <t t-set="omCrumbs" t-value="omBreadcrumb"/>
+                <nav t-if="omCrumbs.length" class="om-breadcrumb d-flex align-items-center flex-wrap gap-1 px-3 pt-2" aria-label="Category path">
+                    <span class="om-crumb" role="button" t-on-click="omSelectCategory(0)">All</span>
+                    <t t-foreach="omCrumbs" t-as="crumb" t-key="crumb.id">
+                        <i class="oi om-crumb-sep" data-icon="chevron_right" aria-hidden="true"/>
+                        <span class="om-crumb" role="button" t-att-class="{'om-crumb-current': crumb_last}"
+                            t-on-click="omSelectCategory(crumb.id)" t-esc="crumb.name"/>
+                    </t>
+                </nav>
+                <OmQuickKeys/>
+            </t>
+        </xpath>
+        <xpath expr="//div[hasclass('products-widget')]" position="inside">
+            <OmTableRail t-if="omShowTableRail"/>
+        </xpath>
+    </t>
+
+    <t t-name="om_pos_ui.ProductList" t-inherit="point_of_sale.ProductList" t-inherit-mode="extension" owl="1">
+        <xpath expr="//div[hasclass('product-list-container')]" position="attributes">
+            <attribute name="t-att-class">{'om-product-column': omModern}</attribute>
+        </xpath>
+    </t>
+
+    <t t-name="om_pos_ui.QuickKeys" owl="1">
+        <div class="om-quick-keys-wrap">
+            <t t-set="omKeys" t-value="keys"/>
+            <div t-if="omKeys.length" class="om-quick-keys d-flex gap-2 px-2 pt-2 pb-1 flex-shrink-0">
+                <t t-foreach="omKeys" t-as="key" t-key="key.kind + key.product.id">
+                    <div class="om-quick-key d-flex align-items-center gap-2 flex-shrink-0" role="button" tabindex="0"
+                        t-att-class="'om-quick-key-' + key.kind"
+                        t-att-title="key.product.display_name"
+                        t-on-click="add(key.product)"
+                        t-on-keydown="onKeyDown(key.product)">
+                        <t t-set="omImg" t-value="image(key.product)"/>
+                        <img t-if="omImg" class="om-quick-key-img" t-att-src="omImg" alt="" draggable="false"/>
+                        <i t-else="" class="oi om-quick-key-icon" t-att-class="{'oi-filled': key.kind === 'favorite'}"
+                            t-att-data-icon="key.kind === 'favorite' ? 'star' : 'history'" aria-hidden="true"/>
+                        <span class="om-quick-key-name text-truncate" t-esc="key.product.display_name"/>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="om_pos_ui.TableRail" owl="1">
+        <div class="om-table-rail d-flex flex-column">
+            <t t-set="omRail" t-value="rail"/>
+            <t t-if="omRail">
+                <div class="om-floor d-flex align-items-center gap-2" t-att-role="omRail.many ? 'button' : false"
+                    t-on-click="nextFloor">
+                    <span class="text-truncate" t-esc="omRail.floor.name"/>
+                    <i t-if="omRail.many" class="om-i om-i-down" aria-hidden="true"/>
+                </div>
+                <div class="om-tables">
+                    <t t-foreach="omRail.tables" t-as="item" t-key="item.id">
+                        <div class="om-table" role="button" tabindex="0"
+                            t-att-class="{'om-table-current': item.current, 'om-table-busy': item.busy}"
+                            t-on-click="pickTable(item.table)" t-esc="item.label"/>
+                    </t>
+                </div>
+                <div t-if="omRail.current" class="om-table-now d-flex align-items-center gap-2">
+                    <i class="om-i om-i-table" aria-hidden="true"/>
+                    <span class="d-flex flex-column lh-sm min-w-0">
+                        <span>Current Order</span>
+                        <span class="text-truncate">Table <t t-esc="omRail.current"/></span>
+                    </span>
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="om_pos_ui.OrdersButton" owl="1">
+        <button class="control-button om-cb-orders btn btn-light rounded-0 fw-bolder" t-on-click="onClick">
+            <i class="om-i om-i-receipt" aria-hidden="true"/>
+            <span class="om-cb-label">Orders</span>
+        </button>
+    </t>
+
+    <t t-name="om_pos_ui.CustomerButton" owl="1">
+        <button class="control-button om-cb-customer btn btn-light rounded-0 fw-bolder" t-att-class="{'om-cb-set': partner}"
+            t-on-click="onClick">
+            <i class="om-i om-i-users" aria-hidden="true"/>
+            <span class="om-cb-label text-truncate" t-if="partner" t-esc="partner.name"/>
+            <span class="om-cb-label" t-else="">Customer</span>
+        </button>
+    </t>
+
+    <t t-name="om_pos_ui.DiscountButton" owl="1">
+        <button class="control-button om-cb-discount btn btn-light rounded-0 fw-bolder" t-on-click="onClick">
+            <i class="om-i om-i-tag" aria-hidden="true"/>
+            <span class="om-cb-label">Discount</span>
+        </button>
+    </t>
+
+    <t t-name="om_pos_ui.MoreButton" owl="1">
+        <button class="control-button more-btn om-cb-more btn btn-light rounded-0 fw-bolder" t-on-click="onClick">
+            <i class="fa fa-fw fa-ellipsis-v" aria-hidden="true"/>
+            <span class="om-cb-label">More</span>
+        </button>
+    </t>
+
+    <t t-name="om_pos_ui.ScanBanner" owl="1">
+        <div class="om-scan-banner-zone">
+            <div t-if="state.kind === 'scanned' and state.item" t-key="state.key"
+                class="om-scan-banner om-scan-banner-ok d-flex align-items-center gap-3" role="status"
+                t-on-click="close">
+                <img t-if="state.item.image" class="om-scan-img"
+                    t-att-src="state.item.image" alt=""/>
+                <span t-else="" class="om-scan-img om-scan-img-empty"><i class="om-i om-i-scan" aria-hidden="true"/></span>
+                <span class="d-flex flex-column min-w-0 flex-grow-1">
+                    <span class="om-scan-kicker"><i class="om-i om-i-check" aria-hidden="true"/> Scanned</span>
+                    <span class="om-scan-name text-truncate" t-esc="state.item.name"/>
+                    <span t-if="state.item.attributes" class="om-scan-attr text-truncate" t-esc="state.item.attributes"/>
+                </span>
+                <span class="om-scan-qty d-flex flex-column align-items-end">
+                    <span class="om-scan-qty-value"><t t-esc="state.item.qty"/><small t-if="state.item.toWeight" t-esc="' ' + state.item.unit"/></span>
+                    <span class="om-scan-price" t-esc="state.item.price"/>
+                </span>
+            </div>
+            <div t-elif="state.kind === 'error'" t-key="state.key"
+                class="om-scan-banner om-scan-banner-error d-flex align-items-center gap-3" role="alert"
+                t-on-click="close">
+                <span class="om-scan-img om-scan-img-error"><i class="om-i om-i-alert" aria-hidden="true"/></span>
+                <span class="d-flex flex-column min-w-0 flex-grow-1">
+                    <span class="om-scan-kicker">Unknown barcode</span>
+                    <span class="om-scan-name text-truncate" t-esc="state.code"/>
+                    <span class="om-scan-attr">No product, customer or action uses this barcode.</span>
+                </span>
+                <span class="om-scan-close"><i class="om-i om-i-close" aria-hidden="true"/></span>
+            </div>
+        </div>
+    </t>
+</templates>
