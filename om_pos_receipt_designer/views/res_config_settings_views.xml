@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.om_pos_receipt_designer</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="point_of_sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block id="pos_bills_and_receipts_section" position="after">
+                <block title="Receipt Designer" id="om_pos_receipt_designer_section">
+                    <setting id="om_pos_receipt_layout" string="Receipt Layout"
+                             help="Logo, company details, lines, taxes, QR code, barcode and paper width (58 or 80 mm) of the receipt. Empty: the standard Odoo receipt.">
+                        <div class="content-group">
+                            <div class="row mt8">
+                                <label for="pos_om_receipt_layout_id" string="Layout" class="col-lg-3 o_light_label"/>
+                                <field name="pos_om_receipt_layout_id" placeholder="Standard receipt" options="{'no_create': True}"
+                                       context="{'default_company_id': company_id}"/>
+                            </div>
+                            <div class="mt8">
+                                <button name="action_om_choose_design" type="object" string="Choose a design" class="btn-link ps-0" icon="fa-arrow-right"/>
+                                <button name="action_om_design_receipt" type="object" string="Design receipt" class="btn-link" icon="fa-arrow-right"/>
+                                <button name="%(action_om_pos_receipt_layout)d" type="action" string="All layouts" class="btn-link" icon="fa-arrow-right"/>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </block>
+        </field>
+    </record>
+</odoo>
