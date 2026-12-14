@@ -1,0 +1,58 @@
+// Rules of the designed receipts (receipt element with .om-receipt). Sizes follow the font size of the
+// receipt (--om-fs, set by the rules of the layout), in px of a 22px receipt font.
+@function om-fs($px) {
+    @return calc(var(--om-fs) * #{$px / 22});
+}
+
+.pos-receipt.om-receipt {
+    .om-small { font-size: om-fs(18); line-height: om-fs(26); }
+    .om-normal { font-size: om-fs(22); line-height: om-fs(31); }
+    .om-large { font-size: om-fs(30); line-height: om-fs(40); }
+    .om-title { font-size: om-fs(30); font-weight: bold; letter-spacing: 1px; }
+    .om-sep { border-top: 2px dashed #000000; margin: 10px 0; height: 0; }
+    .om-text p { margin: 0; }
+    .om-tax-table { width: 100%; border-collapse: collapse; }
+    .om-tax-table th, .om-tax-table td { padding: 2px 0; }
+    .om-tax-table th { border-bottom: 1px solid #000000; }
+    td.text-end { white-space: nowrap; }
+    .om-barcode { width: 80%; height: om-fs(70); }
+    .om-qr-block .om-qr { display: block; margin: 0 auto 4px auto; }
+    .om-qty-after { white-space: nowrap; padding: 0 6px; }
+    .om-tagline { font-size: om-fs(19); line-height: 1.3; }
+    .om-l2 { display: block; font-size: 0.75em; font-weight: normal; }
+    .om-l2i { display: inline-block; font-size: 0.85em; font-weight: normal; margin: 0 8px; }
+    .om-info, .om-info td { font-size: om-fs(21); line-height: om-fs(30); }
+    .om-info .om-large { font-size: om-fs(28); line-height: om-fs(38); }
+    .om-info { margin: 8px 0; }
+    .om-info-table { width: 100%; border-collapse: collapse; }
+    .om-info-table td { padding: 1px 0; vertical-align: top; text-align: start; }
+    .om-info-table td.om-k { white-space: nowrap; width: 1%; padding-right: 6px; }
+    .om-info-table td.om-c { width: 1%; padding-right: 8px; }
+    .om-rule { height: 0; margin: 6px 0; }
+    .om-lines { width: 100%; border-collapse: collapse; }
+    .om-lines th { font-weight: bold; padding: 4px 2px; vertical-align: bottom; }
+    .om-lines td { padding: 3px 2px; vertical-align: top; }
+    .om-lines td.om-num, .om-lines th.om-num { text-align: right; white-space: nowrap; }
+    .om-lines td.om-qty, .om-lines th.om-qty { text-align: center; white-space: nowrap; }
+    .om-lines tr.om-combo-child td.om-name { padding-left: 18px; }
+    .om-lines tbody tr:last-child td { padding-bottom: 6px; }
+    .om-lines .om-sub { font-size: 0.8em; }
+    .om-totals { width: 100%; border-collapse: collapse; }
+    .om-totals td { padding: 2px 0; vertical-align: top; }
+    .om-totals td.text-end { white-space: nowrap; }
+    .om-pay-icon { height: 1em; vertical-align: middle; margin-right: 4px; }
+    .om-orn { width: 22%; vertical-align: middle; }
+    .om-orn img { width: 100%; }
+    .om-orn-tower img { width: 70%; }
+    .om-footer-icon { width: om-fs(34); margin-top: 6px; }
+    .om-deco-top, .om-deco-bottom { line-height: 0; }
+    .om-deco-top img, .om-deco-bottom img { width: 100%; display: block; }
+    .om-deco-img { width: 100%; display: block; }
+    .om-side-img { position: absolute; right: 0; bottom: 12%; width: 38%; opacity: 0.35; z-index: 0; }
+    .om-qr-side td { vertical-align: middle; }
+    .om-qr-side img { width: 100%; }
+    .om-script { font-family: 'OmScript', cursive !important; font-weight: normal; font-size: om-fs(44); line-height: 1.2; }
+    .om-thank-you.om-large { font-size: om-fs(30); }
+    .om-brand-tagline { margin-top: 2px; }
+    .om-customer-phone { font-size: inherit; }
+}
