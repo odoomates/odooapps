@@ -1,0 +1,28 @@
+{
+    'name': 'Point of Sale Themes - POS Themes',
+    'version': '18.0.1.0.0',
+    'category': 'Sales/Point of Sale',
+    'summary': '8 point of sale themes and layouts for Odoo POS: Touch & Scan, Retail Dashboard, Restaurant, '
+               'Big Touch, Dark Elegant, Clean Retail, Modern and Odoo standard. Custom colours per POS, dark mode, '
+               'large touch buttons, barcode scan feedback, category icons. Free, Community and Enterprise.',
+    'author': 'Odoo Mates',
+    'maintainer': 'Odoo Mates',
+    'support': 'odoomates@gmail.com',
+    'license': 'LGPL-3',
+    'images': ['static/description/banner.png'],
+    'post_init_hook': '_om_keep_existing_look',
+    'depends': ['point_of_sale'],
+    'data': [
+        'views/pos_category_views.xml',
+        'views/res_config_settings_views.xml',
+    ],
+    'assets': {
+        'point_of_sale._assets_pos': [
+            'om_pos_ui/static/src/app/**/*',
+            'om_pos_ui/static/src/scss/**/*',
+        ],
+        'web.assets_backend': [
+            'om_pos_ui/static/src/backend/**/*',
+        ],
+    },
+}

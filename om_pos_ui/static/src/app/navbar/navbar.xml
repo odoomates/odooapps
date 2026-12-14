@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_ui.Navbar" t-inherit="point_of_sale.Navbar" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('pos-leftheader')]/*[1]" position="before">
+            <div t-if="this.omDash and !this.ui.isSmall" class="om-dash-brand d-flex align-items-center gap-2 flex-shrink-0">
+                <img t-if="this.omLogoUrl" class="om-dash-logo" t-att-src="this.omLogoUrl" alt="" draggable="false"/>
+                <span t-else="" class="om-dash-mono" aria-hidden="true" t-out="this.omMonogram"/>
+                <span class="om-dash-shop d-flex align-items-center gap-2" t-att-title="this.omSessionName">
+                    <i class="om-i om-i-store" aria-hidden="true"/>
+                    <span class="text-truncate" t-out="this.pos.config.name"/>
+                    <i class="om-i om-i-down om-dash-shop-caret" aria-hidden="true"/>
+                </span>
+            </div>
+            <div t-elif="this.omTouch and !this.ui.isSmall" class="om-tb-brand d-flex align-items-center gap-2 flex-shrink-0">
+                <span class="om-tb-mark"><i class="om-i om-i-scan" aria-hidden="true"/></span>
+                <span class="d-flex flex-column lh-sm min-w-0">
+                    <span class="om-tb-shop text-truncate" t-out="this.pos.config.name"/>
+                    <span class="om-tb-session text-truncate" t-out="this.omSessionName"/>
+                </span>
+            </div>
+        </xpath>
+        <xpath expr="//Input" position="attributes">
+            <attribute name="placeholder.translate"/>
+            <attribute name="placeholder">this.omSearchPlaceholder</attribute>
+        </xpath>
+        <xpath expr="//Input" position="after">
+            <div t-if="this.omTouch and !this.ui.isSmall" class="om-scan-state d-flex align-items-center gap-2"
+                t-att-class="{'om-scan-live': this.omScanLive}" role="button" tabindex="-1"
+                t-att-title="this.omScanTitle"
+                t-on-pointerdown.prevent="() => this.omArmScanner()">
+                <span class="om-scan-dot"><i class="om-i om-i-scan" aria-hidden="true"/></span>
+                <span class="om-scan-label d-none d-xxl-inline">
+                    <t t-if="this.omScanLive">Ready to scan</t>
+                    <t t-else="">Tap to scan</t>
+                </span>
+            </div>
+        </xpath>
+        <xpath expr="//CashierName" position="before">
+            <t t-if="this.omTouch">
+                <t t-set="omNet" t-value="this.omNetwork"/>
+                <div class="om-net d-flex align-items-center gap-2" t-attf-class="om-net-{{omNet.state}}" t-att-title="omNet.label">
+                    <i class="om-i" t-attf-class="om-i-{{omNet.state === 'offline' ? 'offline' : omNet.state === 'online' ? 'online' : 'sync'}}" aria-hidden="true"/>
+                    <span class="om-net-label d-none d-xxl-inline" t-out="omNet.label"/>
+                    <span t-if="omNet.pending" class="om-net-count" t-out="omNet.pending"/>
+                </div>
+                <div t-if="!this.ui.isSmall and this.omDash" class="om-clock om-clock-dash d-none d-lg-flex flex-column justify-content-center lh-sm">
+                    <span class="om-clock-time" t-out="this.omClock"/>
+                    <span class="om-clock-date" t-out="this.omDate"/>
+                </div>
+                <div t-elif="!this.ui.isSmall" class="om-clock d-none d-lg-flex align-items-center" t-out="this.omClock"/>
+            </t>
+        </xpath>
+    </t>
+</templates>
