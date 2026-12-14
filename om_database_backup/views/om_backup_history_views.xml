@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_backup_history_view_list" model="ir.ui.view">
+        <field name="name">om.backup.history.list</field>
+        <field name="model">om.backup.history</field>
+        <field name="arch" type="xml">
+            <tree string="Backup History" create="0" delete="0" decoration-muted="state == 'deleted'"
+                  decoration-danger="state == 'failed'">
+                <field name="start_date"/>
+                <field name="database"/>
+                <field name="config_id" optional="show"/>
+                <field name="destination_id"/>
+                <field name="destination_kind" optional="hide"/>
+                <field name="file_name" optional="hide"/>
+                <field name="size_display"/>
+                <field name="duration_display" optional="show"/>
+                <field name="encrypted" optional="show"/>
+                <field name="verified"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-danger="state == 'failed'" decoration-info="state == 'running'"/>
+                <field name="restore_test_state" optional="show" widget="badge"
+                       decoration-success="restore_test_state == 'passed'"
+                       decoration-danger="restore_test_state == 'failed'"
+                       decoration-info="restore_test_state == 'running'"/>
+                <field name="locked_until" optional="hide"/>
+                <field name="pinned" widget="boolean_favorite" nolabel="1"/>
+                <field name="message" optional="hide"/>
+                <button name="action_download" type="object" string="Download" icon="fa-download" attrs="{'invisible': [('state', '!=', 'done')]}"/>
+                <button name="action_restore" type="object" string="Restore" icon="fa-undo" attrs="{'invisible': [('state', '!=', 'done')]}"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="om_backup_history_view_form" model="ir.ui.view">
+        <field name="name">om.backup.history.form</field>
+        <field name="model">om.backup.history</field>
+        <field name="arch" type="xml">
+            <form string="Backup" create="0" delete="0">
+                <header>
+                    <button name="action_restore" type="object" string="Restore" class="btn-primary" attrs="{'invisible': [('state', '!=', 'done')]}"/>
+                    <button name="action_download" type="object" string="Download" attrs="{'invisible': [('state', '!=', 'done')]}"/>
+                    <button name="action_pin" type="object" string="Pin" attrs="{'invisible': ['|', ('pinned', '!=', False), ('state', '!=', 'done')]}"/>
+                    <button name="action_unpin" type="object" string="Unpin" attrs="{'invisible': [('pinned', '=', False)]}"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Pinned" bg_color="bg-info" attrs="{'invisible': [('pinned', '=', False)]}"/>
+                    <div class="oe_title">
+                        <h1><field name="file_name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="database"/>
+                            <field name="config_id"/>
+                            <field name="destination_id"/>
+                            <field name="backup_format"/>
+                            <field name="encrypted"/>
+                            <field name="pinned" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="start_date"/>
+                            <field name="end_date"/>
+                            <field name="duration_display"/>
+                            <field name="size_display"/>
+                            <field name="verified"/>
+                            <field name="check_message"/>
+                            <field name="deleted_date" attrs="{'invisible': [('state', '!=', 'deleted')]}"/>
+                            <field name="locked_until" attrs="{'invisible': [('locked_until', '=', False)]}"/>
+                        </group>
+                    </group>
+                    <group string="Restore Test" attrs="{'invisible': [('restore_test_state', '=', False)]}">
+                        <group>
+                            <field name="restore_test_state"/>
+                            <field name="restore_test_date"/>
+                            <field name="restore_test_db" attrs="{'invisible': ['|', ('restore_test_db', '=', False), ('restore_test_db', '=', '')]}"/>
+                        </group>
+                        <field name="restore_test_message" nolabel="1" colspan="2"/>
+                    </group>
+                    <group>
+                        <field name="sha256"/>
+                        <field name="remote_ref"/>
+                        <field name="message" attrs="{'invisible': ['|', ('message', '=', False), ('message', '=', '')]}"/>
+                        <field name="host" groups="base.group_no_one"/>
+                        <field name="pid" groups="base.group_no_one"/>
+                        <field name="run_uid" groups="base.group_no_one"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_backup_history_view_search" model="ir.ui.view">
+        <field name="name">om.backup.history.search</field>
+        <field name="model">om.backup.history</field>
+        <field name="arch" type="xml">
+            <search string="Backup History">
+                <field name="database"/>
+                <field name="config_id"/>
+                <field name="destination_id"/>
+                <field name="file_name"/>
+                <filter name="stored" string="Stored" domain="[('state', '=', 'done')]"/>
+                <filter name="failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <filter name="running" string="Running" domain="[('state', '=', 'running')]"/>
+                <filter name="removed" string="Removed by Retention" domain="[('state', '=', 'deleted')]"/>
+                <separator/>
+                <filter name="pinned" string="Pinned" domain="[('pinned', '=', True)]"/>
+                <filter name="restore_failed" string="Restore Test Failed"
+                        domain="[('restore_test_state', '=', 'failed')]"/>
+                <group>
+                    <filter name="group_by_database" string="Database" context="{'group_by': 'database'}"/>
+                    <filter name="group_by_config" string="Configuration" context="{'group_by': 'config_id'}"/>
+                    <filter name="group_by_destination" string="Destination"
+                            context="{'group_by': 'destination_id'}"/>
+                    <filter name="group_by_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_backup_history_view_graph" model="ir.ui.view">
+        <field name="name">om.backup.history.graph</field>
+        <field name="model">om.backup.history</field>
+        <field name="arch" type="xml">
+            <graph string="Backup Size" type="line">
+                <field name="start_date" interval="day"/>
+                <field name="database" type="col"/>
+                <field name="size_mb" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_om_backup_history" model="ir.actions.act_window">
+        <field name="name">History</field>
+        <field name="res_model">om.backup.history</field>
+        <field name="view_mode">tree,form,graph</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No backup yet</p>
+            <p>Every backup appears here as soon as it starts, with its result, size and checksum.</p>
+        </field>
+    </record>
+
+</odoo>
