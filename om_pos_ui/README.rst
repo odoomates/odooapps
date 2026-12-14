@@ -1,6 +1,6 @@
-=====================================================================
-POS UI - Modern Point of Sale Theme, Dark Mode & Touch Retail Screens
-=====================================================================
+=================================
+Point of Sale Themes - POS Themes
+=================================
 
 New looks for the Odoo Point of Sale screens, set per point of sale:
 
