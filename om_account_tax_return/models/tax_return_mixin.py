@@ -26,8 +26,8 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
 from odoo.tools.binary import BinaryBytes
 
-from odoo.addons.accounting_pdf_reports.report.report_tax_grid import _Evaluator
 from . import return_file
+from odoo.addons.accounting_pdf_reports.report.report_tax_grid import _Evaluator
 
 # the columns of the return: the label of an expression of the tax report -> field of the return line
 COLUMNS = {'base': 'base', 'net': 'base', 'balance': 'base', 'tax': 'tax', 'adj': 'adjustment',
