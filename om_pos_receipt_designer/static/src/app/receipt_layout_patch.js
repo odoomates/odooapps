@@ -108,9 +108,31 @@ export function omApplyReceiptLayout(data, options, order, config) {
     }
     omr.barcode_image = options.show_barcode ? code128SvgDataUri(order.pos_reference) : false;
     omr.company_name = config.company_id?.name || false;
+    for (const tax of data.extra_data.prices?.taxes || []) {
+        tax.om_word = omTaxWord(omr, tax.name);
+    }
     omApplyReceiptDesign(data, omr, order, config);
     data.om_receipt = omr;
     return data;
+}
+
+/**
+ * Second-language word of a tax line. The tax group name is data, often already holding the word
+ * "Tax" in one of the two languages: the word of the other language is printed beside it, never
+ * the same word twice. Mirror of _om_tax_word in Python.
+ */
+function omTaxWord(omr, name) {
+    const l2 = omr.l2 && omr.l2.tax;
+    if (!l2) {
+        return "";
+    }
+    const lower = (name || "").toLowerCase();
+    const has = (word) => word && lower.includes(word.toLowerCase());
+    if (!has(l2)) {
+        return l2;
+    }
+    const l1 = omr.l1 && omr.l1.tax;
+    return l1 && !has(l1) ? l1 : "";
 }
 
 /**

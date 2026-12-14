@@ -9,6 +9,20 @@ from .om_pos_receipt_layout import PAPER_WIDTH_PX
 NO_OPTIONS = object()
 
 
+def _om_tax_word(omr, name):
+    """Second-language word of a tax line. The tax group name is data, often already holding the
+    word "Tax" in one of the two languages: the word of the other language is printed beside it,
+    never the same word twice. Mirror of omTaxWord in the POS."""
+    l2 = (omr.get('l2') or {}).get('tax')
+    if not l2:
+        return ''
+    lower = (name or '').lower()
+    if l2.lower() not in lower:
+        return l2
+    l1 = (omr.get('l1') or {}).get('tax')
+    return l1 if l1 and l1.lower() not in lower else ''
+
+
 class PosOrder(models.Model):
     _inherit = 'pos.order'
 
@@ -104,6 +118,8 @@ class PosOrder(models.Model):
                 extra['self_invoicing_url'])
         omr['barcode_image'] = code128_svg_data_uri(self.pos_reference) if options['show_barcode'] else False
         omr['company_name'] = self.company_id.name
+        for tax in prices.get('taxes') or []:
+            tax['om_word'] = _om_tax_word(omr, tax.get('name'))
         self._om_receipt_apply_design(data, omr)
         return omr
 
