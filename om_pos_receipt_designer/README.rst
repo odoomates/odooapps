@@ -19,7 +19,8 @@ Features
   India, Canada, Australia, Middle East), with generic names and texts.
 * Brand: logo or line icon, shop name in large type and font, tagline, accent colours, decorations
   (wave, swoosh, corner, stripes, dark header, zigzag, leaves, domes), frames, ornaments and an
-  uploaded decoration image (header, footer or side).
+  uploaded decoration image (header, footer or side). On a dark header the logo prints in white (an
+  option of the layout).
 * Blocks: order info styles, lines as a table or minimal, totals with plain, bold, double or band
   total, tax-included note, payment with masked card number, tendered and change, item count.
 * Thank you text in bold or handwritten style, with a sub-line and a footer icon.
