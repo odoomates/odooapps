@@ -16,7 +16,6 @@ What a country module defines (all optional):
 - ``_om_close_before_filing()``: True to refuse filing before the Tax Closing (default: the Tax Closing is opened
   right after filing).
 """
-import re
 from collections import defaultdict
 
 from dateutil.relativedelta import relativedelta
@@ -26,8 +25,8 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
 from odoo.tools.binary import BinaryBytes
 
-from . import return_file
 from odoo.addons.accounting_pdf_reports.report.report_tax_grid import _Evaluator
+from . import return_file
 
 # the columns of the return: the label of an expression of the tax report -> field of the return line
 COLUMNS = {'base': 'base', 'net': 'base', 'balance': 'base', 'tax': 'tax', 'adj': 'adjustment',
@@ -401,7 +400,7 @@ class OmTaxReturnMixin(models.AbstractModel):
                 found.setdefault(expression, (column, sign))
             elif expression.engine == 'aggregation' and code and expression.label not in seen:
                 seen = seen | {expression.label}
-                for minus, label in re.findall(r'(-?)\s*\b%s\.(\w+)' % re.escape(code), expression.formula or ''):
+                for minus, label in self._om_formula_terms(expression.formula, code):
                     if label in by_label:
                         walk(by_label[label], column, -sign if minus else sign, seen)
 
@@ -417,6 +416,19 @@ class OmTaxReturnMixin(models.AbstractModel):
             for expression in report_line.expression_ids.filtered(lambda e: e.engine == 'tax_tags'):
                 found.setdefault(expression, (column, 1))
         return [(expression, column, sign) for expression, (column, sign) in found.items()]
+
+    @api.model
+    def _om_formula_terms(self, formula, code):
+        """[(minus, label)] of the terms ``<code>.<label>`` of an aggregation formula."""
+        text = formula or ''
+        for char in '+-*/(),':
+            text = text.replace(char, ' %s ' % char)
+        terms, previous = [], ''
+        for token in text.split():
+            if token.startswith(code + '.'):
+                terms.append((previous == '-', token[len(code) + 1:]))
+            previous = token
+        return terms
 
     # ------------------------------------------------------------------
     # Working papers: Excel and PDF
