@@ -1,6 +1,6 @@
 {
     'name': 'POS UI - Touch & Scan Point of Sale Theme, Dark Mode & Modern Retail Screens',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Sales/Point of Sale',
     'summary': 'Touch and barcode scanner point of sale UI and modern POS theme for retail: scan-ready bar with '
                'scan feedback, large touch targets, retail dashboard, clean retail, dark elegant, big touch '
