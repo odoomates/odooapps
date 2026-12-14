@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_ui.ActionpadWidget" t-inherit="point_of_sale.ActionpadWidget" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('validation')]//button[hasclass('pay-order-button')]" position="attributes">
+            <attribute name="t-out"/>
+        </xpath>
+        <xpath expr="//div[hasclass('actionpad')]" position="attributes">
+            <attribute name="t-att-style">this.omRestaurantStyle or false</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('actionpad')]" position="inside">
+            <button t-if="this.omRestaurant" class="om-hold-btn btn btn-lg d-flex align-items-center justify-content-center gap-2"
+                t-att-disabled="this.currentOrder.isEmpty()" t-on-click="() => this.pos.clickSaveOrder()">
+                <i class="om-i om-i-plus" aria-hidden="true"/>
+                <span>Hold</span>
+            </button>
+        </xpath>
+        <xpath expr="//div[hasclass('validation')]//button[hasclass('pay-order-button')]" position="inside">
+            <t t-set="omTotal" t-value="this.omPayTotal"/>
+            <t t-if="this.omDashPay">
+                <i class="om-i om-i-card om-pay-icon" aria-hidden="true"/>
+                <span class="om-pay-words d-flex align-items-baseline gap-2" t-att-class="{'flex-column align-items-start gap-0': this.omPayNow}">
+                    <span class="om-pay-word" t-if="this.omPayNow">Pay Now</span>
+                    <span class="om-pay-word" t-else="">Pay</span>
+                    <span class="om-pay-total" t-out="omTotal"/>
+                </span>
+            </t>
+            <t t-else="">
+                <t t-out="this.props.actionName"/>
+                <span t-if="omTotal" class="om-pay-total ms-auto" t-out="omTotal"/>
+            </t>
+        </xpath>
+    </t>
+</templates>

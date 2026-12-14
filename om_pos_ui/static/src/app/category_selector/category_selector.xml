@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_ui.CategorySelector" t-inherit="point_of_sale.CategorySelector" t-inherit-mode="extension">
+        <xpath expr="//t[@t-foreach]" position="before">
+            <div t-if="this.omModern" class="om-cat-all d-flex align-items-center justify-content-center gap-1 rounded-3" role="button" tabindex="0"
+                t-att-class="{'om-cat-all-active': this.getAllSelected()}"
+                t-on-click="() => this.pos.setSelectedCategory(0)">
+                <i t-if="this.omDash" class="om-i om-i-cat-all om-cat-ic" aria-hidden="true"/>
+                <i t-else="" class="oi" data-icon="apps" aria-hidden="true"/>
+                <span t-if="this.omDash" class="om-cat-label">All Products</span>
+                <span t-else="">All</span>
+            </div>
+        </xpath>
+        <xpath expr="//button[hasclass('category-button')]" position="attributes">
+            <attribute name="t-att-data-om-depth">category.omDepth</attribute>
+            <attribute name="t-att-data-om-selected">category.isSelected ? '1' : false</attribute>
+            <attribute name="t-att-data-om-tile">this.omDash ? category.omTile : false</attribute>
+        </xpath>
+        <xpath expr="//button[hasclass('category-button')]/div[1]" position="before">
+            <t t-if="this.omDash">
+                <i t-if="category.omIcon" class="om-i om-cat-ic" t-attf-class="om-i-cat-{{category.omIcon}}" aria-hidden="true"/>
+                <img t-elif="category.omImg" class="om-cat-ic om-cat-img" t-att-src="category.omImg" alt="" draggable="false"/>
+                <i t-else="" class="om-i om-cat-ic om-i-cat-tag" aria-hidden="true"/>
+            </t>
+        </xpath>
+        <xpath expr="//t[@t-foreach]" position="after">
+            <t t-if="this.omSidebarExtras and !this.pos.isSmallProductScreen">
+                <div class="om-side-fill"/>
+                <div t-if="this.omShowGreeting" class="om-greet d-flex flex-column align-items-center text-center">
+                    <span class="om-greet-art" aria-hidden="true">
+                        <i t-if="this.omStyle === 'elegant'" class="om-i om-i-bolt"/>
+                        <i t-else="" class="om-i om-i-bag"/>
+                    </span>
+                    <t t-if="this.omStyle === 'elegant'">
+                        <span class="om-greet-title">Fast Checkout</span>
+                        <span class="om-greet-text">with <t t-out="this.pos.config.name"/></span>
+                    </t>
+                    <t t-else="">
+                        <span class="om-greet-title">Happy Shopping!</span>
+                        <span class="om-greet-text">Thank you for choosing <t t-out="this.omCompanyName"/></span>
+                    </t>
+                </div>
+                <div t-if="this.omStyle === 'dashboard'" class="om-side-tiles d-flex gap-2">
+                    <div class="om-side-tile" role="button" tabindex="0" t-on-click="() => this.omOpenOrders()">
+                        <i class="om-i om-i-receipt" aria-hidden="true"/><span>Orders</span>
+                    </div>
+                    <div class="om-side-tile" role="button" tabindex="0" t-on-click="() => this.omSelectCustomer()">
+                        <i class="om-i om-i-users" aria-hidden="true"/><span>Customer</span>
+                    </div>
+                    <div class="om-side-tile" role="button" tabindex="0" t-on-click="() => this.omMore()">
+                        <i class="om-i om-i-dots" aria-hidden="true"/><span>More</span>
+                    </div>
+                </div>
+            </t>
+        </xpath>
+    </t>
+</templates>
