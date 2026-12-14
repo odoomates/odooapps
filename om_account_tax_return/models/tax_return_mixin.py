@@ -16,6 +16,7 @@ What a country module defines (all optional):
 - ``_om_close_before_filing()``: True to refuse filing before the Tax Closing (default: the Tax Closing is opened
   right after filing).
 """
+import re
 from collections import defaultdict
 
 from dateutil.relativedelta import relativedelta
@@ -377,18 +378,45 @@ class OmTaxReturnMixin(models.AbstractModel):
         country = self._om_report().country_id or self.company_id.account_fiscal_country_id
         evaluator = evaluator or self._om_evaluator()
         found = []
-        for column, expression in self._om_line_expressions(report_line).items():
-            if expression.engine != 'tax_tags':
-                continue
+        for expression, column, sign in self._om_tag_expressions(report_line):
             tags = Tag._get_tax_tags(expression.formula, country.id)
             if not tags:
                 continue
-            sign = -1 if expression.formula.startswith('-') else 1
+            sign *= -1 if expression.formula.startswith('-') else 1
             items = self.env['account.move.line'].search(
                 evaluator._domain(expression.date_scope) & Domain('tax_tag_ids', 'in', tags.ids),
                 order='date, move_id, id')
             found += [(item, column, sign * item.balance) for item in items]
         return found
+
+    def _om_tag_expressions(self, report_line):
+        """[(tax_tags expression, column, sign)] of a line: the expressions of the columns, and the tax_tags
+        expressions they add up through the aggregation formulas of the same line."""
+        by_label = {expression.label: expression for expression in report_line.expression_ids}
+        code = report_line.code
+        found = {}
+
+        def walk(expression, column, sign, seen):
+            if expression.engine == 'tax_tags':
+                found.setdefault(expression, (column, sign))
+            elif expression.engine == 'aggregation' and code and expression.label not in seen:
+                seen = seen | {expression.label}
+                for minus, label in re.findall(r'(-?)\s*\b%s\.(\w+)' % re.escape(code), expression.formula or ''):
+                    if label in by_label:
+                        walk(by_label[label], column, -sign if minus else sign, seen)
+
+        expressions = self._om_line_expressions(report_line)
+        for column, expression in expressions.items():
+            if expression.engine == 'tax_tags':
+                found[expression] = (column, 1)
+        for column, expression in expressions.items():
+            walk(expression, column, 1, frozenset())
+        # a box worked out from another box (tax = base x rate) still lists the items of its own grids
+        if len(expressions) == 1:
+            column = next(iter(expressions))
+            for expression in report_line.expression_ids.filtered(lambda e: e.engine == 'tax_tags'):
+                found.setdefault(expression, (column, 1))
+        return [(expression, column, sign) for expression, (column, sign) in found.items()]
 
     # ------------------------------------------------------------------
     # Working papers: Excel and PDF
@@ -528,8 +556,16 @@ class OmTaxReturnMixin(models.AbstractModel):
             ('parent_state', '=', 'posted'), ('display_type', '=', 'product'), ('tax_ids', '!=', False),
             ('journal_id.type', 'in', ('sale', 'purchase')),
         ])
+        # the grids of a cash basis tax are on the entries of the payments, not on the invoice
+        caba_tags = {tax: tax.repartition_line_ids.tag_ids for tax in lines.tax_ids
+                     if tax.tax_exigibility == 'on_payment'}
+
+        def reaches_box(line):
+            return bool(line.tax_tag_ids & tags) or any(
+                caba_tags[tax] & tags for tax in line.tax_ids if tax in caba_tags)
+
         for move, move_lines in lines.grouped('move_id').items():
-            missing = move_lines.filtered(lambda line: not (line.tax_tag_ids & tags))
+            missing = move_lines.filtered(lambda line: not reaches_box(line))
             if missing:
                 add('info', 'no_box', _("%(move)s: %(taxes)s reach no box of the return.", move=move.name,
                                         taxes=', '.join(missing.tax_ids.mapped('name'))), move)
