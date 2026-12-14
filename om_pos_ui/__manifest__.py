@@ -1,14 +1,11 @@
 {
-    'name': 'POS UI - Touch & Scan Point of Sale Theme, Dark Mode & Modern Retail Screens',
+    'name': 'Point of Sale Themes - POS Themes',
     'version': '20.0.1.0.1',
     'category': 'Sales/Point of Sale',
-    'summary': 'Touch and barcode scanner point of sale UI and modern POS theme for retail: scan-ready bar with '
-               'scan feedback, large touch targets, retail dashboard, clean retail, dark elegant, big touch '
-               'and restaurant looks with category icons, welcome banner and status bar, product cards with prices, '
-               'category sidebar, '
-               'favourites and recent products, cart with plus/minus buttons, payment screen with quick cash notes '
-               'and order summary, dark mode, compact density and touch-friendly layout for desktop, tablet and '
-               'phone. Settings per POS. Community and Enterprise.',
+    'summary': '8 point of sale themes and layouts for Odoo POS: Touch & Scan, Retail Dashboard, '
+               'Restaurant, Big Touch, Dark Elegant, Clean Retail, Modern and Odoo standard. Custom colours '
+               'per POS, dark mode, large touch buttons, barcode scan feedback, category icons. Free, '
+               'Community and Enterprise.',
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
