@@ -14,6 +14,25 @@ const HTML_OPTIONS = [
 ];
 
 /**
+ * Second-language word of a tax line. The tax group name is data, often already holding the word
+ * "Tax" in one of the two languages: the word of the other language is printed beside it, never
+ * the same word twice.
+ */
+function omTaxWord(omr, name) {
+    const l2 = omr.l2 && omr.l2.tax;
+    if (!l2) {
+        return "";
+    }
+    const lower = (name || "").toLowerCase();
+    const has = (word) => word && lower.includes(word.toLowerCase());
+    if (!has(l2)) {
+        return l2;
+    }
+    const l1 = omr.l1 && omr.l1.tax;
+    return l1 && !has(l1) ? l1 : "";
+}
+
+/**
  * Values of the receipt layout for the printed data of an order (export_for_printing with
  * `om_receipt`, the values of the order the printed data does not carry), read by the receipt
  * templates (`omr`). The point of sale and the preview of the designer call it with the same data,
@@ -147,6 +166,7 @@ export function omReceiptValues(data, basic = false) {
                 omr.taxes.push({
                     id: group.id,
                     name: group.group_name,
+                    word: omTaxWord(omr, group.group_name),
                     base: fmt(group.base_amount_currency),
                     amount: fmt(group.tax_amount_currency),
                 });
