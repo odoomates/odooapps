@@ -25,6 +25,22 @@ SECTION_CODES = [
 ]
 DEFAULT_SECTIONS = [code for code, _label in SECTION_CODES]
 
+# background of the "Dark header block" decoration
+DARK_HEADER_COLOR = '#1f1f1f'
+
+
+def _is_dark(color):
+    """True for a colour with a low relative luminance (WCAG formula), e.g. a dark header background."""
+    color = (color or '').lstrip('#')
+    if len(color) == 3:
+        color = ''.join(c * 2 for c in color)
+    try:
+        channels = [int(color[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    except ValueError:
+        return False
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2] < 0.2
+
 # Values of the standard Odoo receipt. A layout with these values (Classic) prints the stock receipt.
 STOCK_VALUES = {
     'paper_width': '80',
@@ -364,6 +380,10 @@ class OmPosReceiptLayout(models.Model):
          ('zigzag', 'Torn edges (screen and email)'), ('flag_swoosh', 'Two-colour swoosh'),
          ('foliage', 'Leaves at the bottom'), ('domes', 'Domes skyline at the bottom')],
         required=True, default='none')
+    logo_white = fields.Boolean(
+        'White Logo on Dark Header', compute='_compute_logo_white', store=True, readonly=False,
+        help="Prints the logo in white on a dark header, so a dark logo stays visible. Turn it off for a logo "
+             "made for dark backgrounds.")
     frame = fields.Selection(
         [('none', 'None'), ('double', 'Double border'), ('arabesque', 'Arches border')],
         required=True, default='none')
@@ -487,6 +507,16 @@ class OmPosReceiptLayout(models.Model):
             if lang and lang in dict(self.env['res.lang'].get_installed()):
                 return lang
         return self.env.lang or 'en_US'
+
+    @api.depends('decoration')
+    def _compute_logo_white(self):
+        for layout in self:
+            layout.logo_white = _is_dark(layout._om_header_background())
+
+    def _om_header_background(self):
+        """Background colour of the header block, False when the header has none."""
+        self.ensure_one()
+        return DARK_HEADER_COLOR if self.decoration == 'dark_header' else False
 
     def _om_accents(self):
         self.ensure_one()
@@ -624,10 +654,13 @@ class OmPosReceiptLayout(models.Model):
             rules.append(f"{total_cells} {{ font-weight: bold; font-size: {size(32)}px; line-height: 1.4;"
                          f" background-color: {accent}; color: #ffffff; padding: 6px 10px; }}")
         if self.decoration == 'dark_header':
-            rules.append("#pos-receipt .om-header { background-color: #1f1f1f; color: #ffffff; margin: 0 -3px 0 -3px;"
-                         " padding: 18px 10px 4px 10px; }")
+            rules.append(f"#pos-receipt .om-header {{ background-color: {DARK_HEADER_COLOR}; color: #ffffff;"
+                         " margin: 0 -3px 0 -3px; padding: 18px 10px 4px 10px; }")
             rules.append(f"#pos-receipt .om-header .om-tagline {{ color: {accent}; }}")
             rules.append("#pos-receipt .om-header * { background: transparent !important; }")
+        if self.logo_white and _is_dark(self._om_header_background()):
+            # a dark logo would vanish on the dark header: printed in white
+            rules.append("#pos-receipt .om-header .om-logo:not(.om-icon) img { filter: brightness(0) invert(1); }")
         if self.frame != 'none':
             rules.append(f"#pos-receipt body > div {{ border-left: 5px double {accent};"
                          f" border-right: 5px double {accent}; }}")
