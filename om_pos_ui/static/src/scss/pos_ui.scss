@@ -1,0 +1,1119 @@
+// Odoo Mates POS UI: theme layer for the Point of Sale.
+// Every rule is scoped under body.om-pos-ui, set only when the POS config uses the
+// "Modern" look, so the "Odoo standard" look stays untouched.
+
+$om-side-width: 196px;
+
+body.om-pos-ui {
+    --om-bg: #eef0f4;
+    --om-surface: #ffffff;
+    --om-surface-2: #f6f7f9;
+    --om-surface-3: #eceef2;
+    --om-border: #dfe2e8;
+    --om-text: #1d2230;
+    --om-muted: #697186;
+    --om-accent: #71639e;
+    --om-accent-strong: #5d4f8c;
+    --om-accent-soft: rgba(113, 99, 158, 0.12);
+    --om-accent-text: #ffffff;
+    --om-danger: #d14343;
+    --om-danger-soft: rgba(209, 67, 67, 0.1);
+    --om-success: #13895f;
+    --om-success-soft: rgba(19, 137, 95, 0.12);
+    --om-star: #f2b705;
+    --om-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+    --om-radius: 14px;
+    --om-radius-sm: 10px;
+    --om-card-min: 156px;
+    --om-touch: 34px;
+
+    &.om-density-compact {
+        --om-card-min: 122px;
+        --om-radius: 11px;
+        --om-touch: 30px;
+    }
+
+    @media (pointer: coarse) {
+        --om-touch: 40px;
+    }
+
+    // ------------------------------------------------------------------
+    // Shell: background, top bar, buttons
+    // ------------------------------------------------------------------
+    .pos {
+        background-color: var(--om-bg);
+        color: var(--om-text);
+    }
+
+    .pos-content.bg-100,
+    .pos .bg-100 {
+        --background-color: var(--om-bg);
+    }
+
+    .pos-topheader {
+        --background-color: var(--om-surface);
+        border-color: var(--om-border) !important;
+        box-shadow: 0 1px 0 rgba(16, 24, 40, 0.03);
+    }
+
+    // The room of the logo goes to the order tabs and the search.
+    .pos-centerheader {
+        display: none !important;
+    }
+
+    .pos .btn-lg {
+        border-radius: var(--om-radius-sm);
+    }
+
+    .pos .btn-secondary,
+    .modal .btn-secondary {
+        --btn-bg: var(--om-surface-2);
+        --btn-border-color: var(--om-border);
+        --btn-hover-bg: var(--om-surface-3);
+        --btn-hover-border-color: var(--om-border);
+        --btn-color: var(--om-text);
+        --btn-hover-color: var(--om-text);
+        --btn-active-bg: var(--om-accent-soft);
+        --btn-active-color: var(--om-text);
+        --btn-active-border-color: var(--om-accent);
+        // Bootstrap 5.1 reads no --btn-* property
+        background-color: var(--btn-bg);
+        border-color: var(--btn-border-color);
+        color: var(--btn-color);
+        &:hover { background-color: var(--btn-hover-bg); border-color: var(--btn-hover-border-color); color: var(--btn-hover-color); }
+        &:active, &.active { background-color: var(--btn-active-bg); border-color: var(--btn-active-border-color); color: var(--btn-active-color); }
+    }
+
+    .pos .btn-primary {
+        --btn-bg: var(--om-accent);
+        --btn-border-color: var(--om-accent);
+        --btn-hover-bg: var(--om-accent-strong);
+        --btn-hover-border-color: var(--om-accent-strong);
+        // Bootstrap 5.1 reads no --btn-* property
+        background-color: var(--btn-bg);
+        border-color: var(--btn-border-color);
+        &:hover { background-color: var(--btn-hover-bg); border-color: var(--btn-hover-border-color); }
+    }
+
+    // ------------------------------------------------------------------
+    // Product screen
+    // ------------------------------------------------------------------
+    .product-screen {
+        .leftpane {
+            --background-color: var(--om-surface);
+            background-color: var(--om-surface);
+            border-color: var(--om-border) !important;
+        }
+
+        // The cart fills the pane; the buttons under it keep a margin.
+        > .screen-full-width > .leftpane {
+            padding: 0 0 8px 0 !important;
+
+            > .pads {
+                padding: 0 8px;
+            }
+        }
+
+        .rightpane.bg-secondary {
+            --background-color: var(--om-bg);
+        }
+
+        // The quick keys row scrolls inside the pane; it must not widen it.
+        .rightpane,
+        .rightpane > .position-relative {
+            min-width: 0;
+        }
+    }
+
+    .rightpane .product-list:not(.category-list) {
+        grid-template-columns: repeat(auto-fill, minmax(var(--om-card-min), 1fr));
+        // The cards keep their height; the list scrolls.
+        grid-auto-rows: max-content;
+        gap: 10px !important;
+        padding: 10px 12px !important;
+    }
+
+    .rightpane .product {
+        --btn-bg: var(--om-surface);
+        --btn-hover-bg: var(--om-surface);
+        // the colour of the category is the stripe under the card
+        --background-color: var(--om-surface);
+        --color: var(--om-text);
+        background-color: var(--om-surface);
+        border: 1px solid var(--om-border);
+        border-bottom: 3px solid var(--border-color, var(--om-border));
+        border-radius: var(--om-radius) !important;
+        box-shadow: var(--om-shadow);
+        overflow: hidden;
+        transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+
+        @media (hover: hover) {
+            &:hover {
+                border-color: var(--om-accent);
+                border-bottom-color: var(--border-color, var(--om-accent));
+                box-shadow: 0 6px 16px rgba(16, 24, 40, 0.12);
+            }
+        }
+
+        &:active {
+            transform: scale(0.98);
+        }
+
+        .product-img {
+            border-radius: 0 !important;
+            background-color: var(--om-surface-2);
+
+            img {
+                display: block;
+                aspect-ratio: 4 / 3;
+                object-fit: cover;
+                border-radius: 0;
+                background-color: transparent !important;
+            }
+        }
+
+        .product-content {
+            flex-direction: column !important;
+            background-color: transparent;
+            align-items: stretch !important;
+            justify-content: flex-start !important;
+            gap: 2px;
+            padding: 7px 10px 8px 10px !important;
+            margin: 0 !important;
+        }
+
+        .product-name {
+            margin: 0 !important;
+            --lines-clamp: 2;
+            -webkit-line-clamp: 2;
+            font-weight: 600;
+            font-size: 0.86rem;
+            line-height: 1.25;
+            min-height: 2.5em;
+            color: var(--om-text);
+
+            &.no-image {
+                --lines-clamp: 3;
+                -webkit-line-clamp: 3;
+                aspect-ratio: auto;
+                min-height: 3.75em;
+                justify-content: flex-start;
+                text-align: left;
+                padding: 4px 0;
+            }
+        }
+
+        .product-cart-qty {
+            position: absolute;
+            z-index: 1;
+            padding: 0 8px;
+            font-weight: 700 !important;
+            top: 8px !important;
+            right: 8px !important;
+            bottom: auto !important;
+            margin: 0 !important;
+            min-width: 28px;
+            text-align: center;
+            background-color: var(--om-accent) !important;
+            color: var(--om-accent-text) !important;
+            border-radius: 999px !important;
+            font-size: 0.85rem !important;
+            line-height: 1.6;
+            box-shadow: 0 2px 6px rgba(16, 24, 40, 0.25);
+        }
+        // Bootstrap 5.1 reads no --btn-* property
+        &:hover { background-color: var(--btn-hover-bg); }
+    }
+
+    .om-card-meta {
+        min-height: 1.4em;
+        font-size: 0.82rem;
+    }
+
+    .om-card-price {
+        font-weight: 700;
+        color: var(--om-accent-ink, var(--om-accent));
+        white-space: nowrap;
+    }
+
+    .om-card-stock {
+        color: var(--om-muted);
+        white-space: nowrap;
+        font-size: 0.75rem;
+
+        .oi,
+        .fa {
+            margin-right: 2px;
+        }
+
+        &.om-card-stock-out {
+            color: var(--om-danger);
+            font-weight: 600;
+        }
+    }
+
+    // Product information: a small round button in the corner of the card
+    .rightpane .product .product-information-tag {
+        top: 7px;
+        right: 7px;
+        width: 24px;
+        height: 24px;
+        border: 0;
+        border-radius: 999px;
+        background-color: rgba(255, 255, 255, 0.92);
+        color: var(--om-muted);
+        box-shadow: 0 1px 3px rgba(16, 24, 40, 0.2);
+        z-index: 2;
+
+        .product-information-tag-logo {
+            position: static;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            font-size: 0.75rem;
+        }
+    }
+
+    .rightpane .product .product-cart-qty {
+        right: 38px !important;
+    }
+
+    .om-card-fav {
+        position: absolute;
+        top: 7px;
+        left: 7px;
+        width: 24px;
+        height: 24px;
+        line-height: 24px;
+        text-align: center;
+        border-radius: 999px;
+        background-color: rgba(255, 255, 255, 0.92);
+        color: var(--om-star);
+        box-shadow: 0 1px 3px rgba(16, 24, 40, 0.2);
+        font-size: 0.85rem;
+        pointer-events: none;
+    }
+
+    &.om-density-compact .rightpane .product {
+        .product-img img {
+            aspect-ratio: 100 / 62;
+        }
+
+        .product-name {
+            font-size: 0.8rem;
+        }
+
+        .product-content {
+            padding: 5px 8px 6px 8px !important;
+        }
+    }
+
+    // Categories: calm chips with a colour stripe instead of large colour blocks
+    .category-list {
+        max-height: none !important;
+        margin-bottom: 0 !important;
+    }
+
+    .category-button,
+    .om-cat-all {
+        --btn-bg: var(--om-surface);
+        --btn-hover-bg: var(--om-surface-2);
+        background-color: var(--om-surface) !important;
+        color: var(--om-text) !important;
+        border: 1px solid var(--om-border) !important;
+        border-radius: var(--om-radius-sm) !important;
+        box-shadow: inset 4px 0 0 var(--background-color, transparent);
+        opacity: 1 !important;
+        height: auto !important;
+        min-height: 2.6rem;
+        padding: 6px 12px !important;
+        font-weight: 600;
+        cursor: pointer;
+
+        &[data-om-selected],
+        &.om-cat-all-active {
+            background-color: var(--om-accent) !important;
+            border-color: var(--om-accent) !important;
+            color: var(--om-accent-text) !important;
+        }
+
+        .o_line_clamp,
+        .line-clamp-3 {
+            text-align: left !important;
+        }
+        // Bootstrap 5.1 reads no --btn-* property
+        &:hover { background-color: var(--btn-hover-bg); }
+    }
+
+    .category-button.o_colorlist_item_color_none,
+    .category-button.o_colorlist_item_color_0 {
+        box-shadow: none;
+    }
+
+    .om-cat-all {
+        white-space: nowrap;
+        flex-shrink: 0;
+        user-select: none;
+    }
+
+    // Top bar: one scrolling row of chips
+    &.om-cat-top .category-list,
+    .product-screen .category-list.d-flex {
+        display: flex !important;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 10px 12px 2px 12px !important;
+        gap: 8px !important;
+
+        .category-button,
+        .om-cat-all {
+            flex: 0 0 auto;
+            width: auto !important;
+            min-width: 0 !important;
+            max-width: 220px;
+        }
+    }
+
+    .om-breadcrumb {
+        font-size: 0.82rem;
+        color: var(--om-muted);
+
+        .om-crumb {
+            cursor: pointer;
+            padding: 2px 4px;
+            border-radius: 6px;
+
+            &:hover {
+                color: var(--om-accent-ink, var(--om-accent));
+            }
+
+            &.om-crumb-current {
+                color: var(--om-text);
+                font-weight: 700;
+                cursor: default;
+            }
+        }
+
+        .om-crumb-sep {
+            font-size: 0.9em;
+            opacity: 0.6;
+        }
+    }
+
+    .om-quick-keys {
+        min-width: 0;
+        max-width: 100%;
+        scrollbar-width: thin;
+    }
+
+    .om-quick-key {
+        height: 40px;
+        max-width: 210px;
+        padding: 0 12px 0 4px;
+        border-radius: 999px;
+        background-color: var(--om-surface);
+        border: 1px solid var(--om-border);
+        color: var(--om-text);
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
+        box-shadow: var(--om-shadow);
+
+        &:hover {
+            border-color: var(--om-accent);
+        }
+
+        &:active {
+            transform: scale(0.97);
+        }
+    }
+
+    .om-quick-key-img {
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        object-fit: cover;
+        background-color: var(--om-surface-2);
+    }
+
+    .om-quick-key-icon {
+        width: 32px;
+        height: 32px;
+        line-height: 32px;
+        text-align: center;
+        border-radius: 999px;
+        background-color: var(--om-surface-2);
+        color: var(--om-muted);
+    }
+
+    .om-quick-key-favorite .om-quick-key-icon {
+        color: var(--om-star);
+    }
+
+    .om-quick-key-name {
+        max-width: 160px;
+    }
+
+    // ------------------------------------------------------------------
+    // Cart
+    // ------------------------------------------------------------------
+    .om-customer-chip {
+        min-height: 48px;
+        border-radius: var(--om-radius-sm);
+        background-color: var(--om-surface-2);
+        border: 1px dashed var(--om-border);
+        cursor: pointer;
+        user-select: none;
+        flex-shrink: 0;
+
+        &.om-customer-chip-set {
+            border-style: solid;
+            border-color: var(--om-accent);
+            background-color: var(--om-accent-soft);
+        }
+
+        &:hover {
+            border-color: var(--om-accent);
+        }
+    }
+
+    .om-customer-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        background-color: var(--om-accent-soft);
+        color: var(--om-accent-ink, var(--om-accent));
+    }
+
+    .om-customer-chip-set .om-customer-avatar {
+        background-color: var(--om-accent);
+        color: var(--om-accent-text);
+    }
+
+    .om-customer-name {
+        font-weight: 700;
+        color: var(--om-text);
+    }
+
+    .om-customer-detail,
+    .om-customer-go {
+        color: var(--om-muted);
+    }
+
+    .leftpane .order-container {
+        padding: 6px 8px;
+        gap: 4px;
+    }
+
+    .leftpane .orderline {
+        border-radius: var(--om-radius-sm);
+        border: 1px solid transparent;
+        background-color: transparent;
+
+        @media (hover: hover) {
+            &:hover {
+                background-color: var(--om-surface-2);
+            }
+        }
+
+        &.selected {
+            background-color: var(--om-accent-soft);
+            border-color: var(--om-accent);
+        }
+
+        .qty {
+            min-width: 1.9rem;
+            text-align: center;
+            border-radius: 6px;
+            background-color: var(--om-surface-3);
+            color: var(--om-text);
+            margin-right: 6px;
+            padding: 1px 6px !important;
+        }
+
+        .product-price {
+            color: var(--om-text);
+        }
+
+        .price-per-unit {
+            color: var(--om-muted);
+            font-size: 0.8rem;
+        }
+    }
+
+    .om-line-actions {
+        align-self: flex-end;
+        margin-top: 4px;
+    }
+
+    // The buttons show on the selected line: the line just added, or the one tapped.
+    .orderline:not(.selected) .om-line-actions {
+        display: none !important;
+    }
+
+    .om-line-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: var(--om-touch);
+        height: var(--om-touch);
+        border-radius: 999px;
+        border: 1px solid var(--om-border);
+        background-color: var(--om-surface);
+        color: var(--om-text);
+        cursor: pointer;
+        user-select: none;
+
+        &:hover {
+            border-color: var(--om-accent);
+            color: var(--om-accent-ink, var(--om-accent));
+        }
+
+        &:active {
+            background-color: var(--om-accent-soft);
+        }
+
+        &.om-line-btn-remove {
+            margin-left: 4px;
+            color: var(--om-danger);
+
+            &:hover {
+                border-color: var(--om-danger);
+                background-color: var(--om-danger-soft);
+            }
+        }
+    }
+
+    .leftpane .order-summary {
+        border-color: var(--om-border) !important;
+        padding: 10px 14px !important;
+
+        .total {
+            color: var(--om-accent-ink, var(--om-accent));
+        }
+    }
+
+    .product-screen .pads .control-buttons .btn,
+    .product-screen .pads .control-buttons .control-button {
+        border-radius: var(--om-radius-sm);
+    }
+
+    // The keypad and the action buttons in the calm colour of the secondary buttons
+    .product-screen .pads .control-buttons .btn-light,
+    .product-screen .pads .control-buttons .control-button,
+    .payment-screen .btn-light,
+    .numpad > button {
+        --btn-bg: var(--om-surface-2);
+        --btn-border-color: var(--om-border);
+        --btn-hover-bg: var(--om-surface-3);
+        --btn-hover-border-color: var(--om-border);
+        --btn-color: var(--om-text);
+        --btn-hover-color: var(--om-text);
+        --btn-active-bg: var(--om-accent-soft);
+        --btn-active-color: var(--om-text);
+        --btn-active-border-color: var(--om-accent);
+        --btn-disabled-bg: var(--om-surface-3);
+        --btn-disabled-border-color: var(--om-border);
+        // Bootstrap 5.1 reads no --btn-* property
+        background-color: var(--btn-bg);
+        border-color: var(--btn-border-color);
+        color: var(--btn-color);
+        &:hover { background-color: var(--btn-hover-bg); border-color: var(--btn-hover-border-color); color: var(--btn-hover-color); }
+        &:active, &.active { background-color: var(--btn-active-bg); border-color: var(--btn-active-border-color); color: var(--btn-active-color); }
+        &:disabled, &.disabled { background-color: var(--btn-disabled-bg); border-color: var(--btn-disabled-border-color); }
+    }
+
+    .numpad > button {
+        --btn-border-color: var(--om-surface-2);
+        --btn-hover-border-color: var(--om-surface-3);
+        // Bootstrap 5.1 reads no --btn-* property
+        border-color: var(--btn-border-color);
+        &:hover { border-color: var(--btn-hover-border-color); }
+    }
+
+    // Numpad: one calm colour, the active mode in the accent colour
+    .numpad {
+        gap: 6px;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+    }
+
+    :is(.numpad-button, .numpad > button) {
+        margin: 0 !important;
+        --bg: var(--om-surface-2);
+        --border-color: var(--om-border);
+        --hover-bg: var(--om-surface-3);
+        color: var(--om-text);
+        border-radius: var(--om-radius-sm) !important;
+        font-weight: 600;
+
+        &::after {
+            display: none;
+        }
+
+        &[class*="o_colorlist_item_color_transparent_"] {
+            --bg: var(--om-surface-2);
+            --background-color: var(--om-surface-2);
+            --color: var(--om-text);
+            --border-color: var(--om-border);
+            --hover-bg: var(--om-surface-3);
+        }
+
+        &.o_colorlist_item_color_transparent_1 {
+            --color: var(--om-danger);
+            color: var(--om-danger);
+        }
+
+        &.numpad-qty,
+        &.numpad-discount,
+        &.numpad-price {
+            color: var(--om-accent-ink, var(--om-accent));
+            background-color: var(--om-surface);
+        }
+
+        &.active,
+        &.selected-mode,
+        &.numpad-qty.active,
+        &.numpad-discount.active,
+        &.numpad-price.active {
+            --border-color: var(--om-accent);
+            background-color: var(--om-accent) !important;
+            color: var(--om-accent-text) !important;
+        }
+
+        &:disabled {
+            background-color: var(--om-surface-3);
+            color: var(--om-muted);
+            opacity: 0.7;
+        }
+    }
+
+    .pay-order-button,
+    .product-screen .switchpane .pay-button {
+        border-radius: var(--om-radius) !important;
+        font-size: 1.15rem;
+    }
+
+    // ------------------------------------------------------------------
+    // Payment screen
+    // ------------------------------------------------------------------
+    .payment-screen {
+        .main-content.bg-100 {
+            --background-color: var(--om-bg);
+        }
+
+        .left-content {
+            background-color: var(--om-surface);
+            border-right: 1px solid var(--om-border);
+        }
+
+        .paymentmethods.flex-column {
+            display: grid !important;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px !important;
+        }
+
+        .paymentmethod {
+            min-height: 74px;
+            border-radius: var(--om-radius) !important;
+            background-color: var(--om-surface-2);
+            border: 1px solid var(--om-border);
+            font-weight: 600;
+
+            &:hover {
+                border-color: var(--om-accent);
+                background-color: var(--om-accent-soft);
+            }
+
+            .payment-method-display {
+                flex-direction: column;
+                align-items: flex-start !important;
+                gap: 4px !important;
+            }
+
+            .payment-method-icon {
+                width: 34px;
+                max-width: 34px;
+                max-height: 34px;
+            }
+        }
+
+        .paymentmethods-container > .paymentmethods > div:only-child,
+        .paymentmethods > div:last-child:nth-child(odd) {
+            grid-column: span 2;
+        }
+
+        .paymentline {
+            border-radius: var(--om-radius-sm);
+            border-color: var(--om-border);
+            background-color: var(--om-surface);
+
+            &.selected {
+                background-color: var(--om-accent-soft);
+                border-color: var(--om-accent);
+                color: var(--om-text);
+            }
+        }
+
+        .paymentlines-container .total {
+            color: var(--om-text) !important;
+        }
+
+    }
+
+    .om-cash-notes {
+        margin: 6px 0 2px 0;
+    }
+
+    .om-cash-note {
+        flex: 1 1 calc(33.333% - 4px);
+        min-height: 48px;
+        padding: 4px 6px;
+        border-radius: var(--om-radius-sm);
+        background-color: var(--om-success-soft);
+        border: 1px solid rgba(19, 137, 95, 0.35);
+        color: var(--om-success);
+        font-weight: 700;
+        font-size: 1rem;
+        line-height: 1.15;
+        cursor: pointer;
+        user-select: none;
+        white-space: nowrap;
+
+        small {
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.85;
+        }
+
+        &.om-cash-note-exact {
+            background-color: var(--om-success);
+            border-color: var(--om-success);
+            color: #ffffff;
+        }
+
+        &:hover {
+            filter: brightness(0.97);
+        }
+
+        &:active {
+            transform: scale(0.97);
+        }
+    }
+
+    .paymentline_status {
+        border-radius: var(--om-radius-sm);
+    }
+
+    .om-pay-summary {
+        width: 330px;
+        background-color: var(--om-surface);
+        border: 1px solid var(--om-border);
+        border-radius: 16px;
+        box-shadow: var(--om-shadow);
+        overflow: hidden;
+    }
+
+    .om-pay-summary-head,
+    .om-pay-partner {
+        border-bottom: 1px solid var(--om-border);
+    }
+
+    .om-pay-partner {
+        color: var(--om-accent-ink, var(--om-accent));
+        font-weight: 600;
+    }
+
+    .om-pay-muted {
+        color: var(--om-muted);
+    }
+
+    .om-pay-lines li {
+        font-size: 0.88rem;
+        border-bottom: 1px dashed var(--om-border);
+
+        &:last-child {
+            border-bottom: 0;
+        }
+    }
+
+    .om-pay-qty {
+        min-width: 1.6rem;
+        color: var(--om-muted);
+        font-weight: 600;
+    }
+
+    .om-pay-line-total {
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .om-pay-totals {
+        border-top: 1px solid var(--om-border);
+        background-color: var(--om-surface-2);
+    }
+
+    // Middle column: the amount at the top, then remaining / paid / change, then the
+    // payment lines. Left column: the tiles take their height, the numpad fills the rest.
+    .payment-screen {
+        .center-content {
+            justify-content: flex-start !important;
+            align-items: stretch !important;
+            padding-top: 18px !important;
+        }
+
+        .center-content .paymentlines-container .total {
+            font-size: clamp(56px, 6vw, 96px) !important;
+            line-height: 1.1;
+        }
+
+        .center-content .payment-summary {
+            padding-top: 6px !important;
+        }
+
+        .left-content > .flex-grow-1 {
+            flex: 0 1 auto !important;
+        }
+
+        .left-content > .w-100.flex-shrink-0 {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            min-height: 0;
+        }
+
+        .left-content .numpad {
+            flex: 1 1 auto;
+            grid-auto-rows: 1fr;
+        }
+    }
+
+    .om-pay-stats {
+        width: 100%;
+        max-width: 640px;
+        margin: 4px auto 0 auto;
+        background-color: var(--om-surface);
+        border: 1px solid var(--om-border);
+        border-radius: var(--om-radius);
+        box-shadow: var(--om-shadow);
+        overflow: hidden;
+    }
+
+    // The payment lines and the remaining / change row of the point of sale become
+    // items of the middle column: amount, to pay / paid, remaining or change, lines.
+    .payment-screen .center-content {
+        > .paymentlines-container {
+            order: 0;
+        }
+
+        > .om-pay-stats {
+            order: 1;
+        }
+
+        > .payment-summary {
+            display: contents !important;
+        }
+
+        .payment-screen-status {
+            order: 2;
+            width: 100%;
+            max-width: 640px;
+            margin: 0 auto;
+        }
+
+        .paymentlines {
+            order: 3;
+            width: 100%;
+            max-width: 640px;
+            margin: 4px auto 0 auto !important;
+        }
+    }
+
+    .payment-screen .paymentlines-container.payment-screen-status {
+        border-top: 0 !important;
+        padding: 0 !important;
+    }
+
+    .payment-screen .payment-status-container {
+        padding: 12px 18px;
+        border-radius: var(--om-radius);
+        background-color: var(--om-success-soft);
+        font-size: 1.6rem !important;
+        font-weight: 800;
+
+        .label {
+            font-size: 1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            align-self: center;
+        }
+
+        .amount {
+            font-size: 2rem;
+        }
+    }
+
+    .payment-screen .payment-status-container:has(.payment-status-amount.text-danger) {
+        background-color: var(--om-danger-soft);
+    }
+
+    .om-pay-stat {
+        display: flex;
+        flex-direction: column;
+        padding: 12px 16px;
+        font-weight: 700;
+        font-size: 1.35rem;
+
+        & + .om-pay-stat {
+            border-left: 1px solid var(--om-border);
+        }
+
+        small {
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--om-muted);
+        }
+
+        &.om-pay-stat-due span {
+            color: var(--om-danger);
+        }
+
+        &.om-pay-stat-change {
+            background-color: var(--om-success-soft);
+
+            span {
+                color: var(--om-success);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Feedback screen
+    // ------------------------------------------------------------------
+    .feedback-screen.bg-100 {
+        --background-color: var(--om-bg);
+
+        .btn {
+            border-radius: var(--om-radius) !important;
+        }
+    }
+}
+
+// Category sidebar: desktop and tablet only; phones keep the top bar.
+@media (min-width: 768px) {
+    body.om-pos-ui.om-cat-side {
+        .rightpane > .position-relative:has(> .category-list) {
+            padding-left: $om-side-width;
+        }
+
+        .rightpane .category-list {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: $om-side-width;
+            display: flex !important;
+            flex-direction: column;
+            flex-wrap: nowrap;
+            gap: 6px !important;
+            padding: 12px 8px 12px 12px !important;
+            overflow-y: auto;
+            overflow-x: hidden;
+            border-right: 1px solid var(--om-border);
+            background-color: var(--om-surface);
+
+            .category-button,
+            .om-cat-all {
+                width: 100% !important;
+                flex: 0 0 auto;
+                justify-content: flex-start !important;
+            }
+
+            .category-button[data-om-depth="1"] {
+                margin-left: 12px;
+                width: calc(100% - 12px) !important;
+            }
+
+            .category-button[data-om-depth="2"],
+            .category-button[data-om-depth="3"] {
+                margin-left: 24px;
+                width: calc(100% - 24px) !important;
+            }
+        }
+    }
+}
+
+
+// Custom bar colour of the point of sale (body.om-custom-bar is only set when the option is on):
+// the top bar takes the colour, with tints and a readable text derived from it. Clean Retail,
+// Dark Elegant and Restaurant put it on their side bar or table rail instead.
+body.om-pos-ui.om-custom-bar:not(.om-dash-clean):not(.om-dash-elegant):not(.om-dash-restaurant) .pos-topheader {
+    --om-surface: var(--om-custom-bar);
+    --om-surface-2: var(--om-custom-bar-2);
+    --om-surface-3: var(--om-custom-bar-3);
+    --om-border: var(--om-custom-bar-border);
+    --om-text: var(--om-custom-bar-text);
+    --om-muted: var(--om-custom-bar-muted);
+    --om-accent-ink: var(--om-custom-bar-accent);
+    --om-success: var(--om-custom-bar-success);
+    --om-danger: var(--om-custom-bar-danger);
+    --om-warn: var(--om-custom-bar-warn);
+    --background-color: var(--om-custom-bar);
+    color: var(--om-custom-bar-text);
+}
+
+// Custom main colour in the Modern look: the Odoo outline buttons (Register tab) follow it, and
+// the text on the primary buttons is the readable text of the main colour.
+body.om-pos-ui.om-custom:not(.om-touch) {
+    .pos .btn-outline-secondary.active {
+        background-color: var(--om-accent-soft);
+        border-color: var(--om-accent);
+    }
+
+    .pos .btn-primary,
+    .modal .btn-primary {
+        --btn-color: var(--om-accent-text);
+        --btn-hover-color: var(--om-accent-text);
+        --btn-active-color: var(--om-accent-text);
+        --btn-disabled-color: var(--om-accent-text);
+        // Bootstrap 5.1 reads no --btn-* property
+        color: var(--btn-color);
+        &:hover { color: var(--btn-hover-color); }
+        &:active, &.active { color: var(--btn-active-color); }
+        &:disabled, &.disabled { color: var(--btn-disabled-color); }
+    }
+}
+
+// Modern look on a custom bar: the Odoo outline buttons of the top bar in the bar colours.
+body.om-pos-ui.om-custom-bar:not(.om-touch) .pos-topheader .btn-outline-secondary {
+    --btn-color: var(--om-custom-bar-text);
+    --btn-border-color: var(--om-custom-bar-border);
+    --btn-hover-color: var(--om-custom-bar-text);
+    --btn-hover-bg: var(--om-custom-bar-2);
+    --btn-hover-border-color: var(--om-custom-bar-border);
+    --btn-active-color: var(--om-custom-bar-text);
+    --btn-active-bg: var(--om-custom-bar-3);
+    --btn-active-border-color: var(--om-custom-bar-text);
+
+    &.active {
+        background-color: var(--om-custom-bar-3);
+        border-color: var(--om-custom-bar-text);
+        color: var(--om-custom-bar-text);
+    }
+    // Bootstrap 5.1 reads no --btn-* property
+    border-color: var(--btn-border-color);
+    color: var(--btn-color);
+    &:hover { background-color: var(--btn-hover-bg); border-color: var(--btn-hover-border-color); color: var(--btn-hover-color); }
+    &:active, &.active { background-color: var(--btn-active-bg); border-color: var(--btn-active-border-color); color: var(--btn-active-color); }
+}

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_ui.PaymentCashNotes" owl="1">
+        <t t-set="omNotes" t-value="omCashNotes"/>
+        <div t-if="omNotes.length" class="om-cash-notes d-flex flex-wrap gap-1">
+            <t t-foreach="omNotes" t-as="note" t-key="note.amount">
+                <span class="om-cash-note d-flex flex-column align-items-center justify-content-center" role="button" tabindex="0"
+                    t-att-class="{'om-cash-note-exact': note.exact}"
+                    t-on-click="omPayCash(note.amount)">
+                    <small t-if="note.exact">Exact</small>
+                    <span t-esc="note.label"/>
+                </span>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="om_pos_ui.PaymentOrderSummary" owl="1">
+        <t t-set="omOrder" t-value="currentOrder"/>
+        <aside class="om-pay-summary d-none d-xl-flex flex-column flex-shrink-0">
+            <div class="om-pay-summary-head d-flex align-items-center justify-content-between px-3 py-2">
+                <span class="fw-bold">Order</span>
+                <span class="om-pay-muted" t-esc="omOrder.name or ''"/>
+            </div>
+            <div t-if="omOrder.get_client()" class="om-pay-partner d-flex align-items-center gap-2 px-3 py-2">
+                <i class="oi oi-filled" data-icon="person" aria-hidden="true"/>
+                <span class="text-truncate" t-esc="omOrder.get_client().name"/>
+            </div>
+            <ul class="om-pay-lines list-unstyled flex-grow-1 m-0 px-3 py-2">
+                <li t-foreach="omSummaryLines" t-as="line" t-key="line.cid" class="d-flex gap-2 py-1">
+                    <span class="om-pay-qty" t-esc="omLineQty(line)"/>
+                    <span class="flex-grow-1 text-truncate" t-esc="line.get_full_product_name()"/>
+                    <span class="om-pay-line-total" t-esc="env.pos.format_currency(line.get_display_price())"/>
+                </li>
+            </ul>
+            <div class="om-pay-totals px-3 py-2">
+                <div t-if="omTotalTax" class="d-flex justify-content-between om-pay-muted">
+                    <span>Taxes</span><span t-esc="env.pos.format_currency(omTotalTax)"/>
+                </div>
+                <div class="d-flex justify-content-between fw-bold fs-5">
+                    <span>Total</span><span t-esc="env.pos.format_currency(omTotalDue)"/>
+                </div>
+            </div>
+        </aside>
+    </t>
+
+    <t t-name="om_pos_ui.PaymentStats" owl="1">
+        <div class="om-pay-stats d-flex">
+            <div class="om-pay-stat flex-fill">
+                <small>To pay</small>
+                <span t-esc="env.pos.format_currency(omTotalDue)"/>
+            </div>
+            <div class="om-pay-stat flex-fill">
+                <small>Paid</small>
+                <span t-esc="env.pos.format_currency(omPaidAmount)"/>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="om_pos_ui.PaymentScreen" t-inherit="point_of_sale.PaymentScreen" t-inherit-mode="extension" owl="1">
+        <!-- desktop and tablet -->
+        <xpath expr="//div[hasclass('right-content')]/t/section[hasclass('paymentlines-container')]" position="before">
+            <t t-if="omModern" t-call="om_pos_ui.PaymentStats"/>
+        </xpath>
+        <xpath expr="//div[hasclass('right-content')]/div[hasclass('payment-buttons-container')]" position="before">
+            <t t-if="omModern and !env.isMobile" t-call="om_pos_ui.PaymentCashNotes"/>
+        </xpath>
+        <xpath expr="//div[hasclass('right-content')]" position="after">
+            <t t-if="omModern" t-call="om_pos_ui.PaymentOrderSummary"/>
+        </xpath>
+        <!-- phone -->
+        <xpath expr="//div[hasclass('left-content')]/t/section[hasclass('paymentlines-container')]" position="after">
+            <t t-if="omModern" t-call="om_pos_ui.PaymentCashNotes"/>
+        </xpath>
+    </t>
+</templates>
