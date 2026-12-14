@@ -1,6 +1,6 @@
 {
     'name': 'POS Receipt Designer - Custom Receipt Templates for Point of Sale',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Sales/Point of Sale',
     'summary': 'POS receipt designer: 40+ point of sale receipt templates in a design gallery, live preview, '
                'logo, colours, black and white thermal, second language, country styles, tax table, QR code, '
