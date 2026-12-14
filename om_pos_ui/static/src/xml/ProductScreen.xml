@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_ui.ProductScreen" t-inherit="point_of_sale.ProductScreen" t-inherit-mode="extension" owl="1">
+        <xpath expr="//div[hasclass('product-screen')]" position="attributes">
+            <attribute name="t-att-class">{ oe_hidden: !props.isShown, 'om-keypad-hidden': omKeypadHidden }</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('product-screen')]" position="inside">
+            <OmScanBanner t-if="omTouch"/>
+        </xpath>
+        <!-- Cart -->
+        <xpath expr="//OrderWidget" position="before">
+            <div t-if="omDash" class="om-cart-head d-flex align-items-center gap-2 flex-shrink-0">
+                <t t-if="omStyle === 'dashboard'">
+                    <span class="om-cart-tab om-cart-tab-active d-flex align-items-center justify-content-center gap-2">
+                        <i class="om-i om-i-cart" aria-hidden="true"/>
+                        <span>Cart (<t t-esc="omCartCount"/>)</span>
+                    </span>
+                    <span class="om-cart-tab d-flex align-items-center justify-content-center gap-2 min-w-0" role="button" tabindex="0"
+                        t-att-class="{'om-cart-tab-set': omPartner}"
+                        t-on-click="() => this.onClickPartner()">
+                        <i class="om-i om-i-user" aria-hidden="true"/>
+                        <span class="text-truncate" t-if="omPartner" t-esc="omPartner.name"/>
+                        <span t-else="">Customer</span>
+                    </span>
+                </t>
+                <t t-else="">
+                    <span t-if="omStyle === 'restaurant'" class="om-cart-title flex-grow-1 text-truncate" t-esc="omTableTitle"/>
+                    <span t-else="" class="om-cart-title flex-grow-1">Cart (<t t-esc="omCartCount"/>)</span>
+                    <span t-if="omCanClear" class="om-cart-clear" role="button" tabindex="0" t-on-click="() => this.omClearCart()">Clear</span>
+                </t>
+            </div>
+            <div t-if="omModern and !omDash" class="om-customer-chip d-flex align-items-center gap-2 mx-2 mt-2 px-2 py-1"
+                role="button" tabindex="0" t-att-class="{'om-customer-chip-set': omPartner}"
+                t-on-click="() => this.onClickPartner()">
+                <span class="om-customer-avatar d-flex align-items-center justify-content-center flex-shrink-0">
+                    <i class="oi oi-filled" t-att-data-icon="omPartner ? 'person' : 'person_add'" aria-hidden="true"/>
+                </span>
+                <span class="d-flex flex-column min-w-0 flex-grow-1 lh-sm">
+                    <t t-if="omPartner">
+                        <span class="om-customer-name text-truncate" t-esc="omPartner.name"/>
+                        <small t-if="omPartnerDetail" class="om-customer-detail text-truncate" t-esc="omPartnerDetail"/>
+                    </t>
+                    <t t-else="">
+                        <span class="om-customer-name">Walk-in customer</span>
+                        <small class="om-customer-detail">Tap to choose a customer</small>
+                    </t>
+                </span>
+                <i class="oi om-customer-go" data-icon="chevron_right" aria-hidden="true"/>
+            </div>
+        </xpath>
+        <!-- Action buttons and keypad -->
+        <xpath expr="//div[hasclass('control-buttons')]//t[@t-foreach='controlButtons']" position="attributes">
+            <attribute name="t-foreach">omControlButtons</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('control-buttons')]" position="inside">
+            <div t-if="omShowKeypadToggle"
+                class="om-keypad-toggle d-flex align-items-center justify-content-center flex-shrink-0" role="button" tabindex="0"
+                t-att-class="{'om-keypad-off': omKeypadHidden}"
+                t-att-title="omKeypadTitle" t-att-aria-label="omKeypadTitle"
+                t-on-click="() => this.omToggleKeypad()">
+                <i class="om-i om-i-keypad" aria-hidden="true"/>
+            </div>
+        </xpath>
+        <xpath expr="//NumpadWidget" position="attributes">
+            <attribute name="t-if">!omKeypadHidden</attribute>
+        </xpath>
+    </t>
+
+    <t t-name="om_pos_ui.Orderline" t-inherit="point_of_sale.Orderline" t-inherit-mode="extension" owl="1">
+        <xpath expr="//li[hasclass('orderline')]/span[hasclass('product-name')]" position="before">
+            <div t-if="omImage" class="om-line-img d-flex align-items-center justify-content-center">
+                <img t-att-src="omImage" alt=""/>
+            </div>
+        </xpath>
+        <!-- the quantity and unit price row, styled by the looks -->
+        <xpath expr="//ul[hasclass('info-list')]/t[1]/li" position="attributes">
+            <attribute name="class" add="price-per-unit" separator=" "/>
+        </xpath>
+        <xpath expr="//li[hasclass('orderline')]" position="inside">
+            <div t-if="omDash" class="om-line-unit" t-esc="omUnitPrice"/>
+            <div t-if="omShowButtons" class="om-line-actions d-flex align-items-center gap-1"
+                t-on-click.stop="() => {}">
+                <span t-if="omCanStep" class="om-line-btn" role="button" title="Remove one" aria-label="Remove one"
+                    t-on-click.stop="() => this.omStep(-1)">
+                    <i class="oi" data-icon="remove" aria-hidden="true"/>
+                </span>
+                <span t-if="omTouch" class="om-line-qty" t-esc="omQty"/>
+                <span t-if="omCanStep" class="om-line-btn" role="button" title="Add one" aria-label="Add one"
+                    t-on-click.stop="() => this.omStep(1)">
+                    <i class="oi" data-icon="add" aria-hidden="true"/>
+                </span>
+                <span class="om-line-btn om-line-btn-remove" role="button" title="Remove line" aria-label="Remove line"
+                    t-on-click.stop="() => this.omRemove()">
+                    <i class="oi om-oi-trash" aria-hidden="true"/>
+                </span>
+            </div>
+        </xpath>
+    </t>
+
+    <t t-name="om_pos_ui.OrderSummary" t-inherit="point_of_sale.OrderSummary" t-inherit-mode="extension" owl="1">
+        <!-- The looks: taxes and total on their own rows, with the discount of the lines -->
+        <xpath expr="//div[hasclass('summary')]" position="attributes">
+            <attribute name="t-if">!omModern</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('summary')]" position="after">
+            <div t-else="" class="summary order-summary om-summary d-flex flex-column gap-1 px-3 py-2 lh-sm">
+                <t t-set="_total" t-value="getTotal()"/>
+                <t t-set="_tax" t-value="getTax()"/>
+                <t t-set="omDisc" t-value="omDiscount"/>
+                <div t-if="omDisc" class="om-discount-row subentry d-flex justify-content-between align-items-center w-100">
+                    <span class="d-flex align-items-center gap-2">
+                        Discount
+                        <span t-if="omDisc.rate" class="om-discount-badge d-inline-flex align-items-center gap-1">
+                            <i class="om-i om-i-tag" aria-hidden="true"/>
+                            <t t-esc="omDisc.rate"/>
+                        </span>
+                    </span>
+                    <span class="om-discount-amount" t-esc="omDisc.amount"/>
+                </div>
+                <div t-if="_tax.hasTax" class="tax-info subentry d-flex justify-content-between w-100">
+                    Taxes
+                    <span t-esc="_tax.displayAmount" class="tax"/>
+                </div>
+                <div class="om-total-row d-flex justify-content-between w-100">
+                    Total
+                    <span t-esc="_total" class="total"/>
+                </div>
+            </div>
+        </xpath>
+    </t>
+
+    <t t-name="om_pos_ui.ActionpadWidget" t-inherit="point_of_sale.ActionpadWidget" t-inherit-mode="extension" owl="1">
+        <xpath expr="//button[hasclass('pay')]" position="attributes">
+            <attribute name="class" add="pay-order-button" separator=" "/>
+        </xpath>
+        <xpath expr="//button[hasclass('pay')]/div[hasclass('pay-circle')]" position="attributes">
+            <attribute name="t-if">!omPayTotal</attribute>
+        </xpath>
+        <xpath expr="//button[hasclass('pay')]/t[@t-esc='props.actionName']" position="replace">
+            <t t-set="omTotal" t-value="omPayTotal"/>
+            <t t-if="omDashPay">
+                <i class="om-i om-i-card om-pay-icon" aria-hidden="true"/>
+                <span class="om-pay-words d-flex align-items-baseline gap-2" t-att-class="{'flex-column align-items-start gap-0': omPayNow}">
+                    <span class="om-pay-word" t-if="omPayNow">Pay Now</span>
+                    <span class="om-pay-word" t-else="">Pay</span>
+                    <span class="om-pay-total" t-esc="omTotal"/>
+                </span>
+            </t>
+            <t t-else="">
+                <span class="om-pay-label" t-esc="props.actionName"/>
+                <span t-if="omTotal" class="om-pay-total ms-auto" t-esc="omTotal"/>
+            </t>
+        </xpath>
+    </t>
+
+    <!-- A class on the mode keys, for the keypad of the looks -->
+    <t t-name="om_pos_ui.NumpadWidget" t-inherit="point_of_sale.NumpadWidget" t-inherit-mode="extension" owl="1">
+        <xpath expr="//button[contains(@t-on-click, 'quantity')]" position="attributes">
+            <attribute name="class" add="numpad-qty" separator=" "/>
+        </xpath>
+        <xpath expr="//button[contains(@t-on-click, 'discount')]" position="attributes">
+            <attribute name="class" add="numpad-discount" separator=" "/>
+        </xpath>
+        <xpath expr="//button[contains(@t-on-click, 'price')]" position="attributes">
+            <attribute name="class" add="numpad-price" separator=" "/>
+        </xpath>
+    </t>
+
+    <t t-name="om_pos_ui.ProductItem" t-inherit="point_of_sale.ProductItem" t-inherit-mode="extension" owl="1">
+        <!-- The looks show the price in their own row, when the option is on -->
+        <xpath expr="//span[hasclass('price-tag')]" position="attributes">
+            <attribute name="t-if">!omModern</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('product-content')]" position="inside">
+            <t t-set="omCardPrice" t-value="omPrice"/>
+            <t t-set="omCardStock" t-value="omStock"/>
+            <div t-if="omCardPrice or omCardStock" class="om-card-meta d-flex align-items-center gap-1">
+                <span t-if="omCardPrice" class="om-card-price" t-esc="omCardPrice"/>
+                <span t-if="omCardStock and omCardStock.out" class="om-card-stock om-card-stock-out ms-auto">Out of stock</span>
+                <span t-elif="omCardStock" class="om-card-stock ms-auto" title="On hand">
+                    <i class="oi" data-icon="inventory_2" aria-hidden="true"/>
+                    <t t-esc="omCardStock.text"/>
+                </span>
+            </div>
+        </xpath>
+        <xpath expr="//article" position="inside">
+            <span t-if="omIsFavorite" class="om-card-fav" title="Favourite" aria-label="Favourite">
+                <i class="oi oi-filled" data-icon="star" aria-hidden="true"/>
+            </span>
+        </xpath>
+    </t>
+</templates>
