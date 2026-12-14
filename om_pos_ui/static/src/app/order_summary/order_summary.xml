@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_ui.OrderSummary" t-inherit="point_of_sale.OrderSummary" t-inherit-mode="extension">
+        <xpath expr="//OrderDisplay" position="before">
+            <div t-if="this.omDash" class="om-cart-head d-flex align-items-center gap-2 flex-shrink-0">
+                <t t-if="this.omStyle === 'dashboard'">
+                    <span class="om-cart-tab om-cart-tab-active d-flex align-items-center justify-content-center gap-2">
+                        <i class="om-i om-i-cart" aria-hidden="true"/>
+                        <span>Cart (<t t-out="this.omCartCount"/>)</span>
+                    </span>
+                    <span class="om-cart-tab d-flex align-items-center justify-content-center gap-2 min-w-0" role="button" tabindex="0"
+                        t-att-class="{'om-cart-tab-set': this.omPartner}"
+                        t-on-click="() => this.pos.selectPartner()">
+                        <i class="om-i om-i-user" aria-hidden="true"/>
+                        <span class="text-truncate" t-if="this.omPartner" t-out="this.omPartner.name"/>
+                        <span t-else="">Customer</span>
+                    </span>
+                </t>
+                <t t-else="">
+                    <span t-if="this.omStyle === 'restaurant'" class="om-cart-title flex-grow-1 text-truncate" t-out="this.omTableTitle"/>
+                    <span t-else="" class="om-cart-title flex-grow-1">Cart (<t t-out="this.omCartCount"/>)</span>
+                    <span t-if="this.omCanClear" class="om-cart-clear" role="button" tabindex="0" t-on-click="() => this.omClearCart()">Clear</span>
+                </t>
+            </div>
+            <div t-if="this.omModern and !this.omDash" class="om-customer-chip d-flex align-items-center gap-2 mx-2 mt-2 px-2 py-1"
+                role="button" tabindex="0" t-att-class="{'om-customer-chip-set': this.omPartner}"
+                t-on-click="() => this.pos.selectPartner()">
+                <span class="om-customer-avatar d-flex align-items-center justify-content-center flex-shrink-0">
+                    <i class="oi oi-filled" t-att-data-icon="this.omPartner ? 'person' : 'person_add'" aria-hidden="true"/>
+                </span>
+                <span class="d-flex flex-column min-w-0 flex-grow-1 lh-sm">
+                    <t t-if="this.omPartner">
+                        <span class="om-customer-name text-truncate" t-out="this.omPartner.name"/>
+                        <small t-if="this.omPartnerDetail" class="om-customer-detail text-truncate" t-out="this.omPartnerDetail"/>
+                    </t>
+                    <t t-else="">
+                        <span class="om-customer-name">Walk-in customer</span>
+                        <small class="om-customer-detail">Tap to choose a customer</small>
+                    </t>
+                </span>
+                <i class="oi om-customer-go" data-icon="chevron_right" aria-hidden="true"/>
+            </div>
+        </xpath>
+        <xpath expr="//Orderline" position="attributes">
+            <attribute name="showImage">this.omDash and this.pos.config.show_product_images</attribute>
+        </xpath>
+        <xpath expr="//Orderline" position="inside">
+            <li t-if="this.omDash and !line.combo_parent_id" class="om-line-unit" t-out="this.omUnitPrice(line)"/>
+            <li t-if="this.omShowLineButtons(line)" class="om-line-actions d-flex align-items-center gap-1"
+                t-on-pointerdown.stop="() => {}" t-on-pointerup.stop="() => {}">
+                <span t-if="this.omCanStep(line)" class="om-line-btn" role="button" title="Remove one" aria-label="Remove one"
+                    t-on-click="(ev) => this.omStepLine(ev, line, -1)">
+                    <i class="oi" data-icon="remove" aria-hidden="true"/>
+                </span>
+                <span t-if="this.omTouch" class="om-line-qty" t-out="this.omLineQty(line)"/>
+                <span t-if="this.omCanStep(line)" class="om-line-btn" role="button" title="Add one" aria-label="Add one"
+                    t-on-click="(ev) => this.omStepLine(ev, line, 1)">
+                    <i class="oi" data-icon="add" aria-hidden="true"/>
+                </span>
+                <span class="om-line-btn om-line-btn-remove" role="button" title="Remove line" aria-label="Remove line"
+                    t-on-click="(ev) => this.omRemoveLine(ev, line)">
+                    <i class="oi om-oi-trash" aria-hidden="true"/>
+                </span>
+            </li>
+        </xpath>
+    </t>
+</templates>

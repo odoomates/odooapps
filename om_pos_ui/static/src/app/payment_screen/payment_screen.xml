@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_ui.PaymentCashNotes">
+        <t t-set="omNotes" t-value="this.omCashNotes"/>
+        <div t-if="omNotes.length" class="om-cash-notes d-flex flex-wrap gap-1">
+            <t t-foreach="omNotes" t-as="note" t-key="note.amount">
+                <span class="om-cash-note d-flex flex-column align-items-center justify-content-center" role="button" tabindex="0"
+                    t-att-class="{'om-cash-note-exact': note.exact}"
+                    t-on-click="() => this.omPayCash(note.amount)">
+                    <small t-if="note.exact">Exact</small>
+                    <span t-out="note.label"/>
+                </span>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="om_pos_ui.PaymentOrderSummary">
+        <t t-set="omOrder" t-value="this.currentOrder"/>
+        <aside class="om-pay-summary d-none d-xl-flex flex-column flex-shrink-0 m-2 ms-0">
+            <div class="om-pay-summary-head d-flex align-items-center justify-content-between px-3 py-2">
+                <span class="fw-bold">Order</span>
+                <span class="om-pay-muted" t-out="omOrder.pos_reference or omOrder.name or ''"/>
+            </div>
+            <div t-if="omOrder.getPartner()" class="om-pay-partner d-flex align-items-center gap-2 px-3 py-2">
+                <i class="oi oi-filled" data-icon="person" aria-hidden="true"/>
+                <span class="text-truncate" t-out="omOrder.getPartner().name"/>
+            </div>
+            <ul class="om-pay-lines list-unstyled flex-grow-1 overflow-y-auto m-0 px-3 py-2">
+                <li t-foreach="this.omSummaryLines" t-as="line" t-key="line.uuid" class="d-flex gap-2 py-1">
+                    <span class="om-pay-qty" t-out="this.env.utils.formatProductQty(line.getQuantity(), false)"/>
+                    <span class="flex-grow-1 text-truncate" t-out="line.getFullProductName()"/>
+                    <span class="om-pay-line-total" t-out="line.currencyDisplayPrice"/>
+                </li>
+            </ul>
+            <div class="om-pay-totals px-3 py-2">
+                <div t-if="omOrder.prices.taxDetails.has_tax_groups" class="d-flex justify-content-between om-pay-muted">
+                    <span>Taxes</span><span t-out="omOrder.currencyAmountTaxes"/>
+                </div>
+                <div class="d-flex justify-content-between fw-bold fs-5">
+                    <span>Total</span><span t-out="this.env.utils.formatCurrency(omOrder.totalDue)"/>
+                </div>
+            </div>
+        </aside>
+    </t>
+
+    <t t-name="om_pos_ui.PaymentStats">
+        <t t-set="omOrder" t-value="this.currentOrder"/>
+        <div class="om-pay-stats d-flex">
+            <div class="om-pay-stat flex-fill">
+                <small>To pay</small>
+                <span t-out="this.env.utils.formatCurrency(omOrder.totalDue)"/>
+            </div>
+            <div class="om-pay-stat flex-fill">
+                <small>Paid</small>
+                <span t-out="this.env.utils.formatCurrency(this.omPaidAmount)"/>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="om_pos_ui.PaymentScreen" t-inherit="point_of_sale.PaymentScreen" t-inherit-mode="extension">
+        <!-- desktop and tablet -->
+        <xpath expr="//div[hasclass('left-content')]//Numpad" position="before">
+            <t t-if="this.omModern" t-call="om_pos_ui.PaymentCashNotes"/>
+        </xpath>
+        <xpath expr="//div[hasclass('center-content')]/t[@t-call='point_of_sale.PaymentScreenDue']" position="after">
+            <t t-if="this.omModern" t-call="om_pos_ui.PaymentStats"/>
+        </xpath>
+        <xpath expr="//div[hasclass('center-content')]" position="after">
+            <t t-if="this.omModern" t-call="om_pos_ui.PaymentOrderSummary"/>
+        </xpath>
+        <!-- phone -->
+        <xpath expr="//t[@t-if='ui.isSmall']//PaymentScreenPaymentLines" position="before">
+            <t t-if="this.omModern" t-call="om_pos_ui.PaymentCashNotes"/>
+        </xpath>
+    </t>
+
+    <!-- The status rows (remaining, change) become items of the middle column, after to pay / paid -->
+    <t t-name="om_pos_ui.PaymentScreenStatus" t-inherit="point_of_sale.PaymentScreenStatus" t-inherit-mode="extension">
+        <xpath expr="//section" position="attributes">
+            <attribute name="class" add="payment-screen-status" separator=" "/>
+        </xpath>
+    </t>
+</templates>
