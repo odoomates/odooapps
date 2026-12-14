@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <!-- Product image of the line, given by the looks built on Touch & Scan -->
+    <t t-name="om_pos_ui.Orderline" t-inherit="point_of_sale.Orderline" t-inherit-mode="extension">
+        <xpath expr="//li[hasclass('orderline')]" position="attributes">
+            <attribute name="t-attf-class" add="{{ line.imageSrc ? 'om-line-has-img' : '' }}" separator=" "/>
+        </xpath>
+        <xpath expr="//li[hasclass('orderline')]/div[1]" position="before">
+            <div t-if="line.imageSrc" class="o_line_container d-flex align-items-center justify-content-center">
+                <img t-att-src="line.imageSrc" alt=""/>
+            </div>
+        </xpath>
+    </t>
+</templates>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_ui.OrdersButton">
+        <button class="control-button om-cb-orders btn btn-light rounded-0 fw-bolder" t-on-click="() => this.onClick()">
+            <i class="om-i om-i-receipt" aria-hidden="true"/>
+            <span class="om-cb-label">Orders</span>
+        </button>
+    </t>
+
+    <t t-name="om_pos_ui.CustomerButton">
+        <button class="control-button om-cb-customer btn btn-light rounded-0 fw-bolder" t-att-class="{'om-cb-set': this.partner}"
+            t-on-click="() => this.onClick()">
+            <i class="om-i om-i-users" aria-hidden="true"/>
+            <span class="om-cb-label text-truncate" t-if="this.partner" t-out="this.partner.name"/>
+            <span class="om-cb-label" t-else="">Customer</span>
+        </button>
+    </t>
+
+    <t t-name="om_pos_ui.DiscountButton">
+        <button class="control-button om-cb-discount btn btn-light rounded-0 fw-bolder" t-on-click="() => this.onClick()">
+            <i class="om-i om-i-tag" aria-hidden="true"/>
+            <span class="om-cb-label">Discount</span>
+        </button>
+    </t>
+
+    <t t-name="om_pos_ui.MoreButton">
+        <button class="control-button more-btn om-cb-more btn btn-light rounded-0 fw-bolder" t-on-click="() => this.onClick()">
+            <i class="oi oi-fw oi-ellipsis-v" aria-hidden="true"/>
+            <span class="om-cb-label">More</span>
+        </button>
+    </t>
+</templates>

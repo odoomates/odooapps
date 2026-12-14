@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_ui.ScanBanner">
+        <div class="om-scan-banner-zone">
+            <div t-if="this.state.kind === 'scanned' and this.state.item" t-key="this.state.key"
+                class="om-scan-banner om-scan-banner-ok d-flex align-items-center gap-3" role="status"
+                t-on-click="() => this.close()">
+                <img t-if="this.state.item.image and this.pos.show_product_images" class="om-scan-img"
+                    t-att-src="this.state.item.image" alt=""/>
+                <span t-else="" class="om-scan-img om-scan-img-empty"><i class="om-i om-i-scan" aria-hidden="true"/></span>
+                <span class="d-flex flex-column min-w-0 flex-grow-1">
+                    <span class="om-scan-kicker"><i class="om-i om-i-check" aria-hidden="true"/> Scanned</span>
+                    <span class="om-scan-name text-truncate" t-out="this.state.item.name"/>
+                    <span t-if="this.state.item.attributes" class="om-scan-attr text-truncate" t-out="this.state.item.attributes"/>
+                </span>
+                <span class="om-scan-qty d-flex flex-column align-items-end">
+                    <span class="om-scan-qty-value"><t t-out="this.state.item.qty"/><small t-if="this.state.item.toWeight" t-out="' ' + this.state.item.unit"/></span>
+                    <span class="om-scan-price" t-out="this.state.item.price"/>
+                </span>
+            </div>
+            <div t-elif="this.state.kind === 'error'" t-key="this.state.key"
+                class="om-scan-banner om-scan-banner-error d-flex align-items-center gap-3" role="alert"
+                t-on-click="() => this.close()">
+                <span class="om-scan-img om-scan-img-error"><i class="om-i om-i-alert" aria-hidden="true"/></span>
+                <span class="d-flex flex-column min-w-0 flex-grow-1">
+                    <span class="om-scan-kicker">Unknown barcode</span>
+                    <span class="om-scan-name text-truncate" t-out="this.state.code"/>
+                    <span class="om-scan-attr">No product, customer or action uses this barcode.</span>
+                </span>
+                <span class="om-scan-close"><i class="om-i om-i-close" aria-hidden="true"/></span>
+            </div>
+        </div>
+    </t>
+</templates>

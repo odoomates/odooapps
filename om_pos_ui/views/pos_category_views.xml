@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_pos_category_form_view" model="ir.ui.view">
+        <field name="name">pos.category.form.inherit.om_pos_ui</field>
+        <field name="model">pos.category</field>
+        <field name="inherit_id" ref="point_of_sale.product_pos_category_form_view"/>
+        <field name="arch" type="xml">
+            <field name="parent_id" position="after">
+                <field name="om_icon"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="product_pos_category_tree_view" model="ir.ui.view">
+        <field name="name">pos.category.list.inherit.om_pos_ui</field>
+        <field name="model">pos.category</field>
+        <field name="inherit_id" ref="point_of_sale.product_pos_category_tree_view"/>
+        <field name="arch" type="xml">
+            <field name="display_name" position="after">
+                <field name="om_icon" optional="show"/>
+            </field>
+        </field>
+    </record>
+</odoo>
