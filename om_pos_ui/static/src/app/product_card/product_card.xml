@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_ui.ProductCard" t-inherit="point_of_sale.ProductCard" t-inherit-mode="extension">
+        <!-- The looks show the price in their own row, when the option is on -->
+        <xpath expr="//span[hasclass('price-tag')]" position="attributes">
+            <attribute name="t-if">props.price and !this.omModern</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('product-name')]" position="after">
+            <t t-set="omCardPrice" t-value="this.omPrice"/>
+            <t t-set="omCardStock" t-value="this.omStock"/>
+            <div t-if="omCardPrice or omCardStock" class="om-card-meta d-flex align-items-center gap-1">
+                <span t-if="omCardPrice" class="om-card-price" t-out="omCardPrice"/>
+                <span t-if="omCardStock and omCardStock.out" class="om-card-stock om-card-stock-out ms-auto">Out of stock</span>
+                <span t-elif="omCardStock" class="om-card-stock ms-auto" title="On hand">
+                    <i class="oi" data-icon="inventory_2" aria-hidden="true"/>
+                    <t t-out="omCardStock.text"/>
+                </span>
+            </div>
+        </xpath>
+        <xpath expr="//article" position="inside">
+            <span t-if="this.omIsFavorite" class="om-card-fav" title="Favourite" aria-label="Favourite">
+                <i class="oi oi-filled" data-icon="star" aria-hidden="true"/>
+            </span>
+        </xpath>
+    </t>
+</templates>

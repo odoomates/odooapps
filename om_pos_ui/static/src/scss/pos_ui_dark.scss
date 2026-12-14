@@ -1,0 +1,323 @@
+// Odoo Mates POS UI: dark mode. body.om-dark is set with body.om-pos-ui when the
+// POS config asks for dark colors (or follows a device in dark mode).
+
+body.om-pos-ui.om-dark {
+    --om-bg: #121419;
+    --om-surface: #1c1f26;
+    --om-surface-2: #242832;
+    --om-surface-3: #2e3340;
+    --om-border: #363c4a;
+    --om-text: #e7e9ee;
+    --om-muted: #9ba3b4;
+    --om-accent: #a497dd;
+    --om-accent-strong: #b8adea;
+    --om-accent-soft: rgba(164, 151, 221, 0.18);
+    --om-accent-text: #15131f;
+    --om-danger: #f07575;
+    --om-danger-soft: rgba(240, 117, 117, 0.14);
+    --om-success: #3ccf95;
+    --om-success-soft: rgba(60, 207, 149, 0.14);
+    --om-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+
+    // Bootstrap and Odoo variables used by the POS screens and dialogs
+    --body-bg: var(--om-bg);
+    --body-bg-rgb: 18, 20, 25;
+    --body-color: var(--om-text);
+    --body-color-rgb: 231, 233, 238;
+    --emphasis-color: #ffffff;
+    --heading-color: var(--om-text);
+    --secondary-color: rgba(231, 233, 238, 0.72);
+    --secondary-bg: var(--om-surface-2);
+    --tertiary-color: rgba(231, 233, 238, 0.5);
+    --tertiary-bg: var(--om-surface-2);
+    --border-color: var(--om-border);
+    --border-color-translucent: rgba(255, 255, 255, 0.12);
+    --light: var(--om-surface-2);
+    --light-rgb: 36, 40, 50;
+    --dark: #e7e9ee;
+    --dark-rgb: 231, 233, 238;
+    --link-color: var(--om-accent-ink, var(--om-accent));
+    --link-hover-color: var(--om-accent-strong);
+    color-scheme: dark;
+    background-color: var(--om-bg);
+    color: var(--om-text);
+
+    .pos {
+        color-scheme: dark;
+    }
+
+    // Bootstrap 5.1 headings use a fixed dark colour, not --heading-color
+    h1, h2, h3, h4, h5, h6,
+    .h1, .h2, .h3, .h4, .h5, .h6 {
+        color: var(--heading-color);
+    }
+
+    // Surfaces
+    .bg-view,
+    .bg-white,
+    .bg-body,
+    .text-bg-view {
+        --background-color: var(--om-surface);
+    }
+
+    .bg-100,
+    .bg-light,
+    .bg-secondary,
+    .bg-body-tertiary {
+        --background-color: var(--om-bg);
+    }
+
+    .bg-200,
+    .bg-300,
+    .bg-body-secondary {
+        --background-color: var(--om-surface-2);
+    }
+
+    .bg-400 {
+        --background-color: var(--om-surface-3);
+    }
+
+    // Text
+    .text-dark,
+    .text-black,
+    .text-body,
+    .text-900 {
+        --color: var(--om-text);
+        color: var(--om-text) !important;
+    }
+
+    .text-muted,
+    .text-secondary,
+    .text-700,
+    .text-600 {
+        color: var(--om-muted) !important;
+    }
+
+    .border,
+    .border-top,
+    .border-bottom,
+    .border-start,
+    .border-end {
+        border-color: var(--om-border) !important;
+    }
+
+    hr {
+        color: var(--om-border);
+    }
+
+    // Buttons
+    .btn-light,
+    .btn-secondary,
+    .btn-outline-secondary {
+        --btn-bg: var(--om-surface-2);
+        --btn-color: var(--om-text);
+        --btn-border-color: var(--om-border);
+        --btn-hover-bg: var(--om-surface-3);
+        --btn-hover-color: var(--om-text);
+        --btn-hover-border-color: var(--om-border);
+        --btn-active-bg: var(--om-accent-soft);
+        --btn-active-color: var(--om-text);
+        --btn-active-border-color: var(--om-accent);
+        --btn-disabled-bg: var(--om-surface-2);
+        --btn-disabled-color: var(--om-muted);
+        --btn-disabled-border-color: var(--om-border);
+        // Bootstrap 5.1 reads no --btn-* property
+        background-color: var(--btn-bg);
+        border-color: var(--btn-border-color);
+        color: var(--btn-color);
+        &:hover { background-color: var(--btn-hover-bg); border-color: var(--btn-hover-border-color); color: var(--btn-hover-color); }
+        &:active, &.active { background-color: var(--btn-active-bg); border-color: var(--btn-active-border-color); color: var(--btn-active-color); }
+        &:disabled, &.disabled { background-color: var(--btn-disabled-bg); border-color: var(--btn-disabled-border-color); color: var(--btn-disabled-color); }
+    }
+
+    .btn-outline-secondary.active,
+    .btn-outline-secondary:active {
+        background-color: var(--om-accent-soft);
+        border-color: var(--om-accent);
+        color: var(--om-text);
+    }
+
+    .btn-link {
+        --btn-color: var(--om-accent);
+        --btn-hover-color: var(--om-accent-strong);
+        // Bootstrap 5.1 reads no --btn-* property
+        color: var(--btn-color);
+        &:hover { color: var(--btn-hover-color); }
+    }
+
+    // Forms
+    .form-control,
+    .form-select,
+    .o_input,
+    input,
+    textarea,
+    select {
+        background-color: var(--om-surface-2);
+        color: var(--om-text);
+        border-color: var(--om-border);
+
+        &::placeholder {
+            color: var(--om-muted);
+        }
+    }
+
+    .input-group-text {
+        background-color: var(--om-surface-3);
+        color: var(--om-text);
+        border-color: var(--om-border);
+    }
+
+    // Dialogs, menus, lists, tables
+    .modal {
+        --modal-bg: var(--om-surface);
+        --modal-color: var(--om-text);
+        --modal-border-color: var(--om-border);
+        --modal-header-border-color: var(--om-border);
+        --modal-footer-border-color: var(--om-border);
+    }
+
+    .modal-content {
+        background-color: var(--om-surface);
+        color: var(--om-text);
+    }
+
+    .btn-close {
+        filter: invert(1) grayscale(100%) brightness(200%);
+    }
+
+    .dropdown-menu,
+    .o-dropdown--menu {
+        --dropdown-bg: var(--om-surface);
+        --dropdown-color: var(--om-text);
+        --dropdown-link-color: var(--om-text);
+        --dropdown-link-hover-bg: var(--om-surface-2);
+        --dropdown-link-hover-color: var(--om-text);
+        --dropdown-border-color: var(--om-border);
+        --dropdown-divider-bg: var(--om-border);
+        background-color: var(--om-surface);
+        color: var(--om-text);
+    }
+
+    .dropdown-item {
+        color: var(--om-text);
+    }
+
+    .list-group {
+        --list-group-bg: var(--om-surface);
+        --list-group-color: var(--om-text);
+        --list-group-border-color: var(--om-border);
+        --list-group-action-hover-bg: var(--om-surface-2);
+    }
+
+    .table {
+        --table-color: var(--om-text);
+        --table-bg: transparent;
+        --table-border-color: var(--om-border);
+        --table-striped-bg: var(--om-surface-2);
+        --table-hover-bg: var(--om-surface-2);
+        --table-hover-color: var(--om-text);
+        color: var(--om-text);
+    }
+
+    .popover {
+        --popover-bg: var(--om-surface);
+        --popover-body-color: var(--om-text);
+        --popover-border-color: var(--om-border);
+    }
+
+    .o_notification {
+        background-color: var(--om-surface);
+        color: var(--om-text);
+    }
+
+    .btn-primary {
+        --btn-bg: var(--om-custom-accent, #7466b0);
+        --btn-border-color: var(--om-custom-accent, #7466b0);
+        --btn-hover-bg: var(--om-custom-strong, #8274c0);
+        --btn-hover-border-color: var(--om-custom-strong, #8274c0);
+        --btn-active-bg: var(--om-custom-strong, #8274c0);
+        --btn-color: var(--om-custom-text, #ffffff);
+        --btn-hover-color: var(--om-custom-text, #ffffff);
+        // Bootstrap 5.1 reads no --btn-* property
+        background-color: var(--btn-bg);
+        border-color: var(--btn-border-color);
+        color: var(--btn-color);
+        &:hover { background-color: var(--btn-hover-bg); border-color: var(--btn-hover-border-color); color: var(--btn-hover-color); }
+        &:active, &.active { background-color: var(--btn-active-bg); }
+    }
+
+    .text-success {
+        --color: var(--om-success);
+        color: var(--om-success) !important;
+    }
+
+    .text-danger {
+        --color: var(--om-danger);
+        color: var(--om-danger) !important;
+    }
+
+    .text-action,
+    .text-primary {
+        color: var(--om-accent-ink, var(--om-accent)) !important;
+    }
+
+    // POS specifics
+    .login-overlay {
+        --homeMenu-bg-color: var(--om-bg);
+        --homeMenu-bg-image: linear-gradient(135deg, #1c1f2b 0%, #121419 55%, #1d1830 100%);
+    }
+
+    .payment-method-icon {
+        filter: invert(1) hue-rotate(180deg) brightness(1.1);
+    }
+
+    .paymentline_status {
+        background: var(--om-surface-2) !important;
+        border-color: var(--om-border) !important;
+    }
+
+    .order-row.highlight,
+    .order-row.highlight > td {
+        background-color: var(--om-accent-soft) !important;
+        color: var(--om-text);
+        --table-bg: transparent;
+        --table-color: var(--om-text);
+    }
+
+    .pos-topheader input {
+        background-color: transparent;
+    }
+
+    .rightpane .product .product-img,
+    .om-quick-key-img {
+        background-color: #ffffff;
+    }
+
+    .om-card-fav {
+        background-color: rgba(28, 31, 38, 0.92);
+    }
+
+    .orderline:hover {
+        background-color: var(--om-surface-2);
+    }
+
+    .numpad-button:disabled {
+        background-color: var(--om-surface-3);
+    }
+
+    .pos-receipt {
+        color-scheme: light;
+    }
+
+    .o_colorlist_item_color_transparent_0 {
+        --bg: var(--om-surface-2);
+    }
+
+    *::-webkit-scrollbar-track {
+        background: var(--om-bg);
+    }
+
+    *::-webkit-scrollbar-thumb {
+        background: var(--om-surface-3);
+    }
+}
