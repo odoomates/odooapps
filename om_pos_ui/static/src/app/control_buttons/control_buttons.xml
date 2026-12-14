@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_ui.ControlButtons" t-inherit="point_of_sale.ControlButtons" t-inherit-mode="extension">
+        <xpath expr="//SelectPartnerButton" position="before">
+            <button t-if="this.omShowOrders" class="om-cb-orders btn btn-secondary btn-lg" t-on-click="() => this.omOpenOrders()">
+                <i class="om-i om-i-receipt" aria-hidden="true"/>
+                <span class="om-cb-label">Orders</span>
+            </button>
+        </xpath>
+        <!-- Restaurant look: one short row under the cart, the rest of the actions in the Actions dialog -->
+        <xpath expr="//t[@t-if='props.showRemainingButtons']/div/OrderlineNoteButton" position="before">
+            <button t-if="this.omCanDiscountMore" class="om-pop-discount" t-att-class="this.buttonClass"
+                t-on-click="() => this.omClickDiscount()">
+                <i class="fa fa-tag me-1" aria-hidden="true"/>
+                <t t-out="this.omDiscountLabel"/>
+            </button>
+        </xpath>
+        <xpath expr="//button[contains(@t-on-click, 'clickSaveOrder')]" position="attributes">
+            <attribute name="t-attf-class" add="{{ this.omDash ? 'om-cb-hold' : '' }}" separator=" "/>
+        </xpath>
+        <xpath expr="//button[contains(@t-on-click, 'clickSaveOrder')]" position="inside">
+            <span t-if="this.omDash" class="om-cb-label">Hold</span>
+        </xpath>
+        <xpath expr="//button[hasclass('more-btn')]" position="inside">
+            <i t-if="this.omDash" class="oi oi-fw oi-ellipsis-v" aria-hidden="true"/>
+        </xpath>
+        <xpath expr="//button[hasclass('more-btn')]" position="before">
+            <button t-if="this.omCanDiscount" class="om-cb-discount btn btn-secondary btn-lg" t-on-click="() => this.omClickDiscount()">
+                <i class="om-i om-i-tag" aria-hidden="true"/>
+                <span class="om-cb-label">Discount</span>
+            </button>
+            <t t-if="this.omRestaurant">
+                <button t-if="this.pos.config.iface_splitbill" class="om-cb-split btn btn-secondary btn-lg"
+                    t-att-disabled="!this.currentOrder or this.currentOrder.get_orderlines().reduce((sum, line) => sum + line.qty, 0) lt 2"
+                    t-on-click="() => this.pos.showScreen('SplitBillScreen')">
+                    <i class="om-i om-i-grid" aria-hidden="true"/>
+                    <span class="om-cb-label">Split Bill</span>
+                </button>
+                <button t-if="this.clickTransferOrder" class="om-cb-transfer btn btn-secondary btn-lg"
+                    t-on-click.stop="() => this.clickTransferOrder()">
+                    <i class="om-i om-i-transfer" aria-hidden="true"/>
+                    <span class="om-cb-label">Transfer</span>
+                </button>
+                <button t-if="this.pos.config.iface_printbill and this.clickPrintBill" class="om-cb-bill btn btn-secondary btn-lg"
+                    t-att-disabled="!this.currentOrder?.get_orderlines()?.length"
+                    t-on-click="() => this.clickPrintBill()">
+                    <i class="om-i om-i-printer" aria-hidden="true"/>
+                    <span class="om-cb-label">Print Bill</span>
+                </button>
+            </t>
+        </xpath>
+    </t>
+</templates>

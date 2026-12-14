@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_ui.StatusBar">
+        <t t-set="net" t-value="this.network"/>
+        <div class="om-status-bar d-flex align-items-center gap-2 flex-shrink-0">
+            <span class="om-sb-net d-flex align-items-center gap-2" t-attf-class="om-sb-{{net.state}}">
+                <span class="om-sb-dot" aria-hidden="true"/>
+                <span t-out="net.label"/>
+            </span>
+            <span class="om-sb-sep" aria-hidden="true"/>
+            <span class="om-sb-stat">Sales: <t t-out="this.salesText"/></span>
+            <span class="om-sb-sep" aria-hidden="true"/>
+            <span class="om-sb-stat">Orders: <t t-out="this.ordersCount"/></span>
+            <span class="flex-grow-1"/>
+            <button t-if="this.canSwitchUser" class="om-sb-btn btn d-flex align-items-center gap-2" t-on-click="() => this.switchUser()">
+                <i class="om-i om-i-users" aria-hidden="true"/>
+                <span class="d-none d-md-inline">Switch User</span>
+            </button>
+            <button class="om-sb-btn om-sb-lock btn d-flex align-items-center gap-2" t-on-click="() => this.lock()">
+                <i class="om-i om-i-lock" aria-hidden="true"/>
+                <span class="d-none d-md-inline">Lock POS</span>
+            </button>
+            <button class="om-sb-btn btn d-flex align-items-center" t-att-title="this.fullscreenTitle" t-att-aria-label="this.fullscreenTitle"
+                t-on-click="() => this.toggleFullscreen()">
+                <i class="om-i" t-att-class="this.state.fullscreen ? 'om-i-shrink' : 'om-i-expand'" aria-hidden="true"/>
+            </button>
+        </div>
+    </t>
+
+    <t t-name="om_pos_ui.Chrome" t-inherit="point_of_sale.Chrome" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('pos-content')]" position="after">
+            <OmStatusBar t-if="this.omStatusBar"/>
+        </xpath>
+    </t>
+</templates>

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_ui.ProductScreen" t-inherit="point_of_sale.ProductScreen" t-inherit-mode="extension">
+        <xpath expr="//CategorySelector" position="after">
+            <t t-set="omCrumbs" t-value="this.omBreadcrumb"/>
+            <nav t-if="omCrumbs.length" class="om-breadcrumb d-flex align-items-center flex-wrap gap-1 px-3 pt-2" aria-label="Category path">
+                <span class="om-crumb" role="button" t-on-click="() => this.pos.setSelectedCategory(0)">All</span>
+                <t t-foreach="omCrumbs" t-as="crumb" t-key="crumb.id">
+                    <i class="oi om-crumb-sep" data-icon="chevron_right" aria-hidden="true"/>
+                    <span class="om-crumb" role="button" t-att-class="{'om-crumb-current': crumb_last}"
+                        t-on-click="() => crumb_last or this.pos.setSelectedCategory(crumb.id)" t-out="crumb.name"/>
+                </t>
+            </nav>
+            <t t-set="omKeys" t-value="this.omQuickKeys"/>
+            <div t-if="omKeys.length" class="om-quick-keys d-flex gap-2 px-2 pt-2 pb-1 overflow-x-auto flex-shrink-0">
+                <t t-foreach="omKeys" t-as="key" t-key="key.kind + key.product.id">
+                    <div class="om-quick-key d-flex align-items-center gap-2 flex-shrink-0" role="button" tabindex="0"
+                        t-att-class="'om-quick-key-' + key.kind"
+                        t-att-title="key.product.name"
+                        t-on-click="() => this.addProductToOrder(key.product)"
+                        t-on-keydown="(ev) => (ev.key === 'Enter' or ev.key === ' ') and this.addProductToOrder(key.product)">
+                        <t t-set="omImg" t-value="this.omQuickKeyImage(key.product)"/>
+                        <img t-if="omImg" class="om-quick-key-img" t-att-src="omImg" alt="" draggable="false"/>
+                        <i t-else="" class="oi om-quick-key-icon" t-att-class="{'oi-filled': key.kind === 'favorite'}"
+                            t-att-data-icon="key.kind === 'favorite' ? 'star' : 'history'" aria-hidden="true"/>
+                        <span class="om-quick-key-name text-truncate" t-out="key.product.name"/>
+                    </div>
+                </t>
+            </div>
+        </xpath>
+        <xpath expr="//CategorySelector" position="after">
+            <t t-set="omWel" t-value="this.omWelcome"/>
+            <div t-if="omWel" class="om-welcome d-flex align-items-center flex-shrink-0">
+                <div class="om-welcome-text d-flex flex-column min-w-0">
+                    <span class="om-welcome-title" t-out="omWel.title"/>
+                    <span class="om-welcome-sub text-truncate" t-out="omWel.subtitle"/>
+                </div>
+                <svg class="om-welcome-art ms-auto flex-shrink-0" viewBox="0 0 180 110" aria-hidden="true">
+                    <circle cx="128" cy="40" r="46" fill="#ffffff" fill-opacity="0.12"/>
+                    <circle cx="40" cy="100" r="30" fill="#ffffff" fill-opacity="0.08"/>
+                    <path d="M44 22l12 10M60 12l2 14M34 40l14 2" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+                    <rect x="98" y="88" width="58" height="12" rx="4" fill="#2b1f4d"/>
+                    <path d="M118 88l6-22h12l6 22z" fill="#3b2c66"/>
+                    <rect x="84" y="20" width="84" height="54" rx="8" fill="#2b1f4d" transform="rotate(-8 126 47)"/>
+                    <rect x="90" y="26" width="72" height="42" rx="5" fill="#ede8ff" transform="rotate(-8 126 47)"/>
+                    <g transform="rotate(-8 126 47)" fill="#7c5cf0">
+                        <rect x="96" y="31" width="18" height="13" rx="3"/>
+                        <rect x="117" y="31" width="18" height="13" rx="3"/>
+                        <rect x="138" y="31" width="18" height="13" rx="3" fill-opacity="0.6"/>
+                        <rect x="96" y="49" width="18" height="13" rx="3" fill-opacity="0.6"/>
+                        <rect x="117" y="49" width="18" height="13" rx="3"/>
+                        <rect x="138" y="49" width="18" height="13" rx="3"/>
+                    </g>
+                    <path d="M66 58l10 4-8 8" stroke="#ffd36b" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+        </xpath>
+        <xpath expr="//div[hasclass('rightpane')]/div[hasclass('position-relative')]" position="inside">
+            <t t-set="omRail" t-value="this.omTableRail"/>
+            <div t-if="omRail" class="om-table-rail d-flex flex-column">
+                <div class="om-floor d-flex align-items-center gap-2" t-att-role="omRail.many ? 'button' : false"
+                    t-on-click="() => this.omNextFloor()">
+                    <span class="text-truncate" t-out="omRail.floor.name"/>
+                    <i t-if="omRail.many" class="om-i om-i-down" aria-hidden="true"/>
+                </div>
+                <div class="om-tables">
+                    <t t-foreach="omRail.tables" t-as="item" t-key="item.id">
+                        <div class="om-table" role="button" tabindex="0"
+                            t-att-class="{'om-table-current': item.current, 'om-table-busy': item.busy}"
+                            t-on-click="() => this.omPickTable(item.table)" t-out="item.label"/>
+                    </t>
+                </div>
+                <div t-if="omRail.current" class="om-table-now d-flex align-items-center gap-2">
+                    <i class="om-i om-i-table" aria-hidden="true"/>
+                    <span class="d-flex flex-column lh-sm min-w-0">
+                        <span>Current Order</span>
+                        <span class="text-truncate">Table <t t-out="omRail.current"/></span>
+                    </span>
+                </div>
+            </div>
+        </xpath>
+        <xpath expr="//div[hasclass('product-screen')]" position="inside">
+            <OmScanBanner t-if="this.omTouch"/>
+        </xpath>
+        <xpath expr="//div[hasclass('product-screen')]" position="attributes">
+            <attribute name="t-att-class">{'om-keypad-hidden': this.omKeypadHidden and this.pos.numpadMode !== 'table'}</attribute>
+        </xpath>
+        <xpath expr="//Numpad" position="attributes">
+            <attribute name="t-if" add="and !this.omKeypadHidden" separator=" "/>
+        </xpath>
+        <xpath expr="//div[contains(@t-attf-class, 'control-buttons')]" position="inside">
+            <div t-if="this.omTouch and !this.currentOrder?.is_empty() and this.pos.get_order()?.uiState.selected_orderline_uuid"
+                class="om-keypad-toggle d-flex align-items-center justify-content-center flex-shrink-0" role="button" tabindex="0"
+                t-att-class="{'om-keypad-off': this.omKeypadHidden}"
+                t-att-title="this.omKeypadTitle" t-att-aria-label="this.omKeypadTitle"
+                t-on-click="() => this.omToggleKeypad()">
+                <i class="om-i om-i-keypad" aria-hidden="true"/>
+            </div>
+        </xpath>
+    </t>
+</templates>
