@@ -31,7 +31,7 @@ class StockMove(models.Model):
                 picking = move.picking_id
                 candidates = points.filtered(lambda p: move.picking_type_id in p.picking_type_ids)
                 for point in candidates._filter_product(move.product_id, picking.partner_id):
-                    if point.frequency == 'lot' and move.product_id.tracking != 'none':
+                    if point.frequency == 'lot' and move.product_id.tracking:
                         continue
                     if not point._should_check(move.product_id):
                         continue
@@ -59,7 +59,7 @@ class StockMove(models.Model):
     # ------------------------------------------------------------
 
     def _om_quality_skip_held(self, lot_id, strict):
-        return (not strict and not lot_id and self.product_id.tracking != 'none'
+        return (not strict and not lot_id and self.product_id.tracking
                 and self.company_id.om_quality_lot_hold_reservation
                 and not self.env.context.get('om_quality_allow_held'))
 

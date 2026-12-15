@@ -26,7 +26,7 @@ class StockPicking(models.Model):
                 continue
             per_lot = {}
             for line in picking.move_line_ids:
-                if line.product_id.tracking == 'none' or not (line.lot_id or line.lot_name):
+                if not line.product_id.tracking or not (line.lot_id or line.lot_name):
                     continue
                 key = (line.product_id, line.lot_id, line.lot_id.name or line.lot_name)
                 entry = per_lot.setdefault(key, {'quantity': 0.0, 'move': line.move_id})
