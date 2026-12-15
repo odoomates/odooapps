@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_stock_negative.ProductCard" t-inherit="point_of_sale.ProductCard" t-inherit-mode="extension">
+        <xpath expr="//article" position="inside">
+            <t t-set="omOnHand" t-value="this.omOnHand"/>
+            <span t-if="omOnHand" t-out="omOnHand.text"
+                class="om-product-stock position-absolute top-0 start-0 m-1 px-2 rounded fs-6 fw-bolder"
+                t-att-class="omOnHand.isEmpty ? 'text-bg-danger' : 'text-bg-light'"/>
+        </xpath>
+    </t>
+
+    <t t-name="om_pos_stock_negative.ProductInfoPopup" t-inherit="point_of_sale.ProductInfoPopup" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('section-inventory-body')]" position="before">
+            <t t-set="omOnHand" t-value="this.omOnHand"/>
+            <div t-if="omOnHand" class="om-product-info-stock mt-2">
+                <i class="oi oi-filled me-1" t-att-class="omOnHand.isEmpty ? 'text-danger' : 'text-success'" data-icon="circle"/>
+                <span class="fw-bolder" t-out="omOnHand.text"/> <t t-out="omOnHand.unit"/> on hand in <t t-out="omOnHand.location"/>
+            </div>
+        </xpath>
+    </t>
+</templates>
