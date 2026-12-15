@@ -60,7 +60,8 @@ class OmL10nHuVat(models.Model):
              "forward on line 86.")
     refund_ground = fields.Selection(
         [('A', 'A - Monthly return, from 1,000,000 HUF'), ('B', 'B - Quarterly return, from 250,000 HUF'),
-         ('C', 'C - Yearly return, from 50,000 HUF'), ('D', 'D - Last return of a company that ends without successor')],
+         ('C', 'C - Yearly return, from 50,000 HUF'), ('D',
+                                                       'D - Last return of a company that ends without successor')],
         string='Ground of the Refund', compute='_compute_refund_ground', store=True, readonly=False)
     refund_payment = fields.Selection(
         [('full', 'Pay out the whole amount'), ('keep', 'Keep it on the tax account'),
@@ -392,7 +393,6 @@ class OmL10nHuVat(models.Model):
         # the taxes without a line are checked below, with the lines of the form
         checks = [check for check in super()._om_check_values() if check['code'] != 'no_box']
         company = self.company_id
-        _ = self.env._
 
         def add(severity, code, message, move=None, partner=None):
             partner = partner or (move and move.commercial_partner_id) or self.env['res.partner']
@@ -405,28 +405,32 @@ class OmL10nHuVat(models.Model):
             checks = [check for check in checks
                       if not (check['code'] == 'after_filing' and check['move_id'] in in_period)]
         if company.currency_id.name != 'HUF':
-            add('error', 'currency', _("%(company)s keeps its books in %(currency)s: the return is in HUF, the figures "
+            add('error', 'currency', self.env._("%(company)s keeps its books in %(currency)s: the return is in HUF, "
+                                                "the figures "
                                        "cannot be read from the books.", company=company.name,
                                        currency=company.currency_id.name))
         if not self.nature and self.period_type != (company.om_tax_return_period or 'quarterly'):
-            add('info', 'period', _("The period of the return is not the tax return period of the company set in the "
+            add('info', 'period', self.env._("The period of the return is not the tax return period of the company "
+                                             "set in the "
                                     "Accounting settings."))
         for (move, tax), _items in self._hu_tax_items().items():
             kind = tax.om_hu_vat_kind_used
             rate = int(tax.amount) if tax.amount == int(tax.amount) else None
             known = kind and (form65.sale_lines if tax.type_tax_use == 'sale' else form65.purchase_lines)(kind, rate)
             if known is None or known is False:
-                add('error', 'tax_line', _("%(move)s: the tax %(tax)s has no line on the form. Set its VAT Return (65) "
+                add('error', 'tax_line', self.env._("%(move)s: the tax %(tax)s has no line on the form. Set its VAT "
+                                                    "Return (65) "
                                            "Line.", move=move.name, tax=tax.name), move)
         lines = {line.box: line for line in self.line_ids}
         if lines:
             self._hu_check_settlement(lines, add)
         for row in self.invoice_ids:
             if not row.number:
-                add('error', 'invoice_number', _("%(move)s: the number of the supplier's invoice is missing.",
+                add('error', 'invoice_number', self.env._("%(move)s: the number of the supplier's invoice is missing.",
                                                  move=row.move_id.name), row.move_id)
             if len(row.partner_number or '') != 8:
-                add('error', 'partner_number', _("%(partner)s: the Hungarian tax number is missing; the summary report "
+                add('error', 'partner_number', self.env._("%(partner)s: the Hungarian tax number is missing; the "
+                                                          "summary report "
                                                  "(2665M) asks for its first eight digits.",
                                                  partner=row.partner_id.name or row.move_id.name),
                     row.move_id, row.partner_id)
@@ -441,38 +445,41 @@ class OmL10nHuVat(models.Model):
         return result
 
     def _hu_check_settlement(self, lines, add):
-        _ = self.env._
         difference = lines['83'].tax * 1000
         if self.refund_requested:
             if difference >= 0:
-                add('warning', 'refund', _("No tax to reclaim in this period: line 83 is not negative."))
+                add('warning', 'refund', self.env._("No tax to reclaim in this period: line 83 is not negative."))
             elif not self._hu_refund_allowed(difference):
-                add('warning', 'refund', _(
+                add('warning', 'refund', self.env._(
                     "The amount is below the limit of %(limit)s HUF of section 186 of the VAT Act: it is carried "
                     "forward on line 86.", limit=self._hu_amount(REFUND_LIMITS[self.period_type])))
         previous = self._hu_previous_return()
         if not previous:
-            add('info', 'previous', _("No return of the previous period: enter line 82 by hand when a claim was carried "
+            add('info', 'previous', self.env._("No return of the previous period: enter line 82 by hand when a claim "
+                                               "was carried "
                                       "forward."))
         elif lines['82'].tax * 1000 < previous.amount_carried and not self.claim_expired:
-            add('error', 'carried', _("Line 82 is lower than line 86 of the previous return: tick Expired Claim (82 a) "
+            add('error', 'carried', self.env._("Line 82 is lower than line 86 of the previous return: tick Expired "
+                                               "Claim (82 a) "
                                       "when a part of the claim expired."))
         if lines['29'].tax or lines['04'].base:
             details = sum(lines[box].tax for box in ('51', '52', '53', '54', '103'))
             if lines['29'].tax and details < lines['29'].tax:
-                add('info', 'reverse_details', _("Domestic reverse charge: fill in lines 51 to 54 and 103 by hand, and "
+                add('info', 'reverse_details', self.env._("Domestic reverse charge: fill in lines 51 to 54 and 103 by "
+                                                          "hand, and "
                                                  "lines 100 and 101 and sheets 07 and 08 on the form of NAV."))
             if lines['04'].base:
-                add('info', 'reverse_sales', _("Line 04: agricultural, steel and gas products sold under the reverse "
+                add('info', 'reverse_sales', self.env._("Line 04: agricultural, steel and gas products sold under the "
+                                                        "reverse "
                                                "charge are also detailed on lines 100 and 102 and sheet 07."))
         if abs(lines['109'].adjustment) > max(len(self.invoice_ids), 1):
-            add('warning', 'summary', _("The tax deducted on Hungarian purchases and the tax of the summary reports "
+            add('warning', 'summary', self.env._("The tax deducted on Hungarian purchases and the tax of the summary "
+                                                 "reports "
                                         "differ by %(amount)s thousand HUF (line 109).",
                                         amount=self._hu_amount(lines['109'].adjustment)))
 
     def _hu_check_frequency(self, add):
         """The limits reached in the year that make the returns more frequent."""
-        _ = self.env._
         if self.period_type == 'monthly' or not self.date_to:
             return
         sums = defaultdict(float)
@@ -483,15 +490,17 @@ class OmL10nHuVat(models.Model):
         turnover = sum(sums[(line, 'base')] for line in form65.TURNOVER) \
             - sum(sums[(line, 'base')] for line in form65.TURNOVER_LESS)
         if tax >= MONTHLY_LIMIT:
-            add('warning', 'monthly', _("The tax of the year reached 1,000,000 HUF (%(amount)s HUF): the returns become "
+            add('warning', 'monthly', self.env._("The tax of the year reached 1,000,000 HUF (%(amount)s HUF): the "
+                                                 "returns become "
                                         "monthly.", amount=self._hu_amount(tax)))
         elif self.period_type == 'yearly' and (abs(tax) >= QUARTERLY_LIMIT or turnover > TURNOVER_LIMIT):
-            add('warning', 'quarterly', _("The tax of the year reached 250,000 HUF or the turnover is above 50,000,000 "
+            add('warning', 'quarterly', self.env._("The tax of the year reached 250,000 HUF or the turnover is above "
+                                                   "50,000,000 "
                                           "HUF: the returns become quarterly."))
 
     @api.model
     def _hu_amount(self, amount):
-        return '{:,.0f}'.format(amount).replace(',', ' ')
+        return f'{amount:,.0f}'.replace(',', ' ')
 
     # ------------------------------------------------------------------
     # Working papers
@@ -561,7 +570,7 @@ class OmL10nHuVatLine(models.Model):
     def _compute_name(self):
         for line in self:
             label = form65.LABELS.get(line.box)
-            line.name = self.env._(label) if label else line.box  # pylint: disable=gettext-variable
+            line.name = self.env._(label) if label else line.box
 
     @api.depends('box', 'name')
     def _compute_display_name(self):
@@ -602,12 +611,13 @@ class OmL10nHuVatAdjustment(models.Model):
     return_id = fields.Many2one('om.l10n.hu.vat', required=True, ondelete='cascade', index=True)
     company_id = fields.Many2one(related='return_id.company_id', store=True)
     currency_id = fields.Many2one(related='return_id.currency_id')
-    line_id = fields.Many2one('om.l10n.hu.vat.line', string='Line', required=True, ondelete='cascade',
+    line_id = fields.Many2one('om.l10n.hu.vat.line', required=True, ondelete='cascade',
                               domain="[('return_id', '=', return_id), ('is_input', '=', True)]")
     base = fields.Float(string='Base (b)', digits=(16, 0), help="Thousand HUF, added to the line; negative to reduce "
                                                                 "it.")
     tax = fields.Float(string='Tax (c)', digits=(16, 0), help="Thousand HUF, added to the line; negative to reduce it.")
-    adjustment = fields.Float(string='Of Which (a)', digits=(16, 0), help="Thousand HUF, added to column a of the line.")
+    adjustment = fields.Float(string='Of Which (a)', digits=(16, 0), help="Thousand HUF, added to column a of the "
+                                                                          "line.")
 
     @api.constrains('line_id', 'return_id')
     def _check_line(self):
@@ -619,6 +629,6 @@ class OmL10nHuVatCheck(models.Model):
     _inherit = ['om.tax.return.check.mixin']
     _description = 'Hungarian VAT Return Check'
 
-    return_id = fields.Many2one('om.l10n.hu.vat', string='Return', required=True, ondelete='cascade', index=True)
+    return_id = fields.Many2one('om.l10n.hu.vat', required=True, ondelete='cascade', index=True)
     company_id = fields.Many2one(related='return_id.company_id', store=True)
     return_state = fields.Selection(related='return_id.state', string='Return Status')

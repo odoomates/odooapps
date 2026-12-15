@@ -5,7 +5,6 @@ from collections import defaultdict
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-
 KINDS = ('domestic', 'asset')
 DEDUCTED = {5: 'deducted_5', 18: 'deducted_18', 27: 'deducted_27'}
 
@@ -17,7 +16,7 @@ class OmL10nHuVatInvoice(models.Model):
     _rec_name = 'number'
     _check_company_auto = True
 
-    return_id = fields.Many2one('om.l10n.hu.vat', string='Return', required=True, ondelete='cascade', index=True)
+    return_id = fields.Many2one('om.l10n.hu.vat', required=True, ondelete='cascade', index=True)
     company_id = fields.Many2one(related='return_id.company_id', store=True)
     currency_id = fields.Many2one(related='return_id.currency_id')
     sequence = fields.Integer()
@@ -33,7 +32,7 @@ class OmL10nHuVatInvoice(models.Model):
     origin_number = fields.Char(string='Original Invoice')
     issue_date = fields.Date()
     delivery_date = fields.Date(string='Date of Supply')
-    base = fields.Monetary(string='Base')
+    base = fields.Monetary()
     tax = fields.Monetary(string='VAT')
     deducted_5 = fields.Monetary(string='Deducted 5%', help="Filled in by choice.")
     deducted_18 = fields.Monetary(string='Deducted 18%', help="Filled in by choice.")

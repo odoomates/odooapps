@@ -39,7 +39,7 @@ class AccountTax(models.Model):
 
     @api.model
     def _selection_om_hu_vat_kind(self):
-        return [(kind, self.env._(label)) for kind, label in KINDS.items()]  # pylint: disable=gettext-variable
+        return [(kind, self.env._(label)) for kind, label in KINDS.items()]
 
     @api.depends('om_hu_vat_kind', 'type_tax_use', 'amount', 'tax_scope', 'country_id',
                  'invoice_repartition_line_ids.tag_ids')
