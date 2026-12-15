@@ -17,6 +17,19 @@ class AccountMove(models.Model):
         for move in self:
             move.asset_count = len(move.asset_ids)
 
+    has_assets_to_cancel = fields.Boolean(
+        compute='_compute_has_assets_to_cancel',
+        groups='account.group_account_invoice',
+    )
+
+    @api.depends('asset_ids', 'asset_ids.state')
+    def _compute_has_assets_to_cancel(self):
+        for move in self:
+            move.has_assets_to_cancel = any(
+                asset.state in ('draft', 'open', 'paused')
+                for asset in move.asset_ids
+            )
+
     def action_view_assets(self):
         self.ensure_one()
         return self.asset_ids._get_assets_action(_('Assets of %s', self.name))
