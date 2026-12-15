@@ -47,7 +47,7 @@ class OmL10nHuNavCheck(models.AbstractModel):
 
     @api.model
     def _om_notice(self, options):
-        if not super()._fx_companies().filtered(lambda company: company.account_fiscal_country_id.code == 'HU'):
+        if not self._fx_companies():
             return self.env._("Choose a Hungarian company in the company switcher.")
         return ''
 
@@ -93,7 +93,8 @@ class OmL10nHuNavCheck(models.AbstractModel):
     @api.model
     def _hu_moves(self, options):
         return self.env['account.move'].search([
-            ('company_id', 'in', self._odr_company_ids()), ('move_type', 'in', self.env['account.move'].get_sale_types()),
+            ('company_id', 'in', self._odr_company_ids()), ('move_type', 'in',
+                                                            self.env['account.move'].get_sale_types()),
             ('invoice_date', '>=', options['date_from']), ('invoice_date', '<=', options['date_to']),
             '|', ('state', '=', 'posted'), ('l10n_hu_edi_state', '=', 'cancelled'),
         ], order='invoice_date, name, id')

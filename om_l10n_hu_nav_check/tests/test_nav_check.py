@@ -9,7 +9,8 @@ from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 REPORT = 'om.l10n.hu.nav.check'
 OPTIONS = {'date_preset': 'custom', 'date_from': '2026-04-01', 'date_to': '2026-04-30'}
 XML = '''<InvoiceData xmlns="http://schemas.nav.gov.hu/OSA/3.0/data"><invoiceMain><invoice><invoiceSummary>
-<summaryGrossData><invoiceGrossAmount>%(gross)s</invoiceGrossAmount><invoiceGrossAmountHUF>%(gross)s</invoiceGrossAmountHUF>
+<summaryGrossData><invoiceGrossAmount>%(gross)s</invoiceGrossAmount>
+<invoiceGrossAmountHUF>%(gross)s</invoiceGrossAmountHUF>
 </summaryGrossData></invoiceSummary></invoice></invoiceMain></InvoiceData>'''
 
 
@@ -71,7 +72,8 @@ class TestHuNavCheck(AccountTestInvoicingCommon):
         if not self.company_data['company'].vat:
             self.company_data['company'].vat = '12345676-2-41'
         move = self.invoice(1234.0)
-        move.write({'l10n_hu_edi_attachment': BinaryBytes(move._l10n_hu_edi_generate_xml()), 'l10n_hu_edi_state': 'sent'})
+        move.write({'l10n_hu_edi_attachment': BinaryBytes(move._l10n_hu_edi_generate_xml()),
+                    'l10n_hu_edi_state': 'sent'})
         row = self.lines()['waiting'][move.name]
         self.assertEqual((row['gross'], row['gross_sent'], row['difference']), (1567.18, 1567.18, 0))
 
