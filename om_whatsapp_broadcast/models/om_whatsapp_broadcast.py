@@ -33,7 +33,7 @@ class OmWhatsappBroadcast(models.Model):
         ('canceled', 'Cancelled'),
     ], string='Status', required=True, default='draft', readonly=True, copy=False, tracking=True)
     account_id = fields.Many2one(
-        'om.social.account', 'Account', required=True, ondelete='restrict', index=True,
+        'om.social.account', required=True, ondelete='restrict', index=True,
         domain="[('channel', '=', 'whatsapp')]",
         default=lambda self: self.env['om.social.account'].search(
             [('provider', '=', 'meta'), ('user_ids', 'in', self.env.uid)], limit=1),
@@ -41,7 +41,7 @@ class OmWhatsappBroadcast(models.Model):
     account_problem = fields.Char(compute='_compute_account_problem')
     company_id = fields.Many2one(related='account_id.company_id', store=True)
     template_id = fields.Many2one(
-        'om.whatsapp.template', 'Template', required=True, ondelete='restrict', index=True,
+        'om.whatsapp.template', required=True, ondelete='restrict', index=True,
         domain="[('account_id', '=', account_id), ('meta_status', '=', 'APPROVED'), ('model', '=', 'res.partner'), "
                "('report_id', '=', False), ('meta_category', '!=', 'AUTHENTICATION')]",
         help="Only a template approved by Meta can be sent to customers who have not written in the last 24 hours.")

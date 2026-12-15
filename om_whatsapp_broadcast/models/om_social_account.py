@@ -435,7 +435,7 @@ class OmSocialAccount(models.Model):
     # ------------------------------------------------------------
 
     def _meta_process_webhook(self, field, value):
-        super()._meta_process_webhook(field, value)
+        result = super()._meta_process_webhook(field, value)
         event = value.get('event')
         if field == 'phone_number_quality_update' and event == 'FLAGGED':
             self._om_broadcast_hold(self.env._(
@@ -446,6 +446,7 @@ class OmSocialAccount(models.Model):
                 or (event == 'DISABLED_UPDATE' and (value.get('ban_info') or {}).get('waba_ban_state') != 'REINSTATE')):
             self._om_broadcast_hold(self.env._(
                 "Meta restricted the WhatsApp business account (%(event)s): see WhatsApp Manager.", event=event))
+        return result
 
     def _meta_receive_status(self, status):
         super()._meta_receive_status(status)
