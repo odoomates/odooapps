@@ -1,6 +1,6 @@
 {
     'name': 'Quality - Inventory',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Supply Chain/Quality',
     'summary': 'Quality checks on receipts, deliveries and internal transfers: blocking validation, '
                'quarantine location, lots on hold kept out of reservation, scrap, return to vendor '

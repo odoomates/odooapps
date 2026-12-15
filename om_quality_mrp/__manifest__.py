@@ -1,6 +1,6 @@
 {
     'name': 'Quality - Manufacturing',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Supply Chain/Quality',
     'summary': 'Quality checks in manufacturing: per manufacturing order, per work order step and per '
                'finished lot or serial number, blocking Produce until they pass, scrap or rework '
