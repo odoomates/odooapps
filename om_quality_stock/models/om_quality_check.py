@@ -42,7 +42,7 @@ class OmQualityCheck(models.Model):
     def _om_quality_link_lots(self):
         """ Once the transfer is done: the lot entered by name on a receipt exists, and a check
         of a move with a single lot gets that lot. """
-        for check in self.filtered(lambda c: not c.lot_id and c.product_id.tracking != 'none'):
+        for check in self.filtered(lambda c: not c.lot_id and c.product_id.tracking):
             if check.lot_name:
                 lot = self.env['stock.lot'].search([
                     ('name', '=', check.lot_name), ('product_id', '=', check.product_id.id),
