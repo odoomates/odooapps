@@ -10,8 +10,8 @@ Rules applied (Act LXXXI of 1996 on corporate tax and dividend tax):
 * section 7 (1) d): the tax depreciation of the year, and the calculated registered value of the assets disposed of (the
   cost less the tax depreciation taken), decrease it.
 
-Extraordinary depreciation, the rules of business reorganisations and the development reserve are not worked out. Nothing
-is booked in the ledger.
+Extraordinary depreciation, the rules of business reorganisations and the development reserve are not worked out.
+Nothing is booked in the ledger.
 """
 from dateutil.relativedelta import relativedelta
 
@@ -52,7 +52,8 @@ class OmL10nHuTaxDepreciation(models.Model):
     date_from = fields.Date(string='Tax Year', required=True, default=lambda self: self._default_date_from(),
                             help="First day of the tax year (the fiscal year of the company).")
     date_to = fields.Date(string='To', compute='_compute_date_to', store=True)
-    state = fields.Selection([('draft', 'Draft'), ('locked', 'Locked')], string='Status', default='draft', required=True,
+    state = fields.Selection([('draft', 'Draft'), ('locked', 'Locked')], string='Status', default='draft',
+                             required=True,
                              tracking=True)
     computed_on = fields.Datetime(readonly=True, copy=False)
     line_ids = fields.One2many('om.l10n.hu.tax.depreciation.line', 'register_id', string='Assets', copy=False)
@@ -90,7 +91,8 @@ class OmL10nHuTaxDepreciation(models.Model):
         for register in self:
             if register.company_id.compute_fiscalyear_dates(register.date_from)['date_from'] != register.date_from:
                 raise ValidationError(self.env._(
-                    "A tax year starts on the first day of a fiscal year of %(company)s.", company=register.company_id.name))
+                    "A tax year starts on the first day of a fiscal year of %(company)s.",
+                    company=register.company_id.name))
 
     @api.depends('line_ids.book_increase', 'line_ids.tax_decrease')
     def _compute_totals(self):
@@ -135,8 +137,9 @@ class OmL10nHuTaxDepreciation(models.Model):
         asset_class = asset.om_hu_class_id
         start = asset.om_hu_use_date or asset.date
         cost = self._hu_to_company_currency(asset, asset.value, asset.date)
-        disposed = asset.disposal_date if asset.disposal_date and self.date_from <= asset.disposal_date <= self.date_to \
-            else False
+        disposed = asset.disposal_date
+        if disposed and not self.date_from <= disposed <= self.date_to:
+            disposed = False
         book_before = self._hu_to_company_currency(asset, asset.opening_depreciation, asset.date) \
             + self._hu_book_depreciation(asset, date_to=self.date_from - relativedelta(days=1))
         book_year = self._hu_book_depreciation(asset, self.date_from, self.date_to)
@@ -155,7 +158,8 @@ class OmL10nHuTaxDepreciation(models.Model):
         year = min(year, cost - before)
         return {
             'register_id': self.id, 'asset_id': asset.id, 'class_id': asset_class.id, 'use_date': start,
-            'rate': 0.0 if asset_class.method == 'book' else asset_class.rate, 'cost': cost, 'accumulated_start': before,
+            'rate': 0.0 if asset_class.method == 'book' else asset_class.rate, 'cost': cost,
+            'accumulated_start': before,
             'depreciation': year, 'accumulated_end': before + year, 'disposal_date': disposed,
             'tax_value_disposed': cost - before - year if disposed else 0.0,
             'book_depreciation': book_year,

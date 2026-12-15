@@ -36,7 +36,8 @@ class TestHuTaxDepreciation(AccountTestInvoicingCommon):
     def asset(self, use_date, value, **values):
         Asset = self.env['account.asset.asset']
         asset = Asset.create({
-            'name': 'Van', 'category_id': self.category.id, **Asset.onchange_category_id_values(self.category.id)['value'],
+            'name': 'Van', 'category_id': self.category.id,
+            **Asset.onchange_category_id_values(self.category.id)['value'],
             'company_id': self.company.id, 'value': value, 'date': use_date, **values})
         with freeze_time(use_date):
             asset.validate()
@@ -96,4 +97,5 @@ class TestHuTaxDepreciation(AccountTestInvoicingCommon):
         with self.assertRaises(UserError):
             register.action_compute()
         with self.assertRaises(ValidationError):
-            self.env['om.l10n.hu.tax.depreciation'].create({'company_id': self.company.id, 'date_from': date(2027, 4, 1)})
+            self.env['om.l10n.hu.tax.depreciation'].create({'company_id': self.company.id, 'date_from': date(2027, 4,
+                                                                                                             1)})

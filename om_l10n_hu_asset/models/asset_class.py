@@ -12,7 +12,8 @@ class OmL10nHuAssetClass(models.Model):
     active = fields.Boolean(default=True)
     method = fields.Selection(
         [('rate', 'Rate of the cost'), ('book', 'Book depreciation')], required=True, default='rate',
-        help="Rate of the cost: a yearly rate in proportion to the days the asset is held. Book depreciation: the planned "
+        help="Rate of the cost: a yearly rate in proportion to the days the asset is held. Book depreciation: the "
+             "planned "
              "depreciation of the books is accepted (annex 1, point 5).")
     rate = fields.Float(string='Yearly Rate (%)', digits=(16, 2))
     reference = fields.Char(string='Legal Reference', help="Where the rate stands in Act LXXXI of 1996.")
