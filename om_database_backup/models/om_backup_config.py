@@ -906,7 +906,23 @@ class OmBackupConfig(models.Model):
         now = fields.Datetime.now()
         configs = self.search([('active', '=', True), '|', ('restore_test_requested', '=', True),
                                '&', ('restore_test', '!=', 'none'), ('restore_test_next', '<=', now)])
-        for config_id in configs.ids:
+        if configs and threading.current_thread().name.startswith('odoo.service.cron.'):
+            # The cron thread of a threaded server walks the open registries while it runs a job;
+            # opening the restored copy adds one and would stop that thread. Run the tests beside it.
+            thread = threading.Thread(target=self._restore_tests_in_thread, args=(configs.ids,),
+                                      name='om_database_backup.restore_test', daemon=True)
+            thread.dbname = self.env.cr.dbname
+            thread.uid = self.env.uid
+            thread.start()
+            return
+        self._run_restore_tests(configs.ids)
+
+    def _restore_tests_in_thread(self, config_ids):
+        with self.env.registry.cursor() as cr:
+            self.with_env(self.env(cr=cr))._run_restore_tests(config_ids)
+
+    def _run_restore_tests(self, config_ids):
+        for config_id in config_ids:
             try:
                 self._run_restore_test(config_id)
             except Exception:
