@@ -135,10 +135,11 @@ class OmL10nHuA60(models.Model):
 
     @api.constrains('date_from', 'period_type', 'company_id')
     def _check_period(self):
-        super()._check_period()
+        result = super()._check_period()
         for record in self:
             if record.period_type == 'yearly':
                 raise ValidationError(self.env._("A recapitulative statement is monthly or quarterly."))
+        return result
 
     def _om_overlap_domain(self):
         if self.origin_id:
@@ -280,7 +281,6 @@ class OmL10nHuA60(models.Model):
     def _om_check_values(self):
         checks = [check for check in super()._om_check_values()
                   if check['code'] not in ('no_box', 'refund_origin', 'tax_closing')]
-        _ = self.env._
 
         def add(severity, code, message, partner=None):
             checks.append({'severity': severity, 'code': code, 'message': message, 'move_id': False,
@@ -291,27 +291,32 @@ class OmL10nHuA60(models.Model):
             checks = [check for check in checks
                       if not (check['code'] == 'after_filing' and check['move_id'] in in_period)]
         if self.company_id.currency_id.name != 'HUF':
-            add('error', 'currency', _("%(company)s does not keep its books in HUF: the figures cannot be read from the "
+            add('error', 'currency', self.env._("%(company)s does not keep its books in HUF: the figures cannot be "
+                                                "read from the "
                                        "books.", company=self.company_id.name))
         for line in self.line_ids:
             if not line.base:
                 continue
             if line.country_code not in EU_CODES:
-                add('error', 'country', _("%(partner)s: %(vat)s is not the VAT number of another EU Member State.",
+                add('error', 'country', self.env._("%(partner)s: %(vat)s is not the VAT number of another EU Member "
+                                                   "State.",
                                           partner=line.name, vat=(line.country_code or '') + (line.vat_number or '')),
                     line.partner_id)
             elif not line.vat_number:
-                add('error', 'vat', _("%(partner)s: the EU VAT number is missing.", partner=line.name),
+                add('error', 'vat', self.env._("%(partner)s: the EU VAT number is missing.", partner=line.name),
                     line.partner_id)
             elif line.vat_number == UNKNOWN:
-                add('warning', 'vat_unknown', _("%(partner)s: the EU VAT number is not known, the line shows 0.",
+                add('warning', 'vat_unknown', self.env._("%(partner)s: the EU VAT number is not known, the line shows "
+                                                         "0.",
                                                 partner=line.name), line.partner_id)
             elif line.partner_id and not self._hu_vat_is_valid(line):
-                add('warning', 'vat_invalid', _("%(partner)s: %(vat)s does not look like a VAT number of that country.",
+                add('warning', 'vat_invalid', self.env._("%(partner)s: %(vat)s does not look like a VAT number of "
+                                                         "that country.",
                                                 partner=line.name, vat=line.country_code + line.vat_number),
                     line.partner_id)
             if line.sheet in ('03', '04') and line.country_code == 'XI':
-                add('error', 'northern_ireland', _("%(partner)s: Northern Ireland (XI) belongs to the EU for goods only.",
+                add('error', 'northern_ireland', self.env._("%(partner)s: Northern Ireland (XI) belongs to the EU for "
+                                                            "goods only.",
                                                    partner=line.name), line.partner_id)
         self._hu_check_quarter(add)
         self._hu_check_vat_return(add)
@@ -337,7 +342,8 @@ class OmL10nHuA60(models.Model):
         if limit and max(totals['01'], totals['02']) > limit:
             add('warning', 'quarter_limit', self.env._(
                 "The goods supplied or acquired in the quarter exceed 50,000 EUR (%(limit)s HUF at the rate of the "
-                "company): the statement is monthly, the first one from the start of the quarter to the end of the month "
+                "company): the statement is monthly, the first one from the start of the quarter to the end of the "
+                "month "
                 "of the excess.", limit=self._hu_amount(limit)))
 
     def _hu_vat_figures(self):
@@ -367,10 +373,10 @@ class OmL10nHuA60(models.Model):
         }
 
     def _hu_check_vat_return(self, add):
-        _ = self.env._
         figures = self._hu_vat_figures()
         if figures is None:
-            add('info', 'vat_return', _("No computed VAT return (65) covers the period: the statement is not compared "
+            add('info', 'vat_return', self.env._("No computed VAT return (65) covers the period: the statement is not "
+                                                 "compared "
                                         "with it."))
             return
         for (sheet, marks), amount in figures.items():
@@ -379,14 +385,14 @@ class OmL10nHuA60(models.Model):
             total = sum(lines.mapped('base'))
             # each line is rounded to the thousand, on both forms
             if abs(total - amount) > max(len(lines), 1):
-                add('warning', 'difference_%s%s' % (sheet, marks), _(
+                add('warning', 'difference_%s%s' % (sheet, marks), self.env._(
                     "Sheet %(sheet)s%(marks)s: %(total)s thousand HUF, %(amount)s on the VAT return (65).", sheet=sheet,
                     marks=' (%s)' % '/'.join(marks) if marks else '', total=self._hu_amount(total),
                     amount=self._hu_amount(amount)))
 
     @api.model
     def _hu_amount(self, amount):
-        return '{:,.0f}'.format(amount).replace(',', ' ')
+        return f'{amount:,.0f}'.replace(',', ' ')
 
     # ------------------------------------------------------------------
     # Rows to enter: the whole statement, or the changes of a correction
@@ -439,7 +445,6 @@ class OmL10nHuA60(models.Model):
         }
 
     def _hu_build_xlsx(self):
-        _ = self.env._
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         header = workbook.add_format({'bold': True, 'bg_color': '#EDE7F1', 'border': 1, 'text_wrap': True})
@@ -453,8 +458,10 @@ class OmL10nHuA60(models.Model):
             sheet.set_column(0, 0, 10)
             sheet.set_column(1, 6, 20)
             sheet.write(0, 0, '%s - %s' % (self.name, label), workbook.add_format({'bold': True, 'font_size': 13}))
-            sheet.write_row(2, 0, [_("Country Code (a)"), _("EU VAT Number (b)"), _("Amount (c), thousand HUF"),
-                                   _("Mark"), _("T/U"), _("Reason of the Correction"), _("Partner")], header)
+            sheet.write_row(2, 0, [self.env._("Country Code (a)"), self.env._("EU VAT Number (b)"),
+                                   self.env._("Amount (c), thousand HUF"),
+                                   self.env._("Mark"), self.env._("T/U"), self.env._("Reason of the Correction"),
+                                   self.env._("Partner")], header)
             index = 2
             for index, row in enumerate([row for row in rows if row['sheet'] == sheet_code], start=3):
                 sheet.write_string(index, 0, row['code'])
@@ -462,13 +469,14 @@ class OmL10nHuA60(models.Model):
                 sheet.write_number(index, 2, row['base'], number)
                 for column, key in enumerate(('mark', 'change', 'reasons', 'name'), start=3):
                     sheet.write_string(index, column, row[key])
-            sheet.write(index + 1, 1, _("Total"), header)
+            sheet.write(index + 1, 1, self.env._("Total"), header)
             sheet.write_number(index + 1, 2, sum(row['base'] for row in rows if row['sheet'] == sheet_code
                                                  and row['change'] != 'T'), total)
-        sheet = workbook.add_worksheet(_("Transactions")[:31])
+        sheet = workbook.add_worksheet(self.env._("Transactions")[:31])
         sheet.set_column(0, 8, 18)
-        sheet.write_row(0, 0, [_("Sheet"), _("Mark"), _("EU VAT Number (b)"), _("Date"), _("Entry"), _("Reference"),
-                               _("Partner"), _("Account"), _("Value (HUF)")], header)
+        sheet.write_row(0, 0, [self.env._("Sheet"), self.env._("Mark"), self.env._("EU VAT Number (b)"),
+                               self.env._("Date"), self.env._("Entry"), self.env._("Reference"),
+                               self.env._("Partner"), self.env._("Account"), self.env._("Value (HUF)")], header)
         items = sorted(self._hu_items(), key=lambda found: (found[0], found[1].date, found[1].id))
         for index, (key, item, value) in enumerate(items, start=1):
             move = item.move_id
@@ -499,13 +507,13 @@ class OmL10nHuA60Line(models.Model):
     company_id = fields.Many2one(related='return_id.company_id', store=True)
     currency_id = fields.Many2one(related='return_id.currency_id')
     state = fields.Selection(related='return_id.state')
-    partner_id = fields.Many2one('res.partner', string='Partner', readonly=True, ondelete='restrict')
+    partner_id = fields.Many2one('res.partner', readonly=True, ondelete='restrict')
     sheet = fields.Selection(SHEETS, required=True, readonly=True)
     mark = fields.Selection(
         [('B', 'B - Triangular, as the intermediary'), ('C', 'C - Triangular, as the final customer'),
          ('K', 'K - Indirect customs representative'), ('R', 'R - Tax warehouse keeper'),
          ('V', 'V - Transfer of own goods')], readonly=True)
-    country_code = fields.Char(string='Country Code', readonly=True)
+    country_code = fields.Char(readonly=True)
     vat_number = fields.Char(string='EU VAT Number', readonly=True,
                              help="Without the country code; 0 when the number of the supplier is not known.")
     box = fields.Char(string='Sheet Number')
@@ -549,9 +557,10 @@ class OmL10nHuA60Adjustment(models.Model):
     return_id = fields.Many2one('om.l10n.hu.a60', required=True, ondelete='cascade', index=True)
     company_id = fields.Many2one(related='return_id.company_id', store=True)
     currency_id = fields.Many2one(related='return_id.currency_id')
-    line_id = fields.Many2one('om.l10n.hu.a60.line', string='Line', required=True, ondelete='cascade',
+    line_id = fields.Many2one('om.l10n.hu.a60.line', required=True, ondelete='cascade',
                               domain="[('return_id', '=', return_id)]")
-    base = fields.Float(string='Amount (thousand HUF)', digits=(16, 0), help="Added to the line; negative to reduce it.")
+    base = fields.Float(string='Amount (thousand HUF)', digits=(16, 0), help="Added to the line; negative to reduce "
+                                                                             "it.")
 
     @api.constrains('line_id', 'return_id')
     def _check_line(self):
