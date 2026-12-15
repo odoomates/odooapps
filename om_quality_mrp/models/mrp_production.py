@@ -39,7 +39,7 @@ class MrpProduction(models.Model):
             points = Point._get_points('production', production.company_id)
             points = points.filtered(lambda p: not p.picking_type_ids or production.picking_type_id in p.picking_type_ids)
             for point in points._filter_product(product):
-                if point.frequency == 'lot' and product.tracking != 'none':
+                if point.frequency == 'lot' and product.tracking:
                     continue
                 if not point._should_check(product):
                     continue
