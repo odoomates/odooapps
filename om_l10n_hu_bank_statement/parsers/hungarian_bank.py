@@ -104,7 +104,7 @@ def _parse_otp(lines, fields):
         # a semicolon at the end of the lines gives one more, empty, field
         if len(row) < len(fields) - 1 or any(cell.strip() for cell in row[len(fields):]):
             raise StatementFileError('Line %s has %s fields, %s were expected.' % (number, len(row), len(fields)))
-        records.append((number, dict(zip(fields, (cell.strip() for cell in row)))))
+        records.append((number, dict(zip(fields, (cell.strip() for cell in row), strict=False))))
     return _otp_statements(records)
 
 
@@ -151,7 +151,8 @@ def _otp_statements(records):
         # some layouts have whole amounts, for HUF accounts; a whole amount of another currency could be in cents
         if currency != 'HUF' and not any(re.search(r'[.,]', record['amount']) for _number, record in rows):
             raise StatementFileError(
-                'The amounts in %s have no decimals in this layout: export the statement in another one (CAMT, MT940 or '
+                'The amounts in %s have no decimals in this layout: export the statement in another one (CAMT, MT940 '
+                'or '
                 'the modified OTP layout).' % currency)
         transactions = [_otp_transaction(number, record) for number, record in rows]
         statement = {
@@ -176,7 +177,7 @@ def _otp_balances(rows, balances, transactions):
         if step == -1:
             transactions.reverse()
         ordered, values = balances[::step], amounts[::step]
-        if all(before + value == after for before, value, after in zip(ordered, values[1:], ordered[1:])):
+        if all(before + value == after for before, value, after in zip(ordered, values[1:], ordered[1:], strict=False)):
             return ordered[0] - values[0], ordered[-1]
     for index in range(1, len(rows)):
         if balances[index - 1] + amounts[index] != balances[index]:

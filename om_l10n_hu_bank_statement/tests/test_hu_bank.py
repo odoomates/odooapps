@@ -9,13 +9,15 @@ from odoo.addons.om_account_bank_statement_import.parsers import StatementFileEr
 from odoo.addons.om_l10n_hu_bank_statement.parsers import hungarian_bank
 
 ACCOUNT = '117730161111101800000000'
-MODIFIED = '''1;{0};20261102;20261102;J;1270000,00;HUF;3270000,00;107000241234567851100005;Vevő Kft.;INV/2026/0001;;;Átutalás;R1
-2;{0};20261102;20261103;T;54500,50;HUF;3215499,50;;;Bérleti díj;november;;Átutalás;R2
-'''.format(ACCOUNT)
+MODIFIED = f'''1;{ACCOUNT};20261102;20261102;J;1270000,00;HUF;3270000,00;107000241234567851100005;Vevő Kft.;'''\
+    f'''INV/2026/0001;;;Átutalás;R1
+2;{ACCOUNT};20261102;20261103;T;54500,50;HUF;3215499,50;;;Bérleti díj;november;;Átutalás;R2
+'''
 
 
 def cib(*items, opening='10000000', closing='10950050', count=None):
-    lines = [';'.join(['10700024', '12345678-51100005', '26', '20261109', 'HUF', opening, '000', '000', closing, 'Teszt Kft.',
+    lines = [';'.join(['10700024', '12345678-51100005', '26', '20261109', 'HUF', opening, '000', '000', closing,
+                       'Teszt Kft.',
                        *[''] * 7, str(len(items) if count is None else count), ''])]
     for amount, memo, partner in items:
         row = [''] * 34
@@ -30,8 +32,8 @@ def cib(*items, opening='10000000', closing='10950050', count=None):
 def fixed(credit, debit, count, *items):
     lines = ['01' + ACCOUNT + '20261102' + '211' + 'HUF' + '0' * 248]
     for side, amount, balance, memo in items:
-        lines.append(('02' + ACCOUNT + side + '%015.2f' % amount + 'HUF' + '20261102' * 2 + '%015.2f' % balance + ' ' * 24
-                      + 'Partner'.ljust(32) + memo.ljust(96) + 'Átutalás'.ljust(36)).ljust(288))
+        lines.append(('02' + ACCOUNT + side + '%015.2f' % amount + 'HUF' + '20261102' * 2 + '%015.2f' % balance
+                      + ' ' * 24 + 'Partner'.ljust(32) + memo.ljust(96) + 'Átutalás'.ljust(36)).ljust(288))
     lines.append('03%015.2f%015.2f%07d' % (credit, debit, count) + '0' * 249)
     return '\r\n'.join(lines).encode('cp1250')
 
