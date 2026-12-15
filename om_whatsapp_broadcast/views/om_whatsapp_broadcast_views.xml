@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_whatsapp_broadcast_view_list" model="ir.ui.view">
+        <field name="name">om.whatsapp.broadcast.list</field>
+        <field name="model">om.whatsapp.broadcast</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'canceled'">
+                <field name="name"/>
+                <field name="account_id" optional="show"/>
+                <field name="template_id" optional="show"/>
+                <field name="schedule_date"/>
+                <field name="sent_count"/>
+                <field name="delivered_rate" widget="percentage" optional="show"/>
+                <field name="read_rate" widget="percentage" optional="show"/>
+                <field name="replied_rate" widget="percentage" optional="show"/>
+                <field name="failed_count" optional="show"/>
+                <field name="optout_count" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-info="state in ('scheduled', 'running')" decoration-warning="state == 'paused'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_broadcast_view_form" model="ir.ui.view">
+        <field name="name">om.whatsapp.broadcast.form</field>
+        <field name="model">om.whatsapp.broadcast</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_open_launch" type="object" string="Send..." class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_open_test" type="object" string="Send a Test" invisible="state != 'draft'"/>
+                    <button name="action_resume" type="object" string="Resume" class="btn-primary"
+                            invisible="state != 'paused'"/>
+                    <button name="action_pause" type="object" string="Pause"
+                            invisible="state not in ('scheduled', 'running')"/>
+                    <button name="action_draft" type="object" string="Back to Draft"
+                            invisible="prepared_date or state not in ('scheduled', 'paused')"/>
+                    <button name="action_retry_failed" type="object" string="Send the Failed Again"
+                            invisible="state not in ('running', 'paused', 'done') or failed_count &lt;= uncertain_count"
+                            confirm="Send the failed messages again? Those that may have reached the contact stay as they are."/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state not in ('scheduled', 'running', 'paused')"
+                            confirm="The messages not sent yet will never go. Cancel the broadcast?"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,scheduled,running,done"/>
+                </header>
+                <div class="alert alert-danger mb-0" role="alert" invisible="not account_problem">
+                    <field name="account_problem"/>
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="state != 'paused' or not pause_reason">
+                    <field name="pause_reason"/>
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not waiting_reason">
+                    <field name="waiting_reason"/>
+                    <button name="action_resume_account" type="object" string="Resume the Account" class="btn-link p-0"
+                            groups="om_whatsapp_base.group_om_whatsapp_manager"/>
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not uncertain_count">
+                    <field name="uncertain_count" class="oe_inline"/> message(s) may have gone out without an
+                    answer of Meta: they are never sent again.
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box" invisible="not prepared_date">
+                        <button name="action_view_recipients" type="object" class="oe_stat_button" icon="group">
+                            <field name="recipient_count" widget="statinfo" string="Contacts"/>
+                        </button>
+                        <button name="action_view_recipients" type="object" class="oe_stat_button" icon="schedule"
+                                context="{'recipient_filter': 'queued'}" invisible="not queued_count">
+                            <field name="queued_count" widget="statinfo" string="Queued"/>
+                        </button>
+                        <button name="action_view_recipients" type="object" class="oe_stat_button" icon="send"
+                                context="{'recipient_filter': 'sent'}">
+                            <field name="sent_count" widget="statinfo" string="Sent"/>
+                        </button>
+                        <button name="action_view_recipients" type="object" class="oe_stat_button" icon="check_circle"
+                                context="{'recipient_filter': 'delivered'}">
+                            <field name="delivered_count" widget="statinfo" string="Delivered"/>
+                        </button>
+                        <button name="action_view_recipients" type="object" class="oe_stat_button" icon="visibility"
+                                context="{'recipient_filter': 'read'}">
+                            <field name="read_count" widget="statinfo" string="Read"/>
+                        </button>
+                        <button name="action_view_recipients" type="object" class="oe_stat_button" icon="reply"
+                                context="{'recipient_filter': 'replied'}">
+                            <field name="replied_count" widget="statinfo" string="Replied"/>
+                        </button>
+                        <button name="action_view_recipients" type="object" class="oe_stat_button" icon="error"
+                                context="{'recipient_filter': 'failed'}" invisible="not failed_count">
+                            <field name="failed_count" widget="statinfo" string="Failed"/>
+                        </button>
+                        <button name="action_view_recipients" type="object" class="oe_stat_button" icon="block"
+                                context="{'recipient_filter': 'optout'}" invisible="not optout_count">
+                            <field name="optout_count" widget="statinfo" string="Opted Out"/>
+                        </button>
+                        <button name="action_view_recipients" type="object" class="oe_stat_button" icon="person"
+                                context="{'recipient_filter': 'skipped'}" invisible="not skipped_count">
+                            <field name="skipped_count" widget="statinfo" string="Left Out"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Winter Sale"/></h1>
+                    </div>
+                    <group>
+                        <group string="Message">
+                            <field name="account_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="template_id" options="{'no_create': True}" readonly="state != 'draft'"
+                                   placeholder="Approved by Meta, about contacts"/>
+                            <field name="template_category" invisible="not template_id"/>
+                            <field name="contact_language" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Recipients">
+                            <field name="list_ids" widget="many2many_tags" readonly="state != 'draft'"/>
+                            <field name="use_filter" readonly="state != 'draft'"/>
+                            <field name="domain" widget="domain" options="{'model': 'res.partner', 'in_dialog': True}"
+                                   invisible="not use_filter" readonly="state != 'draft'"/>
+                            <field name="contact_count" invisible="state != 'draft'"/>
+                            <field name="schedule_date" invisible="state == 'draft'"/>
+                            <field name="launch_user_id" invisible="state == 'draft'"/>
+                            <field name="prepared_date" invisible="not prepared_date"/>
+                            <field name="done_date" invisible="not done_date"/>
+                        </group>
+                    </group>
+                    <div class="text-muted mb-3">
+                        Meta charges your business for each marketing message delivered, at the price of the country
+                        of the customer. Write to contacts who agreed to it: customers who block or report the messages
+                        lower the
+                        quality of the number.
+                    </div>
+                    <group>
+                        <field name="preview_partner_id" options="{'no_create': True}" invisible="not template_id"/>
+                    </group>
+                    <field name="preview" readonly="1" invisible="not template_id"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_broadcast_view_search" model="ir.ui.view">
+        <field name="name">om.whatsapp.broadcast.search</field>
+        <field name="model">om.whatsapp.broadcast</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="template_id"/>
+                <field name="account_id"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="open" string="Being Sent" domain="[('state', 'in', ('scheduled', 'running', 'paused'))]"/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="schedule_date" string="Send On" date="schedule_date"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_account" string="Account" context="{'group_by': 'account_id'}"/>
+                    <filter name="group_template" string="Template" context="{'group_by': 'template_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_broadcast_action" model="ir.actions.act_window">
+        <field name="name">Broadcasts</field>
+        <field name="res_model">om.whatsapp.broadcast</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Send a WhatsApp broadcast</p>
+            <p>An approved template of Meta to many contacts at once, with what became of each message.</p>
+        </field>
+    </record>
+</odoo>
