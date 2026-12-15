@@ -210,10 +210,11 @@ class AccountMoveLine(models.Model):
             if category.type == 'purchase' and per_unit and units > 1 and units == int(units):
                 vals_list = self._split_asset_vals(vals, int(units))
             assets = self.env['account.asset.asset'].create(vals_list)
+            for asset in assets:
+                if asset.date_first_depreciation == 'manual':
+                    asset.first_depreciation_manual_date = asset.date
             if confirm:
                 for asset in assets:
-                    if asset.date_first_depreciation == 'manual':
-                        asset.first_depreciation_manual_date = asset.date
                     asset.validate()
         return True
 
