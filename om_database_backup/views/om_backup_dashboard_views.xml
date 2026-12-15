@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_backup_dashboard_view_kanban" model="ir.ui.view">
+        <field name="name">om.backup.dashboard.kanban</field>
+        <field name="model">om.backup.dashboard</field>
+        <field name="arch" type="xml">
+            <kanban create="0" edit="0" delete="0" group_create="0" group_edit="0" group_delete="0"
+                    records_draggable="0">
+                <field name="status"/>
+                <field name="agent_id"/>
+                <field name="neutralized_note"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div style="border-left-width: 4px !important;" t-attf-class="oe_kanban_global_click border-left p-2 #{record.status.raw_value == 'ok' ? 'border-success' : record.status.raw_value == 'error' ? 'border-danger' : record.status.raw_value == 'warning' ? 'border-warning' : 'border-secondary'}">
+                            <div t-if="record.neutralized_note.raw_value" class="text-warning font-weight-bold small mb-1">
+                                <field name="neutralized_note"/>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <strong><field name="name"/></strong>
+                                <field name="status" widget="badge" decoration-success="status == 'ok'"
+                                       decoration-danger="status == 'error'" decoration-warning="status == 'warning'"/>
+                            </div>
+                            <div class="text-muted small">
+                                <field name="kind"/>
+                                <t t-if="record.database.raw_value"> · <field name="database"/></t>
+                            </div>
+                            <div class="font-weight-bold small mt-1"><field name="status_text"/></div>
+                            <div class="small mt-1" t-if="record.last_good_date.raw_value">
+                                <span class="text-muted" t-if="!record.agent_id.raw_value">Last good: </span>
+                                <span class="text-muted" t-else="">Newest pulled: </span>
+                                <field name="last_good_date"/>
+                            </div>
+                            <div class="small" t-if="record.size_display.raw_value">
+                                <span class="text-muted">Size: </span><field name="size_display"/>
+                                <span class="text-muted" t-if="record.size_trend.raw_value">
+                                    (<field name="size_trend"/> vs previous)</span>
+                            </div>
+                            <div class="small" t-if="record.last_restore_test_date.raw_value">
+                                <span class="text-muted">Restore test: </span>
+                                <field name="last_restore_test_state"/>, <field name="last_restore_test_date"/>
+                            </div>
+                            <div class="small" t-if="record.next_run.raw_value">
+                                <span class="text-muted">Next run: </span><field name="next_run"/>
+                            </div>
+                            <div class="small text-danger" t-if="record.failures_30d.raw_value">
+                                <field name="failures_30d"/> failed in 30 days
+                            </div>
+                            <div class="mt-2">
+                                <button name="action_open" type="object" class="btn btn-sm btn-link p-0 mr-3">
+                                    <t t-if="record.agent_id.raw_value">Open</t><t t-else="">History</t>
+                                </button>
+                                <button name="action_size_trend" type="object" class="btn btn-sm btn-link p-0"
+                                        t-if="!record.agent_id.raw_value">
+                                    Size trend
+                                </button>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="om_backup_dashboard_view_list" model="ir.ui.view">
+        <field name="name">om.backup.dashboard.list</field>
+        <field name="model">om.backup.dashboard</field>
+        <field name="arch" type="xml">
+            <tree create="0" edit="0" delete="0">
+                <field name="config_id" optional="show"/>
+                <field name="name"/>
+                <field name="kind"/>
+                <field name="database"/>
+                <field name="last_good_date"/>
+                <field name="size_display"/>
+                <field name="size_trend" optional="show"/>
+                <field name="last_restore_test_date" optional="show"/>
+                <field name="last_restore_test_state" optional="show"/>
+                <field name="failures_30d" optional="show"/>
+                <field name="next_run" optional="show"/>
+                <field name="status" widget="badge" decoration-success="status == 'ok'"
+                       decoration-danger="status == 'error'" decoration-warning="status == 'warning'"/>
+                <field name="status_text"/>
+                <button name="action_open" type="object" string="Open" icon="fa-external-link"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="om_backup_dashboard_view_form" model="ir.ui.view">
+        <field name="name">om.backup.dashboard.form</field>
+        <field name="model">om.backup.dashboard</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <header>
+                    <button name="action_open" type="object" string="History" class="btn-primary"
+                            attrs="{'invisible': [('agent_id', '!=', False)]}"/>
+                    <button name="action_size_trend" type="object" string="Size Trend"
+                            attrs="{'invisible': [('agent_id', '!=', False)]}"/>
+                    <button name="action_open" type="object" string="Open Pull Agent" class="btn-primary"
+                            attrs="{'invisible': [('agent_id', '=', False)]}"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-warning" role="alert"
+                         attrs="{'invisible': ['|', ('neutralized_note', '=', False), ('neutralized_note', '=', '')]}">
+                        <field name="neutralized_note"/>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="status" widget="badge" decoration-success="status == 'ok'"
+                                   decoration-danger="status == 'error'" decoration-warning="status == 'warning'"/>
+                            <field name="status_text"/>
+                            <field name="config_id"/>
+                            <field name="agent_id" attrs="{'invisible': [('agent_id', '=', False)]}"/>
+                            <field name="kind"/>
+                            <field name="database"/>
+                        </group>
+                        <group>
+                            <field name="last_good_date"/>
+                            <field name="size_display"/>
+                            <field name="size_trend"/>
+                            <field name="last_restore_test_date"/>
+                            <field name="last_restore_test_state"/>
+                            <field name="failures_30d"/>
+                            <field name="next_run"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_backup_dashboard_view_search" model="ir.ui.view">
+        <field name="name">om.backup.dashboard.search</field>
+        <field name="model">om.backup.dashboard</field>
+        <field name="arch" type="xml">
+            <search string="Dashboard">
+                <field name="name"/>
+                <field name="database"/>
+                <field name="config_id"/>
+                <filter name="problems" string="Problems" domain="[('status', 'in', ('error', 'warning'))]"/>
+                <group>
+                    <filter name="group_by_section" string="Configuration" context="{'group_by': 'section'}"/>
+                    <filter name="group_by_database" string="Database" context="{'group_by': 'database'}"/>
+                    <filter name="group_by_status" string="Status" context="{'group_by': 'status'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_backup_dashboard" model="ir.actions.act_window">
+        <field name="name">Dashboard</field>
+        <field name="res_model">om.backup.dashboard</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="context">{'search_default_group_by_section': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to show yet</p>
+            <p>Add a backup configuration with a destination: each database and destination gets a card here.</p>
+        </field>
+    </record>
+
+</odoo>
