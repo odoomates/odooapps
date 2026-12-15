@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.om_database_backup</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="80"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('settings')]" position="inside">
+                <div class="app_settings_block" data-string="Backups" string="Backups" data-key="om_database_backup"
+                     groups="om_database_backup.group_om_backup_manager">
+                    <h2>Protection</h2>
+                    <div class="row mt16 o_settings_container" name="om_backup_protection">
+                        <div class="col-12 col-lg-6 o_setting_box" id="om_backup_require_master_password">
+                            <div class="o_setting_left_pane">
+                                <field name="om_backup_require_master_password"
+                                       attrs="{'readonly': [('om_backup_master_forced', '=', True)]}"/>
+                            </div>
+                            <div class="o_setting_right_pane">
+                                <label for="om_backup_require_master_password"/>
+                                <div class="text-muted">
+                                    Changing the databases, destinations, encryption or retention, downloading and restoring a backup ask for the master password of the server. When off, they ask for the user's own password. Backing up other databases always needs the master password.
+                                </div>
+                                <field name="om_backup_master_forced" invisible="1"/>
+                                <field name="om_backup_on_odoo_sh" invisible="1"/>
+                                <div class="text-muted mt-1" attrs="{'invisible': [('om_backup_master_forced', '=', False)]}">
+                                    Required by the server configuration.
+                                </div>
+                                <div class="text-muted mt-1" attrs="{'invisible': [('om_backup_on_odoo_sh', '=', False)]}">
+                                    On Odoo.sh the master password is held by the platform: off by default.
+                                </div>
+                                <div class="content-group mt-2"
+                                     attrs="{'invisible': ['|', ('om_backup_require_master_password', '=', True), ('om_backup_master_forced', '=', True)]}">
+                                    <label for="om_backup_settings_password" class="o_light_label"/>
+                                    <field name="om_backup_settings_password" password="True"
+                                           autocomplete="new-password"
+                                           placeholder="needed once to turn it off"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_om_backup_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">inline</field>
+        <field name="context">{'module': 'om_database_backup', 'bin_size': False}</field>
+    </record>
+
+</odoo>

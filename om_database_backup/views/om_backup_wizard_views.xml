@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_backup_access_wizard_view_form" model="ir.ui.view">
+        <field name="name">om.backup.access.wizard.form</field>
+        <field name="model">om.backup.access.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Master Password">
+                <field name="action" invisible="1"/>
+                <field name="history_id" invisible="1"/>
+                <field name="destination_id" invisible="1"/>
+                <field name="config_id" invisible="1"/>
+                <field name="agent_id" invisible="1"/>
+                <p><field name="explanation" readonly="1" nolabel="1"/></p>
+                <group>
+                    <field name="password" password="True" autocomplete="new-password" required="1"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_backup_restore_wizard_view_form" model="ir.ui.view">
+        <field name="name">om.backup.restore.wizard.form</field>
+        <field name="model">om.backup.restore.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Restore Backup">
+                <field name="history_id" invisible="1"/>
+                <div class="alert alert-info" role="status">
+                    The backup is restored into a <strong>new database</strong>; no existing database is
+                    changed. The file is checked against its SHA-256 before the restore.
+                </div>
+                <group>
+                    <group>
+                        <field name="database" string="Backup Of"/>
+                        <field name="backup_format"/>
+                        <field name="encrypted"/>
+                    </group>
+                    <group>
+                        <field name="db_name"/>
+                        <field name="password" password="True" autocomplete="new-password" required="1"/>
+                        <field name="passphrase" password="True" autocomplete="new-password" attrs="{'invisible': [('encrypted', '=', False)]}"/>
+                        <field name="neutralize"/>
+                        <field name="copy_uuid"/>
+                    </group>
+                </group>
+                <div class="text-muted" attrs="{'invisible': [('backup_format', '!=', 'dump')]}">
+                    A database-only backup has no filestore: attachments stored in the filestore are not restored.
+                </div>
+                <group>
+                    <field name="understood"/>
+                </group>
+                <footer>
+                    <button name="action_restore" type="object" string="Restore" class="btn-primary" attrs="{'invisible': [('understood', '=', False)]}"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

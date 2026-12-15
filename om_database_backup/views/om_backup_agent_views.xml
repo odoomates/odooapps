@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_backup_agent_view_list" model="ir.ui.view">
+        <field name="name">om.backup.agent.list</field>
+        <field name="model">om.backup.agent</field>
+        <field name="arch" type="xml">
+            <tree string="Pull Agents">
+                <field name="name"/>
+                <field name="config_ids" widget="many2many_tags"/>
+                <field name="token_hint"/>
+                <field name="last_pull_date"/>
+                <field name="files_held"/>
+                <field name="free_space_display"/>
+                <field name="state" widget="badge" decoration-success="state == 'ok'"
+                       decoration-danger="state in ('error', 'late')" decoration-info="state == 'waiting'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="om_backup_agent_view_form" model="ir.ui.view">
+        <field name="name">om.backup.agent.form</field>
+        <field name="model">om.backup.agent</field>
+        <field name="arch" type="xml">
+            <form string="Pull Agent">
+                <header>
+                    <button name="action_new_token" type="object" string="Make Token" class="btn-primary" attrs="{'invisible': ['|', ('id', '=', False), ('has_token', '!=', False)]}"/>
+                    <button name="action_new_token" type="object" string="New Token" attrs="{'invisible': ['|', ('id', '=', False), ('has_token', '=', False)]}"/>
+                    <button name="action_revoke_token" type="object" string="Revoke Token"
+                           
+                            confirm="The agent will be refused from now on. Continue?" attrs="{'invisible': [('has_token', '=', False)]}"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,waiting,ok"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="bg-danger" attrs="{'invisible': [('active', '!=', False)]}"/>
+                    <field name="active" invisible="1"/>
+                    <field name="has_token" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Office NAS"/></h1>
+                    </div>
+                    <div class="alert alert-info" role="status">
+                        The pull agent is a small program (tools/om_backup_agent.py in this module) on an office
+                        computer or a NAS. It fetches the backups over HTTPS with its token, checks their SHA-256 and
+                        keeps its own copies with its own retention. This server holds no key to those copies and
+                        cannot delete them. Encrypted backups stay encrypted.
+                        <field name="protection_mode" class="d-block font-weight-bold" readonly="1"/>
+                    </div>
+                    <group>
+                        <group string="Access">
+                            <field name="config_ids" widget="many2many_tags"/>
+                            <field name="token_hint"/>
+                            <field name="token_date"/>
+                            <field name="master_password" password="True" autocomplete="new-password"
+                                   placeholder="only to save a protected change"/>
+                        </group>
+                        <group string="Last Report">
+                            <field name="last_seen_date"/>
+                            <field name="last_seen_ip"/>
+                            <field name="last_pull_date"/>
+                            <field name="files_held"/>
+                            <field name="newest_file"/>
+                            <field name="newest_file_date"/>
+                            <field name="free_space_display"/>
+                            <field name="last_report_ok"/>
+                        </group>
+                    </group>
+                    <group string="Report" attrs="{'invisible': ['|', ('last_report_message', '=', False), ('last_report_message', '=', '')]}">
+                        <field name="last_report_message" nolabel="1" colspan="2"/>
+                    </group>
+                    <group string="Alerts">
+                        <group>
+                            <field name="alert_hours"/>
+                            <field name="alert_partner_ids" widget="many2many_tags"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Where the agent runs, who looks after it..."/>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_backup_agent_view_form_token" model="ir.ui.view">
+        <field name="name">om.backup.agent.form.token</field>
+        <field name="model">om.backup.agent</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <form string="Agent Token" create="0" edit="0">
+                <div class="alert alert-warning" role="alert">
+                    Copy the token now: it is shown only once and stored only as a hash. Anyone with it can
+                    download the backups of the agent's configurations. Revoke it from the agent when a
+                    computer is lost.
+                </div>
+                <group>
+                    <field name="name" readonly="1"/>
+                    <field name="new_token" readonly="1" widget="CopyClipboardChar"/>
+                </group>
+                <label for="agent_config_text" string="Agent configuration file (agent.conf)"/>
+                <field name="agent_config_text" readonly="1" class="text-monospace"/>
+                <footer>
+                    <button special="cancel" string="Done" class="btn-primary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_om_backup_agent" model="ir.actions.act_window">
+        <field name="name">Pull Agents</field>
+        <field name="res_model">om.backup.agent</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="om_backup_agent_view_list"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Keep a copy of the backups in the office</p>
+            <p>A pull agent on an office computer or a NAS fetches the backups and keeps its own copies, out of
+                reach of this server.</p>
+        </field>
+    </record>
+
+</odoo>
