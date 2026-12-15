@@ -10,7 +10,8 @@ from odoo.tools import float_round
 from odoo.addons.om_l10n_hu_vat.models.hu_calendar import next_working_day
 
 QUESTIONNAIRES = {'dispatch': '2010', 'arrival': '2012'}
-PREFACE = ('MC01', 'M003_G', 'M003', 'MEV', 'MHO', 'JHNEV', 'JBEOSZTAS', 'JTELEFON', 'JEMAIL', 'KNEV', 'KTELEFON', 'KEMAIL',
+PREFACE = ('MC01', 'M003_G', 'M003', 'MEV', 'MHO', 'JHNEV', 'JBEOSZTAS', 'JTELEFON', 'JEMAIL', 'KNEV', 'KTELEFON',
+           'KEMAIL',
            'MEGJEGYZES', 'VGEA002')
 COLUMNS = {
     'dispatch': ('T_SORSZ', 'TEKOD', 'UKOD', 'RTA', 'SZAORSZ', 'KGM', 'KIEGME', 'SZAOSSZ', 'STAERT', 'PADO'),
@@ -93,10 +94,9 @@ class OmIntrastatDeclaration(models.Model):
         """The data the Hungarian questionnaires need: no mode of transport, one of net mass and supplementary units."""
         if not self._om_hu_is_hungarian():
             return super()._om_intrastat_issues()
-        _ = self.env._
         issues = []
         if self.missing_line_ids:
-            issues.append(_("Invoice lines of goods without a commodity code, not declared: %(count)s",
+            issues.append(self.env._("Invoice lines of goods without a commodity code, not declared: %(count)s",
                             count=len(self.missing_line_ids)))
         counts = dict.fromkeys(('value', 'mass', 'units', 'origin', 'nature', 'vat'), 0)
         for (code, nature, _country, origin, vat), item in self._om_hu_items():
@@ -109,16 +109,19 @@ class OmIntrastatDeclaration(models.Model):
             counts['nature'] += nature not in NATURES
             counts['vat'] += self.flow == 'dispatch' and nature != PRIVATE_NATURE and not vat
         messages = {
-            'value': _("Items with a value of zero or less: %(count)s. A return of goods is declared in the other flow with "
-                       "nature 21 and a discount is not declared: see the Credit Notes setting of Intrastat and the option "
+            'value': self.env._("Items with a value of zero or less: %(count)s. A return of goods is declared in the "
+                                "other flow with "
+                       "nature 21 and a discount is not declared: see the Credit Notes setting of Intrastat and the "
+                       "option "
                        "to leave an invoice out.", count=counts['value']),
-            'mass': _("Items without net mass (set the Net Mass or the Weight of the products): %(count)s",
+            'mass': self.env._("Items without net mass (set the Net Mass or the Weight of the products): %(count)s",
                       count=counts['mass']),
-            'units': _("Items without supplementary units: %(count)s", count=counts['units']),
-            'origin': _("Items without country of origin: %(count)s", count=counts['origin']),
-            'nature': _("Items with a nature of transaction that is not in the list of KSH: %(count)s",
+            'units': self.env._("Items without supplementary units: %(count)s", count=counts['units']),
+            'origin': self.env._("Items without country of origin: %(count)s", count=counts['origin']),
+            'nature': self.env._("Items with a nature of transaction that is not in the list of KSH: %(count)s",
                         count=counts['nature']),
-            'vat': _("Items without the VAT number of the customer (nature 12 for private customers): %(count)s",
+            'vat': self.env._("Items without the VAT number of the customer (nature 12 for private customers): "
+                              "%(count)s",
                      count=counts['vat']),
         }
         return issues + [message for key, message in messages.items() if counts[key]]

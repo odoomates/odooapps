@@ -10,10 +10,12 @@ class ResCompany(models.Model):
              "in 2026).")
     om_hu_intrastat_value_dispatch = fields.Boolean(
         string='Statistical Value of Dispatches',
-        help="The dispatches of the company are above the threshold of the year for the statistical value (15 billion HUF "
+        help="The dispatches of the company are above the threshold of the year for the statistical value (15 billion "
+             "HUF "
              "in 2026).")
     om_hu_intrastat_approver_id = fields.Many2one(
-        'res.partner', string='Intrastat Approver', help="Who approves the questionnaires: name, job position, phone and "
+        'res.partner', string='Intrastat Approver', help="Who approves the questionnaires: name, job position, phone "
+                                                         "and "
         "email are written on the preface.")
     om_hu_intrastat_contact_id = fields.Many2one(
         'res.partner', string='Intrastat Contact', help="Who fills in the questionnaires: name, phone and email are "
