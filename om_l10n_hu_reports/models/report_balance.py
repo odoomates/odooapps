@@ -5,8 +5,18 @@ from odoo.tools import format_amount
 from odoo.tools.translate import LazyTranslate
 
 from .act_c import (
-    BALANCE_PREFIXES, BALANCE_TYPES, IMPAIRMENT_PREFIXES, NETTED_PREFIXES, OF_WHICH, SHARED_PREFIXES, SWITCH_ASSET,
-    SWITCH_LIABILITY, balance_rows, is_source, line_of)
+    BALANCE_PREFIXES,
+    BALANCE_TYPES,
+    IMPAIRMENT_PREFIXES,
+    NETTED_PREFIXES,
+    OF_WHICH,
+    SHARED_PREFIXES,
+    SWITCH_ASSET,
+    SWITCH_LIABILITY,
+    balance_rows,
+    is_source,
+    line_of,
+)
 
 _lt = LazyTranslate(__name__)
 
@@ -222,5 +232,6 @@ class OmL10nHuBalanceSheet(models.AbstractModel):
     @api.model
     def _om_export_extra(self, options):
         return {'note': self.env._(
-            "Annex 1, version A, of Act C of 2000 on accounting. Amounts in %(currency)s.", currency=self._om_currency().name)}
+            "Annex 1, version A, of Act C of 2000 on accounting. Amounts in %(currency)s.",
+            currency=self._om_currency().name)}
 

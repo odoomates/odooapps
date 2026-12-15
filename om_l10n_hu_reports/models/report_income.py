@@ -4,7 +4,15 @@ from odoo import api, fields, models
 from odoo.tools.translate import LazyTranslate
 
 from .act_c import (
-    EXPENSE_LINES, FUNCTIONAL_PREFIXES, INCOME_PREFIXES, INCOME_TYPES, OF_WHICH, RESULTS, income_rows, line_of)
+    EXPENSE_LINES,
+    FUNCTIONAL_PREFIXES,
+    INCOME_PREFIXES,
+    INCOME_TYPES,
+    OF_WHICH,
+    RESULTS,
+    income_rows,
+    line_of,
+)
 
 _lt = LazyTranslate(__name__)
 
@@ -145,7 +153,8 @@ class OmL10nHuIncomeStatement(models.AbstractModel):
         if data['functional']:
             accounts = self.env['account.account'].browse(data['functional'])
             notices.append(self.env._(
-                "%(accounts)s belong to the turnover cost method; they are under VII. Other expenses here. Check that the "
+                "%(accounts)s belong to the turnover cost method; they are under VII. Other expenses here. Check that "
+                "the "
                 "same costs are not booked in class 5 too.",
                 accounts=', '.join(self._odr_account_name(account) for account in accounts)))
         return notices + self._hu_unknown_notice(data)
@@ -153,4 +162,5 @@ class OmL10nHuIncomeStatement(models.AbstractModel):
     @api.model
     def _om_export_extra(self, options):
         return {'note': self.env._(
-            "Annex 2 of Act C of 2000 on accounting, total cost method. Amounts in %(currency)s.", currency=self._om_currency().name)}
+            "Annex 2 of Act C of 2000 on accounting, total cost method. Amounts in %(currency)s.",
+            currency=self._om_currency().name)}

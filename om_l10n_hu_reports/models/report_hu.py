@@ -193,8 +193,9 @@ class OmL10nHuReport(models.AbstractModel):
     def _hu_tree(self, rows, data, options):
         """The nodes of the statement: one per row; the lines unfold into their accounts.
 
-        ``rows``: [(kind, key, level)] with kind 'title', 'group', 'line', 'memo' (an "of which" line) or 'total'; ``data['values']``: {key:
-        {column: amount}}; ``data['periods'][i]['parts']`` the accounts of the lines, period by period.
+        ``rows``: [(kind, key, level)] with kind 'title', 'group', 'line', 'memo' (an "of which" line) or 'total';
+        ``data['values']``: {key: {column: amount}};
+        ``data['periods'][i]['parts']`` the accounts of the lines, period by period.
         """
         hide_zero = options.get('hide_zero')
         columns = data['columns']
