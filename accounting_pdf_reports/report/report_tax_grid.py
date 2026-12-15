@@ -214,7 +214,7 @@ class _Evaluator:
                        line.children_ids.expression_ids.filtered(lambda e: e.label == expression.label))
         formula = TERM_REGEX.sub(
             lambda match: '(%r)' % float(self._term(report_id, match.group(1), match.group(2)) or 0.0),
-            expression.formula)
+            ' '.join(expression.formula.split()))  # a formula can be on several lines
         try:
             value = float(safe_eval(formula))
         except ZeroDivisionError:
