@@ -5,7 +5,7 @@
         <field name="name">account.asset.asset.form</field>
         <field name="model">account.asset.asset</field>
         <field name="arch" type="xml">
-            <form string="Asset">
+            <form string="Asset" js_class="om_asset_form">
                 <header>
                     <button name="validate" string="Confirm" type="object" class="btn-primary"
                             invisible="state != 'draft'"/>
@@ -29,11 +29,11 @@
                             invisible="not can_create_acquisition" groups="account.group_account_manager"
                             help="An asset entered by hand: create the entry bringing its gross value into the books."/>
                     <button name="set_to_draft" string="Reset to Draft" type="object"
-                            invisible="entry_count != 0 or state != 'open'"/>
+                            invisible="entry_count != 0 or state != 'open'" confirm="The unposted depreciation entries of this asset will be deleted. Continue?"/>
                     <button name="set_to_cancelled" string="Cancel" type="object"
                             invisible="state not in ('open', 'paused', 'close') or parent_id"
                             groups="account.group_account_manager"
-                            confirm="The journal entries of this asset and of its value increases will be deleted, or reversed when they cannot be deleted. Continue?"/>
+                            confirm="Journal entries related to this asset and to its value increases will be deleted or reversed. If the asset is linked to a posted invoice, cancelling it may create a discrepancy between the accounting records and the asset register. Continue?"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,open"/>
                 </header>
                 <sheet>
@@ -205,7 +205,7 @@
         <field name="name">account.asset.asset.kanban</field>
         <field name="model">account.asset.asset</field>
         <field name="arch" type="xml">
-            <kanban class="o_kanban_mobile">
+            <kanban class="o_kanban_mobile" js_class="om_asset_kanban">
                 <field name="name"/>
                 <field name="category_id"/>
                 <field name="date"/>
@@ -231,7 +231,7 @@
         <field name="name">account.asset.asset.purchase.list</field>
         <field name="model">account.asset.asset</field>
         <field name="arch" type="xml">
-            <list string="Assets" decoration-info="(state == 'draft')" decoration-warning="(state == 'paused')"
+            <list string="Assets" js_class="om_asset_list" decoration-info="(state == 'draft')" decoration-warning="(state == 'paused')"
                   decoration-muted="(state in ('close', 'cancelled'))">
                 <field name="name"/>
                 <field name="category_id" string="Asset Category"/>

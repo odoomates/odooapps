@@ -34,6 +34,7 @@
     'assets': {
         'web.assets_backend': [
             'om_account_asset/static/src/scss/account_asset.scss',
+            'om_account_asset/static/src/js/asset_delete_confirmation.js',
         ],
     },
 }

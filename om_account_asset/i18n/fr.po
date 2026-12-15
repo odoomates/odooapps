@@ -807,7 +807,7 @@ msgstr "Selon le nombre de jours par période"
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__date_first_depreciation__last_day_period
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__date_first_depreciation__last_day_period
 msgid "Based on Last Day of Purchase Period"
-msgstr "Basé sur la période du dernier jour d’achat"
+msgstr "Dernier jour de la période d’acquisition"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
@@ -2162,7 +2162,7 @@ msgstr "Nombre d'amortissements"
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 msgid "Number of Entries"
-msgstr "Nombre d’entrées"
+msgstr "Nombre d’amortissements"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__method_period
@@ -2209,7 +2209,7 @@ msgstr "Une immobilisation par unité"
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 msgid "One Entry Every"
-msgstr "Une écriture tous les"
+msgstr "Périodicité"
 
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_account__asset_split__line
@@ -2486,6 +2486,7 @@ msgstr "Avoirs de %s"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_invoice_asset_category
 msgid "Reset to Draft"
 msgstr "Remettre en brouillon"
 
@@ -2946,16 +2947,6 @@ msgid "The entry %s does not have the two journal items of a depreciation."
 msgstr ""
 "L'écriture %s ne comporte pas les deux écritures comptables d'un "
 "amortissement."
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
-msgid ""
-"The journal entries of this asset and of its value increases will be "
-"deleted, or reversed when they cannot be deleted. Continue?"
-msgstr ""
-"Les pièces comptables de cette immobilisation et de ses augmentations de "
-"valeur seront supprimées, ou extournées lorsqu'elles ne peuvent pas être "
-"supprimées. Continuer ?"
 
 #. module: om_account_asset
 #. odoo-python
@@ -3628,3 +3619,30 @@ msgid ""
 msgstr ""
 "L'écriture qui porte une immobilisation saisie à la main dans les comptes, "
 "créée sur demande."
+
+#. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_invoice_asset_category
+msgid "This entry is linked to assets. Draft assets will be deleted. Running or paused assets will be cancelled. Related journal entries will be deleted or reversed. Continue?"
+msgstr "Cette pièce comptable est liée à des immobilisations. Les immobilisations en brouillon seront supprimées, celles en cours ou suspendues seront annulées. Leurs écritures associées seront supprimées ou extournées. Souhaitez-vous continuer ?"
+
+#. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
+msgid "Journal entries related to this asset and to its value increases will be deleted or reversed. If the asset is linked to a posted invoice, cancelling it may create a discrepancy between the accounting records and the asset register. Continue?"
+msgstr "Les écritures comptables liées à cette immobilisation et à ses augmentations de valeur seront supprimées ou extournées. Si l'immobilisation est liée à une facture comptabilisée, son annulation peut créer un écart entre la comptabilité et le registre des immobilisations. Souhaitez-vous continuer ?"
+
+#. module: om_account_asset
+#. odoo-javascript
+#: code:addons/om_account_asset/static/src/js/asset_delete_confirmation.js:0
+msgid "Unposted depreciation entries will also be deleted. Deleting an asset linked to a posted invoice may create a discrepancy between the accounting records and the asset register. Continue?"
+msgstr "Les écritures d'amortissement non comptabilisées seront également supprimées. Si une immobilisation est liée à une facture comptabilisée, sa suppression peut créer un écart entre la comptabilité et le registre des immobilisations. Souhaitez-vous continuer ?"
+
+#. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
+msgid "The unposted depreciation entries of this asset will be deleted. Continue?"
+msgstr "Les écritures d'amortissement non comptabilisées de cette immobilisation seront supprimées. Souhaitez-vous continuer ?"
+
+#. module: om_account_asset
+#. odoo-javascript
+#: code:addons/om_account_asset/static/src/js/asset_delete_confirmation.js:0
+msgid "Delete Assets"
+msgstr "Suppression d'immobilisations"
