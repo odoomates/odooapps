@@ -43,8 +43,9 @@ class OmL10nHuHipa(models.Model):
                              tracking=True)
     method = fields.Selection(
         [('normal', 'Net sales less deductible items'), ('simplified', 'Simplified basis of small businesses')],
-        string='Method', default='normal', required=True, tracking=True,
-        help="The simplified basis (section 39/A) is a fixed base in every municipality by the net sales: 2.5 million HUF "
+        default='normal', required=True, tracking=True,
+        help="The simplified basis (section 39/A) is a fixed base in every municipality by the net sales: 2.5 million "
+             "HUF "
              "up to 12 million, 6 million up to 18 million, 8.5 million up to 25 million.")
     compute_date = fields.Datetime(string='Computed On', readonly=True, copy=False)
     item_ids = fields.One2many('om.l10n.hu.hipa.item', 'hipa_id', string='Items of the Tax Base')
@@ -55,7 +56,8 @@ class OmL10nHuHipa(models.Model):
              "million HUF (section 39 (4) and (5)).")
     tax_base = fields.Monetary(readonly=True)
     toll = fields.Monetary(string='Road Tolls of the Year',
-                           help="Tolls booked as an expense of the year: 7.5% is deducted from the tax, shared as the tax "
+                           help="Tolls booked as an expense of the year: 7.5% is deducted from the tax, shared as the "
+                                "tax "
                                 "base (section 40/A).")
     line_ids = fields.One2many('om.l10n.hu.hipa.line', 'hipa_id', string='Municipalities')
     share_total = fields.Float(string='Total of the Shares (%)', compute='_compute_share_total', digits=(16, 4))
@@ -180,10 +182,10 @@ class OmL10nHuHipa(models.Model):
             self._hu_refresh()
         return result
 
-    def unlink(self):
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_filed(self):
         if any(record.state == 'filed' for record in self):
             raise UserError(self.env._("A filed paper cannot be deleted: reset it to draft first."))
-        return super().unlink()
 
     # ------------------------------------------------------------------
     # Checks and filing
@@ -192,31 +194,36 @@ class OmL10nHuHipa(models.Model):
     def _hu_notes(self):
         """[(blocking, message)]"""
         self.ensure_one()
-        _ = self.env._
         notes = []
         if not self.compute_date:
-            return [(True, _("Compute the paper first."))]
+            return [(True, self.env._("Compute the paper first."))]
         if self.currency_id.name != 'HUF':
-            notes.append((True, _("The books are not in HUF: the figures cannot be used as they are.")))
+            notes.append((True, self.env._("The books are not in HUF: the figures cannot be used as they are.")))
         if not self.line_ids:
-            notes.append((True, _("Add the municipality of the seat and those of the sites.")))
+            notes.append((True, self.env._("Add the municipality of the seat and those of the sites.")))
         elif self.method == 'normal' and abs(self.share_total - 100.0) > 0.0001:
-            notes.append((True, _("The shares of the municipalities add up to %(total)s%%, not to 100%%.",
+            notes.append((True, self.env._("The shares of the municipalities add up to %(total)s%%, not to 100%%.",
                                   total=round(self.share_total, 4))))
         if self.method == 'simplified' and hipa_rules.simplified_base(self.net_sales) is None:
-            notes.append((True, _("The net sales are above 25,000,000 HUF: the simplified basis of section 39/A does not "
-                                  "apply (the limit of 120,000,000 HUF of retailers taxed at a flat rate is not covered).")))
+            notes.append((True, self.env._("The net sales are above 25,000,000 HUF: the simplified basis of section "
+                                           "39/A does not "
+                                  "apply (the limit of 120,000,000 HUF of retailers taxed at a flat rate is not "
+                                  "covered).")))
         if self.method == 'normal' and self.net_sales > hipa_rules.BANDS[0][0]:
-            notes.append((False, _("The net sales are above 500,000,000 HUF: the cost of goods and intermediated services is "
-                                   "limited by bands. The costs of export sales and the other sales of section 39 (7) are "
+            notes.append((False, self.env._("The net sales are above 500,000,000 HUF: the cost of goods and "
+                                            "intermediated services is "
+                                   "limited by bands. The costs of export sales and the other sales of section 39 (7) "
+                                   "are "
                                    "deducted in full, and the rules of section 39 (6) apply to some related companies: "
                                    "adjust the items by hand when they concern the company.")))
         if self.method == 'normal' and len(self.line_ids) > 1:
-            notes.append((False, _("Keep in writing how the shares were worked out (annex 3 of the Act on Local Taxes): "
-                                   "personnel expenses, value of the assets, or both above a base of 100,000,000 HUF in "
+            notes.append((False, self.env._("Keep in writing how the shares were worked out (annex 3 of the Act on "
+                                            "Local Taxes): "
+                                   "personnel expenses, value of the assets, or both above a base of 100,000,000 HUF "
+                                   "in "
                                    "the previous year.")))
         for line in self.item_ids.filtered(lambda line: line.amount < 0):
-            notes.append((False, _("%(item)s is negative: check the accounts.", item=line.display_name)))
+            notes.append((False, self.env._("%(item)s is negative: check the accounts.", item=line.display_name)))
         return notes
 
     @api.depends('compute_date', 'line_ids.share', 'method', 'net_sales', 'item_ids.amount')
@@ -251,7 +258,7 @@ class OmL10nHuHipa(models.Model):
     # ------------------------------------------------------------------
 
     def _hu_amount(self, amount):
-        return '{:,.0f}'.format(amount).replace(',', ' ')
+        return f'{amount:,.0f}'.replace(',', ' ')
 
     def action_print_pdf(self):
         self.ensure_one()
@@ -269,18 +276,18 @@ class OmL10nHuHipa(models.Model):
                 'url': '/web/content/%s/%s/xlsx_file/%s?download=true' % (self._name, self.id, filename)}
 
     def _hu_build_xlsx(self):
-        _ = self.env._
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         bold = workbook.add_format({'bold': True, 'font_size': 13})
         header = workbook.add_format({'bold': True, 'bg_color': '#EDE7F1', 'border': 1, 'text_wrap': True})
         number = workbook.add_format({'num_format': '#,##0'})
         total = workbook.add_format({'num_format': '#,##0', 'bold': True})
-        sheet = workbook.add_worksheet(_("Tax Base")[:31])
+        sheet = workbook.add_worksheet(self.env._("Tax Base")[:31])
         sheet.set_column(0, 0, 60)
         sheet.set_column(1, 3, 20)
         sheet.write(0, 0, '%s - %s' % (self.name, self.company_id.name), bold)
-        sheet.write_row(2, 0, [_("Item"), _("Amount (HUF)"), _("From the Books (HUF)"), _("Note")], header)
+        sheet.write_row(2, 0, [self.env._("Item"), self.env._("Amount (HUF)"), self.env._("From the Books (HUF)"),
+                               self.env._("Note")], header)
         row = 2
         for row, line in enumerate(self.item_ids, start=3):
             sheet.write_string(row, 0, line.display_name)
@@ -288,17 +295,19 @@ class OmL10nHuHipa(models.Model):
             sheet.write_number(row, 2, line.computed_amount, number)
             sheet.write_string(row, 3, line.note or '')
         for offset, (label, amount) in enumerate((
-                (_("Net Sales"), self.net_sales),
-                (_("Deductible Cost of Goods and Services Sold"), self.cost_of_sales),
-                (_("Tax Base"), self.tax_base)), start=row + 2):
+                (self.env._("Net Sales"), self.net_sales),
+                (self.env._("Deductible Cost of Goods and Services Sold"), self.cost_of_sales),
+                (self.env._("Tax Base"), self.tax_base)), start=row + 2):
             sheet.write(offset, 0, label, header)
             sheet.write_number(offset, 1, amount, total)
-        sheet = workbook.add_worksheet(_("Municipalities")[:31])
+        sheet = workbook.add_worksheet(self.env._("Municipalities")[:31])
         sheet.set_column(0, 0, 30)
         sheet.set_column(1, 8, 18)
         sheet.write_row(0, 0, [
-            _("Municipality"), _("Share (%)"), _("Base (HUF)"), _("Rate (%)"), _("Road Tolls (HUF)"),
-            _("Other Reductions (HUF)"), _("Tax (HUF)"), _("Advances Paid (HUF)"), _("Balance (HUF)")], header)
+            self.env._("Municipality"), self.env._("Share (%)"), self.env._("Base (HUF)"), self.env._("Rate (%)"),
+            self.env._("Road Tolls (HUF)"),
+            self.env._("Other Reductions (HUF)"), self.env._("Tax (HUF)"), self.env._("Advances Paid (HUF)"),
+            self.env._("Balance (HUF)")], header)
         for row, line in enumerate(self.line_ids, start=1):
             sheet.write_string(row, 0, line.name)
             sheet.write_number(row, 1, line.share)

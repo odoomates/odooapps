@@ -80,7 +80,8 @@ class TestHuHipa(AccountTestInvoicingCommon):
 
     def test_simplified_basis(self):
         self.entry(('911', -13000000.0))
-        record = self.paper({'name': 'Budapest', 'share': 100.0, 'rate': 2.0}, {'name': 'Eger', 'share': 0.0, 'rate': 1.0},
+        record = self.paper({'name': 'Budapest', 'share': 100.0, 'rate': 2.0}, {'name': 'Eger', 'share': 0.0,
+                                                                                'rate': 1.0},
                             method='simplified')
         self.assertEqual(record.line_ids.mapped('tax'), [120000, 60000])
         self.entry(('911', -13000000.0))
