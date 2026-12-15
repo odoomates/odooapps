@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_template_form_view_om_stock_negative" model="ir.ui.view">
+        <field name="name">product.template.form.om.stock.negative</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="stock.product_template_form_view_stock"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='stock_property']" position="before">
+                <group string="Negative Stock" name="om_negative" invisible="not is_storable">
+                    <field name="om_negative_policy" string="Policy" placeholder="Same as the category"/>
+                    <field name="om_negative_tolerance" string="Tolerance"/>
+                    <field name="om_negative_policy_info"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_category_form_view_om_stock_negative" model="ir.ui.view">
+        <field name="name">product.category.form.om.stock.negative</field>
+        <field name="model">product.category</field>
+        <field name="inherit_id" ref="stock.product_category_form_view_inherit"/>
+        <field name="arch" type="xml">
+            <field name="removal_strategy_id" position="after">
+                <field name="om_negative_policy" placeholder="Same as the parent category"/>
+            </field>
+        </field>
+    </record>
+</odoo>
