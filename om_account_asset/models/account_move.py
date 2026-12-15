@@ -207,10 +207,10 @@ class AccountMoveLine(models.Model):
         for line in self.filtered('asset_category_id'):
             # the users posting bills cannot confirm assets
             assets = self.env['account.asset.asset'].sudo().create(line._prepare_asset_vals())
+            for asset in assets:
+                if asset.date_first_depreciation == 'manual':
+                    asset.first_depreciation_manual_date = asset.date
             if line._get_asset_creation()[0]:
-                for asset in assets:
-                    if asset.date_first_depreciation == 'manual':
-                        asset.first_depreciation_manual_date = asset.date
                 assets.validate()
         return True
 

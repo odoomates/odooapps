@@ -632,6 +632,29 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
             })],
         })
 
+    def test_asset_first_depreciation_date_from_bill(self):
+        for confirm in (False, True):
+            for mode in ('manual', 'last_day_period'):
+                with self.subTest(confirm=confirm, mode=mode):
+                    self.category.write({
+                        'create_from_bill': True,
+                        'open_asset': confirm,
+                        'date_first_depreciation': mode,
+                    })
+                    bill = self._create_bill()
+                    with freeze_time('2025-01-15'):
+                        bill.action_post()
+
+                    asset = bill.asset_ids
+                    self.assertEqual(len(asset), 1)
+                    self.assertEqual(asset.date, date(2025, 1, 1))
+                    self.assertEqual(asset.date_first_depreciation, mode)
+                    self.assertEqual(asset.state, 'open' if confirm else 'draft')
+                    if mode == 'manual':
+                        self.assertEqual(asset.first_depreciation_manual_date, asset.date)
+                    else:
+                        self.assertFalse(asset.first_depreciation_manual_date)
+
     def test_assets_from_bill_account(self):
         self.category.write({'create_from_bill': True, 'asset_per_unit': True})
         with self.assertRaises(ValidationError):
