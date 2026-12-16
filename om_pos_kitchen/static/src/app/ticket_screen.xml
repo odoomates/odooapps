@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_pos_kitchen.OrderState">
+        <t t-set="kitchen" t-value="this.pos.getOmKitchenState(kitchenOrders)"/>
+        <span t-if="kitchen" class="o_om_kitchen_state badge rounded-3" t-att-class="kitchen.class" t-att-title="kitchen.title">
+            <i class="oi" t-att-data-icon="kitchen.icon"/>
+            <span t-if="kitchen.text" t-out="kitchen.text"/>
+        </span>
+    </t>
+
+    <t t-name="om_pos_kitchen.TicketScreen" t-inherit="point_of_sale.TicketScreen" t-inherit-mode="extension">
+        <xpath expr="//td[hasclass('order-name')]/div[1]" position="inside">
+            <t t-set="kitchenOrders" t-value="[order]"/>
+            <t t-call="om_pos_kitchen.OrderState"/>
+        </xpath>
+        <xpath expr="//div[hasclass('order-name')]/div[1]" position="inside">
+            <t t-set="kitchenOrders" t-value="[order]"/>
+            <t t-call="om_pos_kitchen.OrderState"/>
+        </xpath>
+    </t>
+</templates>

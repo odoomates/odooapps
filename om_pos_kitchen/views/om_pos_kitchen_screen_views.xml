@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_pos_kitchen_screen_view_form" model="ir.ui.view">
+        <field name="name">om.pos.kitchen.screen.form</field>
+        <field name="model">om.pos.kitchen.screen</field>
+        <field name="arch" type="xml">
+            <form string="Kitchen Screen">
+                <header>
+                    <button name="action_open_screen" type="object" string="Open Screen" class="btn-primary" invisible="not id"/>
+                    <button name="action_finish_all" type="object" string="Clear Screen" invisible="not open_ticket_count"
+                            confirm="All the open orders of this screen will be marked as done. Continue?"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Kitchen, Bar, Desserts"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not uncategorised_count">
+                        <field name="uncategorised_count" class="oe_inline"/> products sold in the Point of Sale have no
+                        Point of Sale category. Like on a kitchen printer, they are not sent to the kitchen.
+                    </div>
+                    <group>
+                        <group string="Orders">
+                            <field name="config_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="category_ids" widget="many2many_tags" placeholder="All categories"
+                                   options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Time">
+                            <label for="warning_minutes"/>
+                            <div><field name="warning_minutes" class="oe_inline"/> minutes</div>
+                            <label for="late_minutes"/>
+                            <div><field name="late_minutes" class="oe_inline"/> minutes</div>
+                            <field name="notify_pos"/>
+                        </group>
+                    </group>
+                    <group string="Stages">
+                        <field name="stage_ids" nolabel="1" colspan="2">
+                            <list editable="bottom">
+                                <field name="sequence" widget="handle"/>
+                                <field name="name"/>
+                                <field name="is_ready"/>
+                            </list>
+                        </field>
+                    </group>
+                    <p class="text-muted">A dish goes from one stage to the next with each tap. In the last stage it is
+                        done and leaves the screen. Open Points of Sale must be reloaded after a change of the
+                        Points of Sale or of the categories.</p>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_pos_kitchen_screen_view_list" model="ir.ui.view">
+        <field name="name">om.pos.kitchen.screen.list</field>
+        <field name="model">om.pos.kitchen.screen</field>
+        <field name="arch" type="xml">
+            <list string="Kitchen Screens">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="config_ids" widget="many2many_tags"/>
+                <field name="category_ids" widget="many2many_tags"/>
+                <field name="open_ticket_count"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_pos_kitchen_screen_view_search" model="ir.ui.view">
+        <field name="name">om.pos.kitchen.screen.search</field>
+        <field name="model">om.pos.kitchen.screen</field>
+        <field name="arch" type="xml">
+            <search string="Kitchen Screens">
+                <field name="name"/>
+                <field name="config_ids"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_pos_kitchen_screen" model="ir.actions.act_window">
+        <field name="name">Kitchen Screens</field>
+        <field name="res_model">om.pos.kitchen.screen</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Add a kitchen screen
+            </p>
+            <p>
+                Show the orders of the Point of Sale on a tablet or a TV in the kitchen, at the bar or at the counter.
+            </p>
+        </field>
+    </record>
+</odoo>
