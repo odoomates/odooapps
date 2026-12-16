@@ -10,4 +10,5 @@
     'license': 'LGPL-3',
     'depends': ['account', 'om_automation_studio'],
     'auto_install': True,
+    'images': ['static/description/banner.gif'],
 }
