@@ -122,14 +122,12 @@ class AccountAssetCategory(models.Model):
     )
     account_depreciation_id = fields.Many2one(
         'account.account', string='Depreciation Entries: Asset Account',
-        required=True,
         domain=[('account_type', 'not in', exclude_types)],
         help="Account used in the depreciation entries, to decrease the asset value.",
         tracking=True
     )
     account_depreciation_expense_id = fields.Many2one(
         'account.account', string='Depreciation Entries: Expense Account',
-        required=True,
         domain=[('account_type', 'not in', exclude_types)],
         help="Account used in the periodical entries "
              "to record a part of the asset as expense.",
@@ -250,9 +248,24 @@ class AccountAssetCategory(models.Model):
         action['context'] = {'default_category_id': self.id}
         return action
 
-    @api.constrains('method_time', 'method_rate')
-    def _check_method_rate(self):
+    @api.constrains('method', 'account_depreciation_id', 'account_depreciation_expense_id')
+    def _check_required_depreciation_accounts(self):
         for category in self:
+            if category.account_depreciation_id and category.account_depreciation_expense_id:
+                continue
+            if category.method != 'none':
+                raise ValidationError(self.env._(
+                    'Depreciation accounts are required for depreciable asset categories.'))
+            if self.env['account.asset.asset'].with_context(active_test=False).search_count([
+                ('category_id', '=', category.id),
+                ('method', '!=', 'none'),
+            ], limit=1):
+                raise ValidationError(self.env._(
+                    'Depreciation accounts cannot be removed from a category used by depreciable assets.'))
+
+    @api.constrains('method', 'method_time', 'method_rate')
+    def _check_method_rate(self):
+        for category in self.filtered(lambda c: c.method != 'none'):
             if category.method_time == 'rate' and float_compare(category.method_rate, 0.0, precision_digits=2) <= 0:
                 raise ValidationError(_('The depreciation rate of "%s" must be greater than 0.', category.name))
 
@@ -290,6 +303,8 @@ class AccountAssetCategory(models.Model):
 
     @api.onchange('account_asset_id')
     def onchange_account_asset(self):
+        if self.method == 'none':
+            return
         if self.type == "purchase":
             self.account_depreciation_id = self.account_asset_id
         elif self.type == "sale":
@@ -308,6 +323,13 @@ class AccountAssetAsset(models.Model):
     _name = 'account.asset.asset'
     _description = 'Asset/Revenue Recognition'
     _inherit = ['mail.thread', 'mail.activity.mixin', 'analytic.mixin']
+
+    @api.constrains('method', 'category_id')
+    def _check_asset_depreciation_accounts(self):
+        for asset in self.filtered(lambda a: a.method != 'none'):
+            if not asset.account_depreciation_id or not asset.account_depreciation_expense_id:
+                raise ValidationError(self.env._(
+                    'Depreciation accounts are required for depreciable assets.'))
 
     entry_count = fields.Integer(compute='_entry_count', string='# Asset Entries')
     name = fields.Char(string='Asset Name', required=True, tracking=True)
