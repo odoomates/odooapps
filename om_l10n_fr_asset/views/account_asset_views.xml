@@ -13,7 +13,8 @@
                 </button>
             </div>
             <page name="bills" position="before">
-                <page string="Fiscal Plan" name="derogatory" invisible="type != 'purchase'">
+                <page string="Fiscal Plan" name="derogatory"
+                      invisible="type != 'purchase' or (method == 'none' and not derogatory and not derogatory_move_ids and not derogatory_line_ids and not tax_ceiling)">
                     <field name="derogatory_move_ids" invisible="1"/>
                     <group>
                         <group string="Derogatory Depreciation">
@@ -88,7 +89,7 @@
         <field name="inherit_id" ref="om_account_asset.view_account_asset_category_form"/>
         <field name="arch" type="xml">
             <sheet position="inside">
-                <group invisible="type != 'purchase'">
+                <group invisible="type != 'purchase' or method == 'none'">
                     <group string="Derogatory Depreciation" name="derogatory">
                         <field name="derogatory"/>
                         <field name="fiscal_method" widget="radio" invisible="not derogatory" required="derogatory"/>

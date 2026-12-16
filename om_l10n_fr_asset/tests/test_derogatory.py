@@ -80,6 +80,19 @@ class TestDerogatoryDepreciation(AccountTestInvoicingCommon):
     def _changes(self, asset):
         return [(line.date, line.amount) for line in asset.derogatory_line_ids if line.amount]
 
+    def test_non_depreciable_category_refuses_derogatory(self):
+        category = self.category.copy({
+            'name': 'Refundable Deposit',
+            'method': 'none',
+            'derogatory': False,
+            'account_depreciation_id': False,
+            'account_depreciation_expense_id': False,
+        })
+        self.assertFalse(category.derogatory)
+
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            category.derogatory = True
+
     def test_category_defaults(self):
         """ The PCG accounts are found once created, the coefficient follows the French duration brackets. """
         self.assertEqual(self.category.derogatory_account_id, self.derogatory_account)

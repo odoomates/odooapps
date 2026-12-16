@@ -53,6 +53,11 @@ class AccountAssetCategory(models.Model):
         compute='_compute_derogatory_accounts', store=True, readonly=False,
         help="Income of the reversals (PCG 7872).")
 
+    @api.onchange('method')
+    def _onchange_method_derogatory(self):
+        if self.method == 'none':
+            self.derogatory = False
+
     @api.depends('fiscal_method', 'fiscal_duration')
     def _compute_fiscal_coefficient(self):
         for category in self:
@@ -71,10 +76,13 @@ class AccountAssetCategory(models.Model):
                 if not category[field_name] or company not in category[field_name].company_ids:
                     category[field_name] = company._get_derogatory_account(key)
 
-    @api.constrains('derogatory', 'type', 'fiscal_method', 'fiscal_duration', 'fiscal_coefficient',
+    @api.constrains('derogatory', 'type', 'method', 'fiscal_method', 'fiscal_duration', 'fiscal_coefficient',
                     'derogatory_account_id', 'derogatory_expense_account_id', 'derogatory_income_account_id')
     def _check_derogatory(self):
         for category in self.filtered('derogatory'):
+            if category.method == 'none':
+                raise ValidationError(self.env._(
+                    'Non-depreciable asset categories cannot have derogatory depreciation.'))
             if category.type != 'purchase':
                 raise ValidationError(self.env._('Only asset categories can have a derogatory depreciation.'))
             _check_fiscal_plan(category, category.name)
