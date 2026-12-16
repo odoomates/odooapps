@@ -26,7 +26,8 @@ class SaleOrder(models.Model):
         return product.lst_price
 
     def _om_qa_lines(self):
-        return self.order_line.filtered(lambda l: l.product_id and not l.display_type and not l.is_downpayment)
+        return self.order_line.filtered(
+            lambda line: line.product_id and not line.display_type and not line.is_downpayment)
 
     def _om_qa_line_data(self, line):
         order = line.order_id
