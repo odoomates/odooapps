@@ -4,9 +4,6 @@
     'category': 'Accounting',
     'summary': 'Data inalterability check, history of the integrity checks, entries secured on period closing '
                'and an audit pack for the auditors',
-    'description': 'Brings the inalterability features of Odoo 20 Community within reach: the data inalterability '
-                   'check and the securing of the entries from the Review menu, a weekly integrity check kept in a '
-                   'history, the entries secured when a period is closed, and an audit pack in PDF for a period.',
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
@@ -22,5 +19,4 @@
         'report/audit_pack_templates.xml',
         'views/menu.xml',
     ],
-    'installable': True,
 }
