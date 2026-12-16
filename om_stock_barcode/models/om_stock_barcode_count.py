@@ -1,6 +1,7 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.osv import expression
+from odoo.tools import float_compare
 
 
 class OmStockBarcode(models.AbstractModel):
@@ -176,7 +177,7 @@ class OmStockBarcode(models.AbstractModel):
                 warning = self.env._("Serial number %(lot)s is recorded in %(location)s.",
                                      lot=lot_name, location=elsewhere.location_id.complete_name)
         if quant:
-            quant.write({'inventory_quantity': counted, 'user_id': self.env.uid})
+            self._count_write(quant, counted, go_on=True)
         else:
             quant = Quant.create({
                 'product_id': product.id,
@@ -194,7 +195,19 @@ class OmStockBarcode(models.AbstractModel):
         return self._feedback('success', message, quant_id=quant.id)
 
     @api.model
-    def count_set_qty(self, location_id, quant_id, qty, state=None):
+    def _count_write(self, quant, counted, go_on=False):
+        """Set the counted quantity. ``go_on``: it adds to what was counted before. Stock that moved since then must
+        stay a conflict: comparing the whole count with the stock of now would forget the move."""
+        recorded = quant.quantity
+        if go_on and quant.inventory_quantity_set:
+            recorded = quant.inventory_quantity - quant.inventory_diff_quantity
+        quant.write({'inventory_quantity': counted, 'user_id': self.env.uid})
+        if float_compare(recorded, quant.quantity, precision_rounding=quant.product_uom_id.rounding):
+            quant.inventory_diff_quantity = counted - recorded
+
+    @api.model
+    def count_set_qty(self, location_id, quant_id, qty, state=None, delta=None):
+        """Set the counted quantity of a line, or add ``delta`` to it."""
         location = self._count_location(location_id)
         state = dict(state or {})
         quant = self.env['stock.quant'].with_context(inventory_mode=True).browse(quant_id).exists()
@@ -202,13 +215,15 @@ class OmStockBarcode(models.AbstractModel):
             with self.env.cr.savepoint():
                 if not quant:
                     raise UserError(self.env._("This line is not in the count anymore."))
+                if delta is not None:
+                    qty = (quant.inventory_quantity if quant.inventory_quantity_set else 0.0) + float(delta)
                 if qty is None or qty is False or qty == '':
                     quant.action_clear_inventory_quantity()
                 else:
                     qty = max(float(qty), 0.0)
                     if quant.product_id.tracking == 'serial' and qty > 1:
                         raise UserError(self.env._("A serial number is for one unit only."))
-                    quant.write({'inventory_quantity': qty, 'user_id': self.env.uid})
+                    self._count_write(quant, qty, go_on=delta is not None)
                 feedback = self._feedback('success', '', quant_id=quant.id, sound='none')
         except UserError as error:
             feedback = self._feedback('error', str(error.args[0]))
@@ -223,6 +238,13 @@ class OmStockBarcode(models.AbstractModel):
              ('company_id', 'in', self.env.companies.ids)])
         if not quants:
             return self._count_answer(location, self._feedback('error', self.env._("Count some products first.")), state)
+        outdated = quants.filtered('is_outdated')
+        if outdated and not self.env['stock.inventory.conflict'].has_access('create'):
+            # the window to decide on a conflict is for the inventory administrators only
+            products = ', '.join(outdated.product_id.mapped('display_name'))
+            outdated.action_clear_inventory_quantity()
+            return self._count_answer(location, self._feedback('warning', self.env._(
+                "Stock moved while you were counting. Count again: %s", products)), state)
         try:
             with self.env.cr.savepoint():
                 differences = len(quants.filtered(lambda q: q.inventory_diff_quantity))
