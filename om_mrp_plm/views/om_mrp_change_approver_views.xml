@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_mrp_change_approver_view_list" model="ir.ui.view">
+        <field name="name">om.mrp.change.approver.list</field>
+        <field name="model">om.mrp.change.approver</field>
+        <field name="arch" type="xml">
+            <list string="Change Approvers" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name" placeholder="e.g. Production"/>
+                <field name="user_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                <field name="categ_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="All products"/>
+                <field name="not_by_author"/>
+                <field name="company_id" groups="base.group_multi_company" placeholder="All companies"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_mrp_change_approver_view_search" model="ir.ui.view">
+        <field name="name">om.mrp.change.approver.search</field>
+        <field name="model">om.mrp.change.approver</field>
+        <field name="arch" type="xml">
+            <search string="Change Approvers">
+                <field name="name"/>
+                <field name="user_ids"/>
+                <field name="categ_ids"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_mrp_change_approver" model="ir.actions.act_window">
+        <field name="name">Change Approvers</field>
+        <field name="res_model">om.mrp.change.approver</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Who has to agree on the engineering changes?</p>
+            <p>Each line is an approval to get, from one of its users. With no line for a product, an administrator of
+                the engineering changes approves.</p>
+        </field>
+    </record>
+
+</odoo>
