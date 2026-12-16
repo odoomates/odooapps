@@ -1,6 +1,6 @@
 {
     'name': 'Field Service - Stock',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Services/Field Service',
     'summary': 'Parts used on field service jobs: a van stock location per technician, parts with lots and '
                'serial numbers taken from the van or the warehouse, stock moves to the customer when the job '
