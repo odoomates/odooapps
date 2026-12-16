@@ -71,6 +71,6 @@ class ResourceResource(models.Model):
                     'resource_type': 'user',
                     'company_id': company.id,
                     'calendar_id': company.resource_calendar_id.id,
-                    'tz': user.tz or company.resource_calendar_id.tz or 'UTC',
+                    'tz': user.tz or company.tz or 'UTC',
                 })
         return resource
