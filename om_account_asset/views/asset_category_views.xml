@@ -25,6 +25,13 @@
                             <field name="name" placeholder="e.g. Computers"/>
                         </h1>
                     </div>
+                    <field name="type" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+
+                    <group string="Depreciation Method" invisible="type == 'sale'">
+                        <field name="method" widget="radio" options="{'horizontal': True}"/>
+                    </group>
+
                     <group string="Journal Entries">
                         <group>
                             <field name="journal_id"/>
@@ -37,7 +44,7 @@
                             </div>
                             <field name="account_asset_id" nolabel="1"
                                    domain="[('company_ids', 'in', company_id)]"/>
-                            <div>
+                            <div invisible="method == 'none'">
                                 <label for="account_depreciation_id"  invisible="type != 'purchase'"
                                        style="font-weight: bold" class="o_light_label"/>
                                 <label for="account_depreciation_id" string="Recognition Income Account"
@@ -45,10 +52,11 @@
                                        style="font-weight: bold" class="o_light_label"/>
                             </div>
                             <field name="account_depreciation_id" nolabel="1"
-                                   domain="[('company_ids', 'in', company_id)]"/>
+                                   domain="[('company_ids', 'in', company_id)]"
+                                   invisible="method == 'none'" required="method != 'none'"/>
                         </group>
                         <group>
-                            <div>
+                            <div invisible="method == 'none'">
                                 <label for="account_depreciation_expense_id"
                                        invisible="type != 'purchase'"
                                        style="font-weight: bold" class="o_light_label"/>
@@ -57,21 +65,23 @@
                                        style="font-weight: bold" class="o_light_label"/>
                             </div>
                             <field name="account_depreciation_expense_id" nolabel="1"
-                                   domain="[('company_ids', 'in', company_id)]"/>
+                                   domain="[('company_ids', 'in', company_id)]"
+                                   invisible="method == 'none'" required="method != 'none'"/>
                             <field name="account_analytic_id" domain="[('company_id', 'in', company_id)]"
                                    groups="analytic.group_analytic_accounting"/>
                             <field name="analytic_distribution" widget="analytic_distribution"/>
                         </group>
                     </group>
-                    <group>
+
+                    <group invisible="method == 'none'">
                         <group string="Periodicity">
                             <field name="method_time" string="Time Method Based On" widget="radio"
                                     invisible="type != 'purchase'"/>
                             <field name="method_number" string="Number of Entries"
-                                   required="method_time == 'number'"
+                                   required="method_time == 'number' and method != 'none'"
                                    invisible="method_time != 'number' or type == False"/>
                             <field name="method_rate"
-                                   required="method_time == 'rate'"
+                                   required="method_time == 'rate' and method != 'none'"
                                    invisible="method_time != 'rate'"/>
                             <label for="method_period" string="One Entry Every"/>
                             <div>
@@ -80,30 +90,28 @@
                                 months
                             </div>
                             <field name="method_end"
-                                   required="method_time == 'end'"
+                                   required="method_time == 'end' and method != 'none'"
                                    invisible="method_time != 'end'"/>
                         </group>
-                        <group>
-                            <field name="type" invisible="1"/>
-                            <field name="company_id" invisible="1"/>
-                            <field name="company_id" options="{'no_create': True}"
-                                   groups="base.group_multi_company"/>
-                        </group>
-                        <group string="Additional Options">
-                            <field name="open_asset"/>
-                            <field name="create_from_bill" invisible="type != 'purchase'"/>
-                            <field name="asset_per_unit" invisible="type != 'purchase'"/>
-                            <field name="date_first_depreciation"/>
-                        </group>
-                        <group invisible="type == 'sale'" string="Depreciation Method">
-                            <field name="method" widget="radio"/>
+                        <group invisible="type == 'sale'">
                             <field name="method_progress_factor"
                                    invisible="method in ('linear', 'none')" required="method not in ('linear', 'none')"/>
                             <field name="degressive_year" invisible="method not in ('degressive', 'degressive_then_linear')"/>
-                            <field name="prorata" invisible="method_time == 'end'"/>
+                            <field name="prorata" invisible="method_time == 'end' or method == 'none'"/>
                             <field name="prorata_computation_type" invisible="method == 'none'"/>
                             <field name="salvage_value_pct" invisible="method == 'none'"/>
                         </group>
+                    </group>
+
+                    <group string="Additional Options" col="2">
+                        <field name="open_asset"/>
+                        <field name="create_from_bill" invisible="type != 'purchase'"/>
+                        <field name="asset_per_unit" invisible="type != 'purchase'"/>
+                        <field name="date_first_depreciation" invisible="method == 'none'"/>
+                    </group>
+
+                    <group groups="base.group_multi_company">
+                        <field name="company_id" options="{'no_create': True}"/>
                     </group>
                 </sheet>
                 <chatter/>

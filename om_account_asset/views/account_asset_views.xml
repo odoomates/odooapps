@@ -10,16 +10,16 @@
                     <button name="validate" string="Confirm" type="object" class="btn-primary"
                             invisible="state != 'draft'"/>
                     <button name="compute_depreciation_board" string="Compute Depreciation" type="object"
-                            invisible="state != 'draft'"/>
+                            invisible="(state != 'draft') or (method == 'none')"/>
                     <button name="compute_depreciation_board" string="Compute Depreciation" type="object"
-                            invisible="state != 'open'" groups="account.group_account_manager"
+                            invisible="(state != 'open') or (method == 'none')" groups="account.group_account_manager"
                             confirm="The depreciation entries not posted yet are computed again from the method of the asset; the posted ones stay as they are. Continue?"/>
                     <button name="%(action_asset_modify)d" string="Modify Depreciation" type="action" class="btn-primary"
-                            invisible="state != 'open'" groups="account.group_account_manager"/>
+                            invisible="(state != 'open') or (method == 'none')" groups="account.group_account_manager"/>
                     <button name="%(action_asset_pause)d" string="Resume Depreciation" type="action" class="btn-primary"
-                            invisible="state != 'paused'" groups="account.group_account_manager"/>
+                            invisible="(state != 'paused') or (method == 'none')" groups="account.group_account_manager"/>
                     <button name="%(action_asset_pause)d" string="Pause" type="action"
-                            invisible="state != 'open'" groups="account.group_account_manager"/>
+                            invisible="(state != 'open') or (method == 'none')" groups="account.group_account_manager"/>
                     <button name="%(action_asset_activate)d" string="Activate Depreciation" type="action" class="btn-primary"
                             invisible="state != 'open' or method != 'none'" groups="account.group_account_manager"/>
                     <button name="%(action_asset_sell)d" string="Sell / Dispose" type="action"
@@ -90,7 +90,7 @@
                                 </group>
                                 <group string="Current Values">
                                     <field name="salvage_value" string="Not Depreciable Value" widget="monetary"
-                                           readonly="state != 'draft'" invisible="type == 'sale'"/>
+                                           readonly="state != 'draft'" invisible="(type == 'sale') or (method == 'none' and not salvage_value)"/>
                                     <label for="book_value"/>
                                     <div>
                                         <field name="book_value" widget="monetary" class="oe_inline"/>
@@ -99,7 +99,7 @@
                                             depreciable)</span>
                                     </div>
                                     <field name="opening_depreciation" string="Depreciated at Import" widget="monetary"
-                                           readonly="state != 'draft'" invisible="type == 'sale'"/>
+                                           readonly="state != 'draft'" invisible="(type == 'sale') or (method == 'none' and not opening_depreciation)"/>
                                     <field name="pause_date" invisible="state != 'paused'"/>
                                     <field name="disposal_date" invisible="not disposal_date"/>
                                     <field name="disposal_result" widget="monetary" invisible="not disposal_date"/>
@@ -111,21 +111,22 @@
                                     <field name="degressive_year" readonly="state not in ('draft', 'open', 'paused')"
                                            invisible="method not in ('degressive', 'degressive_then_linear')"/>
                                     <field name="method_time" string="Duration Based On" readonly="state != 'draft'"
-                                           invisible="type != 'purchase'"/>
+                                           invisible="(type != 'purchase') or (method == 'none')"/>
                                     <field name="method_number" string="Number of Entries" readonly="state != 'draft'"
-                                           invisible="method_time != 'number'" required="method_time == 'number'"/>
+                                           invisible="(method_time != 'number') or (method == 'none')" required="(method_time == 'number') and (method != 'none')"/>
                                     <field name="method_rate" readonly="state != 'draft'"
-                                           invisible="method_time != 'rate'" required="method_time == 'rate'"/>
+                                           invisible="(method_time != 'rate') or (method == 'none')" required="(method_time == 'rate') and (method != 'none')"/>
                                     <field name="method_end" readonly="state != 'draft'"
-                                           invisible="method_time != 'end'" required="method_time == 'end'"/>
-                                    <label for="method_period" string="One Entry Every"/>
-                                    <div>
+                                           invisible="(method_time != 'end') or (method == 'none')" required="(method_time == 'end') and (method != 'none')"/>
+                                    <label for="method_period" string="One Entry Every"
+                                           invisible="method == 'none'"/>
+                                    <div invisible="method == 'none'">
                                         <field name="method_period" class="oe_inline" readonly="state != 'draft'"/> months
                                     </div>
-                                    <field name="prorata" readonly="state != 'draft'"/>
+                                    <field name="prorata" readonly="state != 'draft'" invisible="method == 'none'"/>
                                     <field name="prorata_computation_type" readonly="state != 'draft'"
                                            invisible="method == 'none'"/>
-                                    <field name="date_first_depreciation" string="First Depreciation" readonly="state != 'draft'"/>
+                                    <field name="date_first_depreciation" string="First Depreciation" readonly="state != 'draft'" invisible="method == 'none'"/>
                                     <field name="first_depreciation_manual_date" readonly="state != 'draft'"
                                            invisible="date_first_depreciation != 'manual' or method == 'none'"
                                            required="date_first_depreciation == 'manual' and method != 'none'"/>
@@ -134,8 +135,8 @@
                                     <field name="company_id" options="{'no_create': True}" readonly="state != 'draft'"
                                            groups="base.group_multi_company"/>
                                     <field name="currency_id" readonly="state != 'draft'" groups="base.group_multi_currency"/>
-                                    <field name="account_depreciation_id" string="Depreciation Account"/>
-                                    <field name="account_depreciation_expense_id" string="Expense Account"/>
+                                    <field name="account_depreciation_id" string="Depreciation Account" invisible="method == 'none'"/>
+                                    <field name="account_depreciation_expense_id" string="Expense Account" invisible="method == 'none'"/>
                                     <field name="journal_id"/>
                                     <field name="account_analytic_id" groups="analytic.group_analytic_accounting"/>
                                     <field name="analytic_distribution" widget="analytic_distribution"

@@ -88,6 +88,68 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
     # Board computation
     # -------------------------------------------------------------------------
 
+    def test_non_depreciable_asset_without_accounts(self):
+        category = self.category.copy({
+            'name': 'Refundable Deposit',
+            'method': 'none',
+            'account_depreciation_id': False,
+            'account_depreciation_expense_id': False,
+        })
+        self.assertFalse(category.account_depreciation_id)
+        self.assertFalse(category.account_depreciation_expense_id)
+
+        asset = self._create_asset(
+            category_id=category.id,
+            method='none',
+            value=1000.0,
+        )
+        self.assertEqual(asset.state, 'open')
+        self.assertEqual(asset.value_residual, 1000.0)
+        self.assertFalse(asset.depreciation_move_ids)
+
+    def test_depreciable_category_requires_accounts(self):
+        for field in ('account_depreciation_id', 'account_depreciation_expense_id'):
+            with self.subTest(field=field):
+                with self.assertRaises(ValidationError), self.env.cr.savepoint():
+                    self.category.copy({field: False})
+
+    def test_depreciable_asset_requires_accounts(self):
+        category = self.category.copy({
+            'name': 'Refundable Deposit',
+            'method': 'none',
+            'account_depreciation_id': False,
+            'account_depreciation_expense_id': False,
+        })
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            self._create_asset(
+                validate_on=False,
+                category_id=category.id,
+                method='linear',
+            )
+
+        asset = self._create_asset(
+            validate_on=False,
+            category_id=category.id,
+            method='none',
+        )
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            asset.method = 'linear'
+
+    def test_category_accounts_protected_by_depreciable_assets(self):
+        category = self.category.copy({
+            'name': 'Equipment with Existing Assets',
+        })
+        self._create_asset(
+            validate_on=False,
+            category_id=category.id,
+        )
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            category.write({
+                'method': 'none',
+                'account_depreciation_id': False,
+                'account_depreciation_expense_id': False,
+            })
+
     def test_linear_board(self):
         asset = self._create_asset()
         board = self._board(asset)
