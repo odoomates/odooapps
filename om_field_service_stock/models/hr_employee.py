@@ -7,6 +7,7 @@ class HrEmployee(models.Model):
 
     van_location_id = fields.Many2one(
         'stock.location', string="Van Stock", domain="[('usage', '=', 'internal')]",
+        prefetch=False,  # only for HR users: loaded with the name, it would make the name fail for the others
         help="Stock location of the van of the technician: the parts they use are taken from it.")
 
     def action_create_van_location(self):
