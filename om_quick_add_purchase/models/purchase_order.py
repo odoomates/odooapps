@@ -31,7 +31,7 @@ class PurchaseOrder(models.Model):
 
     def _om_qa_bar_price(self, product):
         seller = product._select_seller(partner_id=self.partner_id, quantity=1.0, uom_id=product.uom_id)
-        return seller.price if seller else product.standard_price
+        return seller['uom_id']._compute_price(seller['price'], product.uom_id) if seller else product.standard_price
 
     def _om_qa_lines(self):
         return self.order_line.filtered(
