@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_form_om_stock_negative" model="ir.ui.view">
+        <field name="name">stock.picking.form.om.stock.negative</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='button_validate'][1]" position="attributes">
+                <attribute name="context">{'om_negative_dialog': True}</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='button_validate'][2]" position="attributes">
+                <attribute name="context">{'om_negative_dialog': True}</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="stock_picking_batch_form_om_stock_negative" model="ir.ui.view">
+        <field name="name">stock.picking.batch.form.om.stock.negative</field>
+        <field name="model">stock.picking.batch</field>
+        <field name="inherit_id" ref="stock.stock_picking_batch_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_done'][1]" position="attributes">
+                <attribute name="context">{'om_negative_dialog': True}</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_done'][2]" position="attributes">
+                <attribute name="context">{'om_negative_dialog': True}</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

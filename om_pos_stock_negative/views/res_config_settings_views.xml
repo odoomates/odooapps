@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_om_pos_stock_negative" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.pos.stock.negative</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="pos_stock.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='pos_inventory_section']" position="inside">
+                <setting id="om_negative_policy_pos" string="Negative Stock" invisible="use_kiosk_mode"
+                         help="When an order takes more than the stock of the source location. A block can be overridden by a manager. Never blocks when the connection is lost or when the session is closed.">
+                    <field name="pos_om_negative_policy" required="pos_config_id"/>
+                </setting>
+                <setting id="om_negative_show_stock" invisible="use_kiosk_mode"
+                         help="Show the stock of the source location on the product cards.">
+                    <field name="pos_om_negative_show_stock"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

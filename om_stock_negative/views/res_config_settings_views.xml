@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_om_stock_negative" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.stock.negative</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="stock.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='operations_setting_container']" position="inside">
+                <setting id="om_negative_policy" company_dependent="1"
+                         help="When an operation takes more than the stock on hand. A warehouse, a location, a product category or a product can have its own policy.">
+                    <field name="om_negative_policy" class="o_light_label" widget="radio"/>
+                    <button name="%(om_stock_negative.action_om_stock_negative_exception)d" type="action"
+                        string="Exceptions Until a Date" class="btn-link" icon="east"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

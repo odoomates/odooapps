@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_override" model="res.groups">
+        <field name="name">Override negative stock</field>
+        <field name="comment">Validates transfers that take more than the stock on hand when the policy is Block, with a reason that is logged.</field>
+    </record>
+
+    <record id="stock.group_stock_manager" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('om_stock_negative.group_override'))]"/>
+    </record>
+</odoo>

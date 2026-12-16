@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The Validate action of the list of transfers opens the dialog too. -->
+    <record id="stock.action_validate_picking" model="ir.actions.server">
+        <field name="code">
+            if records:
+                res = records.with_context(om_negative_dialog=True).button_validate()
+                if isinstance(res, dict):
+                    action = res
+        </field>
+    </record>
+</odoo>
