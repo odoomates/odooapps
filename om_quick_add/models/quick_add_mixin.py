@@ -1,6 +1,6 @@
 import re
 
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Command, Domain
 from odoo.tools import float_compare
@@ -178,7 +178,7 @@ class OmQuickAddMixin(models.AbstractModel):
     def _om_qa_check_editable(self):
         for record in self:
             if not record._om_qa_editable():
-                raise UserError(_("Products can no longer be added to %s.", record.display_name))
+                raise UserError(self.env._("Products can no longer be added to %s.", record.display_name))
 
     def _om_qa_same(self, value, other, digits='Product Price'):
         if value is None:
@@ -232,7 +232,8 @@ class OmQuickAddMixin(models.AbstractModel):
             # the prices given are written after the lines are made, as a user types them: kept as
             # set by hand, not computed again when the quantity changes
             new_lines = sorted(set(self._om_qa_lines().ids) - before)
-            updates = [Command.update(line_id, vals) for line_id, vals in zip(new_lines, prices) if vals]
+            updates = [Command.update(line_id, vals)
+                       for line_id, vals in zip(new_lines, prices, strict=False) if vals]
             if updates:
                 self.write({self._om_qa_line_field: updates})
         return len(creates), len(quantities)
@@ -251,12 +252,13 @@ class OmQuickAddMixin(models.AbstractModel):
         self.ensure_one()
         products = self._om_qa_find_products(barcode, exact_only=True)
         if not products:
-            return {'type': 'warning', 'message': _("No product with the barcode or reference %s.", barcode)}
+            return {'type': 'warning', 'message': self.env._("No product with the barcode or reference %s.", barcode)}
         if len(products) > 1:
             return {'type': 'warning',
-                    'message': _("Several products have the barcode or reference %s.", barcode)}
+                    'message': self.env._("Several products have the barcode or reference %s.", barcode)}
         added, _raised = self._om_qa_add([{'product': products, 'quantity': 1.0}])
-        message = _("%s added.", products.display_name) if added else _("%s: one more.", products.display_name)
+        name = products.display_name
+        message = self.env._("%s added.", name) if added else self.env._("%s: one more.", name)
         return {'type': 'success', 'message': message}
 
     # ------------------------------------------------------------------
@@ -365,15 +367,15 @@ class OmQuickAddMixin(models.AbstractModel):
 
     def _om_qa_bar_result(self, added, raised, product=None):
         if product and added:
-            return _("%s added.", product.display_name)
+            return self.env._("%s added.", product.display_name)
         if product and raised:
-            return _("%s: quantity raised.", product.display_name)
+            return self.env._("%s: quantity raised.", product.display_name)
         parts = []
         if added:
-            parts.append(_("%s product(s) added", added))
+            parts.append(self.env._("%s product(s) added", added))
         if raised:
-            parts.append(_("%s quantity(ies) raised", raised))
-        return ", ".join(parts) + "." if parts else _("Nothing to add.")
+            parts.append(self.env._("%s quantity(ies) raised", raised))
+        return ", ".join(parts) + "." if parts else self.env._("Nothing to add.")
 
     def om_quick_add_bar_data(self):
         """What the add bar shows before anything is typed: the history of the partner per product,
@@ -418,7 +420,7 @@ class OmQuickAddMixin(models.AbstractModel):
         self.ensure_one()
         product = self.env['product.product'].browse(product_id).exists()
         if not product:
-            return {'type': 'warning', 'message': _("This product no longer exists.")}
+            return {'type': 'warning', 'message': self.env._("This product no longer exists.")}
         added, raised = self._om_qa_add([{'product': product, 'quantity': quantity or 1.0, 'price_unit': price}])
         return {'type': 'success', 'message': self._om_qa_bar_result(added, raised, product), 'product_id': product.id}
 
@@ -428,7 +430,7 @@ class OmQuickAddMixin(models.AbstractModel):
         self.ensure_one()
         reading = self._om_qa_read_row(query or '')
         if not reading or not reading['products']:
-            return {'type': 'warning', 'message': _("Nothing found for %s.", (query or '').strip())}
+            return {'type': 'warning', 'message': self.env._("Nothing found for %s.", (query or '').strip())}
         products = reading['products']
         if len(products) > 1:
             return {'choices': [self._om_qa_bar_product(p) for p in products],
@@ -482,14 +484,14 @@ class OmQuickAddMixin(models.AbstractModel):
         return wizard._om_qa_action(title)
 
     def om_action_quick_paste(self):
-        return self._om_qa_open('om.quick.add.paste', _("Paste lines"))
+        return self._om_qa_open('om.quick.add.paste', self.env._("Paste lines"))
 
     def om_action_quick_history(self):
         self.ensure_one()
-        return self._om_qa_open('om.quick.add.history', _("History of %s", self._om_qa_partner().display_name))
+        return self._om_qa_open('om.quick.add.history', self.env._("History of %s", self._om_qa_partner().display_name))
 
     def om_action_quick_copy(self):
-        return self._om_qa_open('om.quick.add.copy', _("Copy lines"))
+        return self._om_qa_open('om.quick.add.copy', self.env._("Copy lines"))
 
 
 class OmQuickAddLineMixin(models.AbstractModel):
@@ -504,8 +506,8 @@ class OmQuickAddLineMixin(models.AbstractModel):
     def _om_qa_document_from_context(self):
         document = self.env[self._om_qa_document_model].browse(self.env.context.get('om_quick_add_id'))
         if not document.exists():
-            raise UserError(_("Save the document first."))
-        return document.with_context(clean_context(self.env.context))
+            raise UserError(self.env._("Save the document first."))
+        return document.with_context(clean_context(self.env.context))  # pylint: disable=context-overridden
 
     def om_action_quick_paste(self):
         return self._om_qa_document_from_context().om_action_quick_paste()

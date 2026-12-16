@@ -26,7 +26,8 @@ class OmQuickAddWizard(models.AbstractModel):
     def _om_qa_document(self):
         """The document, without the context the client carries over from the list of lines of the form."""
         self.ensure_one()
-        return self.env[self.res_model].with_context(clean_context(self.env.context)).browse(self.res_id)
+        context = clean_context(self.env.context)
+        return self.env[self.res_model].with_context(context).browse(self.res_id)  # pylint: disable=context-overridden
 
     def _om_qa_load(self):
         """Fill the dialog when it opens."""

@@ -1,6 +1,7 @@
 from odoo import api, fields, models
 from odoo.fields import Command
 
+
 class OmQuickAddPaste(models.TransientModel):
     _name = 'om.quick.add.paste'
     _inherit = 'om.quick.add.wizard'
@@ -15,7 +16,7 @@ class OmQuickAddPaste(models.TransientModel):
     @api.depends('line_ids.state')
     def _compute_counts(self):
         for wizard in self:
-            wizard.found_count = len(wizard.line_ids.filtered(lambda l: l.state == 'found'))
+            wizard.found_count = len(wizard.line_ids.filtered(lambda line: line.state == 'found'))
             wizard.open_count = len(wizard.line_ids) - wizard.found_count
 
     def _om_qa_read_row(self, document, row):
@@ -68,7 +69,7 @@ class OmQuickAddPasteLine(models.TransientModel):
     wizard_id = fields.Many2one('om.quick.add.paste', required=True, ondelete='cascade')
     sequence = fields.Integer()
     row = fields.Char(string="Pasted", readonly=True)
-    product_id = fields.Many2one('product.product', string="Product")
+    product_id = fields.Many2one('product.product')
     candidate_ids = fields.Many2many('product.product', 'om_quick_add_paste_line_candidate_rel',
                                      'line_id', 'product_id', string="Possible products")
     quantity = fields.Float(digits='Product Unit', default=1.0)

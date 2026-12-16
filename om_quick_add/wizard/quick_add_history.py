@@ -78,12 +78,12 @@ class OmQuickAddHistoryLine(models.TransientModel):
     _order = 'last_date desc, id'
 
     wizard_id = fields.Many2one('om.quick.add.history', required=True, ondelete='cascade')
-    product_id = fields.Many2one('product.product', string="Product", readonly=True)
+    product_id = fields.Many2one('product.product', readonly=True)
     uom_id = fields.Many2one('uom.uom', string="Unit", readonly=True)
     last_date = fields.Date(string="Last", readonly=True)
     last_document_ref = fields.Reference(selection='_selection_documents', string="Document", readonly=True)
     last_quantity = fields.Float(string="Last Qty", digits='Product Unit', readonly=True)
-    last_price = fields.Float(string="Last Price", digits='Product Price', readonly=True)
+    last_price = fields.Float(digits='Product Price', readonly=True)
     last_discount = fields.Float(string="Last Disc. %", digits='Discount', readonly=True)
     count = fields.Integer(string="Times", readonly=True)
     total = fields.Float(string="Total Qty", digits='Product Unit', readonly=True)

@@ -69,7 +69,7 @@ class OmQuickAddCopyLine(models.TransientModel):
     _description = 'Line to Copy'
 
     wizard_id = fields.Many2one('om.quick.add.copy', required=True, ondelete='cascade')
-    product_id = fields.Many2one('product.product', string="Product", readonly=True)
+    product_id = fields.Many2one('product.product', readonly=True)
     uom_id = fields.Many2one('uom.uom', string="Unit", readonly=True)
     source_quantity = fields.Float(string="Quantity", digits='Product Unit', readonly=True)
     quantity = fields.Float(string="Add", digits='Product Unit')
