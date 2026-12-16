@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+<data noupdate="1">
+
+    <record id="counter_type_hours" model="om.maintenance.counter.type">
+        <field name="name">Running Hours</field>
+        <field name="unit">h</field>
+        <field name="sequence">1</field>
+    </record>
+    <record id="counter_type_cycles" model="om.maintenance.counter.type">
+        <field name="name">Cycles</field>
+        <field name="unit">cycles</field>
+        <field name="sequence">2</field>
+    </record>
+    <record id="counter_type_distance" model="om.maintenance.counter.type">
+        <field name="name">Distance</field>
+        <field name="unit">km</field>
+        <field name="sequence">3</field>
+    </record>
+
+    <record id="mail_act_maintenance_due" model="mail.activity.type">
+        <field name="name">Maintenance Due Soon</field>
+        <field name="icon">schedule</field>
+        <field name="res_model">om.maintenance.plan.line</field>
+    </record>
+
+    <record id="ir_cron_preventive_maintenance" model="ir.cron">
+        <field name="name">Maintenance: create the requests of the preventive plans</field>
+        <field name="model_id" ref="model_om_maintenance_plan_line"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_daily()</field>
+        <field name="user_id" ref="base.user_root"/>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+
+</data>
+</odoo>
