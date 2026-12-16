@@ -44,7 +44,7 @@ class AccountMove(models.Model):
         return product.lst_price
 
     def _om_qa_lines(self):
-        return self.invoice_line_ids.filtered(lambda l: l.display_type == 'product' and l.product_id)
+        return self.invoice_line_ids.filtered(lambda line: line.display_type == 'product' and line.product_id)
 
     def _om_qa_line_data(self, line):
         move = line.move_id
