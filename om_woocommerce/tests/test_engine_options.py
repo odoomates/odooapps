@@ -83,6 +83,6 @@ class TestDigestKpis(WooImportCase):
         digest = self.env['digest.digest'].create({'name': 'Test', 'company_id': self.env.company.id,
                                                    'kpi_om_woocommerce_orders': True})
         digest = digest.with_context(start_datetime=fields.Datetime.to_datetime('2026-11-15'),
-                                     end_datetime=fields.Datetime.now() + timedelta(days=1))
+                                     end_datetime=fields.Datetime.now() + timedelta(days=2))
         self.assertEqual((digest.kpi_om_woocommerce_orders_value, digest.kpi_om_connector_orders_value,
                           digest.kpi_om_connector_revenue_value), (2, 2, 30.0))
