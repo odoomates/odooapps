@@ -11,6 +11,7 @@ from . import report_slow_moving
 from . import report_abc
 from . import report_turnover
 from . import report_cover
+from . import report_forecast
 from . import report_fsn_matrix
 from . import report_transfers
 from . import report_adjustments

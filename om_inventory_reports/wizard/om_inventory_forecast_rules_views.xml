@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_om_inventory_forecast_rules_form" model="ir.ui.view">
+        <field name="name">om.inventory.forecast.rules.form</field>
+        <field name="model">om.inventory.forecast.rules</field>
+        <field name="arch" type="xml">
+            <form string="Set Reordering Rules">
+                <field name="has_new" invisible="1"/>
+                <div class="alert alert-info" role="alert">
+                    <p class="mb-1">
+                        Nothing is changed until you confirm. Only the minimum and the maximum of the rules ticked below are
+                        set; untick a rule to leave it as it is, or correct its new quantities.
+                    </p>
+                    <field name="formula" nolabel="1"/>
+                </div>
+                <group invisible="not has_new">
+                    <field name="trigger" widget="radio"/>
+                </group>
+                <field name="line_ids" nolabel="1">
+                    <list create="0" delete="0" editable="bottom" decoration-muted="not selected">
+                        <field name="selected"/>
+                        <field name="product_id"/>
+                        <field name="warehouse_id" groups="stock.group_stock_multi_warehouses"/>
+                        <field name="orderpoint_id" optional="hide"/>
+                        <field name="old_min"/>
+                        <field name="new_min" decoration-bf="1" readonly="not selected"/>
+                        <field name="old_max"/>
+                        <field name="new_max" decoration-bf="1" readonly="not selected"/>
+                        <field name="uom_id" groups="uom.group_uom"/>
+                        <field name="note"/>
+                    </list>
+                </field>
+                <footer>
+                    <field name="selected_count" invisible="1"/>
+                    <button name="action_apply" type="object" string="Set These Rules" class="btn-primary"
+                            invisible="not selected_count" data-hotkey="q"/>
+                    <button string="Discard" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

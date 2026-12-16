@@ -29,6 +29,8 @@ Reports
   used (the last 90 days by default): daily use, days of cover with or without
   incoming receipts, the day each runs out, and what is short for a horizon of
   your choice.
+* **Demand Forecast**: the demand of the next weeks or months worked out from the
+  past ones, the stock it leaves, and what to order for it (see below).
 * **Stock Ageing**: stock by age bucket from the incoming date of the quants
   (days per bucket of your choice) and the average age.
 * **Slow-Moving & Dead Stock**: products in stock with their last issue and the
@@ -47,6 +49,81 @@ Reports
   late, average delay, and each transfer.
 * **Adjustments & Scrap**: what inventory adjustments found or lost, and what
   was scrapped.
+
+Demand Forecast
+===============
+
+One line per product and warehouse, by month or by week: the past demand, the
+method used and its error, the forecast demand of the rest of this period and of
+the next 1 to 12, and the projected stock at the end of each. Each warehouse is
+forecast on its own demand, and the lines of a product add them up.
+
+**Demand** is what was delivered to customers and consumed in production, in the
+unit of the product. Transfers between locations or warehouses, scrap, returns to
+vendors and inventory adjustments are no demand. What a customer returned is
+deducted from the period and the warehouse of the delivery it returns (of the
+return itself when it names no delivery); an option counts the deliveries in full.
+
+**Methods**, over the last 12 full periods (option *Periods in averages and
+trend*); the period running now is never counted, as it is not over:
+
+* Average: the sum of the periods / their number.
+* Weighted average: the oldest period counts once, the next one twice, and so on.
+* Trend: the straight line closest to the periods (least squares), never below
+  zero.
+* Same season last year: the same month of last year, or the week 52 weeks before.
+  The average stands in for a period left out or without history.
+
+**Best for each product** forecasts each of the last 6 periods again, from the
+periods before it only, with every method, and takes the one with the smallest
+error; on a tie, the first in the list above. It takes at least 5 periods of
+history; with less, the average is used and the line says *short history*. Unfold
+a product to see the four methods side by side.
+
+**Forecast Error** = sum of the differences between forecast and demand / sum of
+the demand, over those periods. Each was forecast one period ahead: expect more
+further ahead.
+
+**Left out** of the calculation, and highlighted among the past periods:
+
+* Periods without stock (on by default): no stock for more than half of the days,
+  and less used than on average in the periods with stock.
+* Exceptional periods (off by default): above Q3 + 1.5 × (Q3 - Q1) and above twice
+  the median, with 6 periods of history or more.
+* The periods before the product existed: its history starts with the first full
+  period after its first move.
+
+**Projected stock** = stock before + planned receipts - demand - planned transfers
+out. The demand is the forecast, or the deliveries already confirmed when they are
+more. What is late counts as planned for today.
+
+**What to order**:
+
+* Lead time: of the reordering rule, the vendor, the manufacturing or the resupply
+  route; the days of the options (7) when there is none.
+* Safety stock = factor of the service level × typical error × √(lead time in
+  periods). The factor is 1.28 for 90 %, 1.64 for 95 % (the default), 2.05 for 98 %
+  and 2.33 for 99 %. The typical error is the root mean square of the errors of the
+  method on the periods tested, or the standard deviation of the demand when the
+  history is too short to test.
+* Minimum = forecast demand of the lead time + safety stock.
+* Maximum = minimum + forecast demand of the days to order for (30 by default).
+* Suggested order: nothing while the stock, with what is planned within the lead
+  time, stays at the minimum or above; else what is missing to reach the maximum,
+  after what is planned up to then. Confirmed deliveries count when they are more
+  than the forecast.
+* Quantities to order are rounded up: to whole units for what is counted in units,
+  dozens or packs, to the decimals of the quantities for the others (kg, m...), then
+  to the multiple of the reordering rule.
+
+**Set Reordering Rules** (Inventory administrators) compares the minimum and maximum
+of each rule now with the suggested ones. Untick or correct any line; nothing is
+written before *Set These Rules*, and then only the minimum and maximum of the ticked
+rules, on the stock location of the warehouse. A new rule is manual unless you choose
+otherwise. Products with a short history, an archived rule or a rule on another
+location of the warehouse are not ticked.
+
+Click a past figure for the moves behind it.
 
 On screen
 =========
