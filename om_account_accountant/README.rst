@@ -126,8 +126,9 @@ What this module adds on top
 * Makes the Journal Items menu available to every accounting user and moves it
   to the top of its menu.
 * Adds a Reconcile action on the journal items list, for accountants.
-* Renames the accounting groups to Accountant, Advisor and Auditor, and makes an
-  Advisor an Accountant as well.
+* Puts the accounting roles on the user form, without the developer mode:
+  Invoicing, Invoicing and Bank, Accountant and Advisor, each including the one
+  before it, and Auditor, a read access that adds to any of them.
 * Adds the Anglo-Saxon Accounting option to the accounting settings, to record
   the cost of a good as an expense when it is invoiced to the customer.
 * Keeps the In Payment status on invoices, so a registered payment does not mark
@@ -228,7 +229,9 @@ Configuration
 
 There is nothing to configure in this module itself.
 
-1. Give your users the Accountant, Advisor or Auditor access rights.
+1. Give your users their role on the user form, under Accounting: Invoicing,
+   Invoicing and Bank, Accountant or Advisor. Auditor (read access) and
+   Override the Credit Limit have their own lines and add to any role.
 2. Install a chart of accounts from Accounting > Configuration > Settings.
 3. Configure the modules it installs from Accounting > Configuration: the fiscal
    year, the cheque formats, the currency provider, the follow-up levels and the
