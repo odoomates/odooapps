@@ -21,4 +21,5 @@
             'om_quick_add/static/src/**/*',
         ],
     },
+    'images': ['static/description/banner.png'],
 }
