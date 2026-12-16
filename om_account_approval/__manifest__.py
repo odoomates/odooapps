@@ -14,4 +14,5 @@
         'views/account_payment_views.xml',
     ],
     'auto_install': True,
+    'images': ['static/description/banner.gif'],
 }
