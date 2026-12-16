@@ -51,7 +51,8 @@ class OmConsolidationReport(models.AbstractModel):
         periods = self._ocr_periods()
         choices = [[str(period.id), '%s - %s' % (period.group_id.name, period.name)] for period in periods]
         return [
-            {'key': 'period_id', 'label': self.env._("Period"), 'icon': 'calendar_today', 'menu': 'bar', 'summary': False,
+            {'key': 'period_id', 'label': self.env._("Period"), 'icon': 'calendar_today', 'menu': 'bar',
+             'summary': False,
              'default': choices[0][0] if choices else '0',
              'choices': choices or [['0', self.env._("No computed period")]]},
             {'key': 'compare_period_id', 'label': self.env._("Compare With"), 'icon': 'swap_horiz', 'menu': 'bar',
@@ -92,7 +93,8 @@ class OmConsolidationReport(models.AbstractModel):
     def _om_subtitle(self, options):
         period = self._ocr_period(options)
         if not period:
-            return self.env._("No computed consolidation period you can open: compute a period of a group of your companies.")
+            return self.env._(
+                "No computed consolidation period you can open: compute a period of a group of your companies.")
         state = dict(period._fields['state']._description_selection(self.env))[period.state]
         return self.env._(
             "%(group)s, %(start)s - %(end)s, in %(currency)s (%(state)s)", group=period.group_id.name,
@@ -134,7 +136,8 @@ class OmConsolidationReport(models.AbstractModel):
                                                company=company.name, currency=period.currency_id.name)})
         if options.get('company_currency'):
             for company in self._ocr_companies(period):
-                columns.append({'key': 'cc_%s' % company.id, 'label': '%s (%s)' % (company.name, company.currency_id.name),
+                columns.append({'key': 'cc_%s' % company.id,
+                                'label': '%s (%s)' % (company.name, company.currency_id.name),
                                 'type': 'float', 'digits': company.currency_id.decimal_places, 'drill': True,
                                 'group': self.env._("Company Currency"),
                                 'help': self.env._("The balances of %s in its own currency.", company.name)})
@@ -378,7 +381,8 @@ class OmConsolidationReport(models.AbstractModel):
             group_account = self.env['om.consolidation.account'].browse(int(group_account_id))
             for company in companies:
                 mapping = group._om_account_map(company)
-                accounts = Account.browse([account_id for account_id, mapped in mapping.items() if mapped == group_account])
+                accounts = Account.browse([
+                    account_id for account_id, mapped in mapping.items() if mapped == group_account])
                 domains.append(period._om_items_domain(
                     company, accounts, earlier=group_account == group.retained_earnings_account_id))
         domains = [domain for domain in domains if domain]

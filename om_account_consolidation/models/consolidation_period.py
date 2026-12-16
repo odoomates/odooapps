@@ -33,15 +33,15 @@ class OmConsolidationPeriod(models.Model):
     _order = 'date_to desc, id desc'
 
     name = fields.Char(compute='_compute_name', store=True, readonly=False, precompute=True, required=True)
-    group_id = fields.Many2one('om.consolidation.group', string="Group", required=True, index=True,
+    group_id = fields.Many2one('om.consolidation.group', required=True, index=True,
                                ondelete='cascade', tracking=True)
     company_id = fields.Many2one(related='group_id.company_id', store=True, index=True)
     currency_id = fields.Many2one(related='group_id.currency_id', string="Group Currency")
     period_type = fields.Selection(PERIOD_TYPES, string="Period", required=True, default='quarter')
     date_from = fields.Date(string="From", required=True, default=lambda self: self._om_default_date_from(),
                             tracking=True)
-    date_to = fields.Date(string="To", compute='_compute_date_to', store=True, readonly=False, precompute=True, required=True,
-                          tracking=True)
+    date_to = fields.Date(string="To", compute='_compute_date_to', store=True, readonly=False, precompute=True,
+                          required=True, tracking=True)
     state = fields.Selection(
         [('draft', "Draft"), ('computed', "Computed"), ('approved', "Approved")], string="Status",
         required=True, default='draft', tracking=True, copy=False)
@@ -50,9 +50,9 @@ class OmConsolidationPeriod(models.Model):
     pair_ids = fields.One2many('om.consolidation.pair', 'period_id', string="Inter-Company Pairs", copy=False)
     adjustment_ids = fields.One2many('om.consolidation.adjustment', 'period_id', string="Adjustments", copy=False)
     computed_on = fields.Datetime(readonly=True, copy=False)
-    computed_by_id = fields.Many2one('res.users', string="Computed By", readonly=True, copy=False)
+    computed_by_id = fields.Many2one('res.users', readonly=True, copy=False)
     approved_on = fields.Datetime(readonly=True, copy=False)
-    approved_by_id = fields.Many2one('res.users', string="Approved By", readonly=True, copy=False)
+    approved_by_id = fields.Many2one('res.users', readonly=True, copy=False)
     warning = fields.Text(readonly=True, copy=False,
                           help="What the last computation could not do as configured.")
     difference_count = fields.Integer(compute='_compute_differences', string="Pairs with a Difference")
@@ -106,7 +106,8 @@ class OmConsolidationPeriod(models.Model):
             elif period.period_type == 'quarter':
                 period.name = self.env._("Q%(quarter)s %(year)s", quarter=(start.month - 1) // 3 + 1, year=start.year)
             elif period.period_type == 'year':
-                period.name = self.env._("FY %s", end.year if start.year == end.year else '%s-%s' % (start.year, end.year))
+                years = end.year if start.year == end.year else '%s-%s' % (start.year, end.year)
+                period.name = self.env._("FY %s", years)
             else:
                 period.name = '%s - %s' % (fields.Date.to_string(start), fields.Date.to_string(end))
 
@@ -542,13 +543,13 @@ class OmConsolidationRate(models.Model):
     _order = 'period_id, company_id'
 
     period_id = fields.Many2one('om.consolidation.period', required=True, ondelete='cascade', index=True)
-    company_id = fields.Many2one('res.company', string="Company", required=True)
+    company_id = fields.Many2one('res.company', required=True)
     company_currency_id = fields.Many2one(related='company_id.currency_id', string="Currency")
     group_currency_id = fields.Many2one(related='period_id.currency_id', string="Group Currency")
-    closing_rate = fields.Float(string="Closing Rate", digits=0,
+    closing_rate = fields.Float(digits=0,
                                 help="The group currency for one unit of the currency of the company, at the end "
                                      "of the period: for assets and liabilities.")
-    average_rate = fields.Float(string="Average Rate", digits=0,
+    average_rate = fields.Float(digits=0,
                                 help="The average of the rates of the days of the period: for income and expense.")
     manual = fields.Boolean(string="Entered", help="The rates were entered by hand: computing the period keeps them.")
 
@@ -573,19 +574,18 @@ class OmConsolidationLine(models.Model):
 
     period_id = fields.Many2one('om.consolidation.period', required=True, ondelete='cascade', index=True)
     group_id = fields.Many2one(related='period_id.group_id', store=True)
-    company_id = fields.Many2one('res.company', string="Company", index=True)
+    company_id = fields.Many2one('res.company', index=True)
     kind = fields.Selection(LINE_KINDS, string="Type", required=True)
-    elimination = fields.Selection(ELIMINATIONS, string="Elimination")
+    elimination = fields.Selection(ELIMINATIONS)
     partner_company_id = fields.Many2one('res.company', string="Other Company")
-    account_id = fields.Many2one('account.account', string="Account", help="The account of the company.")
-    group_account_id = fields.Many2one('om.consolidation.account', string="Group Account", required=True,
+    account_id = fields.Many2one('account.account', help="The account of the company.")
+    group_account_id = fields.Many2one('om.consolidation.account', required=True,
                                        ondelete='cascade', index=True)
     company_currency_id = fields.Many2one(related='company_id.currency_id', string="Company Currency")
     currency_id = fields.Many2one(related='period_id.currency_id', string="Group Currency")
-    amount = fields.Monetary(currency_field='company_currency_id', string="Amount",
-                             help="In the currency of the company.")
+    amount = fields.Monetary(currency_field='company_currency_id', help="In the currency of the company.")
     rate = fields.Float(digits=0)
-    translated = fields.Monetary(currency_field='currency_id', string="Translated", help="In the group currency.")
+    translated = fields.Monetary(currency_field='currency_id', help="In the group currency.")
     closing_amount = fields.Monetary(currency_field='company_currency_id',
                                      help="Carried over to the next period (with the result of the period).")
     closing_translated = fields.Monetary(currency_field='currency_id')
@@ -625,7 +625,7 @@ class OmConsolidationPair(models.Model):
 
     period_id = fields.Many2one('om.consolidation.period', required=True, ondelete='cascade', index=True)
     elimination = fields.Selection(ELIMINATIONS, string="Type", required=True)
-    company_id = fields.Many2one('res.company', string="Company", required=True)
+    company_id = fields.Many2one('res.company', required=True)
     partner_company_id = fields.Many2one('res.company', string="Other Company", required=True)
     currency_id = fields.Many2one(related='period_id.currency_id', string="Group Currency")
     amount = fields.Monetary(string="Company Books",
@@ -647,7 +647,7 @@ class OmConsolidationAdjustment(models.Model):
     _order = 'period_id, id'
 
     name = fields.Char(string="Reference", required=True)
-    period_id = fields.Many2one('om.consolidation.period', string="Period", required=True, ondelete='cascade',
+    period_id = fields.Many2one('om.consolidation.period', required=True, ondelete='cascade',
                                 index=True)
     group_id = fields.Many2one(related='period_id.group_id', store=True)
     company_id = fields.Many2one(related='period_id.company_id', store=True)
@@ -701,10 +701,10 @@ class OmConsolidationAdjustmentLine(models.Model):
     period_id = fields.Many2one(related='adjustment_id.period_id', store=True, index=True)
     group_id = fields.Many2one(related='adjustment_id.group_id')
     group_account_id = fields.Many2one(
-        'om.consolidation.account', string="Group Account", required=True, ondelete='restrict',
+        'om.consolidation.account', required=True, ondelete='restrict',
         domain="[('group_id', '=', group_id)]")
     company_id = fields.Many2one(
-        'res.company', string="Company", help="The company the adjustment belongs to. Empty: the group.")
+        'res.company', help="The company the adjustment belongs to. Empty: the group.")
     name = fields.Char(string="Label")
     currency_id = fields.Many2one(related='adjustment_id.currency_id', string="Group Currency")
     debit = fields.Monetary()

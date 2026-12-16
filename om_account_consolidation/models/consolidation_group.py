@@ -68,7 +68,7 @@ class OmConsolidationGroup(models.Model):
         'res.company', string="Managed By", required=True, default=lambda self: self.env.company,
         help="The company whose accounting managers run the consolidation: usually the parent company.")
     parent_company_id = fields.Many2one(
-        'res.company', string="Parent Company", tracking=True,
+        'res.company', tracking=True,
         help="The company owning the others, when the group has one. It must be a member of the group.")
     currency_id = fields.Many2one(
         'res.currency', string="Group Currency", required=True, tracking=True,
@@ -83,10 +83,12 @@ class OmConsolidationGroup(models.Model):
     historical_rate_ids = fields.One2many(
         'om.consolidation.historical.rate', 'group_id', string="Historical Rates", copy=True)
     retained_earnings_account_id = fields.Many2one(
-        'om.consolidation.account', string="Retained Earnings", domain="[('group_id', '=', id), ('kind', '=', 'equity')]",
+        'om.consolidation.account', string="Retained Earnings",
+        domain="[('group_id', '=', id), ('kind', '=', 'equity')]",
         help="The group account the income and expense of the periods before the consolidated period go to.")
     translation_account_id = fields.Many2one(
-        'om.consolidation.account', string="Translation Reserve", domain="[('group_id', '=', id), ('kind', '=', 'equity')]",
+        'om.consolidation.account', string="Translation Reserve",
+        domain="[('group_id', '=', id), ('kind', '=', 'equity')]",
         help="The group account the differences of the currency translation go to, company by company.")
     difference_account_id = fields.Many2one(
         'om.consolidation.account', string="Elimination Differences", domain="[('group_id', '=', id)]",
@@ -210,7 +212,8 @@ class OmConsolidationGroup(models.Model):
 
     def action_open_periods(self):
         self.ensure_one()
-        action = self.env['ir.actions.act_window']._for_xml_id('om_account_consolidation.action_om_consolidation_period')
+        action = self.env['ir.actions.act_window']._for_xml_id(
+            'om_account_consolidation.action_om_consolidation_period')
         action['domain'] = [('group_id', '=', self.id)]
         action['context'] = {'default_group_id': self.id}
         return action
@@ -223,7 +226,7 @@ class OmConsolidationMember(models.Model):
 
     group_id = fields.Many2one('om.consolidation.group', required=True, ondelete='cascade', index=True)
     sequence = fields.Integer(default=10)
-    company_id = fields.Many2one('res.company', string="Company", required=True)
+    company_id = fields.Many2one('res.company', required=True)
     currency_id = fields.Many2one(related='company_id.currency_id', string="Currency")
     ownership = fields.Float(
         string="Ownership (%)", default=100.0, digits=(5, 2),
@@ -251,14 +254,15 @@ class OmConsolidationAccount(models.Model):
         help="Where the account shows: assets, liabilities and equity in the balance sheet, income and "
              "expense in the profit and loss.")
     rate_type = fields.Selection(
-        RATE_TYPES, string="Translation", compute='_compute_rate_type', store=True, readonly=False, precompute=True, required=True,
+        RATE_TYPES, string="Translation", compute='_compute_rate_type', store=True, readonly=False, precompute=True,
+        required=True,
         help="The rate the balances are translated at: assets and liabilities at the closing rate, income and "
              "expense at the average rate of the period, equity at the historical rate.")
     elimination = fields.Selection(
-        ELIMINATIONS, string="Elimination", required=True, default='none',
+        ELIMINATIONS, required=True, default='none',
         help="Inter-company balances and sales and purchases: the journal items whose partner is another "
              "company of the group are eliminated. Dividends: the movements of the period are eliminated.")
-    mapping_ids = fields.One2many('om.consolidation.mapping', 'group_account_id', string="Mapping")
+    mapping_ids = fields.One2many('om.consolidation.mapping', 'group_account_id')
 
     _om_code_uniq = models.Constraint('UNIQUE(group_id, code)', "The code of a group account is unique in the group.")
 
@@ -288,8 +292,7 @@ class OmConsolidationMapping(models.Model):
     group_id = fields.Many2one('om.consolidation.group', required=True, ondelete='cascade', index=True)
     sequence = fields.Integer(default=10)
     company_id = fields.Many2one(
-        'res.company', string="Company",
-        help="The company whose accounts the rule maps. Empty: every company of the group.")
+        'res.company', help="The company whose accounts the rule maps. Empty: every company of the group.")
     method = fields.Selection(MAPPING_METHODS, string="Map By", required=True, default='range')
     account_ids = fields.Many2many(
         'account.account', string="Accounts", context={'active_test': False},
@@ -297,9 +300,9 @@ class OmConsolidationMapping(models.Model):
     code_from = fields.Char(string="From Code")
     code_to = fields.Char(string="To Code")
     account_type = fields.Selection(
-        selection=lambda self: self.env['account.account']._fields['account_type'].selection, string="Account Type")
+        selection=lambda self: self.env['account.account']._fields['account_type'].selection)
     group_account_id = fields.Many2one(
-        'om.consolidation.account', string="Group Account", required=True, ondelete='cascade',
+        'om.consolidation.account', required=True, ondelete='cascade',
         domain="[('group_id', '=', group_id)]")
 
     @api.constrains('method', 'account_ids', 'code_from', 'code_to', 'account_type')
@@ -345,13 +348,12 @@ class OmConsolidationHistoricalRate(models.Model):
     _order = 'company_id, group_account_id'
 
     group_id = fields.Many2one('om.consolidation.group', required=True, ondelete='cascade', index=True)
-    company_id = fields.Many2one('res.company', string="Company", required=True)
+    company_id = fields.Many2one('res.company', required=True)
     group_account_id = fields.Many2one(
-        'om.consolidation.account', string="Group Account",
-        domain="[('group_id', '=', group_id), ('rate_type', '=', 'historical')]",
+        'om.consolidation.account', domain="[('group_id', '=', group_id), ('rate_type', '=', 'historical')]",
         help="Empty: every account of the company translated at the historical rate.")
     rate = fields.Float(
-        string="Rate", digits=0, required=True,
+        digits=0, required=True,
         help="The group currency for one unit of the currency of the company.")
 
     @api.constrains('group_id', 'company_id', 'group_account_id')
@@ -363,41 +365,3 @@ class OmConsolidationHistoricalRate(models.Model):
                 raise ValidationError(self.env._("A company has one historical rate per group account."))
 
     _om_rate_positive = models.Constraint('CHECK(rate > 0)', "A rate is above zero.")
-
-
-class OmConsolidationUnmapped(models.TransientModel):
-    """An account with a balance that maps to no account of the group chart."""
-    _name = 'om.consolidation.unmapped'
-    _description = 'Unmapped Account'
-    _order = 'company_id, code'
-
-    group_id = fields.Many2one('om.consolidation.group', readonly=True)
-    company_id = fields.Many2one('res.company', string="Company", readonly=True)
-    account_id = fields.Many2one('account.account', string="Account", readonly=True)
-    code = fields.Char(readonly=True)
-    account_type = fields.Selection(related='account_id.account_type')
-    currency_id = fields.Many2one(related='company_id.currency_id')
-    balance = fields.Monetary(readonly=True)
-
-    @api.model
-    def _om_open(self, group, date_to, date_from=False):
-        unmapped = group._om_unmapped(date_to, date_from)
-        if not unmapped:
-            return {
-                'type': 'ir.actions.client', 'tag': 'display_notification',
-                'params': {'type': 'success', 'title': self.env._("Mapping complete"),
-                           'message': self.env._("Every account with a balance maps to the group chart.")},
-            }
-        records = self.create([{
-            'group_id': group.id, 'company_id': company.id, 'account_id': account.id,
-            'code': account.with_company(company).code, 'balance': balance,
-        } for company, account, balance in unmapped])
-        return {
-            'type': 'ir.actions.act_window',
-            'name': self.env._("Unmapped Accounts"),
-            'res_model': self._name,
-            'view_mode': 'list',
-            'domain': [('id', 'in', records.ids)],
-            'context': {'create': False},
-            'target': 'new',
-        }
