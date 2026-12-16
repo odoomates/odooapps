@@ -356,7 +356,7 @@ class LayoutRenderer:
                 values = PAGE_SCREEN
             for key, value in values.items():
                 text = text.replace('{%s}' % key, value)
-            return Markup(text)
+            return text
         if kind == 'date':
             now = fields.Datetime.now()
             if element.get('format') == 'datetime':

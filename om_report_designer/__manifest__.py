@@ -3,8 +3,6 @@
     'version': '1.0',
     'author': 'Odoo Mates',
     'category': 'Productivity',
-    'description': 'Design PDF reports on a page: drag fields, move and resize them, add tables of lines, '
-                   'then print from the Print menu or run on screen.',
     'summary': 'Report Designer, Report Builder, Drag and Drop Reports, Custom PDF Reports, Print Layout',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',

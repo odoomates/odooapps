@@ -24,7 +24,7 @@ class OmReportDesign(models.Model):
 
     name = fields.Char(required=True, translate=True)
     active = fields.Boolean(default=True)
-    model_id = fields.Many2one('ir.model', string='Model', required=True, ondelete='cascade',
+    model_id = fields.Many2one('ir.model', required=True, ondelete='cascade',
                                domain=[('transient', '=', False)])
     model = fields.Char(related='model_id.model', string='Model Name', store=True, index=True)
     domain = fields.Char(default='[]', help='The records shown when the report is run from its menu.')
@@ -91,8 +91,9 @@ class OmReportDesign(models.Model):
 
     def copy_data(self, default=None):
         vals_list = super().copy_data(default=default)
-        for design, vals in zip(self, vals_list):
-            vals.setdefault('name', self.env._('%s (copy)', design.name))
+        for design, vals in zip(self, vals_list, strict=True):
+            if not (default or {}).get('name'):
+                vals['name'] = self.env._('%s (copy)', design.name)
         return vals_list
 
     @api.model
@@ -337,7 +338,7 @@ class OmReportDesign(models.Model):
     def _preview_records(self):
         try:
             records = self._records(limit=20)
-        except Exception:  # noqa: BLE001 a broken filter must not block the designer
+        except Exception:  # a broken filter must not block the designer
             records = self.env[self.model].search([], limit=20)
         return [{'id': record.id, 'name': record.display_name} for record in records]
 

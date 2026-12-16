@@ -147,7 +147,8 @@ class TestReportDesign(TransactionCase):
             {'id': 'b', 'type': 'field', 'field': 'active', 'x': 0, 'y': 7, 'w': 30, 'h': 6},
             {'id': 'c', 'type': 'field', 'field': 'child_ids', 'x': 0, 'y': 14, 'w': 60, 'h': 6},
         ])
-        html = str(renderer_design._render_html(partner, 'html', layout=check_layout(self.env, 'res.partner', date_layout)))
+        layout = check_layout(self.env, 'res.partner', date_layout)
+        html = str(renderer_design._render_html(partner, 'html', layout=layout))
         self.assertIn('✓', html)
         self.assertIn('Adam', html)
         self.assertIn('Zoe', html)
