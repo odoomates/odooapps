@@ -19,4 +19,5 @@
         'report/audit_pack_templates.xml',
         'views/menu.xml',
     ],
+    'images': ['static/description/banner.gif'],
 }
