@@ -647,19 +647,19 @@ export class StockBarcodeApp extends Component {
         this.applyCountResult(result);
     }
 
-    async setCount(quantId, qty) {
+    async setCount(quantId, qty, delta = null) {
         const result = await this.call("count_set_qty", [
             this.state.count.location.id,
             quantId,
             qty,
             this.state.countState,
+            delta,
         ]);
         this.applyCountResult(result);
     }
 
     async changeCount(line, delta) {
-        const base = line.counted === null ? 0 : Number(line.counted);
-        return this.setCount(line.id, Math.max(0, base + delta));
+        return this.setCount(line.id, null, delta);
     }
 
     countClass(line) {
