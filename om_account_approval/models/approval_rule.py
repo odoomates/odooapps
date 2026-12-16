@@ -7,6 +7,13 @@ class ApprovalRule(models.Model):
     _inherit = 'approval.rule'
 
     @api.model
+    def _get_flow(self, record, method=False):
+        """ The entries never waiting for an approval do not ask for one from their Confirm button either. """
+        if record._name == 'account.move' and method == 'action_post' and record._om_approval_exempt():
+            return self.browse()
+        return super()._get_flow(record, method)
+
+    @api.model
     def _gallery_templates(self):
         return super()._gallery_templates() + [
             {'key': 'om_account_invoice', 'icon': 'receipt_long', 'needs': ('om_account_move',),
