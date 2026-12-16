@@ -133,7 +133,8 @@ class TestKitchenRestaurant(KitchenCommon):
         self.assertEqual(self.line_of(self.pizza).sent_date, pizza_sent)
 
     def test_paid_before_last_course(self):
-        order = self.sync(table_id=self.table_5.id, lines=[Command.create(self.line_vals(self.burger))], amount_total=10)
+        order = self.sync(
+            table_id=self.table_5.id, lines=[Command.create(self.line_vals(self.burger))], amount_total=10)
         order.lines.course_id = self.env['restaurant.order.course'].create({'name': "Course 1", 'order_id': order.id})
         self.send(order)
         self.assertTrue(self.line_of(self.burger).on_hold)
