@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="om_pos_kitchen_restaurant.floor_screen_element" t-inherit="pos_restaurant.floor_screen_element" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_fp_table_number')]" position="after">
+            <div t-if="this.pos.config.hasOmKitchen" class="o_om_kitchen_table position-absolute top-0 start-0 z-2">
+                <t t-set="kitchenOrders" t-value="table.getOrders()"/>
+                <t t-call="om_pos_kitchen.OrderState"/>
+            </div>
+        </xpath>
+    </t>
+</templates>

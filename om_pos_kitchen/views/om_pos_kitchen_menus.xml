@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_om_pos_kitchen" model="ir.actions.client">
+        <field name="name">Kitchen Screen</field>
+        <field name="tag">om_pos_kitchen.app</field>
+        <field name="target">fullscreen</field>
+        <field name="path">kitchen-screen</field>
+    </record>
+
+    <menuitem id="menu_om_pos_kitchen_root"
+              name="Kitchen Screen"
+              action="action_om_pos_kitchen"
+              groups="om_pos_kitchen.group_om_pos_kitchen_user"
+              web_icon="om_pos_kitchen,static/description/icon.png"
+              sequence="51"/>
+
+    <menuitem id="menu_om_pos_kitchen_config"
+              name="Kitchen Screens"
+              action="action_om_pos_kitchen_screen"
+              parent="point_of_sale.menu_point_config_product"
+              groups="point_of_sale.group_pos_manager"
+              sequence="4"/>
+</odoo>

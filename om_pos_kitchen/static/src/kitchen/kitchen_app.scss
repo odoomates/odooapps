@@ -1,0 +1,318 @@
+// Read from a distance, used with wet hands: large text, large targets, colours that mean something.
+$om-kitchen-dark: #3E2D4F;
+$om-kitchen-main: #714B67;
+$om-kitchen-border: #D9CFDF;
+$om-kitchen-red: #B91C1C;
+$om-kitchen-amber: #B45309;
+$om-kitchen-green: #047857;
+
+// (the class twice: the button sizes of touch devices would win otherwise)
+.o_web_client .o_om_kitchen.o_om_kitchen {
+    position: relative;
+    background-color: #EFEBF2;
+    color: #1F2937;
+    font-size: 1.15rem;
+    touch-action: manipulation;
+    user-select: none;
+
+    .oi {
+        font-size: 1.4em;
+        vertical-align: middle;
+    }
+    .btn {
+        min-height: 48px;
+        font-size: 1.1rem;
+        border-radius: 10px;
+    }
+    .btn-light {
+        background-color: #FFFFFF;
+        border: 1px solid $om-kitchen-border;
+        color: $om-kitchen-dark;
+        &.active {
+            background-color: $om-kitchen-dark;
+            color: #FFFFFF;
+        }
+    }
+    h3 {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: $om-kitchen-dark;
+    }
+
+    .o_om_kitchen_header {
+        min-height: 64px;
+        flex-shrink: 0;
+        background-color: $om-kitchen-dark;
+        color: #FFFFFF;
+    }
+    .o_om_kitchen_title {
+        font-size: 1.4rem;
+        font-weight: 700;
+    }
+    .o_om_kitchen_icon, .o_om_kitchen_switch, .o_om_kitchen_tab {
+        color: #FFFFFF;
+        flex-shrink: 0;
+        &:disabled {
+            opacity: 0.35;
+            border-color: transparent;
+        }
+    }
+    .o_om_kitchen_icon {
+        min-width: 48px;
+        padding: 0;
+        &.active {
+            background-color: rgba(255, 255, 255, 0.25);
+        }
+    }
+    .o_om_kitchen_switch {
+        font-size: 1.3rem;
+        font-weight: 700;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        max-width: 260px;
+    }
+    .o_om_kitchen_tabs, .o_om_kitchen_categories {
+        overflow-x: auto;
+        flex-shrink: 0;
+    }
+    .o_om_kitchen_tabs {
+        flex-shrink: 1;
+    }
+    .o_om_kitchen_categories .btn {
+        white-space: nowrap;
+    }
+    .o_om_kitchen_tab {
+        white-space: nowrap;
+        &.active {
+            background-color: #FFFFFF;
+            color: $om-kitchen-dark;
+            font-weight: 700;
+        }
+    }
+    .o_om_kitchen_count {
+        font-weight: 700;
+        margin-inline-start: 4px;
+    }
+
+    .o_om_kitchen_banner {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+        padding: 10px 16px;
+        font-weight: 600;
+        background-color: #E0E7FF;
+        color: #3730A3;
+    }
+    .o_om_kitchen_banner_success {
+        background-color: #D1FAE5;
+        color: #065F46;
+    }
+    .o_om_kitchen_banner_warning {
+        background-color: #FEF3C7;
+        color: #92400E;
+    }
+    .o_om_kitchen_banner_danger {
+        background-color: $om-kitchen-red;
+        color: #FFFFFF;
+    }
+
+    .o_om_kitchen_grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 14px;
+        align-items: start;
+    }
+    .o_om_kitchen_tile {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        padding: 18px;
+        text-align: start;
+        background-color: #FFFFFF;
+        border: 1px solid $om-kitchen-border;
+    }
+    .o_om_kitchen_empty {
+        text-align: center;
+        padding-top: 18vh;
+        font-size: 1.6rem;
+        color: #6B5B73;
+        .oi {
+            font-size: 5rem;
+        }
+    }
+
+    .o_om_kitchen_card {
+        background-color: #FFFFFF;
+        border: 2px solid $om-kitchen-main;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .o_om_kitchen_card_header {
+        background-color: $om-kitchen-main;
+        color: #FFFFFF;
+        padding: 8px 12px;
+    }
+    @each $name, $color in (
+        ready: $om-kitchen-green, quiet: #6B7280, warning: $om-kitchen-amber, late: $om-kitchen-red
+    ) {
+        .o_om_kitchen_#{$name} {
+            border-color: $color;
+            .o_om_kitchen_card_header {
+                background-color: $color;
+            }
+        }
+    }
+    .o_om_kitchen_label {
+        font-size: 1.5rem;
+        font-weight: 700;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+    .o_om_kitchen_timer {
+        font-size: 1.4rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+    .o_om_kitchen_meta {
+        column-gap: 14px;
+        font-size: 1rem;
+    }
+    .o_om_kitchen_order_note {
+        padding: 8px 12px;
+        font-weight: 600;
+        background-color: #FEF3C7;
+        color: #78350F;
+    }
+    .o_om_kitchen_course {
+        padding: 6px 12px 2px;
+        font-size: 1rem;
+        font-weight: 700;
+        color: $om-kitchen-main;
+        border-top: 1px solid $om-kitchen-border;
+    }
+    .o_om_kitchen_line {
+        width: 100%;
+        padding: 8px 12px;
+        text-align: start;
+        font-size: 1.2rem;
+        line-height: 1.3;
+        border: 0;
+        border-top: 1px solid $om-kitchen-border;
+        border-radius: 0;
+        color: inherit;
+        background-color: #FFFFFF;
+    }
+    .o_om_kitchen_quantity {
+        min-width: 34px;
+        font-size: 1.35rem;
+        line-height: 1.2;
+        s {
+            color: $om-kitchen-red;
+            margin-inline-end: 4px;
+        }
+    }
+    .o_om_kitchen_name {
+        font-weight: 600;
+    }
+    .o_om_kitchen_small {
+        font-size: 1rem;
+        color: #4B5563;
+    }
+    .o_om_kitchen_note {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: $om-kitchen-red;
+    }
+    .o_om_kitchen_cancelled {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: $om-kitchen-red;
+    }
+    .o_om_kitchen_stage {
+        font-size: 0.95rem;
+        white-space: nowrap;
+        color: #4B5563;
+    }
+    .o_om_kitchen_started {
+        background-color: #FDE9C8;
+    }
+    .o_om_kitchen_is_ready {
+        background-color: #CDEFDF;
+    }
+    .o_om_kitchen_hold, .o_om_kitchen_done, .o_om_kitchen_pending {
+        opacity: 0.55;
+    }
+    .o_om_kitchen_hold {
+        background-color: #F3F0F5;
+    }
+    .o_om_kitchen_new {
+        box-shadow: inset 6px 0 0 #2563EB;
+    }
+    .o_om_kitchen_badge {
+        display: inline-block;
+        margin-inline-start: 8px;
+        padding: 0 8px;
+        font-size: 0.9rem;
+        font-weight: 700;
+        border-radius: 8px;
+        background-color: #2563EB;
+        color: #FFFFFF;
+    }
+    .o_om_kitchen_next {
+        font-weight: 700;
+        background-color: $om-kitchen-dark;
+        color: #FFFFFF;
+    }
+    .o_om_kitchen_seen {
+        font-weight: 700;
+        border: 2px solid $om-kitchen-red;
+        color: $om-kitchen-red;
+    }
+
+    .o_om_kitchen_summary {
+        width: 290px;
+        flex-shrink: 0;
+        background-color: #FFFFFF;
+        border-inline-start: 1px solid $om-kitchen-border;
+    }
+    .o_om_kitchen_dish, .o_om_kitchen_recent {
+        padding: 8px 0;
+        border-top: 1px solid $om-kitchen-border;
+    }
+    .o_om_kitchen_overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: rgba(31, 41, 55, 0.6);
+    }
+    .o_om_kitchen_dialog {
+        width: 94vw;
+        max-width: 680px;
+        max-height: 86vh;
+        background-color: #FFFFFF;
+        border-radius: 12px;
+    }
+}
+
+@media (max-width: 767px) {
+    .o_web_client .o_om_kitchen.o_om_kitchen {
+        .o_om_kitchen_header {
+            flex-wrap: wrap;
+            padding-top: 6px;
+            padding-bottom: 6px;
+        }
+        .o_om_kitchen_tabs {
+            order: 2;
+            width: 100%;
+        }
+        .o_om_kitchen_summary {
+            position: absolute;
+            inset: 112px 0 0 auto;
+            z-index: 5;
+        }
+    }
+}

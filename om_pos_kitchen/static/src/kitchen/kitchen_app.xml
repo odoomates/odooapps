@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_pos_kitchen.App">
+        <div class="o_om_kitchen h-100 d-flex flex-column">
+            <t t-if="this.state.view === 'home'" t-call="om_pos_kitchen.Home"/>
+            <t t-else="" t-call="om_pos_kitchen.Board"/>
+        </div>
+    </t>
+
+    <t t-name="om_pos_kitchen.Home">
+        <header class="o_om_kitchen_header d-flex align-items-center gap-2 px-3">
+            <span class="o_om_kitchen_title flex-grow-1">Choose a kitchen screen</span>
+            <button class="btn o_om_kitchen_icon" title="Exit" aria-label="Exit" t-on-click="() => this.exit()">
+                <i class="oi" data-icon="logout"/>
+            </button>
+        </header>
+        <div class="flex-grow-1 overflow-auto p-3">
+            <div t-if="this.state.screens.length" class="o_om_kitchen_grid">
+                <button t-foreach="this.state.screens" t-as="screen" t-key="screen.id" class="btn o_om_kitchen_tile"
+                        t-on-click="() => this.openScreen(screen.id)">
+                    <span class="o_om_kitchen_label" t-out="screen.name"/>
+                    <span class="text-muted" t-out="screen.configs.join(', ')"/>
+                    <span><b t-out="screen.open_tickets"/> open orders</span>
+                </button>
+            </div>
+            <div t-else="" class="o_om_kitchen_empty">
+                <i class="oi" data-icon="tv"/>
+                <p>There is no kitchen screen yet.</p>
+                <p class="fs-5">A Point of Sale administrator adds them in Point of Sale, Configuration, Kitchen Screens.</p>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="om_pos_kitchen.Board">
+        <header class="o_om_kitchen_header d-flex align-items-center gap-2 px-2">
+            <button class="btn o_om_kitchen_switch d-flex align-items-center gap-2" title="Change screen"
+                    t-on-click="() => this.chooseScreen()">
+                <span class="text-truncate" t-out="this.state.screen.name"/>
+                <i class="oi" data-icon="arrow_drop_down"/>
+            </button>
+            <nav class="o_om_kitchen_tabs d-flex gap-1 flex-grow-1">
+                <button t-foreach="this.stageTabs" t-as="tab" t-key="tab.id" class="btn o_om_kitchen_tab"
+                        data-available-offline="1" t-att-class="{ active: this.state.stageId === tab.id }"
+                        t-on-click="() => this.state.stageId = tab.id">
+                    <t t-out="tab.name"/> <span class="o_om_kitchen_count" t-out="tab.count"/>
+                </button>
+            </nav>
+            <button class="btn o_om_kitchen_icon o_om_kitchen_undo" title="Undo" aria-label="Undo"
+                    t-att-disabled="!this.state.history.length" t-on-click="() => this.undo()">
+                <i class="oi" data-icon="undo"/>
+            </button>
+            <button class="btn o_om_kitchen_icon o_om_kitchen_recent_button" title="Finished orders" aria-label="Finished orders"
+                    t-on-click="() => this.openRecent()">
+                <i class="oi" data-icon="history"/>
+            </button>
+            <button class="btn o_om_kitchen_icon o_om_kitchen_summary_button" title="Dishes to make" aria-label="Dishes to make"
+                    data-available-offline="1" t-att-class="{ active: this.state.summary }" t-on-click="() => this.toggleSummary()">
+                <i class="oi" data-icon="format_list_numbered"/>
+            </button>
+            <button data-available-offline="1" class="btn o_om_kitchen_icon o_om_kitchen_mute" t-on-click="() => this.toggleMute()"
+                    t-att-title="this.state.muted ? 'Sound off' : 'Sound on'" aria-label="Sound">
+                <i class="oi" t-att-data-icon="this.state.muted ? 'volume_off' : 'volume_up'"/>
+            </button>
+            <button class="btn o_om_kitchen_icon" title="Full screen" aria-label="Full screen" t-on-click="() => this.toggleFullscreen()">
+                <i class="oi" data-icon="fullscreen"/>
+            </button>
+            <button class="btn o_om_kitchen_icon" title="Exit" aria-label="Exit" t-on-click="() => this.exit()">
+                <i class="oi" data-icon="logout"/>
+            </button>
+        </header>
+
+        <div t-if="this.state.offlineSince" class="o_om_kitchen_banner o_om_kitchen_banner_danger o_om_kitchen_offline" role="alert">
+            <i class="oi" data-icon="warning"/>
+            <span>No connection since <t t-out="this.offlineTime"/>: new orders are not shown. Trying again...</span>
+        </div>
+        <div t-if="this.state.banner" class="o_om_kitchen_banner" role="status"
+             t-att-class="'o_om_kitchen_banner_' + this.state.banner.type" t-on-click="() => this.state.banner = null">
+            <span class="flex-grow-1" t-out="this.state.banner.message"/>
+            <i class="oi" data-icon="close"/>
+        </div>
+        <div t-foreach="this.state.failures" t-as="failure" t-key="failure_index" role="alert"
+             class="o_om_kitchen_banner o_om_kitchen_banner_danger" t-on-click="() => this.state.failures.splice(failure_index, 1)">
+            <span class="flex-grow-1" t-out="failure"/>
+            <i class="oi" data-icon="close"/>
+        </div>
+        <div t-if="this.state.soundsLocked and !this.state.muted" class="o_om_kitchen_banner o_om_kitchen_banner_info" role="status">
+            <i class="oi" data-icon="volume_up"/>
+            <span>Tap the screen once to hear new orders.</span>
+        </div>
+        <div t-if="this.state.oldTickets" class="o_om_kitchen_banner o_om_kitchen_banner_warning">
+            <span class="flex-grow-1"><b t-out="this.state.oldTickets"/> orders are older than 12 hours.</span>
+            <button class="btn btn-light o_om_kitchen_clear" t-on-click="() => this.finishOld()">Clear them</button>
+        </div>
+
+        <div t-if="this.categories.length > 1 or this.state.categoryId" class="o_om_kitchen_categories d-flex gap-2 px-3 py-2">
+            <button t-foreach="this.categories" t-as="category" t-key="category.id" data-available-offline="1" class="btn btn-light"
+                    t-att-class="{ active: this.state.categoryId === category.id }"
+                    t-on-click="() => this.chooseCategory(category)" t-out="category.name"/>
+        </div>
+
+        <div class="flex-grow-1 d-flex overflow-hidden">
+            <main class="flex-grow-1 overflow-auto p-3">
+                <div t-if="this.visibleTickets.length" class="o_om_kitchen_grid">
+                    <t t-foreach="this.visibleTickets" t-as="ticket" t-key="ticket.id" t-call="om_pos_kitchen.Ticket"/>
+                </div>
+                <div t-else="" class="o_om_kitchen_empty">
+                    <i class="oi" data-icon="check_circle"/>
+                    <p>Nothing to prepare</p>
+                </div>
+            </main>
+            <aside t-if="this.state.summary" class="o_om_kitchen_summary overflow-auto p-3">
+                <h3>Dishes to make</h3>
+                <div t-foreach="this.summary" t-as="dish" t-key="dish.key" class="o_om_kitchen_dish d-flex gap-2">
+                    <b class="o_om_kitchen_quantity" t-out="this.quantity(dish.quantity)"/>
+                    <div class="flex-grow-1">
+                        <div t-out="dish.name"/>
+                        <div t-if="dish.attributes" class="o_om_kitchen_small" t-out="dish.attributes"/>
+                        <div t-if="dish.later" class="o_om_kitchen_small">+ <t t-out="this.quantity(dish.later)"/> in a later course</div>
+                    </div>
+                </div>
+                <p t-if="!this.summary.length" class="text-muted">Nothing to prepare</p>
+            </aside>
+        </div>
+
+        <div t-if="this.state.recent" class="o_om_kitchen_overlay" t-on-click.self="() => this.state.recent = null">
+            <div class="o_om_kitchen_dialog d-flex flex-column">
+                <div class="d-flex align-items-center p-3">
+                    <h3 class="flex-grow-1 m-0">Finished orders</h3>
+                    <button class="btn" title="Close" aria-label="Close" t-on-click="() => this.state.recent = null">
+                        <i class="oi" data-icon="close"/>
+                    </button>
+                </div>
+                <div class="overflow-auto px-3 pb-3">
+                    <div t-foreach="this.state.recent" t-as="ticket" t-key="ticket.id" class="o_om_kitchen_recent d-flex align-items-center gap-3">
+                        <div class="flex-grow-1">
+                            <div><b t-out="ticket.label"/> <span class="text-muted"><t t-out="ticket.name"/>, <t t-out="this.finishTime(ticket)"/></span></div>
+                            <div class="o_om_kitchen_small">
+                                <t t-foreach="ticket.lines" t-as="line" t-key="line.id"><t t-if="line_index">, </t><t t-out="this.quantity(line.quantity)"/> <t t-out="line.name"/></t>
+                            </div>
+                        </div>
+                        <button class="btn btn-light text-nowrap" t-on-click="() => this.recall(ticket)">
+                            <i class="oi" data-icon="undo"/> Bring back
+                        </button>
+                    </div>
+                    <p t-if="!this.state.recent.length" class="text-muted">No finished order yet.</p>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="om_pos_kitchen.Ticket">
+        <article class="o_om_kitchen_card d-flex flex-column" t-att-class="this.ticketClass(ticket)" t-att-data-ticket="ticket.id">
+            <div class="o_om_kitchen_card_header">
+                <div class="d-flex align-items-start gap-2">
+                    <span class="o_om_kitchen_label flex-grow-1" t-out="ticket.label"/>
+                    <span class="o_om_kitchen_timer" t-out="this.timer(ticket)"/>
+                </div>
+                <div class="o_om_kitchen_meta d-flex flex-wrap">
+                    <span t-if="ticket.name and !ticket.label.includes(ticket.name)" t-out="'#' + ticket.name"/>
+                    <span t-if="ticket.service" t-out="ticket.service"/>
+                    <b t-if="ticket.preset_time">For <t t-out="this.presetTime(ticket)"/></b>
+                    <span t-if="ticket.waiter" t-out="ticket.waiter"/>
+                    <span t-if="this.state.screen.configs.length > 1" t-out="ticket.config"/>
+                </div>
+            </div>
+            <div t-if="ticket.note or ticket.customer_note" class="o_om_kitchen_order_note">
+                <div t-if="ticket.note" t-out="ticket.note"/>
+                <div t-if="ticket.customer_note" t-out="ticket.customer_note"/>
+            </div>
+            <div class="o_om_kitchen_lines flex-grow-1">
+                <t t-set="lines" t-value="this.visibleLines(ticket)"/>
+                <t t-foreach="lines" t-as="line" t-key="line.id">
+                    <div t-if="line.course and (!line_index or lines[line_index - 1].course !== line.course)" class="o_om_kitchen_course">
+                        <t t-out="line.course"/><t t-if="line.on_hold">: wait</t>
+                    </div>
+                    <button class="btn o_om_kitchen_line d-flex gap-2" t-att-class="this.lineClass(line)" t-att-data-line="line.id"
+                            t-on-click="() => this.tapLine(line)">
+                        <span class="o_om_kitchen_quantity">
+                            <s t-if="line.cancelled" t-out="this.quantity(line.quantity + line.cancelled)"/>
+                            <b t-if="line.quantity" t-out="this.quantity(line.quantity)"/>
+                        </span>
+                        <span class="flex-grow-1">
+                            <span class="o_om_kitchen_name d-block">
+                                <s t-if="!line.quantity" t-out="line.name"/><t t-else="" t-out="line.name"/>
+                                <span t-if="line.highlight and !line.done and line.quantity" class="o_om_kitchen_badge">New</span>
+                            </span>
+                            <span t-if="line.attributes" class="o_om_kitchen_small d-block" t-out="line.attributes"/>
+                            <span t-if="line.combo" class="o_om_kitchen_small d-block" t-out="line.combo"/>
+                            <span t-if="line.note" class="o_om_kitchen_note d-block" t-out="line.note"/>
+                            <span t-if="line.customer_note" class="o_om_kitchen_note d-block" t-out="line.customer_note"/>
+                            <span t-if="line.cancelled" class="o_om_kitchen_cancelled d-block"><t t-out="this.quantity(line.cancelled)"/> cancelled</span>
+                        </span>
+                        <span t-if="line.quantity" class="o_om_kitchen_stage" t-out="this.stageName(line)"/>
+                    </button>
+                </t>
+            </div>
+            <div class="d-flex gap-2 p-2">
+                <t t-set="cancelled" t-value="this.toAcknowledge(ticket)"/>
+                <button t-if="cancelled.length" class="btn o_om_kitchen_seen flex-grow-1" t-on-click="() => this.acknowledge(cancelled)">
+                    <i class="oi" data-icon="check"/> Cancellation seen
+                </button>
+                <t t-set="next" t-value="this.nextStage(ticket)"/>
+                <button t-if="next" class="btn o_om_kitchen_next flex-grow-1" t-on-click="() => this.tapTicket(ticket)">
+                    <t t-out="next.name"/> <i class="oi" data-icon="arrow_forward"/>
+                </button>
+            </div>
+        </article>
+    </t>
+</templates>
