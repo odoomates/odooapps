@@ -1,0 +1,81 @@
+$om-barcode-order-colors: #714B67, #0E7490, #B45309, #15803D, #1D4ED8, #BE185D, #4D7C0F, #7C3AED;
+
+.o_om_barcode {
+    .o_om_barcode_orders {
+        flex-shrink: 0;
+        overflow-x: auto;
+    }
+
+    .o_om_barcode_order {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 0 0 auto;
+        max-width: 240px;
+        min-height: 52px;
+        padding: 6px 10px;
+        border: 2px solid #E8DFEC;
+        border-radius: 12px;
+        background-color: #FFFFFF;
+        color: #2F2540;
+        text-align: left;
+        &.o_om_barcode_order_ready {
+            background-color: #D1FAE5;
+        }
+        &.o_om_barcode_order_on {
+            border-color: #714B67;
+        }
+        .o_om_barcode_order_text {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            line-height: 1.2;
+        }
+        .o_om_barcode_order_progress {
+            font-weight: 700;
+        }
+    }
+
+    .o_om_barcode_order_number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        min-width: 30px;
+        height: 30px;
+        padding: 0 6px;
+        border-radius: 15px;
+        color: #FFFFFF;
+        font-weight: 800;
+        @each $color in $om-barcode-order-colors {
+            &.o_om_barcode_order_#{index($om-barcode-order-colors, $color) - 1} {
+                background-color: $color;
+            }
+        }
+    }
+
+    .o_om_barcode_question {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        background-color: rgba(47, 37, 64, 0.5);
+        .o_om_barcode_question_box {
+            width: 100%;
+            max-width: 640px;
+            max-height: 90%;
+            overflow-y: auto;
+            padding: 16px;
+            border-radius: 16px 16px 0 0;
+            background-color: #FFFFFF;
+        }
+        @media (min-width: 768px) {
+            align-items: center;
+            .o_om_barcode_question_box {
+                border-radius: 16px;
+            }
+        }
+    }
+}
