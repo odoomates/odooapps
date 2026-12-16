@@ -60,6 +60,17 @@ class PurchaseOrder(models.Model):
             vals['discount'] = discount
         return vals
 
+    def _om_qa_add(self, items):
+        before = self.order_line
+        result = super()._om_qa_add(items)
+        # a line created in another unit than the product's gets the price of one product unit: computed
+        # again in its own unit, but not where a price was given
+        for line in self.order_line - before:
+            if line.uom_id != line.product_id.uom_id and line.price_unit == line.technical_price_unit:
+                line.price_unit = line.technical_price_unit = 0.0
+                line._compute_price_unit_and_date_planned_and_name()
+        return result
+
     def _om_qa_history_lines(self):
         partner = self._om_qa_partner()
         return self.env['purchase.order.line'].search([
