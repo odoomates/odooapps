@@ -1,0 +1,315 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_stock_barcode_desktop.Desk">
+        <div class="o_om_desk h-100 d-flex flex-column">
+            <header class="o_om_desk_header d-flex align-items-center gap-1 px-3">
+                <span class="o_om_desk_title me-3">Warehouse Desk</span>
+                <button class="btn o_om_desk_tab" t-att-class="this.state.tab === 'products' ? 'o_om_desk_tab_on' : ''"
+                        t-on-click="() => this.openTab('products')">
+                    <i class="oi" data-icon="grid_view"/> <span>Products</span>
+                </button>
+                <button class="btn o_om_desk_tab" t-att-class="this.state.tab === 'ready' ? 'o_om_desk_tab_on' : ''"
+                        t-on-click="() => this.openTab('ready')">
+                    <i class="oi" data-icon="task_alt"/> <span>Ready Transfers</span>
+                </button>
+                <button class="btn o_om_desk_tab" t-att-class="this.state.tab === 'today' ? 'o_om_desk_tab_on' : ''"
+                        t-on-click="() => this.openTab('today')">
+                    <i class="oi" data-icon="today"/> <span>Today</span>
+                </button>
+                <div t-if="this.state.busy" class="o_om_desk_busy"/>
+            </header>
+            <div t-if="this.state.feedback and this.state.feedback.message" class="o_om_desk_feedback d-flex align-items-center gap-2 px-3"
+                 t-att-class="'o_om_desk_feedback_' + this.state.feedback.type" role="status">
+                <span class="flex-grow-1" t-out="this.state.feedback.message"/>
+                <t t-if="this.state.feedback.picking_id">
+                    <button class="btn btn-sm btn-light" t-on-click="() => this.openPicking(this.state.feedback.picking_id)">Open</button>
+                    <button class="btn btn-sm btn-light" t-on-click="() => this.printLabels('picking', this.state.feedback.picking_id)">Labels</button>
+                </t>
+                <button class="btn btn-sm" t-on-click="() => this.show(null)" aria-label="Close" title="Close"><i class="oi" data-icon="close"/></button>
+            </div>
+            <t t-if="this.state.tab === 'products'" t-call="om_stock_barcode_desktop.Products"/>
+            <t t-elif="this.state.tab === 'ready'" t-call="om_stock_barcode_desktop.Ready"/>
+            <t t-elif="this.state.today" t-call="om_stock_barcode_desktop.Today"/>
+        </div>
+    </t>
+
+    <!-- Product grid and quick transfer -->
+    <t t-name="om_stock_barcode_desktop.Products">
+        <div class="o_om_desk_main flex-grow-1">
+            <section class="o_om_desk_left d-flex flex-column">
+                <div class="o_om_desk_toolbar d-flex flex-wrap gap-2 p-2">
+                    <input type="search" class="form-control o_om_desk_search" placeholder="Search or scan a product"
+                           autocomplete="off" t-att-value="this.state.search" t-on-input="this.onSearch" t-on-keydown="this.onSearchKeydown"/>
+                    <select class="form-select o_om_desk_category" aria-label="Category" t-on-change="this.onCategory">
+                        <option value="0">All categories</option>
+                        <option t-foreach="this.state.categories" t-as="category" t-key="category.id" t-att-value="category.id"
+                                t-att-selected="category.id === this.state.categoryId" t-out="category.name"/>
+                    </select>
+                    <button class="btn o_om_desk_in_stock" t-att-class="this.state.inStock ? 'btn-primary' : 'btn-light'"
+                            t-att-aria-pressed="this.state.inStock ? 'true' : 'false'" t-on-click="() => this.toggleInStock()">In stock</button>
+                </div>
+                <div t-if="this.stockLocation" class="o_om_desk_where px-3 pb-1">
+                    <i class="oi" data-icon="location_on"/> Stock in <strong t-out="this.stockLocation.name"/>
+                </div>
+                <div class="o_om_desk_scroll flex-grow-1 px-2 pb-2">
+                    <div t-if="!this.state.products.length and !this.state.busy" class="text-center text-muted p-5">No product found.</div>
+                    <div class="o_om_desk_grid">
+                        <div t-foreach="this.state.products" t-as="product" t-key="product.id" class="o_om_desk_card" t-att-data-product-id="product.id">
+                            <button class="o_om_desk_card_main" t-on-click="() => this.addProduct(product)">
+                                <span class="o_om_desk_photo"><img t-att-src="product.image" alt="" loading="lazy"/></span>
+                                <span class="o_om_desk_card_name" t-att-title="product.name" t-out="product.name"/>
+                                <t t-set="figures" t-value="this.state.figures[product.id]"/>
+                                <span t-if="figures.storable" class="o_om_desk_figures">
+                                    <span><small>On hand</small><b t-out="this.fmt(figures.on_hand)"/></span>
+                                    <span><small>Reserved</small><b t-out="this.fmt(figures.reserved)"/></span>
+                                    <span t-att-class="this.freeClass(product)"><small>Free</small><b t-out="this.fmt(figures.free)"/></span>
+                                </span>
+                                <span t-else="" class="o_om_desk_untracked">Quantity not tracked</span>
+                            </button>
+                            <span t-if="this.cartQty(product)" class="o_om_desk_in_cart badge rounded-pill" t-out="this.fmt(this.cartQty(product))"/>
+                            <button class="btn o_om_desk_info" t-on-click="() => this.showDetails(product)" aria-label="Where it is" title="Where it is"><i class="oi" data-icon="info"/></button>
+                        </div>
+                    </div>
+                    <div t-if="this.state.more" class="text-center p-3">
+                        <button class="btn btn-light o_om_desk_more" t-on-click="() => this.loadProducts(true)">Show more</button>
+                    </div>
+                </div>
+                <t t-if="this.state.details" t-call="om_stock_barcode_desktop.Details"/>
+            </section>
+            <t t-call="om_stock_barcode_desktop.Cart"/>
+        </div>
+    </t>
+
+    <t t-name="om_stock_barcode_desktop.Details">
+        <t t-set="details" t-value="this.state.details"/>
+        <div class="o_om_desk_details d-flex flex-column">
+            <div class="d-flex align-items-center gap-2 p-3 border-bottom">
+                <strong class="flex-grow-1" t-out="details.name"/>
+                <button class="btn btn-light" t-on-click="() => this.printLabels('product', details.id)">Print labels</button>
+                <button class="btn btn-light o_om_desk_details_close" t-on-click="() => { this.state.details = null; }" aria-label="Close" title="Close"><i class="oi" data-icon="close"/></button>
+            </div>
+            <div class="overflow-auto p-3">
+                <h6>Where it is</h6>
+                <div t-if="!details.quants.length" class="text-muted mb-3">Nothing in stock.</div>
+                <table t-else="" class="table table-sm o_om_desk_table">
+                    <thead><tr><th>Location</th><th>Lot / Package</th><th class="text-end">On hand</th><th class="text-end">Reserved</th><th class="text-end">Free</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="details.quants" t-as="quant" t-key="quant.id">
+                            <td t-out="quant.location"/>
+                            <td><t t-out="quant.lot"/> <t t-out="quant.package"/></td>
+                            <td class="text-end" t-out="this.fmt(quant.quantity)"/>
+                            <td class="text-end" t-out="this.fmt(quant.reserved)"/>
+                            <td class="text-end fw-bold" t-out="this.fmt(quant.free)"/>
+                        </tr>
+                    </tbody>
+                </table>
+                <t t-if="details.holders.length">
+                    <h6 class="mt-3">Reserved for</h6>
+                    <table class="table table-sm o_om_desk_table">
+                        <thead><tr><th>Transfer</th><th>Contact</th><th>Location</th><th class="text-end">Quantity</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="details.holders" t-as="holder" t-key="holder_index">
+                                <td><button class="btn btn-link p-0" t-on-click="() => this.openPicking(holder.id)" t-out="holder.name"/></td>
+                                <td t-out="holder.partner"/>
+                                <td><t t-out="holder.location"/> <t t-out="holder.lot"/></td>
+                                <td class="text-end"><t t-out="this.fmt(holder.quantity)"/> <t t-out="holder.uom"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </t>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="om_stock_barcode_desktop.Place">
+        <div class="o_om_desk_place">
+            <button class="btn o_om_desk_place_btn" t-att-data-kind="kind" t-att-disabled="locked"
+                    t-att-class="value ? '' : 'o_om_desk_place_empty'" t-on-click="() => this.openPicker(kind)">
+                <small t-out="label"/>
+                <span t-out="value ? value.name : empty"/>
+            </button>
+            <div t-if="this.state.picker and this.state.picker.kind === kind" class="o_om_desk_picker">
+                <input type="search" class="form-control" placeholder="Search" autocomplete="off" t-on-input="this.onPickerSearch"/>
+                <button t-foreach="this.state.picker.rows" t-as="row" t-key="row.id" class="btn o_om_desk_picker_row"
+                        t-on-click="() => this.pick(row)" t-out="row.name"/>
+                <div t-if="!this.state.picker.rows.length" class="text-muted p-2">Nothing found.</div>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="om_stock_barcode_desktop.Cart">
+        <t t-set="code" t-value="this.operationCode"/>
+        <aside class="o_om_desk_cart d-flex flex-column">
+            <div class="o_om_desk_operations d-flex flex-wrap gap-1 p-2">
+                <button t-foreach="this.state.operations" t-as="op" t-key="op.id" class="btn o_om_desk_operation" t-att-data-code="op.code"
+                        t-att-class="op.id === this.state.operationId ? 'o_om_desk_operation_on' : ''" t-on-click="() => this.changeOperation(op)">
+                    <i class="oi" t-att-data-icon="this.icons[op.code]"/>
+                    <span><t t-out="op.name"/><small t-if="this.state.operations.length > 3" class="d-block" t-out="op.warehouse"/></span>
+                </button>
+            </div>
+            <div class="px-2">
+                <t t-call="om_stock_barcode_desktop.Place" kind="'source'" value="this.state.source" locked="code === 'incoming'" label.translate="From" empty.translate="Choose a location"/>
+                <t t-call="om_stock_barcode_desktop.Place" kind="'dest'" value="this.state.dest" locked="code === 'outgoing'" label.translate="To" empty.translate="Choose a location"/>
+                <t t-if="code !== 'internal'" t-call="om_stock_barcode_desktop.Place" kind="'partner'" value="this.state.partner" locked="false" label.translate="Contact" empty.translate="None"/>
+            </div>
+            <div class="o_om_desk_scroll flex-grow-1 p-2">
+                <div t-if="!this.state.cart.length" class="text-center text-muted p-4">Click or scan products to move them.</div>
+                <div t-foreach="this.state.cart" t-as="line" t-key="line.key" class="o_om_desk_line" t-att-class="this.isShort(line) ? 'o_om_desk_line_short' : ''">
+                    <div class="d-flex align-items-start gap-2">
+                        <span class="flex-grow-1 fw-bold" t-out="line.product.name"/>
+                        <button class="btn o_om_desk_small" t-on-click="() => this.removeLine(line)" aria-label="Remove" title="Remove"><i class="oi" data-icon="delete"/></button>
+                    </div>
+                    <div class="d-flex align-items-center gap-1 mt-1">
+                        <t t-if="line.product.tracking === 'serial' and this.lotsWanted">
+                            <span class="flex-grow-1">1 <t t-out="line.product.uom"/></span>
+                        </t>
+                        <t t-else="">
+                            <button class="btn o_om_desk_small" t-on-click="() => this.changeQty(line, -1)" aria-label="One less" title="One less"><i class="oi" data-icon="remove"/></button>
+                            <input type="number" min="0" step="any" class="form-control o_om_desk_qty" aria-label="Quantity"
+                                   t-att-value="line.qty" t-on-input="(ev) => this.onQty(line, ev)"/>
+                            <button class="btn o_om_desk_small" t-on-click="() => this.changeQty(line, 1)" aria-label="One more" title="One more"><i class="oi" data-icon="add"/></button>
+                            <span class="flex-grow-1 text-muted" t-out="line.product.uom"/>
+                        </t>
+                        <button t-if="this.isTracked(line)" class="btn btn-link p-0 o_om_desk_split" t-on-click="() => this.splitLine(line)">Another lot</button>
+                    </div>
+                    <t t-if="this.isTracked(line)">
+                        <input t-if="this.lotsTyped" type="text" class="form-control mt-1 o_om_desk_lot" placeholder="Lot or serial number"
+                               t-att-value="line.lot" t-on-input="(ev) => this.onLot(line, ev)"/>
+                        <select t-else="" class="form-select mt-1 o_om_desk_lot" aria-label="Lot or serial number" t-on-change="(ev) => this.onLot(line, ev)">
+                            <option value="" t-att-selected="!line.lot">First lot to go</option>
+                            <option t-foreach="line.lots" t-as="lot" t-key="lot.name" t-att-value="lot.name" t-att-selected="lot.name === line.lot">
+                                <t t-out="lot.name"/> (<t t-out="this.fmt(lot.free)"/> free)<t t-if="lot.expiry"> - <t t-out="this.date(lot.expiry)"/></t>
+                            </option>
+                        </select>
+                    </t>
+                    <div t-if="this.isShort(line)" class="o_om_desk_short mt-1"><i class="oi" data-icon="warning"/> <t t-out="this.shortText(line)"/></div>
+                </div>
+            </div>
+            <div t-if="this.state.missing" class="o_om_desk_missing p-3" role="alert">
+                <strong>Not enough free stock</strong>
+                <table class="table table-sm mb-2">
+                    <thead><tr><th>Product</th><th class="text-end">Asked</th><th class="text-end">On hand</th><th class="text-end">Free</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="this.state.missing" t-as="row" t-key="row_index">
+                            <td><t t-out="row.product"/> <span t-if="row.lot" class="text-muted" t-out="row.lot"/></td>
+                            <td class="text-end" t-out="this.fmt(row.asked)"/>
+                            <td class="text-end" t-out="this.fmt(row.on_hand)"/>
+                            <td class="text-end" t-out="this.fmt(row.free)"/>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-primary o_om_desk_move_free" t-on-click="() => this.transfer('available')">Move what is free</button>
+                    <button class="btn btn-light o_om_desk_move_all" t-on-click="() => this.transfer('all')">Move everything</button>
+                    <button class="btn btn-link" t-on-click="() => { this.state.missing = null; }">Change the list</button>
+                </div>
+            </div>
+            <footer t-else="" class="o_om_desk_footer d-flex align-items-center gap-2 p-2">
+                <button class="btn btn-light" t-att-disabled="!this.state.cart.length" t-on-click="() => this.clearCart()">Clear</button>
+                <button class="btn btn-primary flex-grow-1 o_om_desk_transfer" t-att-disabled="!this.canTransfer" t-on-click="() => this.transfer()">
+                    <t t-if="this.state.cart.length and !this.state.dest">Choose where they go</t>
+                    <t t-else="">Validate <t t-if="this.state.cart.length">(<t t-out="this.cartTotal"/>)</t></t>
+                </button>
+            </footer>
+        </aside>
+    </t>
+
+    <!-- Ready transfers -->
+    <t t-name="om_stock_barcode_desktop.Ready">
+        <div class="o_om_desk_toolbar d-flex flex-wrap align-items-center gap-2 p-2">
+            <input type="search" class="form-control o_om_desk_search" placeholder="Search transfers, contacts, products" autocomplete="off"
+                   t-att-value="this.state.readySearch" t-on-input="this.onReadySearch"/>
+            <select class="form-select o_om_desk_category" aria-label="Operation" t-on-change="this.onReadyType">
+                <option value="0">All operations</option>
+                <option t-foreach="this.state.operations" t-as="op" t-key="op.id" t-att-value="op.id"
+                        t-att-selected="op.id === this.state.readyType"><t t-if="op.warehouse"><t t-out="op.warehouse"/>: </t><t t-out="op.name"/></option>
+            </select>
+            <button class="btn btn-light" t-att-disabled="this.state.progress" t-on-click="() => this.reloadReady()"><i class="oi" data-icon="refresh"/> Refresh</button>
+            <span class="flex-grow-1"/>
+            <button class="btn btn-primary o_om_desk_validate" t-att-disabled="!this.selectedRows.length or this.state.progress" t-on-click="() => this.validateSelected()">
+                <t t-if="this.state.progress"><t t-out="this.state.progress.done"/> / <t t-out="this.state.progress.total"/></t>
+                <t t-else="">Validate (<t t-out="this.selectedRows.length"/>)</t>
+            </button>
+        </div>
+        <div class="o_om_desk_scroll flex-grow-1 px-2 pb-2">
+            <div t-if="!this.state.ready.length" class="text-center text-muted p-5">No transfer is ready.</div>
+            <table t-else="" class="table o_om_desk_table o_om_desk_ready">
+                <thead>
+                    <tr>
+                        <th class="o_om_desk_check"><input type="checkbox" class="form-check-input" aria-label="Select all" t-att-checked="this.allSelected" t-on-change="() => this.toggleAll()"/></th>
+                        <th>Transfer</th><th>Operation</th><th>Contact</th><th>Source Document</th><th>Scheduled</th><th class="text-end">Products</th><th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="this.state.ready" t-as="row" t-key="row.id" t-att-data-picking-id="row.id">
+                        <td class="o_om_desk_check"><input type="checkbox" class="form-check-input" t-att-aria-label="row.name" t-att-disabled="!this.canSelect(row) or this.state.progress"
+                                                           t-att-checked="!!this.state.selected[row.id]" t-on-change="() => this.toggleRow(row)"/></td>
+                        <td><button class="btn btn-link p-0 fw-bold" t-on-click="() => this.openPicking(row.id)" t-out="row.name"/></td>
+                        <td t-out="row.type"/>
+                        <td t-out="row.partner"/>
+                        <td t-out="row.origin"/>
+                        <td t-att-class="row.late ? 'text-danger' : ''" t-out="this.date(row.date)"/>
+                        <td class="text-end" t-out="row.products"/>
+                        <td>
+                            <t t-set="result" t-value="this.state.results[row.id]"/>
+                            <span t-if="result" class="o_om_desk_result" t-att-class="'o_om_desk_result_' + result.result" t-out="result.message"/>
+                            <span t-elif="row.started" class="o_om_desk_result o_om_desk_result_attention">Started in the Barcode app</span>
+                            <span t-elif="row.short" class="o_om_desk_result o_om_desk_result_attention">Partly reserved</span>
+                            <span t-else="" class="o_om_desk_result">Ready</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </t>
+
+    <!-- Today -->
+    <t t-name="om_stock_barcode_desktop.Today">
+        <t t-set="today" t-value="this.state.today"/>
+        <div class="o_om_desk_scroll flex-grow-1 p-3">
+            <div class="d-flex flex-wrap gap-2 mb-3 align-items-stretch">
+                <div t-foreach="this.todayTotals" t-as="total" t-key="total.code" class="o_om_desk_total" t-att-data-code="total.code">
+                    <i class="oi" t-att-data-icon="total.icon"/>
+                    <span><b t-out="total.count"/><small t-out="total.name"/></span>
+                </div>
+                <span class="flex-grow-1"/>
+                <button class="btn align-self-center o_om_desk_mine" t-att-class="this.state.mine ? 'btn-primary' : 'btn-light'"
+                        t-att-aria-pressed="this.state.mine ? 'true' : 'false'" t-on-click="() => this.toggleMine()"><i class="oi" data-icon="person"/> Only mine</button>
+            </div>
+            <div t-if="!today.pickings.length and !today.counts.length" class="text-center text-muted p-5">Nothing done yet today.</div>
+            <table t-if="today.pickings.length" class="table o_om_desk_table">
+                <thead><tr><th>Time</th><th>Transfer</th><th>Operation</th><th>Contact</th><th>Products</th><th>User</th></tr></thead>
+                <tbody>
+                    <tr t-foreach="today.pickings" t-as="row" t-key="row.id">
+                        <td t-out="this.time(row.date)"/>
+                        <td><button class="btn btn-link p-0 fw-bold" t-on-click="() => this.openPicking(row.id)" t-out="row.name"/></td>
+                        <td t-out="row.type"/>
+                        <td t-out="row.partner"/>
+                        <td>
+                            <div t-foreach="row.lines" t-as="line" t-key="line_index"><t t-out="this.fmt(line.quantity)"/> <t t-out="line.uom"/> <t t-out="line.product"/></div>
+                            <small t-if="row.more" class="text-muted"><t t-out="row.more"/> more</small>
+                        </td>
+                        <td t-out="row.user"/>
+                    </tr>
+                </tbody>
+            </table>
+            <t t-if="today.counts.length">
+                <h6 class="mt-4">Stock Adjustments</h6>
+                <table class="table o_om_desk_table">
+                    <thead><tr><th>Time</th><th>Product</th><th>Location</th><th>Reference</th><th class="text-end">Difference</th><th>User</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="today.counts" t-as="row" t-key="row.id">
+                            <td t-out="this.time(row.date)"/>
+                            <td t-out="row.product"/>
+                            <td t-out="row.location"/>
+                            <td t-out="row.reference"/>
+                            <td class="text-end"><t t-if="row.quantity > 0">+</t><t t-out="this.fmt(row.quantity)"/> <t t-out="row.uom"/></td>
+                            <td t-out="row.user"/>
+                        </tr>
+                    </tbody>
+                </table>
+            </t>
+        </div>
+    </t>
+</templates>
