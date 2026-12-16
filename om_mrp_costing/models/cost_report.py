@@ -1,6 +1,6 @@
 from bisect import bisect_right
 from collections import defaultdict
-from datetime import datetime, time, timedelta, timezone
+from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from odoo import api, fields, models
@@ -83,11 +83,12 @@ class OmMrpCostReport(models.AbstractModel):
 
     @api.model
     def _om_sort_nodes(self, nodes, options):
-        super()._om_sort_nodes(nodes, options)
+        res = super()._om_sort_nodes(nodes, options)
         sort = options.get('sort') or {}
         if nodes and nodes[0]['dim'] == 'month' and sort.get('key', 'name') == 'name':
             # the months in the order of the calendar, not of their names
             nodes.sort(key=lambda node: node['res_id'], reverse=sort.get('dir') == 'desc')
+        return res
 
     @api.model
     def _om_digits(self):
@@ -102,13 +103,13 @@ class OmMrpCostReport(models.AbstractModel):
         try:
             return ZoneInfo(self.env.context.get('tz') or self.env.user.tz or 'UTC')
         except (ZoneInfoNotFoundError, ValueError):
-            return timezone.utc
+            return UTC
 
     @api.model
     def _om_day_start(self, day):
         """The first instant of ``day`` in the time zone of the user, as a naive UTC datetime."""
         local = datetime.combine(fields.Date.to_date(day), time.min).replace(tzinfo=self._om_timezone())
-        return local.astimezone(timezone.utc).replace(tzinfo=None)
+        return local.astimezone(UTC).replace(tzinfo=None)
 
     @api.model
     def _om_order_domain(self, options):
@@ -175,7 +176,7 @@ class OmMrpCostReport(models.AbstractModel):
         result = []
         for production in productions:
             company = production.company_id
-            day = production.date_finished.replace(tzinfo=timezone.utc).astimezone(tz).date()
+            day = production.date_finished.replace(tzinfo=UTC).astimezone(tz).date()
             rate = 1.0
             if company.currency_id != target:
                 if (company, day) not in rates:
@@ -308,11 +309,12 @@ class OmMrpCostReport(models.AbstractModel):
         lines = []
         for key in dict.fromkeys([*plan['operations'], *done]):
             planned = plan['operations'].get(key)
+            planned_hours, planned_rate = self._om_planned_time(planned, made) if planned else (0.0, None)
             cell = done.get(key)
             workorders = cell['workorders'] if cell else self.env['mrp.workorder']
             workcenter = workorders.workcenter_id[:1] or planned['workcenter']
             lines.append(self._om_cost_line(
-                planned['minutes'](made) / 60 if planned else 0.0, planned['rate'] if planned else None,
+                planned_hours, planned_rate,
                 cell['hours'] if cell else 0.0, (cell['cost'] if cell else 0.0) * rate, rate,
                 name=workorders[:1].name or planned['name'],
                 workcenter_id=workcenter.id, workcenter_name=workcenter.display_name or '',
@@ -331,8 +333,8 @@ class OmMrpCostReport(models.AbstractModel):
     @api.model
     def _om_plans(self, productions, raw):
         """{production id: {'basis', 'quantity', 'extra_cost', 'components': {product: (quantity, price)},
-        'byproducts': {product: (quantity, share)}, 'operations': {key: {'minutes': function of the quantity
-        made, 'rate', 'name', 'workcenter'}}}}"""
+        'byproducts': {product: (quantity, share)}, 'operations': {key: {'name', 'workcenter', 'parts':
+        [(function giving the minutes for the quantity made, rate)]}}}}"""
         result = {}
         kept = self.env['om.mrp.cost.plan'].search([('production_id', 'in', productions.ids)])
         for plan in kept:
@@ -353,17 +355,18 @@ class OmMrpCostReport(models.AbstractModel):
 
     @api.model
     def _om_add_operation(self, operations, key, name, workcenter, rate, minutes):
-        """Two work orders of the same operation, or of the same name, are one line at their average rate."""
-        other = operations.get(key)
-        if other:
-            first, first_rate = other['minutes'], other['rate']
-            second = minutes
+        """Two work orders of the same operation, or of the same name, are one line: each part keeps its rate."""
+        operation = operations.setdefault(key, {'name': name, 'workcenter': workcenter, 'parts': []})
+        operation['parts'].append((minutes, rate))
 
-            def minutes(made):
-                return first(made) + second(made)
-
-            rate = (first_rate + rate) / 2
-        operations[key] = {'name': name, 'workcenter': workcenter, 'rate': rate, 'minutes': minutes}
+    @api.model
+    def _om_planned_time(self, operation, made):
+        """(planned hours, planned hourly cost) to make a quantity; the rates are weighted by their hours."""
+        parts = [(minutes(made) / 60, rate) for minutes, rate in operation['parts']]
+        hours = sum(part_hours for part_hours, _rate in parts)
+        if not hours:
+            return 0.0, sum(rate for _hours, rate in parts) / len(parts)
+        return hours, sum(part_hours * rate for part_hours, rate in parts) / hours
 
     @api.model
     def _om_rebuilt_plans(self, productions, raw):

@@ -358,6 +358,21 @@ class TestMrpCosting(TransactionCase):
         self.assertAlmostEqual(cost['time_actual'], 45.0)
         self.assertAlmostEqual(cost['stock_diff'], 0.0, 2)
 
+    def test_same_name_at_two_rates(self):
+        """Two work orders of the same name are one line: 10 minutes at 60 and 50 minutes at 30 cost 35."""
+        table = self._product('Table', 0.0, 'average')
+        slow = self.workcenter.copy({'name': 'Slow Press', 'costs_hour': 30.0})
+        order = self._order(table, 10, self._bom(table, [(self.steel, 2)]), confirm=False)
+        order.workorder_ids = [Command.create({
+            'name': 'Pressing', 'workcenter_id': workcenter.id, 'duration_expected': minutes,
+        }) for workcenter, minutes in ((self.workcenter, 10), (slow, 50))]
+        order.action_confirm()
+        self.assertEqual(order.workorder_ids.mapped('duration_expected'), [10, 50])
+        self._produce(order)
+        line, = self._cost(order)['operations']
+        self.assertAlmostEqual(line['planned_qty'], 1.0)
+        self.assertAlmostEqual(line['planned_cost'], 35.0)
+
     def test_scrap_is_apart(self):
         table = self._product('Table', 0.0, 'average')
         order = self._order(table, 10, self._bom(table, [(self.steel, 2)]))
