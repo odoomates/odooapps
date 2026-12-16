@@ -22,7 +22,7 @@ def bill_due_soon(env):
           amount=3, unit='days', direction='before', domain=repr(BILL + [('state', '=', 'posted')] + UNPAID),
           policy='single', stop_domain=repr(PAID)),
         activity(env, 'pay', 1, 0, env._("Pay the bill"), CREATOR,
-                 env._("Pay {{ object.display_name }}, due in 3 days")),
+                 env._("Pay {{ object.display_name }}, due on {{ format_date(object.invoice_date_due) }}")),
         n('end', 'end', 2, 0, ''),
     ]
     return (env._("Bills: Due Soon"),
@@ -36,7 +36,7 @@ def bill_left_in_draft(env):
           unit='days', direction='after', domain=repr(BILL + [('state', '=', 'draft')]), policy='single',
           stop_domain=repr([('state', '!=', 'draft')])),
         activity(env, 'check', 1, 0, env._("Check and post"), CREATOR,
-                 env._("Check and post {{ object.display_name }}, in draft for 3 days")),
+                 env._("Check and post {{ object.display_name }}, still in draft")),
         n('end', 'end', 2, 0, ''),
     ]
     return (env._("Bills: Left in Draft"),
@@ -82,7 +82,8 @@ def invoice_large(env):
           domain=repr(INVOICE + [('state', '=', 'posted'), ('amount_total_signed', '>=', 10000)]), becomes=True,
           policy='single'),
         activity(env, 'follow', 1, 0, env._("Follow its payment"), _manager(env),
-                 env._("{{ object.display_name }} of {{ object.amount_total }} posted: follow its payment")),
+                 env._("{{ object.display_name }} of {{ format_amount(object.amount_total, object.currency_id) }} "
+                       "posted: follow its payment")),
         n('end', 'end', 2, 0, ''),
     ]
     return (env._("Invoices: Large Amount Posted"),
@@ -97,7 +98,7 @@ def payment_left_in_draft(env):
           unit='days', direction='after', domain=repr([('state', '=', 'draft')]), policy='single',
           stop_domain=repr([('state', '!=', 'draft')])),
         activity(env, 'confirm', 1, 0, env._("Confirm or cancel"), CREATOR,
-                 env._("Confirm or cancel {{ object.display_name }}, in draft for 2 days")),
+                 env._("Confirm or cancel {{ object.display_name }}, still in draft")),
         n('end', 'end', 2, 0, ''),
     ]
     return (env._("Payments: Left in Draft"),
@@ -112,7 +113,7 @@ def cheque_maturing(env):
           domain=repr([('pdc_type', '=', 'receive'), ('state', '=', 'registered')]), policy='single',
           stop_domain=repr([('state', '!=', 'registered')])),
         activity(env, 'deposit', 1, 0, env._("Deposit it"), CREATOR,
-                 env._("Deposit the cheque {{ object.display_name }}, dated tomorrow")),
+                 env._("Deposit the cheque {{ object.display_name }}, dated {{ format_date(object.cheque_date) }}")),
         n('end', 'end', 2, 0, ''),
     ]
     return (env._("Post-dated Cheques: Maturing"),
