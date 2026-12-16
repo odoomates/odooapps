@@ -150,6 +150,99 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
                 'account_depreciation_expense_id': False,
             })
 
+    def test_non_depreciable_asset_ignores_time_method(self):
+        for method_time in ('rate', 'end'):
+            with self.subTest(method_time=method_time):
+                category = self.category.copy({
+                    'method': 'none',
+                    'method_time': method_time,
+                    'method_rate': 0.0,
+                    'method_end': False,
+                })
+                asset = self._create_asset(
+                    category_id=category.id,
+                    method='none',
+                    method_time=method_time,
+                    method_rate=0.0,
+                    method_end=False,
+                )
+                self.assertEqual(asset.state, 'open')
+                self.assertFalse(asset.depreciation_move_ids)
+
+                draft = self._create_asset(
+                    validate_on=False,
+                    category_id=category.id,
+                    method='none',
+                    method_time=method_time,
+                    method_rate=0.0,
+                    method_end=False,
+                )
+                with self.assertRaises(ValidationError), self.env.cr.savepoint():
+                    draft.method = 'linear'
+
+    def test_non_depreciable_asset_requires_opening_depreciation_account(self):
+        category = self.category.copy({
+            'method': 'none',
+            'account_depreciation_id': False,
+            'account_depreciation_expense_id': False,
+        })
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            self._create_asset(
+                validate_on=False,
+                category_id=category.id,
+                method='none',
+                value=1000.0,
+                opening_depreciation=200.0,
+            )
+
+        asset = self._create_asset(
+            validate_on=False,
+            category_id=category.id,
+            method='none',
+            value=1000.0,
+        )
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            asset.opening_depreciation = 200.0
+
+        category.account_depreciation_id = self.category.account_depreciation_id
+        asset.opening_depreciation = 200.0
+        self.assertEqual(asset.value_residual, 800.0)
+        self.assertFalse(asset.account_depreciation_expense_id)
+
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            category.account_depreciation_id = False
+
+        asset.validate()
+        self.assertFalse(asset.depreciation_move_ids)
+
+    def test_non_depreciable_asset_disposal_with_opening_depreciation(self):
+        category = self.category.copy({
+            'method': 'none',
+            'account_depreciation_expense_id': False,
+        })
+        _proceeds, cost = self._gross_disposals()
+        for gross in (False, True):
+            with self.subTest(gross=gross):
+                category.company_id.asset_disposal_gross = gross
+                asset = self._create_asset(
+                    category_id=category.id,
+                    method='none',
+                    value=1000.0,
+                    opening_depreciation=200.0,
+                )
+                self.assertEqual(asset.value_residual, 800.0)
+                with freeze_time('2025-03-31'):
+                    asset.set_to_close(disposal_date=date(2025, 3, 31))
+                self.assertEqual(asset.state, 'close')
+                move = asset.disposal_move_id
+                self.assertTrue(move)
+                self.assertEqual(asset.disposal_result, -800.0)
+                self.assertEqual(self._balances(move), {
+                    self.asset_account: -1000.0,
+                    self.accumulated_account: 200.0,
+                    (cost if gross else self.loss_account): 800.0,
+                })
+
     def test_linear_board(self):
         asset = self._create_asset()
         board = self._board(asset)

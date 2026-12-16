@@ -99,7 +99,7 @@
                                             depreciable)</span>
                                     </div>
                                     <field name="opening_depreciation" string="Depreciated at Import" widget="monetary"
-                                           readonly="state != 'draft'" invisible="(type == 'sale') or (method == 'none' and not opening_depreciation)"/>
+                                           readonly="state != 'draft'" invisible="type == 'sale'"/>
                                     <field name="pause_date" invisible="state != 'paused'"/>
                                     <field name="disposal_date" invisible="not disposal_date"/>
                                     <field name="disposal_result" widget="monetary" invisible="not disposal_date"/>
@@ -135,7 +135,8 @@
                                     <field name="company_id" options="{'no_create': True}" readonly="state != 'draft'"
                                            groups="base.group_multi_company"/>
                                     <field name="currency_id" readonly="state != 'draft'" groups="base.group_multi_currency"/>
-                                    <field name="account_depreciation_id" string="Depreciation Account" invisible="method == 'none'"/>
+                                    <field name="account_depreciation_id" string="Depreciation Account"
+                                           invisible="method == 'none' and not opening_depreciation"/>
                                     <field name="account_depreciation_expense_id" string="Expense Account" invisible="method == 'none'"/>
                                     <field name="journal_id"/>
                                     <field name="account_analytic_id" groups="analytic.group_analytic_accounting"/>
