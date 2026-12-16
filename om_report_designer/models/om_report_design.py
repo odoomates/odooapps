@@ -89,13 +89,6 @@ class OmReportDesign(models.Model):
         self._unpublish()
         return super().unlink()
 
-    def copy_data(self, default=None):
-        vals_list = super().copy_data(default=default)
-        for design, vals in zip(self, vals_list, strict=True):
-            if not (default or {}).get('name'):
-                vals['name'] = self.env._('%s (copy)', design.name)
-        return vals_list
-
     @api.model
     def _publish_fields(self):
         return {'name', 'model_id', 'layout', 'paper', 'orientation', 'margin_top', 'margin_bottom',
