@@ -12,4 +12,5 @@
         'views/sale_order_views.xml',
     ],
     'auto_install': True,
+    'images': ['static/description/banner.png'],
 }
