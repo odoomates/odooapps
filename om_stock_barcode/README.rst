@@ -54,7 +54,8 @@ Inventory count
   to count again.
 * Count lists (Inventory > Operations > Count Lists): what to count, by location,
   product category, value class (A, B or C) or never counted, and by whom. The
-  list is opened in the app and is done with its last line.
+  list is opened in the app and is done with its last line, also when
+  Odoo removes the last lines because they have no stock anymore.
 * Blind count: the count screen does not show the recorded quantity.
 * Second count: a line too far from the recorded quantity, above a tolerance,
   must be counted again before it is applied.

@@ -211,5 +211,12 @@ class OmStockCountList(models.Model):
         self.ensure_one()
         self.applied_count += lines
         self.applied_diff_count += differences
-        if not self.env['stock.quant'].search_count([('om_count_list_id', '=', self.id)], limit=1):
-            self.state = 'done'
+        self._close_without_lines()
+
+    def _close_without_lines(self):
+        """ An open list is done once nothing is left to count: applied, or not in stock anymore. """
+        open_lists = self.filtered(lambda count_list: count_list.state == 'open')
+        if open_lists:
+            groups = self.env['stock.quant'].sudo()._read_group(
+                [('om_count_list_id', 'in', open_lists.ids)], ['om_count_list_id'])
+            open_lists.filtered(lambda count_list: (count_list,) not in groups).state = 'done'

@@ -143,6 +143,39 @@ class TestOmStockBarcodeCountList(TransactionCase):
         gold = self._quant(self.gold)
         self.assertEqual((gold.om_count_list_id.id, gold.inventory_quantity_set, gold.quantity), (False, False, 10))
 
+    def test_count_list_without_lines_is_done(self):
+        """ The stock of the lines leaves before they are counted: nothing is left to do. """
+        count_list = self._list(location_id=self.shelf_a.id)
+        self.assertEqual(count_list.line_count, 2)
+        Quant = self.env['stock.quant']
+        Quant._update_available_quantity(self.gold, self.shelf_a, -10)
+        Quant._quant_tasks()
+        self.assertEqual(count_list.state, 'open')
+        Quant._update_available_quantity(self.tin, self.shelf_a, -15)
+        self.env.flush_all()
+        Quant._unlink_zero_quants()
+        self.assertEqual((count_list.state, count_list.applied_count), ('done', 0))
+        # a screen still open on the list does not give it new lines
+        self._app().count_scan(False, 'OMC-A', {'count_list_id': count_list.id})
+        answer = self._app().count_scan(False, 'OMCGold', {
+            'count_list_id': count_list.id, 'location_id': self.shelf_a.id})
+        self.assertEqual(answer['type'], 'error')
+        self.assertIn('not open anymore', answer['message'])
+        self.assertFalse(count_list.quant_ids)
+
+    def test_count_list_merged_line_is_done(self):
+        """ The line of the list is merged into an older line of the same stock. """
+        count_list = self._list(location_id=self.shelf_b.id)
+        older = count_list.quant_ids
+        line = older.create({
+            'product_id': older.product_id.id, 'location_id': older.location_id.id, 'quantity': 5})
+        older.om_count_list_id = False
+        line.om_count_list_id = count_list
+        self.env.flush_all()
+        self.env['stock.quant']._quant_tasks()
+        self.assertFalse(line.exists())
+        self.assertEqual(count_list.state, 'done')
+
     def test_labels(self):
         app = self._app()
         self.assertEqual(app.get_label_action('product', self.gold.id)['res_model'], 'product.label.layout')

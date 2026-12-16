@@ -265,6 +265,8 @@ class OmStockBarcode(models.AbstractModel):
     def _count_scan_product(self, current, product, qty, lot_name, state, count_list=None):
         if not product.is_storable:
             return self._feedback('error', self.env._("%s is not tracked in stock.", product.display_name))
+        if count_list and count_list.state != 'open':
+            raise UserError(self.env._("%s is not open anymore: there is nothing left to count.", count_list.name))
         if count_list and not self._in_count_list(count_list, product):
             return self._feedback('error', self.env._("%s is not in this count list.", product.display_name))
         if product.tracking in ('lot', 'serial') and not lot_name:

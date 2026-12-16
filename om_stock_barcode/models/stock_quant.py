@@ -1,4 +1,4 @@
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -15,6 +15,19 @@ class StockQuant(models.Model):
     om_count_first_quantity = fields.Float(
         string="First Count", digits='Product Unit', readonly=True,
         help="What was counted first, when the line had to be counted again.")
+
+    def unlink(self):
+        count_lists = self.sudo().om_count_list_id
+        res = super().unlink()
+        count_lists._close_without_lines()
+        return res
+
+    @api.model
+    def _quant_tasks(self):
+        res = super()._quant_tasks()
+        # merging the lines of the same stock deletes some of them in SQL, without unlink
+        self.env['om.stock.count.list'].sudo().search([('state', '=', 'open')])._close_without_lines()
+        return res
 
     def action_clear_inventory_quantity(self):
         res = super().action_clear_inventory_quantity()
