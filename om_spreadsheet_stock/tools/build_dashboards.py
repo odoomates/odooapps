@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from spreadsheet_builder import (  # noqa: E402
+from stock_spreadsheet_builder import (  # noqa: E402
     GREY,
     HEADER,
     HEADER_RIGHT,
