@@ -9,7 +9,7 @@ class ApprovalRequest(models.Model):
     _inherit = 'approval.request'
 
     def _consume(self, approved):
-        """ The button of the web client, approved, is about to run: its records are let through by the server check. """
+        """ The button of the web client, approved, is about to run: the server check lets its records through. """
         self._om_clear(approved)
         return super()._consume(approved)
 
