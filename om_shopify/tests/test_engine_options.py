@@ -136,7 +136,7 @@ class TestDigestKpis(ShopifyOrderCase):
         digest = self.env['digest.digest'].create({'name': 'Test', 'company_id': self.env.company.id,
                                                    'kpi_om_shopify_orders': True, 'kpi_om_connector_revenue': True})
         digest = digest.with_context(start_datetime=fields.Datetime.to_datetime('2026-11-15'),
-                                     end_datetime=now + timedelta(days=1))
+                                     end_datetime=now + timedelta(days=2))
         self.assertEqual({name: digest[f'{name}_value'] for name in (
             'kpi_om_connector_revenue', 'kpi_om_connector_orders', 'kpi_om_connector_average',
             'kpi_om_connector_shipped', 'kpi_om_connector_ontime', 'kpi_om_connector_late',
