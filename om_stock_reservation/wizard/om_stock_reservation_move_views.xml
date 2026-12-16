@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_stock_reservation_move_form" model="ir.ui.view">
+        <field name="name">om.stock.reservation.move.form</field>
+        <field name="model">om.stock.reservation.move</field>
+        <field name="arch" type="xml">
+            <form string="Move Reservation">
+                <field name="source_move_id" invisible="1"/>
+                <field name="source_hold_id" invisible="1"/>
+                <field name="available_target_ids" invisible="1"/>
+                <field name="back_to_screen" invisible="1"/>
+                <div class="alert alert-info" role="alert" invisible="available_target_ids">
+                    No other order is waiting for this product in this warehouse.
+                </div>
+                <group>
+                    <group>
+                        <field name="product_id"/>
+                        <field name="source_name"/>
+                        <field name="quantity_source"/>
+                    </group>
+                    <group>
+                        <field name="target_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="quantity_missing" invisible="not target_id"/>
+                        <label for="quantity"/>
+                        <div class="o_row">
+                            <field name="quantity" class="oe_inline"/>
+                            <field name="uom_id" class="oe_inline" groups="uom.group_uom"/>
+                        </div>
+                    </group>
+                </group>
+                <group>
+                    <field name="reason" placeholder="e.g. Agreed with the customer, urgent delivery"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Move" class="btn-primary" data-hotkey="q"/>
+                    <button string="Discard" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

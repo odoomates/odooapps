@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_reservation_manager" model="res.groups">
+        <field name="name">Move reservations and use kept-back stock</field>
+        <field name="comment">Moves a reservation from one order to another, shares the stock of a product again, uses kept-back quantities and validates transfers that take held stock when it is blocked. Everything is logged.</field>
+    </record>
+
+    <record id="stock.group_stock_manager" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('om_stock_reservation.group_reservation_manager'))]"/>
+    </record>
+</odoo>
