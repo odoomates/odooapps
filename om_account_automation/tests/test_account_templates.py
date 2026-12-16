@@ -1,7 +1,7 @@
 from odoo.tests import TransactionCase, tagged
 
-from odoo.addons.om_automation_studio.tools import check_graph
 from odoo.addons.om_account_automation.tools import TEMPLATES
+from odoo.addons.om_automation_studio.tools import check_graph
 
 
 @tagged('post_install', '-at_install')

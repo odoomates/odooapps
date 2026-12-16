@@ -1,6 +1,6 @@
 from odoo import api, models
 
-from odoo.addons.om_account_automation.tools import TEMPLATES
+from ..tools import TEMPLATES
 
 # the templates added so far: each once, so that the deleted ones stay deleted
 LOADED_PARAM = 'om_account_automation.loaded_templates'
