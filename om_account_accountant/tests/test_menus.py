@@ -26,3 +26,13 @@ class TestMenus(TransactionCase):
                       'accounting_pdf_reports.menu_account_report_bs',
                       'accounting_pdf_reports.menu_account_report'):
             self.assertIn(self.env.ref(xmlid).id, visible, xmlid)
+
+    def test_bank_user_sees_the_bank_work(self):
+        """Invoicing and Bank is a role of the user form: its menus are within reach, the journal entries are not."""
+        bank_user = new_test_user(
+            self.env, login='menu_bank_user', groups='account.group_account_basic',
+            company_id=self.env.company.id, company_ids=[Command.set(self.env.company.ids)])
+        visible = self.env['ir.ui.menu'].with_user(bank_user)._visible_menu_ids()
+        for xmlid in ('account.menu_finance_entries', 'om_account_reconcile.menu_bank_reconciliation'):
+            self.assertIn(self.env.ref(xmlid).id, visible, xmlid)
+        self.assertNotIn(self.env.ref('account.account_transactions_menu').id, visible)

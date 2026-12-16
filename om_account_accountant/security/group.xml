@@ -1,33 +1,56 @@
 <?xml version="1.0"?>
 <odoo>
 
-	<record id="base.module_category_accounting_accounting" model="ir.module.category">	
-		<field name="name">Accounting</field>
-	</record>			
+    <record id="base.module_category_accounting_accounting" model="ir.module.category">
+        <field name="name">Accounting</field>
+    </record>
 
-	<record id="account.group_account_user" model="res.groups">
-		<field name="name">Accountant</field>
-		<field name="implied_ids" eval="[(4, ref('account.group_account_invoice'))]" />
-		<field name="user_ids" eval="[(4, ref('base.user_admin')), (4, ref('base.user_root'))]" />
-	</record>
+    <!-- The user form keeps one group per privilege. The roles that include one another share the Accounting
+         privilege; the rights that add up with any of them have a privilege of their own, so choosing one never
+         takes the other away. -->
+    <record id="res_groups_privilege_audit" model="res.groups.privilege">
+        <field name="name">Accounting Read Access</field>
+        <field name="category_id" ref="base.module_category_accounting"/>
+        <field name="sequence">8</field>
+    </record>
 
-	<record id="account.group_account_manager" model="res.groups">	
-		<field name="implied_ids" eval="[(4, ref('account.group_account_user')), (3, ref('account.group_account_invoice'))]" />
-		<field name="name">Advisor</field>
-	</record>			
-	
-	<record id="group_credit_limit_override" model="res.groups">
-		<field name="name">Override the Credit Limit</field>
-		<field name="privilege_id" ref="account.res_groups_privilege_accounting"/>
-		<field name="comment">Post the customer invoices going over the credit limit of the customer.</field>
-	</record>
+    <record id="res_groups_privilege_credit_limit" model="res.groups.privilege">
+        <field name="name">Credit Limit</field>
+        <field name="category_id" ref="base.module_category_accounting"/>
+        <field name="sequence">9</field>
+    </record>
 
-	<record id="account.group_account_manager" model="res.groups">
-		<field name="implied_ids" eval="[(4, ref('om_account_accountant.group_credit_limit_override'))]"/>
-	</record>
+    <record id="account.group_account_basic" model="res.groups">
+        <field name="name">Invoicing and Bank</field>
+        <field name="sequence">30</field>
+        <field name="privilege_id" ref="account.res_groups_privilege_accounting"/>
+        <field name="comment">Invoicing, and the bank statements and their reconciliation.</field>
+    </record>
 
-	<record id="account.group_account_readonly" model="res.groups">	
-		<field name="name">Auditor</field>
-	</record>
+    <record id="account.group_account_user" model="res.groups">
+        <field name="name">Accountant</field>
+        <field name="sequence">40</field>
+        <field name="privilege_id" ref="account.res_groups_privilege_accounting"/>
+        <field name="comment">The whole accounting: journal entries, reconciliation and reports, without the configuration.</field>
+        <field name="implied_ids" eval="[(4, ref('account.group_account_invoice'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_admin')), (4, ref('base.user_root'))]"/>
+    </record>
+
+    <record id="group_credit_limit_override" model="res.groups">
+        <field name="name">Override the Credit Limit</field>
+        <field name="privilege_id" ref="res_groups_privilege_credit_limit"/>
+        <field name="comment">Post the customer invoices going over the credit limit of the customer.</field>
+    </record>
+
+    <record id="account.group_account_manager" model="res.groups">
+        <field name="name">Advisor</field>
+        <field name="implied_ids" eval="[(4, ref('account.group_account_user')), (3, ref('account.group_account_invoice')), (4, ref('group_credit_limit_override'))]"/>
+    </record>
+
+    <record id="account.group_account_readonly" model="res.groups">
+        <field name="name">Auditor</field>
+        <field name="privilege_id" ref="res_groups_privilege_audit"/>
+        <field name="comment">See the journal entries, the ledgers and the reports, without changing them.</field>
+    </record>
 
 </odoo>

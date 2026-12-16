@@ -3,6 +3,11 @@
 
     <menuitem id="account.menu_finance" name="Accounting"/>
 
+    <!-- the bank work (statements, reconciliation) is under this menu too -->
+    <record id="account.menu_finance_entries" model="ir.ui.menu">
+        <field name="group_ids" eval="[(4, ref('account.group_account_basic'))]"/>
+    </record>
+
     <record id="account.menu_action_account_moves_all" model="ir.ui.menu">
         <field name="group_ids" eval="[(5,0,0)]" />
     </record>
@@ -59,6 +64,12 @@
     </record>
     <record id="om_account_cash_forecast.menu_cash_forecast_item" model="ir.ui.menu">
         <field name="parent_id" ref="menu_finance_entries_management"/>
+    </record>
+
+    <!-- The forecast counts the recurring payments, installed by this module, which the invoicing users do not
+         read: the report is for the users who see the whole accounting -->
+    <record id="om_account_cash_forecast.menu_cash_forecast_report" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_readonly'), ref('account.group_account_manager')])]"/>
     </record>
 
     <!-- Configuration > Accounting: room between the standard settings for the ones of the apps -->

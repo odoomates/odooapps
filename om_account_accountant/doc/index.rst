@@ -40,8 +40,8 @@ Installing this one module brings all of these:
   budgets, follow-ups and cash forecast.
 * **One Accounting app**: menus arranged under Accounting, Reporting,
   Management and Configuration, a Review menu, New Journal, Split journal
-  items, signature on invoices, bill document preview, and the Accountant,
-  Advisor and Auditor access groups.
+  items, signature on invoices, bill document preview, and the roles Invoicing,
+  Invoicing and Bank, Accountant, Advisor and Auditor on the user form.
 
 What this module adds on top
 ============================
@@ -63,7 +63,7 @@ What this module adds on top
 * Preview of the scanned document of each bill from the vendor bills list.
 * The Anglo-Saxon Accounting option in the settings.
 * The In Payment status kept until the payment is reconciled with the bank.
-* Accounting groups renamed to Accountant, Advisor and Auditor.
+* The accounting roles on the user form, without the developer mode.
 
 Don't want the full bundle? Install app by app
 ==============================================
@@ -319,7 +319,9 @@ Configuration
 
 There is nothing to configure in this module itself.
 
-1. Give your users the Accountant, Advisor or Auditor access rights.
+1. Give your users their role on the user form, under Accounting: Invoicing,
+   Invoicing and Bank, Accountant or Advisor. Auditor (read access) and
+   Override the Credit Limit have their own lines and add to any role.
 2. Install a chart of accounts from Accounting > Configuration > Settings.
 3. Configure the modules it installs from Accounting > Configuration: the fiscal
    year, the cheque formats, the currency provider, the follow-up levels and the
