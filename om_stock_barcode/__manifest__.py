@@ -15,7 +15,11 @@
     'images': ['static/description/banner.png'],
     'depends': ['stock', 'barcodes', 'barcodes_gs1_nomenclature'],
     'data': [
+        'security/om_stock_barcode_security.xml',
+        'security/ir.access.csv',
+        'data/ir_sequence_data.xml',
         'views/om_stock_barcode_menus.xml',
+        'views/om_stock_count_list_views.xml',
         'views/stock_picking_type_views.xml',
         'views/res_config_settings_views.xml',
     ],

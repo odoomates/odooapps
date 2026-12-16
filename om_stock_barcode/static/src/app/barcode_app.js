@@ -43,6 +43,7 @@ export class StockBarcodeApp extends Component {
             picking: null,
             pickingState: {},
             countLocations: null,
+            countLists: [],
             count: null,
             countState: {},
             lookup: null,
@@ -54,6 +55,7 @@ export class StockBarcodeApp extends Component {
             search: "",
             editLine: null,
             editValue: "",
+            editSeen: null,
             products: null,
             muted: browser.localStorage.getItem(MUTE_KEY) === "1",
             done: null,
@@ -62,7 +64,7 @@ export class StockBarcodeApp extends Component {
         this.queue = Promise.resolve();
         this.history = [];
         useBus(this.barcode.bus, "barcode_scanned", (ev) => this.scan(ev.detail.barcode));
-        onWillStart(() => this.loadHome());
+        onWillStart(() => this.start());
         onMounted(() => {
             this.unlock = () => unlockAudio();
             browser.addEventListener("pointerdown", this.unlock, { once: true });
@@ -71,6 +73,18 @@ export class StockBarcodeApp extends Component {
             browser.removeEventListener("pointerdown", this.unlock);
             clearTimeout(this.flashTimer);
         });
+    }
+
+    async start() {
+        await this.loadHome();
+        const listId = this.props.action?.params?.count_list_id;
+        if (listId) {
+            try {
+                await this.openCountListById(listId);
+            } catch (error) {
+                this.show({ type: "error", message: error?.data?.message || String(error) });
+            }
+        }
     }
 
     // ------------------------------------------------------------------
@@ -478,6 +492,7 @@ export class StockBarcodeApp extends Component {
     editQty(id, value) {
         this.state.editLine = id;
         this.state.editValue = this.fmt(value);
+        this.state.editSeen = value ?? null;
         browser.requestAnimationFrame(() => {
             this.qtyRef()?.focus();
             this.qtyRef()?.select();
@@ -521,7 +536,7 @@ export class StockBarcodeApp extends Component {
             if (raw !== "" && Number.isNaN(Number(raw))) {
                 return this.show({ type: "error", message: _t("Enter a number.") });
             }
-            return this.setCount(id, raw === "" ? false : Number(raw));
+            return this.setCount(id, raw === "" ? false : Number(raw), this.state.editSeen);
         }
     }
 
@@ -609,6 +624,7 @@ export class StockBarcodeApp extends Component {
     async loadCountLocations() {
         const result = await this.call("get_count_locations", []);
         this.state.countLocations = result.locations;
+        this.state.countLists = result.lists || [];
     }
 
     async openCountList() {
@@ -616,12 +632,27 @@ export class StockBarcodeApp extends Component {
         this.go("count_list");
     }
 
-    async openCount(locationId) {
-        this.state.countState = {};
-        this.state.count = await this.call("get_count", [locationId]);
+    async openCount(locationId, review = false) {
+        this.state.countState = review ? { review } : {};
+        this.state.count = await this.call("get_count", [locationId, review]);
         if (this.state.screen !== "count") {
             this.go("count");
         }
+    }
+
+    /** A list prepared in the Inventory app: lines of one or more locations. */
+    async openCountListById(listId, review = false) {
+        this.state.countState = { count_list_id: listId, ...(review ? { review } : {}) };
+        this.state.count = await this.call("get_count_list", [listId, review]);
+        if (this.state.screen !== "count") {
+            this.go("count");
+        }
+    }
+
+    reloadCount(review = this.state.count.review) {
+        return this.state.count.list
+            ? this.openCountListById(this.state.count.list.id, review)
+            : this.openCount(this.state.count.location.id, review);
     }
 
     applyCountResult(result) {
@@ -647,24 +678,48 @@ export class StockBarcodeApp extends Component {
         this.applyCountResult(result);
     }
 
-    async setCount(quantId, qty, delta = null) {
+    /** The server refuses a typed quantity when somebody else counted the line since `seen`. */
+    async setCount(quantId, qty, seen = this.countedNow(quantId)) {
         const result = await this.call("count_set_qty", [
             this.state.count.location.id,
             quantId,
             qty,
+            this.state.countState,
+            null,
+            { counted: seen },
+        ]);
+        this.applyCountResult(result);
+    }
+
+    countedNow(quantId) {
+        return this.state.count.lines.find((line) => line.id === quantId)?.counted ?? null;
+    }
+
+    async changeCount(line, delta) {
+        const result = await this.call("count_set_qty", [
+            this.state.count.location.id,
+            line.id,
+            null,
             this.state.countState,
             delta,
         ]);
         this.applyCountResult(result);
     }
 
-    async changeCount(line, delta) {
-        return this.setCount(line.id, null, delta);
+    async countAgain(line) {
+        const result = await this.call("count_again", [
+            this.state.count.location.id,
+            line.id,
+            this.state.countState,
+        ]);
+        this.applyCountResult(result);
     }
 
     countClass(line) {
         const classes = [];
-        if (line.counted !== null) {
+        if (line.status === "recount") {
+            classes.push("o_om_barcode_line_recount");
+        } else if (line.counted !== null) {
             classes.push(line.diff ? "o_om_barcode_line_diff" : "o_om_barcode_line_done");
         }
         if (this.state.lastLine === line.id) {
@@ -680,11 +735,28 @@ export class StockBarcodeApp extends Component {
                 product: cstate.pending_product_name,
             });
         }
+        if (this.state.count.list) {
+            return _t("Scan a location of the list, then its products");
+        }
         return _t("Scan products, or a shelf or package inside this location");
     }
 
+    get countProgress() {
+        const count = this.state.count;
+        return `${count.counted} / ${count.total}`;
+    }
+
+    get countTitle() {
+        const count = this.state.count;
+        return count.list ? count.list.name : count.location.name;
+    }
+
     clearCountContext() {
-        this.state.countState = {};
+        const { count_list_id, review } = this.state.countState;
+        this.state.countState = {
+            ...(count_list_id ? { count_list_id } : {}),
+            ...(review ? { review } : {}),
+        };
         this.state.feedback = null;
     }
 
@@ -694,7 +766,7 @@ export class StockBarcodeApp extends Component {
         if (result.action) {
             this.applyCountResult(result);
             await this.action.doAction(result.action, {
-                onClose: () => this.openCount(locationId),
+                onClose: () => this.reloadCount(),
             });
             return;
         }
@@ -718,6 +790,16 @@ export class StockBarcodeApp extends Component {
         this.state.lookup = result;
         this.state.feedback = null;
         signalScan("success", this.soundOn);
+    }
+
+    // ------------------------------------------------------------------
+    // Labels
+    // ------------------------------------------------------------------
+
+    /** The label wizard or report of the Inventory app. */
+    async printLabel(kind, id, format = "pdf") {
+        const action = await this.call("get_label_action", [kind, id, format]);
+        return this.action.doAction(action);
     }
 }
 
