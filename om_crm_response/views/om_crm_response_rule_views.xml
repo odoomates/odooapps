@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_crm_response_rule_view_search" model="ir.ui.view">
+        <field name="name">om.crm.response.rule.search</field>
+        <field name="model">om.crm.response.rule</field>
+        <field name="arch" type="xml">
+            <search string="Reply-time Targets">
+                <field name="name"/>
+                <field name="team_ids"/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_crm_response_rule_view_list" model="ir.ui.view">
+        <field name="name">om.crm.response.rule.list</field>
+        <field name="model">om.crm.response.rule</field>
+        <field name="arch" type="xml">
+            <list string="Reply-time Targets">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="team_ids" widget="many2many_tags"/>
+                <field name="tag_ids" widget="many2many_tags" optional="show"/>
+                <field name="source_ids" widget="many2many_tags" optional="hide"/>
+                <field name="priority" widget="priority"/>
+                <field name="first_hours" widget="float_time"/>
+                <field name="next_hours" widget="float_time"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_crm_response_rule_view_form" model="ir.ui.view">
+        <field name="name">om.crm.response.rule.form</field>
+        <field name="model">om.crm.response.rule</field>
+        <field name="arch" type="xml">
+            <form string="Reply-time Target">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_responses" type="object" class="oe_stat_button" icon="timer">
+                            <field name="response_count" widget="statinfo" string="Answers"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Website leads within 2 hours"/></h1>
+                    </div>
+                    <group>
+                        <group string="For Which Leads">
+                            <field name="team_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Every team"/>
+                            <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color', 'no_create': True}" placeholder="Any tag"/>
+                            <field name="source_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Any source"/>
+                            <field name="priority" widget="priority"/>
+                            <field name="hand_made"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}" placeholder="Every company"/>
+                        </group>
+                        <group string="Target">
+                            <label for="first_hours"/>
+                            <div class="d-flex align-items-baseline gap-2">
+                                <field name="first_hours" widget="float_time" class="oe_inline"/>
+                                <span>working hours</span>
+                            </div>
+                            <label for="next_hours"/>
+                            <div class="d-flex align-items-baseline gap-2">
+                                <field name="next_hours" widget="float_time" class="oe_inline"/>
+                                <span>working hours (0: no target)</span>
+                            </div>
+                            <field name="pause_stage_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Never paused"/>
+                        </group>
+                        <group string="Notices">
+                            <label for="warn_hours"/>
+                            <div class="d-flex align-items-baseline gap-2">
+                                <field name="warn_hours" widget="float_time" class="oe_inline"/>
+                                <span>working hours</span>
+                            </div>
+                            <field name="warn_notice" invisible="not warn_hours"/>
+                            <field name="late_notice"/>
+                        </group>
+                    </group>
+                    <p class="text-muted">
+                        An email to the customer, a call or a meeting marked as done are answers. Internal notes and
+                        automatic messages are not. The working hours are the ones of the sales team, or of
+                        the company. The first target of the list that fits a lead counts.
+                    </p>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_crm_response_rule_action" model="ir.actions.act_window">
+        <field name="name">Reply-time Targets</field>
+        <field name="res_model">om.crm.response.rule</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Set how fast your leads get an answer</p>
+            <p>The salesperson is told before the limit, the team leader after it.</p>
+        </field>
+    </record>
+</odoo>
