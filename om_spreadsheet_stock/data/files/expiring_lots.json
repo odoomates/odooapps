@@ -1,0 +1,251 @@
+{
+    "sheets": [
+        {
+            "id": "25834f53-bc74-5f44-aa3a-882912caa8f2",
+            "name": "Expiry",
+            "colNumber": 26,
+            "rowNumber": 100,
+            "rows": {},
+            "cols": {},
+            "merges": [],
+            "cells": {
+                "A1": "=_t(\"Lots expiring in 30 days\")",
+                "B1": "=PIVOT.VALUE(13,\"lot_id:count_distinct\")+0",
+                "A2": "=_t(\"Expired lots\")",
+                "B2": "=PIVOT.VALUE(14,\"lot_id:count_distinct\")+0"
+            },
+            "styles": {
+                "A1": 3,
+                "A2": 3
+            },
+            "formats": {
+                "B1": 1,
+                "B2": 1
+            },
+            "borders": {},
+            "conditionalFormats": [],
+            "dataValidationRules": [],
+            "figures": [],
+            "tables": [],
+            "areGridLinesVisible": true,
+            "isVisible": true,
+            "headerGroups": {
+                "ROW": [],
+                "COL": []
+            },
+            "comments": {}
+        }
+    ],
+    "figures": [
+        {
+            "id": "a8be5c36-bd37-515c-98ac-9c220a119b33",
+            "col": 0,
+            "row": 0,
+            "offset": {
+                "x": 750,
+                "y": 143
+            },
+            "width": 240,
+            "height": 110,
+            "tag": "chart",
+            "data": {
+                "type": "scorecard",
+                "title": {
+                    "text": "Lots Expiring in 30 Days",
+                    "color": "#01666B",
+                    "bold": true
+                },
+                "background": "",
+                "keyValue": "Expiry!B1",
+                "baselineColorDown": "#434343",
+                "baselineColorUp": "#434343",
+                "baselineMode": "text",
+                "humanize": true,
+                "chartId": "a8be5c36-bd37-515c-98ac-9c220a119b33",
+                "baseline": "Expiry!B2",
+                "baselineDescr": {
+                    "text": "already expired"
+                }
+            }
+        }
+    ],
+    "pivots": {
+        "13": {
+            "type": "ODOO",
+            "id": "13",
+            "formulaId": "13",
+            "name": "Lots Expiring in 30 Days",
+            "model": "stock.quant",
+            "domain": [
+                [
+                    "location_id.usage",
+                    "=",
+                    "internal"
+                ],
+                [
+                    "quantity",
+                    ">",
+                    0
+                ],
+                [
+                    "lot_id",
+                    "!=",
+                    false
+                ],
+                [
+                    "expiration_date",
+                    "!=",
+                    false
+                ],
+                [
+                    "expiration_date",
+                    "<",
+                    "now +30d"
+                ]
+            ],
+            "context": {},
+            "measures": [
+                {
+                    "id": "lot_id:count_distinct",
+                    "fieldName": "lot_id",
+                    "aggregator": "count_distinct"
+                }
+            ],
+            "rows": [],
+            "columns": [],
+            "fieldMatching": {
+                "7067df79-b6b5-50aa-8a29-d27ea27b2848": {
+                    "chain": "location_id.warehouse_id",
+                    "type": "many2one"
+                }
+            }
+        },
+        "14": {
+            "type": "ODOO",
+            "id": "14",
+            "formulaId": "14",
+            "name": "Expired Lots",
+            "model": "stock.quant",
+            "domain": [
+                [
+                    "location_id.usage",
+                    "=",
+                    "internal"
+                ],
+                [
+                    "quantity",
+                    ">",
+                    0
+                ],
+                [
+                    "lot_id",
+                    "!=",
+                    false
+                ],
+                [
+                    "expiration_date",
+                    "!=",
+                    false
+                ],
+                [
+                    "expiration_date",
+                    "<",
+                    "now"
+                ]
+            ],
+            "context": {},
+            "measures": [
+                {
+                    "id": "lot_id:count_distinct",
+                    "fieldName": "lot_id",
+                    "aggregator": "count_distinct"
+                }
+            ],
+            "rows": [],
+            "columns": [],
+            "fieldMatching": {
+                "7067df79-b6b5-50aa-8a29-d27ea27b2848": {
+                    "chain": "location_id.warehouse_id",
+                    "type": "many2one"
+                }
+            }
+        }
+    },
+    "lists": {
+        "8": {
+            "id": "8",
+            "name": "Lots Expiring in 30 Days",
+            "model": "stock.quant",
+            "domain": [
+                [
+                    "location_id.usage",
+                    "=",
+                    "internal"
+                ],
+                [
+                    "quantity",
+                    ">",
+                    0
+                ],
+                [
+                    "lot_id",
+                    "!=",
+                    false
+                ],
+                [
+                    "expiration_date",
+                    "!=",
+                    false
+                ],
+                [
+                    "expiration_date",
+                    "<",
+                    "now +30d"
+                ]
+            ],
+            "context": {},
+            "columns": [
+                {
+                    "name": "quantity",
+                    "string": "Quantity"
+                },
+                {
+                    "name": "product_id",
+                    "string": "Product"
+                },
+                {
+                    "name": "location_id",
+                    "string": "Location"
+                },
+                {
+                    "name": "lot_id",
+                    "string": "Lot/Serial Number"
+                },
+                {
+                    "name": "expiration_date",
+                    "string": "Expiration Date"
+                }
+            ],
+            "orderBy": [
+                {
+                    "name": "expiration_date",
+                    "asc": true
+                }
+            ],
+            "fieldMatching": {
+                "7067df79-b6b5-50aa-8a29-d27ea27b2848": {
+                    "chain": "location_id.warehouse_id",
+                    "type": "many2one"
+                }
+            },
+            "actionXmlId": "stock.dashboard_open_quants"
+        }
+    },
+    "odooLinkReferences": {
+        "a8be5c36-bd37-515c-98ac-9c220a119b33": {
+            "type": "dataSource",
+            "dataSourceType": "list",
+            "dataSourceCoreId": "8"
+        }
+    }
+}

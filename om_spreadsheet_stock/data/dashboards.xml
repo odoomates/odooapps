@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- In the Logistics section, next to the stock dashboard of Odoo. The file is built by tools/build_dashboards.py -->
+
+    <record id="dashboard_warehouse_operations" model="spreadsheet.dashboard">
+        <field name="name">Warehouse Operations</field>
+        <field name="spreadsheet_binary_data" type="bytes" file="om_spreadsheet_stock/data/files/warehouse_operations_dashboard.json"/>
+        <field name="main_data_model_ids" eval="[Command.set([ref('stock.model_stock_picking')])]"/>
+        <field name="sample_dashboard_file_path">om_spreadsheet_stock/data/files/warehouse_operations_sample_dashboard.json</field>
+        <field name="dashboard_group_id" ref="spreadsheet_dashboard.spreadsheet_dashboard_group_logistics"/>
+        <field name="group_ids" eval="[Command.set([ref('stock.group_stock_user')])]"/>
+        <field name="sequence">290</field>
+        <field name="is_published">True</field>
+    </record>
+
+</odoo>
