@@ -9,14 +9,14 @@ class ApprovalRule(models.Model):
     @api.model
     def _gallery_templates(self):
         return super()._gallery_templates() + [
-            {'key': 'om_account_invoice', 'icon': 'request_quote', 'needs': ('om_account_move',),
+            {'key': 'om_account_invoice', 'icon': 'receipt_long', 'needs': ('om_account_move',),
              'name': self.env._('Customer invoices above an amount'),
              'description': self.env._('A customer invoice above an amount is posted once a manager approves '
                                        'it.')},
             {'key': 'om_account_refund', 'icon': 'undo', 'needs': ('om_account_move',),
              'name': self.env._('Approval of credit notes'),
              'description': self.env._('A customer or vendor credit note is posted once a manager approves it.')},
-            {'key': 'om_account_entry', 'icon': 'edit_note', 'needs': ('om_account_move',),
+            {'key': 'om_account_entry', 'icon': 'edit_square', 'needs': ('om_account_move',),
              'name': self.env._('Approval of manual journal entries'),
              'description': self.env._('A journal entry of a miscellaneous journal is posted once a manager '
                                        'approves it.')},
@@ -38,8 +38,17 @@ class ApprovalRule(models.Model):
 
     @api.model
     def gallery_load(self, model=False, prefix=False):
-        """ The vendor payments in the gallery too, next to the vendor bills. """
+        """ The vendor payments in the gallery too, next to the vendor bills, and the journal entries under the
+            name of what each accounting template is for. """
         result = super().gallery_load(model=model, prefix=prefix)
+        names = {
+            'om_account_invoice': self.env._('Customer Invoices'),
+            'om_account_refund': self.env._('Credit Notes'),
+            'om_account_entry': self.env._('Journal Entries'),
+        }
+        for template in result['templates']:
+            for entry in template['models'] if template['key'] in names else ():
+                entry['name'] = names[template['key']]
         if model == PAYMENT or PAYMENT not in self.env or (prefix and not PAYMENT.startswith(prefix)):
             return result
         extra = super().gallery_load(model=PAYMENT, prefix=prefix)

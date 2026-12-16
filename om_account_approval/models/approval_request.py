@@ -77,7 +77,12 @@ class ApprovalRequest(models.Model):
             elif request.state == 'refused':
                 line = self.env._('%(record)s: the approval %(request)s was refused.',
                                   record=record.display_name, request=request.name)
+            elif record._name == 'account.payment':
+                # the payment of the Register Payment wizard is not kept: there is none to open
+                line = self.env._('%s needs an approval: open it, or create it, in the Payments menu and click '
+                                  'Confirm to ask for it.', record.display_name)
             else:
-                line = self.env._('%s needs an approval: open it and click Post to ask for it.', record.display_name)
+                line = self.env._('%s needs an approval: open it and confirm it there to ask for it.',
+                                  record.display_name)
             lines.append(line)
         return self.env._('Not posted, an approval is missing:\n%s', '\n'.join(lines))
