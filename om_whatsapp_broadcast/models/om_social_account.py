@@ -355,7 +355,7 @@ class OmSocialAccount(models.Model):
                 payload, text = self._om_broadcast_payload(broadcast._get_template(partner), partner, recipient.number)
         except PG_CONCURRENCY_EXCEPTIONS_TO_RETRY:
             raise
-        except Exception as error:  # noqa: BLE001 - a contact whose values cannot be read never stops the others
+        except Exception as error:  # a contact whose values cannot be read never stops the others
             _logger.warning("WhatsApp broadcast message of %s not made: %s", recipient, error)
             recipient.write({'state': 'failed', 'failure_reason': str(error), 'send_date': now})
             broadcast._check_failures()
@@ -608,6 +608,6 @@ class OmSocialAccount(models.Model):
         and answers here, tells the customer itself. """
         if 'om.ai.whatsapp.conversation' not in self.env or not self.om_ai_active:
             return False
-        from odoo.addons.om_ai_whatsapp.models.om_ai_whatsapp_conversation import STOP_WORDS  # noqa: PLC0415
+        from odoo.addons.om_ai_whatsapp.models.om_ai_whatsapp_conversation import STOP_WORDS
         conversation = self.env['om.ai.whatsapp.conversation'].sudo()._om_ai_get(channel)
         return normalise(body) in STOP_WORDS and conversation.state != 'stopped'

@@ -8,6 +8,7 @@
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
+    'images': ['static/description/banner.png'],
     'depends': ['om_whatsapp'],
     'data': [
         'security/om_whatsapp_broadcast_groups.xml',

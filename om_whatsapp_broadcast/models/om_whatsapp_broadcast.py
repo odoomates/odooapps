@@ -368,7 +368,7 @@ class OmWhatsappBroadcast(models.Model):
     def _cron_send(self):
         """ Start the broadcasts that are due, then send their messages, the
         accounts taking turns, as long as the scheduled action may run. """
-        self = self.sudo()  # noqa: PLW0642
+        self = self.sudo()
         Account = self.env['om.social.account']
         Account._om_broadcast_step(self.env['om.whatsapp.broadcast.recipient']._recover_interrupted)
         for broadcast in self.search([('state', '=', 'scheduled'), ('schedule_date', '<=', fields.Datetime.now())]):
