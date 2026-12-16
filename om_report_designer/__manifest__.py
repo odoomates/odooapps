@@ -29,4 +29,5 @@
     },
     'uninstall_hook': 'uninstall_hook',
     'application': True,
+    'images': ['static/description/banner.png'],
 }
