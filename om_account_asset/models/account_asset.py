@@ -262,6 +262,14 @@ class AccountAssetCategory(models.Model):
             ], limit=1):
                 raise ValidationError(self.env._(
                     'Depreciation accounts cannot be removed from a category used by depreciable assets.'))
+            if not category.account_depreciation_id and self.env['account.asset.asset'].with_context(
+                    active_test=False).search_count([
+                        ('category_id', '=', category.id),
+                        ('opening_depreciation', '!=', 0),
+                    ], limit=1):
+                raise ValidationError(self.env._(
+                    'The accumulated depreciation account cannot be removed from a category used by assets '
+                    'with depreciation before import.'))
 
     @api.constrains('method', 'method_time', 'method_rate')
     def _check_method_rate(self):
@@ -324,12 +332,16 @@ class AccountAssetAsset(models.Model):
     _description = 'Asset/Revenue Recognition'
     _inherit = ['mail.thread', 'mail.activity.mixin', 'analytic.mixin']
 
-    @api.constrains('method', 'category_id')
+    @api.constrains('method', 'category_id', 'opening_depreciation')
     def _check_asset_depreciation_accounts(self):
-        for asset in self.filtered(lambda a: a.method != 'none'):
-            if not asset.account_depreciation_id or not asset.account_depreciation_expense_id:
+        for asset in self:
+            if asset.method != 'none' and (
+                    not asset.account_depreciation_id or not asset.account_depreciation_expense_id):
                 raise ValidationError(self.env._(
                     'Depreciation accounts are required for depreciable assets.'))
+            if asset.opening_depreciation and not asset.account_depreciation_id:
+                raise ValidationError(self.env._(
+                    'An accumulated depreciation account is required for assets with depreciation before import.'))
 
     entry_count = fields.Integer(compute='_entry_count', string='# Asset Entries')
     name = fields.Char(string='Asset Name', required=True, tracking=True)
@@ -1525,9 +1537,9 @@ class AccountAssetAsset(models.Model):
                 | asset.value_increase_move_ids | asset.acquisition_move_id
             asset.entry_count = len(moves.filtered(lambda m: m.state == 'posted'))
 
-    @api.constrains('method_time', 'method_end', 'method_rate')
+    @api.constrains('method', 'method_time', 'method_end', 'method_rate')
     def _check_time_method(self):
-        for asset in self:
+        for asset in self.filtered(lambda a: a.method != 'none'):
             if asset.method_time == 'end' and not asset.method_end:
                 raise ValidationError(_('Set the ending date of "%s".', asset.name))
             if asset.method_time == 'rate' and float_compare(asset.method_rate, 0.0, precision_digits=2) <= 0:
