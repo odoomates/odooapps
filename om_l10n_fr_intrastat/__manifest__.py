@@ -1,6 +1,6 @@
 {
     'name': 'France - Intrastat (EMEBI and VAT Summary Statement)',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Accounting/Localizations',
     'summary': 'French statistical survey (EMEBI) and VAT summary statement (état récapitulatif), which replaced the '
                'DEB in 2022, on DEBWEB2: régime codes, department, DTI+ XML file, survey years and checks',

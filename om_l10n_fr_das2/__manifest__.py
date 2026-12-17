@@ -1,6 +1,6 @@
 {
     'name': 'France - DAS2 Declaration (Fees, Commissions, Royalties)',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'French DAS2: the fees, commissions, brokerage and royalties paid to third parties, collected from '
                'the expense accounts, checked and exported in the file format of the DGFiP',
