@@ -42,6 +42,8 @@
                 <h4>Which apps do they use?</h4>
                 <p class="text-muted">Tick the apps these users work in. The others are hidden from them. The next
                     steps go through each app ticked.</p>
+                <p class="text-muted">Click Read only under an app to let them open it without creating, changing or
+                    deleting anything.</p>
                 <p t-if="this.state.isNew and !this.state.appsPicked and this.suggestedNames.length"
                    class="small text-primary o_om_guided_suggested">
                     <i class="fa fa-check-circle me-1"/>Ticked from the profile name:
@@ -56,16 +58,25 @@
                     <span class="ms-auto small text-muted"><t t-out="this.state.shownIds.length"/> ticked</span>
                 </div>
                 <div class="o_om_guided_app_grid">
-                    <button t-foreach="this.filteredApps" t-as="app" t-key="app.id" type="button"
-                            class="o_om_guided_app btn border text-center"
-                            t-att-class="{'o_om_guided_app_on border-primary': this.isShown(app)}"
-                            t-att-data-app="app.name" t-att-aria-pressed="this.isShown(app) ? 'true' : 'false'"
-                            t-on-click="() => this.toggleApp(app)">
-                        <i t-if="this.isShown(app)" class="fa fa-check-circle o_om_guided_app_tick text-primary"/>
-                        <img t-if="app.icon" t-att-src="app.icon" alt="" class="o_om_guided_app_icon mb-1"/>
-                        <span t-else="" class="o_om_guided_app_icon o_om_guided_app_letter mb-1" t-out="app.name[0]"/>
-                        <span class="d-block small text-truncate" t-out="app.name"/>
-                    </button>
+                    <div t-foreach="this.filteredApps" t-as="app" t-key="app.id" class="o_om_guided_tile text-center">
+                        <button type="button"
+                                class="o_om_guided_app btn border text-center w-100"
+                                t-att-class="{'o_om_guided_app_on border-primary': this.isShown(app)}"
+                                t-att-data-app="app.name" t-att-aria-pressed="this.isShown(app) ? 'true' : 'false'"
+                                t-on-click="() => this.toggleApp(app)">
+                            <i t-if="this.isShown(app)" class="fa fa-check-circle o_om_guided_app_tick text-primary"/>
+                            <img t-if="app.icon" t-att-src="app.icon" alt="" class="o_om_guided_app_icon mb-1"/>
+                            <span t-else="" class="o_om_guided_app_icon o_om_guided_app_letter mb-1" t-out="app.name[0]"/>
+                            <span class="d-block small text-truncate" t-out="app.name"/>
+                        </button>
+                        <button t-if="app.can_read_only and this.isShown(app)" type="button"
+                                class="btn btn-sm mt-1 o_om_read_only" t-att-data-read-only="app.name"
+                                t-att-class="{'o_om_read_only_on': this.isReadOnly(app)}"
+                                t-att-aria-pressed="this.isReadOnly(app) ? 'true' : 'false'"
+                                t-on-click="() => this.toggleReadOnly(app)">
+                            <i t-if="this.isReadOnly(app)" class="fa fa-lock me-1"/>Read only
+                        </button>
+                    </div>
                 </div>
             </div>
 
