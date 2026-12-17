@@ -28,6 +28,7 @@ class AssetModify(models.TransientModel):
     method_period = fields.Integer(string='Period Length')
     method_end = fields.Date(string='Ending date')
     method_rate = fields.Float(string='Depreciation Rate (%)')
+    asset_method = fields.Selection(related='asset_id.method', string='Asset Method')
     asset_method_time = fields.Selection(related='asset_id.method_time', string='Asset Method Time')
     value_at_date = fields.Monetary(
         string='Current Depreciable Value', compute='_compute_value_at_date',
@@ -117,15 +118,22 @@ class AssetModify(models.TransientModel):
             DURATION_FIELD_BY_TIME_METHOD[asset.method_time]: self[DURATION_FIELD_BY_TIME_METHOD[asset.method_time]],
             'salvage_value': self.new_salvage_value,
         })
-        life_left = asset._get_lifetime_months() - _month_fraction(asset._get_lifetime_start(), self.date)
-        if life_left <= 0 and not currency.is_zero(self.new_depreciable_value):
-            raise UserError(_('The new duration of "%s" ends before the date of the modification.', asset.name))
+        if asset.method != 'none':
+            life_left = asset._get_lifetime_months() - _month_fraction(asset._get_lifetime_start(), self.date)
+            if life_left <= 0 and not currency.is_zero(self.new_depreciable_value):
+                raise UserError(self.env._(
+                    'The new duration of "%s" ends before the date of the modification.', asset.name))
 
         depreciable_value = asset._get_residual_at(self.date)
         if currency.compare_amounts(depreciable_value, 0.0) < 0:
             raise UserError(_('The new salvage value of "%s" is higher than its value in the books.', asset.name))
         difference = currency.round(self.new_depreciable_value - depreciable_value)
         if currency.compare_amounts(difference, 0.0) < 0:
+            category = asset.category_id
+            if not category.account_depreciation_id or not category.account_depreciation_expense_id:
+                raise UserError(self.env._(
+                    'Set the depreciation accounts on the category "%s" to write down the value of its assets.',
+                    category.name))
             self.env['account.move'].create(
                 asset._prepare_depreciation_move_vals(-difference, self.date, self.date, entry_type='revaluation'),
             )._post(soft=True)

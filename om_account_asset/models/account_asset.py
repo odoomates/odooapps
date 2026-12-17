@@ -265,11 +265,11 @@ class AccountAssetCategory(models.Model):
             if not category.account_depreciation_id and self.env['account.asset.asset'].with_context(
                     active_test=False).search_count([
                         ('category_id', '=', category.id),
-                        ('opening_depreciation', '!=', 0),
+                        '|', ('opening_depreciation', '!=', 0), ('depreciation_move_ids', '!=', False),
                     ], limit=1):
                 raise ValidationError(self.env._(
                     'The accumulated depreciation account cannot be removed from a category used by assets '
-                    'with depreciation before import.'))
+                    'already depreciated or written down.'))
 
     @api.constrains('method', 'method_time', 'method_rate')
     def _check_method_rate(self):
@@ -1148,12 +1148,12 @@ class AccountAssetAsset(models.Model):
             # the parent depreciates the day of the increase, the increase starts the day after
             'date': increase_date + timedelta(days=1),
             'parent_id': self.id,
-            'method': 'linear' if self.method_time == 'rate' else self.method,
+            'method': 'linear' if self.method_time == 'rate' and self.method != 'none' else self.method,
             'method_progress_factor': self.method_progress_factor,
             'degressive_year': self.degressive_year,
             'method_period': self.method_period,
             'method_time': 'end',
-            'method_end': self._get_lifetime_end(),
+            'method_end': self._get_lifetime_end() if self.method != 'none' else False,
             'prorata': True,
             'date_first_depreciation': 'manual',
             'first_depreciation_manual_date': self._get_period_end_after(increase_date),
