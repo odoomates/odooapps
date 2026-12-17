@@ -243,6 +243,50 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
                     (cost if gross else self.loss_account): 800.0,
                 })
 
+    def test_activation_moves_the_whole_book_value(self):
+        """ A value increase is depreciated with its asset, and the accounts of the first category are cleared. """
+        construction = self.category.copy({'name': 'Under Construction', 'method': 'none'})
+        building = self.category.copy({
+            'name': 'Building',
+            'method_number': 10,
+            'method_period': 1,
+            'prorata': True,
+            'account_asset_id': self.asset_account.copy().id,
+            'account_depreciation_id': self.accumulated_account.copy().id,
+        })
+        asset = self._create_asset(category_id=construction.id, method='none', value=1000.0)
+        with freeze_time('2025-05-31'):
+            for value in (700.0, 1000.0):
+                self.env['asset.modify'].with_context(active_id=asset.id).create({
+                    'date': date(2025, 3, 31),
+                    'note': 'New valuation',
+                    'new_depreciable_value': value,
+                    'increase_counterpart_account_id': self.loss_account.id,
+                }).modify()
+            increase = asset.children_ids
+            transfer = asset.activate_depreciation(date(2025, 6, 1), building)
+        self.assertEqual(self._balances(transfer), {
+            building.account_asset_id: 1300.0,
+            self.asset_account: -1300.0,
+            building.account_depreciation_id: -300.0,
+            self.accumulated_account: 300.0,
+        })
+        self.assertEqual(increase.category_id, building)
+        for record, amount in ((asset, 70.0), (increase, 30.0)):
+            entries = self._board(record).filtered(lambda m: m.asset_entry_type == 'depreciation')
+            self.assertEqual(entries.mapped('asset_depreciation_amount'), [amount] * 10)
+            self.assertEqual(entries[0].date, date(2025, 6, 30))
+            self.assertEqual(entries[-1].date, date(2026, 3, 31))
+
+        self._autopost('2025-08-31')
+        with freeze_time('2025-08-31'):
+            asset.set_to_close(disposal_date=date(2025, 8, 31))
+        (asset | increase).disposal_move_id.action_post()
+        for account in (building.account_asset_id, building.account_depreciation_id, self.accumulated_account):
+            lines = self.env['account.move.line'].search([
+                ('account_id', '=', account.id), ('parent_state', '=', 'posted')])
+            self.assertAlmostEqual(sum(lines.mapped('balance')), 0.0)
+
     def test_linear_board(self):
         asset = self._create_asset()
         board = self._board(asset)
