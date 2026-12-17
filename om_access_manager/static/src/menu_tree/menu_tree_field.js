@@ -226,6 +226,39 @@ export class MenuTreeField extends AbstractFieldOwl {
         });
     }
 
+    /** The menus above a menu, the closest first. */
+    ancestors(menuId) {
+        const result = [];
+        let parentId = this.menus[menuId].parent_id;
+        while (parentId && this.menus[parentId]) {
+            result.push(parentId);
+            parentId = this.menus[parentId].parent_id;
+        }
+        return result;
+    }
+
+    /** Read only, by the setting that counts: for a menu with others below it the closest
+     * rule, for one without the rights on its data. */
+    isReadOnly(menuId) {
+        let rights;
+        if (this.children[menuId]) {
+            const rules = this.state.tree.menu_rules;
+            const closest = [menuId, ...this.ancestors(menuId)].find((id) => rules[id]);
+            const rule = closest && rules[closest];
+            rights = rule && [rule.perm_read, rule.perm_create, rule.perm_write, rule.perm_unlink];
+        } else {
+            const data = this.state.tree.models[this.menus[menuId].model];
+            rights = data && data.rights;
+        }
+        return Boolean(rights && rights[0] && !rights[1] && !rights[2] && !rights[3]);
+    }
+
+    readOnlyTitle(readOnly) {
+        return readOnly
+            ? _t("Read only: they open it, but create, change and delete nothing. Click to allow changes.")
+            : _t("Make it read only: they open it, but create, change and delete nothing.");
+    }
+
     restricted(menuId, hidden) {
         return hidden.has(menuId) || this.marks(menuId).length > 0;
     }
@@ -260,6 +293,8 @@ export class MenuTreeField extends AbstractFieldOwl {
             const expanded = filtering || Boolean(this.state.expanded[menuId]);
             const notGiven = depth === 0 && !isHidden && this.notGiven(menuId);
             const info = this.state.appAccess[menuId];
+            const canReadOnly = menu.can_read_only && !isHidden && !notGiven;
+            const readOnly = canReadOnly && this.isReadOnly(menuId);
             rows.push({
                 id: menuId,
                 name: menu.name,
@@ -268,6 +303,8 @@ export class MenuTreeField extends AbstractFieldOwl {
                 depth,
                 hidden: isHidden,
                 notGiven,
+                canReadOnly,
+                readOnly,
                 grant: depth === 0 && info ? info.grant : null,
                 parentHidden,
                 partial: !isHidden && descendants.some((id) => hidden.has(id)),
@@ -275,7 +312,8 @@ export class MenuTreeField extends AbstractFieldOwl {
                 hasChildren,
                 expanded,
                 selected: this.state.selected === menuId,
-                marks: this.marks(menuId),
+                // "Read only" says it already
+                marks: this.marks(menuId).filter((mark) => !(readOnly && mark.icon === "lock")),
             });
             if (hasChildren && expanded) {
                 const hiddenPrints = new Set(this.state.tree.hidden_prints);
@@ -367,13 +405,22 @@ export class MenuTreeField extends AbstractFieldOwl {
         return this._setValue({ operation: "REPLACE_WITH", ids: next });
     }
 
-    async togglePrint(entry, shown) {
-        if (this.state.busy || !this.ensureSaved({ kind: "print_row", entry, shown })) {
+    togglePrint(entry, shown) {
+        return this.writeFromTree("om_toggle_print", [entry.type, entry.id, !shown]);
+    }
+
+    setReadOnly(menuId, value) {
+        return this.writeFromTree("om_set_read_only", [menuId, value]);
+    }
+
+    /** A change made on a row, written by the server; the tree and the open panel follow. */
+    async writeFromTree(method, args) {
+        if (this.state.busy || !this.ensureSaved({ kind: "row", method, args })) {
             return;
         }
         this.state.busy = true;
         try {
-            await this.call("om_toggle_print", [[this.record.res_id], entry.type, entry.id, !shown]);
+            await this.call(method, [[this.record.res_id], ...args]);
             await this.loadTreeState();
             if (this.state.panel) {
                 this.state.panel = await this.call("om_menu_panel", [[this.record.res_id], this.state.selected]);
@@ -414,8 +461,8 @@ export class MenuTreeField extends AbstractFieldOwl {
             return this.select(pending.menuId);
         } else if (pending.kind === "apply") {
             return this.apply(pending.change);
-        } else if (pending.kind === "print_row") {
-            return this.togglePrint(pending.entry, pending.shown);
+        } else if (pending.kind === "row") {
+            return this.writeFromTree(pending.method, pending.args);
         } else if (pending.kind === "rule") {
             return this.openRule();
         }
@@ -429,7 +476,7 @@ export class MenuTreeField extends AbstractFieldOwl {
 
     /** A click anywhere on a row opens its settings, but on its box or its arrow. */
     onRowClick(menuId, ev) {
-        if (ev.target.closest(".form-check, .o_om_menu_tree_caret, .o_om_menu_tree_name, input, a")) {
+        if (ev.target.closest(".form-check, .o_om_menu_tree_caret, .o_om_menu_tree_name, .o_om_read_only, input, a")) {
             return;
         }
         return this.select(menuId);
