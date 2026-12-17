@@ -11,6 +11,7 @@
     'images': ['static/description/banner.gif'],
     'countries': ['fr'],
     'depends': [
+        'om_account_accountant',
         'om_l10n_fr_reports',
         'om_l10n_fr_fec',
         'om_l10n_fr_asset',
