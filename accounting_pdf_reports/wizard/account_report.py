@@ -9,6 +9,9 @@ class AccountingReport(models.TransientModel):
     _description = "Accounting Report"
     _report_all_companies = True
 
+    def _get_dynamic_report_title(self):
+        return self.account_report_id.name or super()._get_dynamic_report_title()
+
     @api.model
     def _get_account_report(self):
         reports = []

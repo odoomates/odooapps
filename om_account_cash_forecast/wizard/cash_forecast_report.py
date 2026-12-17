@@ -1,12 +1,17 @@
 from dateutil.relativedelta import relativedelta
 
-from odoo import api, fields, models, _
+from odoo import api, fields, models, release, _
 from odoo.exceptions import UserError
 
 
 class AccountCashForecastReport(models.TransientModel):
     _name = 'account.cash.forecast.report'
     _description = 'Cash Forecast'
+    # this app works without the PDF reports: the same message as om.dynamic.report.hint there
+    _dynamic_report_modules = {
+        'om_dynamic_reports': 'om.dynamic.report',
+        'om_dynamic_reports_cash_forecast': 'om.dynamic.report.cash.forecast',
+    }
 
     company_id = fields.Many2one('res.company', required=True, readonly=True, default=lambda self: self.env.company)
     date_from = fields.Date(string='From', required=True, default=fields.Date.context_today)
@@ -22,6 +27,53 @@ class AccountCashForecastReport(models.TransientModel):
         help="The draft invoices and bills are expected on their due date like the posted ones.")
     display_partners = fields.Boolean(string='Detail by Partner')
     excel_report_available = fields.Boolean(compute='_compute_excel_report_available')
+
+    # a default and not a compute: the pop-up opens on a new record
+    dynamic_report_url = fields.Char(
+        string='Dynamic Report', readonly=True, default=lambda self: self._get_dynamic_report_url())
+
+    @api.model
+    def _get_missing_dynamic_module(self):
+        return next((module for module, model in self._dynamic_report_modules.items()
+                     if model not in self.env), False)
+
+    @api.model
+    def _get_dynamic_report_url(self):
+        """The store page of the app that shows this report on screen: for the administrators who did not ignore
+        the message, in a database where the app is not installed."""
+        if not self.env.user.has_group('base.group_system'):
+            return False
+        module = self._get_missing_dynamic_module()
+        if not module:
+            return False
+        ignored = self.env['ir.config_parameter'].sudo().get_str('om_dynamic_reports.hint_ignored.%s' % module)
+        if str(self.env.uid) in (ignored or '').split(','):
+            return False
+        return 'https://apps.odoo.com/apps/modules/%s/%s' % (release.major_version, module)
+
+    def action_open_dynamic_report(self):
+        return {'type': 'ir.actions.act_url', 'url': self._get_dynamic_report_url(), 'target': 'new'}
+
+    def action_ignore_dynamic_report(self):
+        """Never show the message again to this user, in any report of the same app. The pop-up opens again with
+        its values."""
+        module = self._get_missing_dynamic_module()
+        if module and self.env.user.has_group('base.group_system'):
+            Parameter = self.env['ir.config_parameter'].sudo()
+            key = 'om_dynamic_reports.hint_ignored.%s' % module
+            users = {user for user in (Parameter.get_str(key) or '').split(',') if user} | {str(self.env.uid)}
+            Parameter.set_str(key, ','.join(sorted(users, key=int)))
+        self.dynamic_report_url = False
+        action = self.env['ir.actions.act_window'].sudo().search(
+            [('res_model', '=', self._name)], order='id', limit=1)
+        return {
+            'type': 'ir.actions.act_window',
+            'name': action.name,
+            'res_model': self._name,
+            'res_id': self.id,
+            'views': [(action.view_id.id, 'form')],
+            'target': 'new',
+        }
 
     def _compute_excel_report_available(self):
         self.excel_report_available = bool(self._get_excel_report())
