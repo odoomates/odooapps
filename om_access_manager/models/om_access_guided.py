@@ -15,7 +15,6 @@ from odoo.tools.safe_eval import safe_eval
 _logger = logging.getLogger(__name__)
 
 from .om_access_menu_panel import SIMPLE_FILTER_SKIPPED, _om_parse_simple_filter
-from .om_access_profile import MODEL_FLAGS, PERM_FIELDS
 from .om_access_profile_model import OWNER_FIELDS
 
 # the switches of the Everywhere step, in its order
@@ -202,6 +201,8 @@ class OmAccessProfile(models.Model):
                 'name': root.name,
                 'icon': profile._om_guided_icon(root),
                 'shown': shown,
+                'can_read_only': bool(root.child_id),
+                'read_only': profile._om_guided_read_only(root),
             } for root, shown, _info in apps],
             # the apps the name of the profile points to: ticked to start a new profile with
             'suggested_ids': self._om_guided_name_apps(
@@ -214,9 +215,14 @@ class OmAccessProfile(models.Model):
             } for name in GUIDED_SWITCHES if name in described],
         }
 
-    def om_guided_set_apps(self, shown_ids):
+    def _om_guided_read_only(self, root):
+        rule = self.menu_rule_ids.filtered(lambda line: line.menu_id == root)
+        return bool(rule) and rule.perm_read and not (rule.perm_create or rule.perm_write or rule.perm_unlink)
+
+    def om_guided_set_apps(self, shown_ids, read_only_ids=None):
         """ The apps the users see: the others are hidden. Ticking an app its users
-        cannot open gives it to them, as in the menu tree. """
+        cannot open gives it to them, as in the menu tree. ``read_only_ids``: those
+        of them they only read. """
         self._om_check_admin()
         self.ensure_one()
         shown_ids = set(shown_ids or [])
@@ -232,6 +238,10 @@ class OmAccessProfile(models.Model):
                 opened = info and info['open'] and bool(self.user_ids)
                 if info and not opened and not set(info['gate_ids']) & granted:
                     self.granted_group_ids |= Group.browse(info['grant']['id'])
+                if read_only_ids is not None and root.child_id:
+                    read_only = root.id in read_only_ids
+                    if read_only != self._om_guided_read_only(root):
+                        self.om_set_read_only(root.id, read_only)
             else:
                 if root not in self.hidden_menu_ids:
                     below = Menu.search([('id', 'child_of', root.id)])
@@ -313,12 +323,7 @@ class OmAccessProfile(models.Model):
         root = self.env['ir.ui.menu'].sudo().with_context(**{'ir.ui.menu.full_list': True}).browse(app_id).exists()
         if not root or root.parent_id:
             raise UserError(_("This app no longer exists."))
-        rights = (True, not value, not value, not value)
-        self._om_set_menu_rights(root, False, dict(zip(PERM_FIELDS, rights)))
-        rule = self.menu_rule_ids.filtered(lambda line: line.menu_id == root)
-        if not value and rule and rule.records == 'all' and not any(rule[flag] for flag in MODEL_FLAGS):
-            # nothing left to say on the app: the rule goes
-            rule.unlink()
+        self.om_set_read_only(root.id, value)
         return self.om_guided_app(app_id)
 
     def om_guided_app_set_many(self, app_id, menu_id, changes):
@@ -515,9 +520,8 @@ class OmAccessProfile(models.Model):
         records = [known.get(choice['menu_id']) or self._om_guided_data_entry(
                        root.browse(choice['menu_id']), choice['model'])
                    for choice in choices if choice['limited'] or choice['menu_id'] in opened]
-        rule = self.menu_rule_ids.filtered(lambda line: line.menu_id == root)
         return {
-            'read_only': bool(rule) and rule.perm_read and not (rule.perm_create or rule.perm_write or rule.perm_unlink),
+            'read_only': self._om_guided_read_only(root),
             'app': {
                 'id': root.id, 'name': root.name,
                 'icon': self._om_guided_icon(root),
@@ -590,7 +594,7 @@ class OmAccessProfile(models.Model):
                     names.append(_("those set on each user"))
                 if names:
                     lines.append(_("%(kind)s: %(records)s", kind=kind['label'], records=", ".join(names)))
-            level = step['level']
+            level = 'readonly' if step['read_only'] else step['level']
             apps.append({
                 'name': root.name,
                 'level': self._om_guided_level_label(level),

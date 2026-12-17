@@ -84,6 +84,7 @@ export class GuidedSetupDialog extends Component {
             userIds: [],
             apps: [],
             shownIds: [],
+            readOnlyIds: [],
             switches: [],
             app: null,
             appStep: null,
@@ -139,6 +140,7 @@ export class GuidedSetupDialog extends Component {
             userIds: data.user_ids,
             apps: data.apps,
             shownIds: data.apps.filter((app) => app.shown).map((app) => app.id),
+            readOnlyIds: data.apps.filter((app) => app.read_only).map((app) => app.id),
             switches: data.switches,
             suggestedIds: data.suggested_ids || [],
             isNew: this.state.isNew || data.is_draft,
@@ -304,18 +306,22 @@ export class GuidedSetupDialog extends Component {
                 await this.orm.call(MODEL, "om_guided_set_who", [[this.state.profileId], this.state.name, this.state.userIds]);
             }
             const shown = this.state.shownIds;
+            const readOnly = this.state.readOnlyIds;
             await this.load();
             if (this.state.isNew) {
                 // a new profile: the apps ticked here, or to start with those its name points to
                 // ("Project User": Project), which the user adds to or unticks
                 this.state.shownIds = this.state.appsPicked ? shown : this.state.suggestedIds;
+                this.state.readOnlyIds = readOnly;
             }
         } else if (this.state.step === "apps") {
             if (!this.state.shownIds.length) {
                 this.notification.add(_t("Tick at least one app."), { type: "warning" });
                 return false;
             }
-            await this.orm.call(MODEL, "om_guided_set_apps", [[this.state.profileId], this.state.shownIds]);
+            await this.orm.call(MODEL, "om_guided_set_apps", [
+                [this.state.profileId], this.state.shownIds, this.state.readOnlyIds,
+            ]);
             this.state.appsSaved = true;
         }
         return true;
@@ -349,6 +355,15 @@ export class GuidedSetupDialog extends Component {
         this.state.shownIds = this.isShown(app)
             ? this.state.shownIds.filter((id) => id !== app.id)
             : [...this.state.shownIds, app.id];
+    }
+
+    isReadOnly(app) {
+        return this.state.readOnlyIds.includes(app.id);
+    }
+
+    toggleReadOnly(app, value = !this.isReadOnly(app)) {
+        const others = this.state.readOnlyIds.filter((id) => id !== app.id);
+        this.state.readOnlyIds = value ? [...others, app.id] : others;
     }
 
     setAllApps(shown) {
@@ -435,6 +450,8 @@ export class GuidedSetupDialog extends Component {
         return this.run(async () => {
             this.state.appStep = await this.appCall("om_guided_set_read_only", [[this.state.profileId], this.state.app.id, value]
             );
+            // the tile of the app on the Apps step says the same
+            this.toggleReadOnly(this.state.app, this.state.appStep.read_only);
         });
     }
 
