@@ -3,7 +3,8 @@ France - Accounting
 ===================
 
 One module that installs all the French accounting modules of Odoo Mates on
-top of the French localization of Odoo Community (``l10n_fr_account``).
+top of the French localization of Odoo Community (``l10n_fr_account``),
+together with the complete accounting app (``om_account_accountant``).
 Install it to get everything at once, or install only the modules you need:
 each of them works on its own. This module has no code of its own.
 
@@ -29,6 +30,9 @@ Included modules
 * **om_account_bank_statement_import_cfonb** - CFONB 120 bank statement files of
   French banks.
 
+* **om_account_accountant** - Odoo 20 Accounting: the complete accounting app,
+  with its menus and dashboards.
+
 The modules they need (French localization, Odoo Mates assets, dynamic
 reports and Intrastat Reports) are installed with them.
 
@@ -37,6 +41,9 @@ Installation
 
 Install **France - Accounting** from the Apps menu. It
 adds no menu: the menus are those of the modules above.
+
+On a database where it is already installed, upgrading this module installs
+Odoo 20 Accounting too.
 
 Uninstalling this module leaves the included modules installed.
 
