@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- as l10n_hu_edi.query_invoice_digest_request, by invoice date instead of the day NAV got the invoice -->
+    <template id="vendor_invoice_request">
+        <QueryInvoiceDigestRequest xmlns:common="http://schemas.nav.gov.hu/NTCA/1.0/common" xmlns="http://schemas.nav.gov.hu/OSA/3.0/api">
+            <t t-call="l10n_hu_edi.request_header"/>
+            <page t-out="page"/>
+            <invoiceDirection t-translation="off">INBOUND</invoiceDirection>
+            <invoiceQueryParams>
+                <mandatoryQueryParams>
+                    <invoiceIssueDate>
+                        <dateFrom t-out="date_from"/>
+                        <dateTo t-out="date_to"/>
+                    </invoiceIssueDate>
+                </mandatoryQueryParams>
+            </invoiceQueryParams>
+        </QueryInvoiceDigestRequest>
+    </template>
+
+</odoo>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_om_intrastat_declaration_form_hu" model="ir.ui.view">
+        <field name="name">om.intrastat.declaration.form.hu</field>
+        <field name="model">om.intrastat.declaration</field>
+        <field name="inherit_id" ref="om_account_intrastat.view_om_intrastat_declaration_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('alert-warning')]" position="before">
+                <field name="om_hu_is_hungarian" invisible="1"/>
+                <div class="alert alert-info" role="status" invisible="not om_hu_is_hungarian">
+                    <div>Export <b>Hungary: KSH-Elektra CSV</b> and import the file in KSH-Elektra before
+                        <field name="om_hu_due_date" readonly="1" class="oe_inline"/></div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="res_config_settings_view_form_intrastat_hu" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.intrastat.hu</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="om_account_intrastat.res_config_settings_view_form_intrastat"/>
+        <field name="arch" type="xml">
+            <setting id="om_intrastat_codes" position="after">
+                <setting id="om_hu_intrastat" string="Hungary: Intrastat for KSH-Elektra" company_dependent="1"
+                         invisible="country_code != 'HU'"
+                         help="The contacts of the questionnaires 2010 and 2012, and the flows above the threshold of the year for the statistical value.">
+                    <div class="content-group">
+                        <div class="row mt8">
+                            <label for="om_hu_intrastat_approver_id" string="Approver" class="col-lg-5 o_light_label"/>
+                            <field name="om_hu_intrastat_approver_id"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_hu_intrastat_contact_id" string="Contact" class="col-lg-5 o_light_label"/>
+                            <field name="om_hu_intrastat_contact_id"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_hu_intrastat_value_arrival" class="col-lg-5 o_light_label"/>
+                            <field name="om_hu_intrastat_value_arrival"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_hu_intrastat_value_dispatch" class="col-lg-5 o_light_label"/>
+                            <field name="om_hu_intrastat_value_dispatch"/>
+                        </div>
+                    </div>
+                </setting>
+            </setting>
+        </field>
+    </record>
+
+</odoo>
