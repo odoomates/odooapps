@@ -122,14 +122,12 @@ class AccountAssetCategory(models.Model):
     )
     account_depreciation_id = fields.Many2one(
         'account.account', string='Depreciation Entries: Asset Account',
-        required=True,
         domain=[('account_type', 'not in', exclude_types)],
         help="Account used in the depreciation entries, to decrease the asset value.",
         tracking=True
     )
     account_depreciation_expense_id = fields.Many2one(
         'account.account', string='Depreciation Entries: Expense Account',
-        required=True,
         domain=[('account_type', 'not in', exclude_types)],
         help="Account used in the periodical entries "
              "to record a part of the asset as expense.",
@@ -250,9 +248,32 @@ class AccountAssetCategory(models.Model):
         action['context'] = {'default_category_id': self.id}
         return action
 
-    @api.constrains('method_time', 'method_rate')
-    def _check_method_rate(self):
+    @api.constrains('method', 'account_depreciation_id', 'account_depreciation_expense_id')
+    def _check_required_depreciation_accounts(self):
         for category in self:
+            if category.account_depreciation_id and category.account_depreciation_expense_id:
+                continue
+            if category.method != 'none':
+                raise ValidationError(self.env._(
+                    'Depreciation accounts are required for depreciable asset categories.'))
+            if self.env['account.asset.asset'].with_context(active_test=False).search_count([
+                ('category_id', '=', category.id),
+                ('method', '!=', 'none'),
+            ], limit=1):
+                raise ValidationError(self.env._(
+                    'Depreciation accounts cannot be removed from a category used by depreciable assets.'))
+            if not category.account_depreciation_id and self.env['account.asset.asset'].with_context(
+                    active_test=False).search_count([
+                        ('category_id', '=', category.id),
+                        '|', ('opening_depreciation', '!=', 0), ('depreciation_move_ids', '!=', False),
+                    ], limit=1):
+                raise ValidationError(self.env._(
+                    'The accumulated depreciation account cannot be removed from a category used by assets '
+                    'already depreciated or written down.'))
+
+    @api.constrains('method', 'method_time', 'method_rate')
+    def _check_method_rate(self):
+        for category in self.filtered(lambda c: c.method != 'none'):
             if category.method_time == 'rate' and float_compare(category.method_rate, 0.0, precision_digits=2) <= 0:
                 raise ValidationError(_('The depreciation rate of "%s" must be greater than 0.', category.name))
 
@@ -290,6 +311,8 @@ class AccountAssetCategory(models.Model):
 
     @api.onchange('account_asset_id')
     def onchange_account_asset(self):
+        if self.method == 'none':
+            return
         if self.type == "purchase":
             self.account_depreciation_id = self.account_asset_id
         elif self.type == "sale":
@@ -308,6 +331,17 @@ class AccountAssetAsset(models.Model):
     _name = 'account.asset.asset'
     _description = 'Asset/Revenue Recognition'
     _inherit = ['mail.thread', 'mail.activity.mixin', 'analytic.mixin']
+
+    @api.constrains('method', 'category_id', 'opening_depreciation')
+    def _check_asset_depreciation_accounts(self):
+        for asset in self:
+            if asset.method != 'none' and (
+                    not asset.account_depreciation_id or not asset.account_depreciation_expense_id):
+                raise ValidationError(self.env._(
+                    'Depreciation accounts are required for depreciable assets.'))
+            if asset.opening_depreciation and not asset.account_depreciation_id:
+                raise ValidationError(self.env._(
+                    'An accumulated depreciation account is required for assets with depreciation before import.'))
 
     entry_count = fields.Integer(compute='_entry_count', string='# Asset Entries')
     name = fields.Char(string='Asset Name', required=True, tracking=True)
@@ -1043,41 +1077,32 @@ class AccountAssetAsset(models.Model):
 
     def activate_depreciation(self, on_date, category, note=None):
         """ Start depreciating an asset kept at its value (no depreciation method), e.g. a building finished or land
-        prepared for use, with the method of `category`. When the category books its assets on another account, the
-        value is moved there by a journal entry. The time before `on_date` does not shorten the life of the asset. """
+        prepared for use, with the method of `category`. When the category books its assets on other accounts, the
+        value and the depreciation already booked are moved there by a journal entry. The time before `on_date` does
+        not shorten the life of the asset. Its value increases are activated with it, until the end of its life. """
         self.ensure_one()
         if self.method != 'none' or self.state != 'open':
             raise UserError(_('Only running assets without depreciation can have their depreciation activated.'))
         if category.method == 'none':
             raise UserError(_('Choose a category with a depreciation method.'))
         self._check_lock_date(on_date)
-        old_account = self.account_asset_id
+        increases = self.children_ids.filtered(lambda a: a.state == 'open' and a.method == 'none')
+        transfer_lines = []
+        for asset in self | increases:
+            transfer_lines += asset._prepare_category_transfer_lines(category)
         values = self.onchange_category_id_values(category.id)['value']
         values.pop('account_analytic_id', None)
         values.pop('analytic_distribution', None)
         self.write({**values, 'category_id': category.id})
         transfer = self.env['account.move']
-        if category.account_asset_id != old_account:
-            company_currency = self.company_id.currency_id
-            balance = self.currency_id._convert(self.value, company_currency, self.company_id, on_date)
-            line_vals = {
-                'name': _('%s: Depreciation activated', self.name),
-                'partner_id': self.partner_id.id,
-                'analytic_distribution': self.analytic_distribution,
-                'currency_id': self.currency_id.id,
-            }
+        if transfer_lines:
             transfer = self.env['account.move'].create({
-                'ref': line_vals['name'],
+                'ref': self.env._('%s: Depreciation activated', self.name),
                 'date': on_date,
                 'journal_id': category.journal_id.id,
                 'move_type': 'entry',
                 'partner_id': self.partner_id.id,
-                'line_ids': [
-                    Command.create({**line_vals, 'account_id': category.account_asset_id.id,
-                                    'balance': balance, 'amount_currency': self.value}),
-                    Command.create({**line_vals, 'account_id': old_account.id,
-                                    'balance': -balance, 'amount_currency': -self.value}),
-                ],
+                'line_ids': transfer_lines,
             })
             transfer._post(soft=False)
         # the life starts on the day the depreciation is activated
@@ -1087,12 +1112,60 @@ class AccountAssetAsset(models.Model):
             'depreciation_restart_date': on_date,
         })
         self._recompute_board()
+        for increase in increases:
+            increase.write({
+                **values,
+                **self._get_increase_depreciation_values(max(on_date, increase.date) - timedelta(days=1)),
+                'category_id': category.id,
+                'depreciation_restart_date': on_date,
+            })
+            increase._recompute_board()
         body = _('Depreciation activated on %(date)s with the category %(category)s. %(note)s',
                  date=on_date, category=category.name, note=note or '')
         if transfer:
             body = Markup('%s %s') % (body, _('The value is moved to the new account by %s', self._links_markup(transfer)))
-        self.message_post(body=body)
+        for asset in self | increases:
+            asset.message_post(body=body)
         return transfer
+
+    def _prepare_category_transfer_lines(self, category):
+        """ The lines moving the gross value and the accumulated depreciation of the asset to the accounts of
+        `category`, at the amounts they have in the books. """
+        self.ensure_one()
+        currency = self.company_id.currency_id
+        gross_value, accumulated = self._get_booked_company_amounts()
+        depreciation = self.opening_depreciation + sum(self._get_board_moves().filtered(
+            lambda m: m.state == 'posted').mapped('asset_depreciation_amount'))
+        lines = []
+        for old_account, new_account, balance, amount_currency in (
+            (self.account_asset_id, category.account_asset_id, gross_value, self.value),
+            (self.account_depreciation_id, category.account_depreciation_id, -accumulated, -depreciation),
+        ):
+            if old_account == new_account or currency.is_zero(balance):
+                continue
+            for account, sign in ((new_account, 1), (old_account, -1)):
+                lines.append(Command.create({
+                    'name': self.env._('%s: Depreciation activated', self.name),
+                    'partner_id': self.partner_id.id,
+                    'analytic_distribution': self.analytic_distribution,
+                    'currency_id': self.currency_id.id,
+                    'account_id': account.id,
+                    'balance': sign * balance,
+                    'amount_currency': sign * amount_currency,
+                }))
+        return lines
+
+    def _get_increase_depreciation_values(self, start_date):
+        """ The duration of a value increase of `self` depreciated after `start_date`: it ends with `self`. """
+        self.ensure_one()
+        return {
+            'method': 'linear' if self.method_time == 'rate' and self.method != 'none' else self.method,
+            'method_time': 'end',
+            'method_end': self._get_lifetime_end() if self.method != 'none' else False,
+            'prorata': True,
+            'date_first_depreciation': 'manual',
+            'first_depreciation_manual_date': self._get_period_end_after(start_date),
+        }
 
     def _create_value_increase(self, increase_date, amount, counterpart_account):
         """ Create and confirm the asset carrying a value increase of `self`, depreciated
@@ -1114,15 +1187,10 @@ class AccountAssetAsset(models.Model):
             # the parent depreciates the day of the increase, the increase starts the day after
             'date': increase_date + timedelta(days=1),
             'parent_id': self.id,
-            'method': 'linear' if self.method_time == 'rate' else self.method,
             'method_progress_factor': self.method_progress_factor,
             'degressive_year': self.degressive_year,
             'method_period': self.method_period,
-            'method_time': 'end',
-            'method_end': self._get_lifetime_end(),
-            'prorata': True,
-            'date_first_depreciation': 'manual',
-            'first_depreciation_manual_date': self._get_period_end_after(increase_date),
+            **self._get_increase_depreciation_values(increase_date),
             'account_analytic_id': self.account_analytic_id.id,
             'analytic_distribution': self.analytic_distribution,
         })
@@ -1235,6 +1303,26 @@ class AccountAssetAsset(models.Model):
             'domain': [('id', 'in', disposal_moves.ids)],
         }
 
+    def _get_booked_company_amounts(self):
+        """ Gross value and accumulated depreciation of the asset in the books, in company currency. """
+        self.ensure_one()
+        company = self.company_id
+        currency = company.currency_id
+
+        def to_company_currency(amount, at_date):
+            return currency.round(self.currency_id._convert(amount, currency, company, at_date))
+
+        # the value increases booked on the asset come in on their date
+        increases = self._get_own_increase_moves().filtered(lambda m: m.state == 'posted')
+        increase_amounts = [(self._get_increase_amount(move), move.date) for move in increases]
+        gross_value = to_company_currency(self.value - sum(amount for amount, _day in increase_amounts), self.date)
+        for amount, day in increase_amounts:
+            gross_value += to_company_currency(amount, day)
+        accumulated = to_company_currency(self.opening_depreciation, self.date)
+        for move in self._get_board_moves().filtered(lambda m: m.state == 'posted'):
+            accumulated += to_company_currency(move.asset_depreciation_amount, move.date)
+        return gross_value, accumulated
+
     def _get_disposal_balances(self, disposal_date, sale_lines, disposed=None):
         """ Balance per account of the entry removing the asset from the books, in company currency:
         the gross value leaves the asset account, the accumulated depreciation is cancelled, the sale
@@ -1248,22 +1336,11 @@ class AccountAssetAsset(models.Model):
         currency = company.currency_id
         category = self.category_id
 
-        def to_company_currency(amount, at_date):
-            return currency.round(self.currency_id._convert(amount, currency, company, at_date))
-
         if disposed:
             gross_value, accumulated = self._get_disposed_company_amounts(
                 disposed['value'], disposed['opening'], disposed['depreciation'], disposal_date)
         else:
-            # the value increases booked on the asset come in on their date
-            increases = self._get_own_increase_moves().filtered(lambda m: m.state == 'posted')
-            increase_amounts = [(self._get_increase_amount(move), move.date) for move in increases]
-            gross_value = to_company_currency(self.value - sum(amount for amount, _day in increase_amounts), self.date)
-            for amount, day in increase_amounts:
-                gross_value += to_company_currency(amount, day)
-            accumulated = to_company_currency(self.opening_depreciation, self.date)
-            for move in self._get_board_moves().filtered(lambda m: m.state == 'posted'):
-                accumulated += to_company_currency(move.asset_depreciation_amount, move.date)
+            gross_value, accumulated = self._get_booked_company_amounts()
         sale_price_by_account = defaultdict(float)
         for line in sale_lines:
             sale_price_by_account[line.account_id] -= line.balance
@@ -1503,9 +1580,9 @@ class AccountAssetAsset(models.Model):
                 | asset.value_increase_move_ids | asset.acquisition_move_id
             asset.entry_count = len(moves.filtered(lambda m: m.state == 'posted'))
 
-    @api.constrains('method_time', 'method_end', 'method_rate')
+    @api.constrains('method', 'method_time', 'method_end', 'method_rate')
     def _check_time_method(self):
-        for asset in self:
+        for asset in self.filtered(lambda a: a.method != 'none'):
             if asset.method_time == 'end' and not asset.method_end:
                 raise ValidationError(_('Set the ending date of "%s".', asset.name))
             if asset.method_time == 'rate' and float_compare(asset.method_rate, 0.0, precision_digits=2) <= 0:

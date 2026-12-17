@@ -15,13 +15,13 @@
                 <group>
                     <group string="New Duration" name="new_duration">
                         <field name="date"/>
-                        <field name="method_number" invisible="asset_method_time != 'number'"/>
-                        <field name="method_end" invisible="asset_method_time != 'end'"
-                               required="asset_method_time == 'end'"/>
-                        <field name="method_rate" invisible="asset_method_time != 'rate'"
-                               required="asset_method_time == 'rate'"/>
-                        <label for="method_period" string="One Entry Every"/>
-                        <div>
+                        <field name="method_number" invisible="asset_method_time != 'number' or asset_method == 'none'"/>
+                        <field name="method_end" invisible="asset_method_time != 'end' or asset_method == 'none'"
+                               required="asset_method_time == 'end' and asset_method != 'none'"/>
+                        <field name="method_rate" invisible="asset_method_time != 'rate' or asset_method == 'none'"
+                               required="asset_method_time == 'rate' and asset_method != 'none'"/>
+                        <label for="method_period" string="One Entry Every" invisible="asset_method == 'none'"/>
+                        <div invisible="asset_method == 'none'">
                             <field name="method_period" class="oe_inline"/> months
                         </div>
                     </group>
