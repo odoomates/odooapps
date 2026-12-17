@@ -191,6 +191,27 @@ export class MenuTreeField extends Component {
         });
     }
 
+    /** Read only, by the setting that counts: for a menu with others below it the closest
+     * rule, for one without the rights on its data. */
+    isReadOnly(menuId) {
+        let rights;
+        if (this.children[menuId]) {
+            const rules = this.state.tree.menu_rules;
+            const closest = [menuId, ...this.ancestors(menuId)].find((id) => rules[id]);
+            const rule = closest && rules[closest];
+            rights = rule && [rule.perm_read, rule.perm_create, rule.perm_write, rule.perm_unlink];
+        } else {
+            rights = this.state.tree.models[this.menus[menuId].model]?.rights;
+        }
+        return Boolean(rights && rights[0] && !rights[1] && !rights[2] && !rights[3]);
+    }
+
+    readOnlyTitle(readOnly) {
+        return readOnly
+            ? _t("Read only: they open it, but create, change and delete nothing. Click to allow changes.")
+            : _t("Make it read only: they open it, but create, change and delete nothing.");
+    }
+
     restricted(menuId, hidden) {
         return hidden.has(menuId) || this.marks(menuId).length > 0;
     }
@@ -223,6 +244,9 @@ export class MenuTreeField extends Component {
             const prints = this.printsOf(menuId);
             const hasChildren = Boolean(this.children[menuId]) || prints.length > 0;
             const expanded = filtering || Boolean(this.state.expanded[menuId]);
+            const notGiven = depth === 0 && !isHidden && this.notGiven(menuId);
+            const canReadOnly = menu.can_read_only && !isHidden && !notGiven;
+            const readOnly = canReadOnly && this.isReadOnly(menuId);
             rows.push({
                 id: menuId,
                 name: menu.name,
@@ -230,7 +254,9 @@ export class MenuTreeField extends Component {
                 shared: menu.shared,
                 depth,
                 hidden: isHidden,
-                notGiven: depth === 0 && !isHidden && this.notGiven(menuId),
+                notGiven,
+                canReadOnly,
+                readOnly,
                 grant: depth === 0 ? this.state.appAccess[menuId]?.grant : null,
                 parentHidden,
                 partial: !isHidden && descendants.some((id) => hidden.has(id)),
@@ -238,7 +264,8 @@ export class MenuTreeField extends Component {
                 hasChildren,
                 expanded,
                 selected: this.state.selected === menuId,
-                marks: this.marks(menuId),
+                // "Read only" says it already
+                marks: this.marks(menuId).filter((mark) => !(readOnly && mark.icon === "lock")),
             });
             if (hasChildren && expanded) {
                 const hiddenPrints = new Set(this.state.tree.hidden_prints);
@@ -308,13 +335,22 @@ export class MenuTreeField extends Component {
         return this.record.data[this.props.name].replaceWith(next);
     }
 
-    async togglePrint(entry, shown) {
+    togglePrint(entry, shown) {
+        return this.writeFromTree("om_toggle_print", [entry.type, entry.id, !shown]);
+    }
+
+    setReadOnly(menuId, value) {
+        return this.writeFromTree("om_set_read_only", [menuId, value]);
+    }
+
+    /** A change made on a row, written by the server; the tree and the open panel follow. */
+    async writeFromTree(method, args) {
         if (this.state.busy || !(await this.ensureSaved())) {
             return;
         }
         this.state.busy = true;
         try {
-            await this.orm.call(MODEL, "om_toggle_print", [[this.record.resId], entry.type, entry.id, !shown]);
+            await this.orm.call(MODEL, method, [[this.record.resId], ...args]);
             await this.record.load();
             await this.loadTreeState();
             if (this.state.panel) {
@@ -347,7 +383,7 @@ export class MenuTreeField extends Component {
 
     /** A click anywhere on a row opens its settings, but on its box or its arrow. */
     onRowClick(menuId, ev) {
-        if (ev.target.closest(".form-check, .o_om_menu_tree_caret, .o_om_menu_tree_name, input, a")) {
+        if (ev.target.closest(".form-check, .o_om_menu_tree_caret, .o_om_menu_tree_name, .o_om_read_only, input, a")) {
             return;
         }
         return this.select(menuId);
