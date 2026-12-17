@@ -1068,7 +1068,10 @@ class TestDynamicReports(AccountTestInvoicingCommon):
         billing = new_test_user(self.env, login='odr_billing', groups='account.group_account_invoice',
                                 company_id=self.env.company.id, company_ids=[Command.set(self.env.company.ids)])
         catalog = self.env['om.report'].with_user(billing).om_get_catalog('accounting')
-        self.assertEqual([entry['model'] for entry in catalog], [PL, AR, AP, CS, VS])
+        # the modules adding reports may add some for the invoicing users
+        own = [entry['model'] for entry in catalog
+               if self.env[entry['model']]._original_module == 'om_dynamic_reports']
+        self.assertEqual(own, [PL, AR, AP, CS, VS])
         self.env[PL].with_user(billing).om_get_report(PERIOD)
         with self.assertRaises(AccessError):
             self.env[TB].with_user(billing).om_get_report(PERIOD)
