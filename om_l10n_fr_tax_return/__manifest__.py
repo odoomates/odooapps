@@ -8,7 +8,7 @@
     'support': 'odoomates@gmail.com',
     'website': 'https://github.com/odoomates/odooapps',
     'license': 'LGPL-3',
-    'images': ['static/description/banner.png'],
+    'images': ['static/description/banner.gif'],
     'depends': [
         'om_account_tax_return',
         'om_l10n_fr_reports',
