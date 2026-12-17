@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_fr" model="ir.ui.view">
+        <field name="name">res.config.settings.form.fr.tax.closing</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block name="default_taxes_setting_container" position="inside">
+                <setting id="fr_fiscal_closing_setting"
+                         company_dependent="1"
+                         invisible="country_code != 'FR'"
+                         help="Allocate the closing entry according to the French CA3 return instead of the generic tax closing.">
+                    <field name="fr_fiscal_closing_enabled"/>
+                </setting>
+            </block>
+        </field>
+    </record>
+</odoo>

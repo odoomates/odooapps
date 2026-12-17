@@ -1,4 +1,5 @@
 from odoo import Command
+from odoo.exceptions import UserError
 from odoo.tests import tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
@@ -282,6 +283,7 @@ class TestFrenchStatements(AccountTestInvoicingCommon):
         self.assertGreater(compared, 10)
 
     def test_ca3_closing_carries_the_credit_to_the_next_return(self):
+        self.company.fr_fiscal_closing_enabled = True
         report = self.report(CA3, MARCH)
         self.assertEqual([button['key'] for button in report['buttons']], ['tax_closing'])
         self.assertEqual(self.line(report, '25')['values']['tax'], 734.0)
@@ -311,6 +313,66 @@ class TestFrenchStatements(AccountTestInvoicingCommon):
         # without carrying the credit, line 22 stays empty
         self.company.om_tax_carry_credit = False
         self.assertFalse(self.line(self.report(CA3, april, hide_zero=False), '22')['values']['tax'])
+
+    def _ca3_closing_wizard(self):
+        journal = self.env['account.journal'].search([
+            ('company_id', '=', self.company.id),
+            ('type', '=', 'general'),
+        ], limit=1)
+        return self.env['account.tax.closing.wizard'].create({
+            'company_id': self.company.id,
+            'date_from': '2026-03-01',
+            'date_to': '2026-03-31',
+            'journal_id': journal.id,
+            'carry_credit': True,
+        })
+
+    def test_ca3_closing_rounding_difference(self):
+        self.company.fr_fiscal_closing_enabled = True
+        wizard = self._ca3_closing_wizard()
+
+        # Exact agreement and legitimate fiscal rounding.
+        wizard._fr_check_rounding_difference(
+            545.0, 545.0, 545.0, 545.0)
+        wizard._fr_check_rounding_difference(
+            544.95, 545.0, 545.0, 544.95)
+
+    def test_ca3_closing_rejects_unexplained_differences(self):
+        self.company.fr_fiscal_closing_enabled = True
+        wizard = self._ca3_closing_wizard()
+
+        cases = [
+            (1044.95, 545.0, 545.0, 544.95),
+            (844.95, 545.0, 545.0, 544.95),
+            (544.95, 1045.0, 545.0, 544.95),
+        ]
+        for net, declared, books, unrounded in cases:
+            with self.subTest(net=net, declared=declared):
+                with self.assertRaisesRegex(
+                        UserError, 'not explained by rounding'):
+                    wizard._fr_check_rounding_difference(
+                        net, declared, books, unrounded)
+
+    def test_ca3_closing_is_opt_in(self):
+        self.assertFalse(self.company.fr_fiscal_closing_enabled)
+
+        wizard = self._ca3_closing_wizard()
+        self.assertFalse(wizard._om_uses_fiscal_rounding())
+
+        self.company.fr_fiscal_closing_enabled = True
+        self.assertTrue(wizard._om_uses_fiscal_rounding())
+
+        self.company.fr_fiscal_closing_enabled = False
+        self.assertFalse(wizard._om_uses_fiscal_rounding())
+
+        closing = self.env['account.move'].browse(
+            wizard.action_close()['res_id'])
+        self.assertEqual(closing.state, 'draft')
+        self.assertAlmostEqual(sum(closing.line_ids.mapped('balance')), 0.0)
+        self.assertEqual(sum(closing.line_ids.filtered(
+            lambda line: line.account_id == wizard.receivable_account_id
+        ).mapped('balance')), 734.0)
+
 
     def test_french_settings_filled_from_the_chart(self):
         expected = {

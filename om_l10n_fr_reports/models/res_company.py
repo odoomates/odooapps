@@ -1,4 +1,4 @@
-from odoo import models
+from odoo import fields, models
 
 from .pcg import FRENCH_CHARTS
 
@@ -27,6 +27,19 @@ FRENCH_OPTIONS = {
 class ResCompany(models.Model):
     _inherit = 'res.company'
 
+    fr_fiscal_closing_enabled = fields.Boolean(
+        string='Enable French Tax Closing (CA3)',
+        default=False,
+        help="Allocate the tax closing according to the French CA3 return.",
+    )
+
+    fr_refund_account_id = fields.Many2one('account.account', string='VAT Refund', check_company=True)
+    fr_similar_tax_account_id = fields.Many2one('account.account', string='Similar Taxes Payable', check_company=True)
+    fr_excise_payable_account_id = fields.Many2one(
+        'account.account', string='Energy Excise Payable', check_company=True
+    )
+    fr_excise_refund_account_id = fields.Many2one('account.account', string='Energy Excise Refund', check_company=True)
+
     def _om_prefill_values(self):
         values = super()._om_prefill_values()
         if (self.root_id.chart_template or '') not in FRENCH_CHARTS:
@@ -37,6 +50,16 @@ class ResCompany(models.Model):
             account = chart.ref(xmlid, raise_if_not_found=False)
             if name in self._fields and account:
                 accounts[name] = account
+        # Prefer existing PCG accounts; never create or replace a configured account.
+        for name, codes in {
+            'fr_refund_account_id': ('445830', '44583'),
+            'fr_similar_tax_account_id': ('445580', '44558'),
+        }.items():
+            for code in codes:
+                account = self._om_prefill_account(code)
+                if account:
+                    accounts[name] = account
+                    break
         values.update(accounts)
         for name, (value, needed) in FRENCH_OPTIONS.items():
             # an option is turned on only with the accounts it books on, set or proposed
