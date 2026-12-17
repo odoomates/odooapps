@@ -1,6 +1,6 @@
 {
     'name': 'Tax Returns',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Accounting/Accounting',
     'summary': 'Tax returns from the tax report of your localization: periods, due dates, boxes with drill-down, '
                'adjustments kept on recompute, checks before filing, filing reference, Tax Closing, Excel and PDF',
