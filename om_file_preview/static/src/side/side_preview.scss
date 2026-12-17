@@ -1,0 +1,53 @@
+.o_attachment_preview:has(> .o_om_side_bar),
+.o_attachment_preview:has(> .o_om_side_file) {
+    @include media-breakpoint-up(xl) {
+        display: flex;
+        flex-direction: column;
+    }
+
+    > .o-mail-Attachment,
+    > .o_om_side_file {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+}
+
+// the bar already has the name and the arrows
+.o_om_side_bar ~ .o-mail-Attachment {
+    > .arrow,
+    > h3 {
+        display: none;
+    }
+}
+
+// The row of a wide screen, from 1200 pixels, for those who ask for the files beside the form
+@include media-breakpoint-between(xl, xxl) {
+    .o_form_view:has(.o_form_renderer > .o_attachment_preview) {
+        height: 100%;
+
+        .o_form_view_container {
+            height: 100%;
+            min-height: 0;
+        }
+        .o_form_renderer.d-flex {
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            height: 100%;
+        }
+        .o_form_sheet_bg {
+            overflow: auto;
+            flex: 1 1 55%;
+            width: 1px;
+        }
+        .o_attachment_preview {
+            flex: 0 0 45%;
+            overflow: hidden;
+            width: 45%;
+            @include o-mail-AttachmentView;
+
+            .o_attachment_control {
+                display: none;
+            }
+        }
+    }
+}

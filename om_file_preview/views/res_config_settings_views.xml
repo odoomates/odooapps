@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.om.file.preview</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base_setup.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='integration']" position="before">
+                <block title="File Preview" name="om_file_preview">
+                    <setting id="om_file_preview_office" help="Word, Excel, PowerPoint, OpenDocument, CSV and RTF">
+                        <field name="om_file_preview_office"/>
+                    </setting>
+                    <setting id="om_file_preview_text" help="Text files, Markdown, JSON, XML and source code">
+                        <field name="om_file_preview_text"/>
+                    </setting>
+                    <setting id="om_file_preview_mail" help="EML and Outlook MSG messages, ZIP archives and the files in them">
+                        <field name="om_file_preview_mail"/>
+                    </setting>
+                    <setting id="om_file_preview_drawing" help="HEIC photos of phones, TIFF scans and DXF drawings">
+                        <field name="om_file_preview_drawing"/>
+                    </setting>
+                    <setting id="om_file_preview_thumbnails" help="Show the content of the files on their cards in the chatter">
+                        <field name="om_file_preview_thumbnails"/>
+                    </setting>
+                    <setting id="om_file_preview_max_size" help="Larger files are only downloaded">
+                        <field name="om_file_preview_max_size"/>
+                    </setting>
+                    <setting id="om_file_preview_exact" help="Also offer office files as a PDF with their exact layout, made in the background by LibreOffice">
+                        <field name="om_file_preview_exact"/>
+                        <field name="om_file_preview_converter" invisible="1"/>
+                        <div class="text-warning mt-2" invisible="om_file_preview_converter or not om_file_preview_exact">
+                            LibreOffice is not installed on the server: the exact layout is not offered.
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_file_preview.FilePreview">
+        <div class="o_om_file_preview d-flex flex-column w-100 h-100 bg-view" t-att-class="{ 'o_compact': this.props.compact }"
+            t-ref="this.rootRef" t-on-keydown="this.onKeydown">
+            <div class="o_om_file_preview_tools d-flex flex-wrap align-items-center gap-1 px-2 py-1 border-bottom d-print-none">
+                <t t-if="this.state.inner.length">
+                    <button type="button" class="btn btn-link px-1" title="Back" aria-label="Back" t-on-click="() => this.back()">
+                        <i class="oi" data-icon="arrow_back"/>
+                    </button>
+                    <span class="text-truncate fw-bold o_om_inner_name" t-out="this.innerName" t-att-title="this.innerName"/>
+                    <button type="button" class="btn btn-link px-1" title="Download this file" aria-label="Download this file" t-on-click="() => this.downloadInner()">
+                        <i class="oi" data-icon="download"/>
+                    </button>
+                </t>
+                <div t-if="this.exactOffered" class="btn-group btn-group-sm o_om_layout" role="group" aria-label="Layout">
+                    <button type="button" class="btn btn-secondary" t-att-class="{ active: !this.state.exact }" title="Shown at once by the browser" t-on-click="() => this.openQuick()">Quick View</button>
+                    <button type="button" class="btn btn-secondary" t-att-class="{ active: this.state.exact }" title="A PDF with the layout of the document" t-on-click="() => this.openExact()">Exact Layout</button>
+                </div>
+                <div class="flex-grow-1"/>
+                <t t-if="this.state.status === 'ready' and this.views.length">
+                    <div t-if="!this.view.isImage" class="d-flex align-items-center o_om_search">
+                        <input type="search" class="form-control form-control-sm" placeholder="Search" aria-label="Search in the file"
+                            t-att-value="this.state.query" t-ref="this.searchRef"
+                            t-on-input="(ev) => this.onSearchInput(ev)" t-on-keydown="(ev) => this.onSearchKeydown(ev)"/>
+                        <t t-if="this.state.query.trim()">
+                            <small class="text-muted text-nowrap px-2 o_om_matches" t-out="this.matchLabel"/>
+                            <button type="button" class="btn btn-link px-1" title="Previous result" aria-label="Previous result" t-att-disabled="!this.state.matches" t-on-click="() => this.moveMatch(-1)">
+                                <i class="oi" data-icon="keyboard_arrow_up"/>
+                            </button>
+                            <button type="button" class="btn btn-link px-1" title="Next result" aria-label="Next result" t-att-disabled="!this.state.matches" t-on-click="() => this.moveMatch(1)">
+                                <i class="oi" data-icon="keyboard_arrow_down"/>
+                            </button>
+                        </t>
+                    </div>
+                    <button type="button" class="btn btn-link px-1 o_om_zoom_out" title="Zoom out" aria-label="Zoom out" t-on-click="() => this.zoom(-1)">
+                        <i class="oi" data-icon="remove"/>
+                    </button>
+                    <button type="button" class="btn btn-link px-1 o_om_zoom_reset" title="Actual size" t-on-click="() => this.zoom(0)"><t t-out="this.zoomPercent"/>%</button>
+                    <button type="button" class="btn btn-link px-1 o_om_zoom_in" title="Zoom in" aria-label="Zoom in" t-on-click="() => this.zoom(1)">
+                        <i class="oi" data-icon="add"/>
+                    </button>
+                    <button type="button" class="btn btn-link px-1 o_om_print" title="Print" aria-label="Print" t-on-click="() => this.print()">
+                        <i class="oi" data-icon="print"/>
+                    </button>
+                </t>
+                <button t-if="!this.props.compact" type="button" class="btn btn-link px-1" title="Full screen" aria-label="Full screen" t-on-click="() => this.toggleFullscreen()">
+                    <i class="oi" data-icon="fullscreen"/>
+                </button>
+            </div>
+
+            <div t-if="this.state.result?.notice" class="o_om_notice small px-3 py-1 text-muted border-bottom" t-out="this.state.result.notice"/>
+
+            <div class="flex-grow-1 position-relative d-flex flex-column o_om_content">
+                <div t-if="this.state.status === 'loading'" class="m-auto text-center text-muted o_om_loading">
+                    <i class="oi oi-3x oi-spin" data-icon="autorenew"/>
+                    <div class="mt-2">Opening the file...</div>
+                </div>
+                <div t-elif="this.state.status === 'error'" class="m-auto text-center p-4 o_om_error" role="alert">
+                    <i class="oi oi-3x text-muted" data-icon="visibility_off"/>
+                    <div class="mt-2" t-out="this.state.message"/>
+                    <button t-if="this.exactOffered" type="button" class="btn btn-primary mt-3" t-on-click="() => this.openExact()">Try the Exact Layout</button>
+                    <a t-if="!this.state.inner.length" class="btn btn-secondary mt-3 ms-2" t-att-href="this.props.file.downloadUrl">Download</a>
+                </div>
+                <t t-elif="this.state.exact">
+                    <iframe t-if="this.state.exactState === 'done'" class="w-100 flex-grow-1 border-0" title="Exact layout" t-att-src="this.exactUrl" t-ref="this.pdfRef"/>
+                    <div t-elif="this.state.exactState === 'pending'" class="m-auto text-center p-4 o_om_exact_pending">
+                        <i class="oi oi-3x oi-spin text-muted" data-icon="autorenew"/>
+                        <div class="mt-2">Preparing the exact layout. This is done once for each file.</div>
+                        <div class="text-muted">You can go on working, or read the file in the Quick View.</div>
+                    </div>
+                    <div t-else="" class="m-auto text-center p-4 o_om_error" role="alert">
+                        <i class="oi oi-3x text-muted" data-icon="visibility_off"/>
+                        <div class="mt-2">The exact layout of this file could not be made.</div>
+                        <button type="button" class="btn btn-primary mt-3" t-on-click="() => this.openQuick()">Quick View</button>
+                        <button type="button" class="btn btn-secondary mt-3 ms-2" t-on-click="() => this.openExact(true)">Try Again</button>
+                    </div>
+                </t>
+                <t t-else="">
+                    <iframe t-if="this.view" t-key="this.state.frame" class="w-100 flex-grow-1 border-0 o_om_frame" title="Content of the file"
+                        t-att-sandbox="this.SANDBOX" t-att-srcdoc="this.FRAME_DOCUMENT" t-ref="this.frameRef" t-on-load="() => this.onFrameLoad()"/>
+                    <iframe t-elif="this.state.result.pdf" class="w-100 flex-grow-1 border-0" title="Content of the file" t-att-src="this.state.result.pdf" t-ref="this.pdfRef"/>
+                    <video t-elif="this.state.result.video" class="m-auto mw-100 mh-100" controls="controls" t-att-src="this.state.result.video"/>
+                    <audio t-elif="this.state.result.audio" class="m-auto" controls="controls" t-att-src="this.state.result.audio"/>
+                    <div t-if="this.files.length or !this.view and this.state.result.files" class="o_om_files list-group list-group-flush overflow-auto" t-att-class="this.view ? 'o_om_beside border-top' : 'flex-grow-1'">
+                        <div t-if="!this.files.length" class="m-auto text-muted p-4">This archive is empty.</div>
+                        <div t-foreach="this.files" t-as="file" t-key="file_index" class="list-group-item d-flex align-items-center gap-2 py-1">
+                            <button type="button" class="btn btn-link text-start text-truncate flex-grow-1 p-1" t-att-title="file.name" t-on-click="() => this.openFile(file)">
+                                <i class="oi me-2" t-att-data-icon="this.canOpenFile(file) ? 'visibility' : 'draft'"/><t t-out="file.name"/>
+                            </button>
+                            <small class="text-muted text-nowrap" t-out="this.formatSize(file.size)"/>
+                            <button type="button" class="btn btn-link px-1" title="Download" aria-label="Download" t-on-click="() => this.downloadFile(file)">
+                                <i class="oi" data-icon="download"/>
+                            </button>
+                        </div>
+                    </div>
+                </t>
+            </div>
+
+            <div t-if="this.state.status === 'ready' and !this.state.exact and (this.hasMore or (this.views.length > 1 or this.view?.name))" class="o_om_sheets d-flex align-items-center gap-1 px-2 py-1 border-top overflow-auto d-print-none">
+                <button t-foreach="this.views" t-as="view" t-key="view_index" type="button" class="btn btn-sm text-nowrap"
+                    t-att-class="view_index === this.state.view ? 'btn-primary' : 'btn-secondary'" t-on-click="() => this.selectView(view_index)" t-if="view.name" t-out="view.name"/>
+                <button t-if="this.hasMore" type="button" class="btn btn-sm btn-link text-nowrap o_om_more" t-on-click="() => this.showMore()" t-out="this.moreLabel"/>
+            </div>
+        </div>
+    </t>
+
+</templates>

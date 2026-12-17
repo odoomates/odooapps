@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_file_preview.SidePreview">
+        <div t-if="this.hasBar and this.file" class="o_om_side_bar d-flex align-items-center gap-1 px-2 border-bottom bg-view d-print-none">
+            <t t-if="this.files.length > 1">
+                <button type="button" class="btn btn-link px-1" title="Previous file" aria-label="Previous file" t-on-click="() => this.move(-1)">
+                    <i class="oi" data-icon="chevron_backward"/>
+                </button>
+                <small class="text-muted text-nowrap"><t t-out="this.position"/> / <t t-out="this.files.length"/></small>
+                <button type="button" class="btn btn-link px-1" title="Next file" aria-label="Next file" t-on-click="() => this.move(1)">
+                    <i class="oi" data-icon="chevron_forward"/>
+                </button>
+            </t>
+            <span class="text-truncate fw-bold flex-grow-1" t-att-title="this.file.name" t-out="this.file.name"/>
+            <button type="button" class="btn btn-link px-1" title="Full screen" aria-label="Full screen" t-on-click="() => this.openViewer()">
+                <i class="oi" data-icon="fullscreen"/>
+            </button>
+        </div>
+        <div t-if="this.isOwnFile" class="o_om_side_file">
+            <FilePreviewLoader t-key="this.file.id" file="this.file" compact="true"/>
+        </div>
+        <AttachmentView t-else="" thread="this.props.thread"/>
+    </t>
+
+    <t t-inherit="mail.Chatter" t-inherit-mode="extension">
+        <xpath expr="//button[@t-if='this.showsAttachmentPopout']" position="before">
+            <button t-if="this.showsSideToggle" type="button" class="o_om_side_toggle btn btn-link px-1" t-on-click="() => this.toggleSidePreview()"
+                t-att-class="{ 'text-muted': !this.isSidePreviewShown }" t-att-aria-pressed="this.isSidePreviewShown ? 'true' : 'false'"
+                title="Files beside the form" aria-label="Files beside the form">
+                <i class="oi oi-fw" data-icon="dock_to_right"/>
+            </button>
+        </xpath>
+    </t>
+
+</templates>

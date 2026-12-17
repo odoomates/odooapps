@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-inherit="web.FileViewer" t-inherit-mode="extension">
+        <xpath expr="//iframe[@t-if='this.state.file.isText']" position="attributes">
+            <attribute name="t-if">this.state.file.isText and !this.state.file.previewKind</attribute>
+        </xpath>
+        <xpath expr="//iframe[@t-if='this.state.file.isPdf']" position="before">
+            <div t-if="this.state.file.previewKind" class="o_om_file_preview_screen w-100 h-100" t-on-click.stop="" t-on-touchmove.stop="">
+                <FilePreviewLoader t-key="this.state.file.id" file="this.state.file"/>
+            </div>
+        </xpath>
+    </t>
+
+</templates>
