@@ -96,6 +96,52 @@ class AccountBudgetLine(models.Model):
             return ('analytic', self.analytic_account_id.plan_id._column_name(), accounts, side, *period)
         return ('journal', accounts, *period)
 
+    @api.model
+    def _get_practical_amount_domain(self, key):
+        """ The items the actual amounts of the lines with this key are counted from; the analytic accounts of the
+        lines are left to the caller.
+
+        :param key: see `_get_practical_amount_key`
+        :return: (model, domain)
+        """
+        if key[0] == 'analytic':
+            dummy, column, accounts, side, date_from, date_to, company_id = key
+            domain = [
+                ('date', '>=', date_from),
+                ('date', '<=', date_to),
+                ('company_id', 'in', [company_id, False]),
+            ]
+            if accounts:
+                domain.append(('general_account_id', 'in', list(accounts)))
+            elif side == 'revenue':
+                domain.append(('general_account_id.internal_group', '=', 'income'))
+            elif side == 'expense':
+                # what is spent: the costs and the purchases of assets, and the analytic items without journal
+                # item (e.g. timesheets); not the balance sheet items of the other side, e.g. a deferred income
+                domain += ['|', ('general_account_id', '=', False),
+                           ('general_account_id.internal_group', 'in', ('expense', 'asset'))]
+            return 'account.analytic.line', domain
+        dummy, accounts, date_from, date_to, company_id = key
+        return 'account.move.line', [
+            ('account_id', 'in', list(accounts)),
+            ('date', '>=', date_from),
+            ('date', '<=', date_to),
+            ('company_id', '=', company_id),
+            ('parent_state', '=', 'posted'),
+        ]
+
+    def _get_practical_items(self):
+        """ The items the actual amount of the line adds up, for the reports that detail it.
+
+        :return: (model, domain)
+        """
+        self.ensure_one()
+        key = self._get_practical_amount_key()
+        model, domain = self._get_practical_amount_domain(key)
+        if key[0] == 'analytic':
+            domain = [(key[1], '=', self.analytic_account_id.id), *domain]
+        return model, domain
+
     def _compute_practical_amount(self):
         lines_by_key = defaultdict(lambda: self.browse())
         balances = {}
@@ -105,38 +151,19 @@ class AccountBudgetLine(models.Model):
                 lines_by_key[line._get_practical_amount_key()] |= line
 
         for key, lines in lines_by_key.items():
+            model, domain = self._get_practical_amount_domain(key)
             if key[0] == 'analytic':
-                dummy, column, accounts, side, date_from, date_to, company_id = key
-                domain = [
-                    (column, 'in', lines.analytic_account_id.ids),
-                    ('date', '>=', date_from),
-                    ('date', '<=', date_to),
-                    ('company_id', 'in', [company_id, False]),
-                ]
-                if accounts:
-                    domain.append(('general_account_id', 'in', list(accounts)))
-                elif side == 'revenue':
-                    domain.append(('general_account_id.internal_group', '=', 'income'))
-                elif side == 'expense':
-                    # what is spent: the costs and the purchases of assets, and the analytic items without journal
-                    # item (e.g. timesheets); not the balance sheet items of the other side, e.g. a deferred income
-                    domain += ['|', ('general_account_id', '=', False),
-                               ('general_account_id.internal_group', 'in', ('expense', 'asset'))]
-                amounts = dict(self.env['account.analytic.line']._read_group(
-                    domain, groupby=[column], aggregates=['amount:sum']))
+                column = key[1]
+                amounts = dict(self.env[model]._read_group(
+                    [(column, 'in', lines.analytic_account_id.ids), *domain],
+                    groupby=[column], aggregates=['amount:sum']))
                 for line in lines:
                     balances[line] = amounts.get(line.analytic_account_id, 0.0)
             else:
-                dummy, accounts, date_from, date_to, company_id = key
+                accounts = key[1]
                 if not accounts:
                     continue
-                [(balance,)] = self.env['account.move.line']._read_group([
-                    ('account_id', 'in', list(accounts)),
-                    ('date', '>=', date_from),
-                    ('date', '<=', date_to),
-                    ('company_id', '=', company_id),
-                    ('parent_state', '=', 'posted'),
-                ], aggregates=['balance:sum'])
+                [(balance,)] = self.env[model]._read_group(domain, aggregates=['balance:sum'])
                 for line in lines:
                     balances[line] = -(balance or 0.0)
 
