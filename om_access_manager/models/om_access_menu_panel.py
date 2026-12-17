@@ -177,6 +177,9 @@ class OmAccessProfile(models.Model):
             'model': models_of.get(menu.id) or False,
             'model_label': labels.get(models_of.get(menu.id)) or False,
             'shared': len(roots.get(models_of.get(menu.id), ())) > 1,
+            # a wizard (the Settings) holds no data to make read only
+            'can_read_only': bool(menu.child_id) or bool(
+                models_of.get(menu.id) and not self.env[models_of[menu.id]]._transient),
         } for menu in menus]
 
     @api.model
@@ -834,6 +837,68 @@ class OmAccessProfile(models.Model):
         rules = {line.menu_id.id: line for line in self.menu_rule_ids}
         ancestors = [int(part) for part in menu.parent_path.split('/') if part][:-1][::-1]
         return next((rules[menu_id] for menu_id in ancestors if menu_id in rules), None)
+
+    def om_set_read_only(self, menu_id, value):
+        """ Read only under a menu, or not: the rule of a menu with others below it, the rights
+        of the data of a menu without. Back to what the menus above say, nothing is kept. """
+        self._om_check_admin()
+        self.ensure_one()
+        menu = self.env['ir.ui.menu'].sudo().browse(menu_id).exists()
+        if not menu:
+            raise UserError(self.env._("This menu no longer exists."))
+        if menu.child_id:
+            self._om_set_branch_read_only(menu, value)
+            return True
+        model_name = menu.action and self.env['om.access.app.wizard']._menu_model(menu)
+        rights = LEVEL_RIGHTS['readonly' if value else 'full']
+        self._om_set_data_rights(menu, model_name, dict(zip(PERM_FIELDS, rights, strict=True)))
+        line = self._om_model_line(model_name, create=False)
+        from_menus = self.menu_rule_ids._om_rights_by_model().get(model_name)
+        if line and from_menus:
+            inherited = _om_inherited_values(from_menus)
+            if all((line[name] or False) == (inherited.get(name) or False)
+                   for name in PERM_FIELDS + MODEL_FLAGS + DOMAIN_FIELDS):
+                line.unlink()
+        return True
+
+    def _om_set_branch_read_only(self, menu, value):
+        """ Read only for everything below a menu, or not. A menu or a data below with a setting
+        of its own (a record filter, no deleting) carries rights too, and they would win over
+        those of the menu: they follow, but one without any access stays so. What is set apart
+        below afterwards wins as usual. """
+        read_only = LEVEL_RIGHTS['readonly']
+        rights = dict(zip(PERM_FIELDS, read_only if value else LEVEL_RIGHTS['full'], strict=True))
+        inherited = self._om_inherited_rule(menu)
+
+        def follow(line):
+            current = tuple(line[name] for name in PERM_FIELDS)
+            if value and current[0]:
+                _om_write_changes(line, rights)
+            elif not value and current == read_only:
+                _om_write_changes(line, rights)
+
+        data_before = self.menu_rule_ids._om_rights_by_model()
+        self._om_set_menu_rights(menu, False, rights)
+        for rule in self.menu_rule_ids:
+            if rule.menu_id != menu and rule.menu_id.sudo().parent_path.startswith(menu.parent_path):
+                follow(rule)
+        rule = self.menu_rule_ids.filtered(lambda line: line.menu_id == menu)
+        # without a rule above, no rule means full access
+        default = dict.fromkeys(PERM_FIELDS, True) | {'records': 'all'}
+        if inherited:
+            default = self._om_rule_values(inherited)
+        if all((setting or False) == (default.get(name) or False)
+               for name, setting in self._om_rule_values(rule).items()):
+            rule.unlink()
+        data_after = self.menu_rule_ids._om_rights_by_model()
+        full = LEVEL_RIGHTS['full']
+        for line in self.model_ids:
+            model_name = line.model_id.model
+            old, new = (found[model_name][0] if model_name in found else full
+                        for found in (data_before, data_after))
+            if old != new:
+                follow(line)
+                self._om_drop_if_empty(line)
 
     def _om_set_menu_reset(self, menu, model_name, change):
         self.menu_rule_ids.filtered(lambda line: line.menu_id == menu).unlink()

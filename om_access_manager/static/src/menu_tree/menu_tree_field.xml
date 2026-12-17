@@ -57,7 +57,17 @@
                        t-att-data-icon="mark.icon" t-att-title="mark.title"/>
                     <span t-if="row.depth === 0 and !row.hidden and row.hiddenCount"
                           class="badge rounded-pill text-bg-warning ms-2" t-out="this.hiddenLabel(row.hiddenCount)"/>
-                    <span class="ms-auto ps-2 small o_om_menu_tree_configure" aria-hidden="true">
+                    <button t-if="row.canReadOnly and (row.readOnly or !this.props.readonly)" type="button"
+                            class="btn btn-sm ms-auto o_om_read_only"
+                            t-att-class="{'o_om_read_only_on': row.readOnly, 'o_om_read_only_app': row.depth === 0}"
+                            t-att-aria-pressed="row.readOnly ? 'true' : 'false'"
+                            t-att-title="this.readOnlyTitle(row.readOnly)" t-att-aria-label="this.readOnlyTitle(row.readOnly)"
+                            t-att-disabled="this.props.readonly or this.state.busy"
+                            t-on-click="() => this.setReadOnly(row.id, !row.readOnly)">
+                        <i t-if="row.readOnly or row.depth" class="oi" t-att-class="{'me-1': !row.depth}" data-icon="lock"/>
+                        <t t-if="!row.depth">Read only</t>
+                    </button>
+                    <span class="ps-2 small o_om_menu_tree_configure" t-att-class="{'ms-auto': !row.canReadOnly}" aria-hidden="true">
                         <t t-if="row.selected">Configuring</t><t t-else="">Configure</t>
                         <i class="oi" data-icon="chevron_forward"/>
                     </span>

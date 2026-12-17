@@ -74,6 +74,10 @@ The menu tree
   submenu or a data below can be set apart: the closest setting wins. The
   records choice of an app leaves the data of its Configuration menus whole,
   and data other apps share (customers, products) is left alone unless asked.
+* **Read only in one click**: each app and menu of the tree has a *Read only*
+  button, and so has each app of the *Setup Wizard*. Users open it, but create,
+  change and delete nothing, while their other apps stay as they were (Sales
+  read only, Purchase editable).
 * **Grant an app** a user's form leaves out: an app some user of the profile
   cannot open is shown unticked, marked *Not given*; ticking it gives them its
   user level (Purchase / User), and *Access to the app* picks another level.

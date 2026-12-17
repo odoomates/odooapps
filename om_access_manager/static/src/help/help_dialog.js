@@ -76,7 +76,8 @@ export const HELP_TOPICS = [
         title: _t("Read only, or no deleting"),
         intro: _t("Decide what users may do with the data of a menu."),
         steps: [
-            _t("In the menu tree, click the menu."),
+            _t("In the menu tree, click Read only (the lock) on the row of an app or a menu: users open it, but change nothing."),
+            _t("For less than that, click the menu."),
             _t("Under Rights, untick Create, Edit or Delete."),
             _t("To allow editing only the drafts, tick Edit drafts only when it is offered."),
         ],
