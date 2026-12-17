@@ -1,0 +1,7 @@
+id,name,model_id,group_id/id,operation,domain
+access_rule_salesman,Reply-time targets: salespeople,om.crm.response.rule,sales_team.group_sale_salesman,r,
+access_rule_manager,Reply-time targets: administrators,om.crm.response.rule,sales_team.group_sale_manager,crud,
+rule_company_rule,Reply-time targets: multi-company,om.crm.response.rule,,crud,"[('company_id', 'in', company_ids + [False])]"
+access_response_own,Reply times: own leads,om.crm.response,sales_team.group_sale_salesman,r,"['|', ('lead_id.user_id', '=', user.id), ('lead_id.user_id', '=', False)]"
+access_response_all,Reply times: all leads,om.crm.response,sales_team.group_sale_salesman_all_leads,r,
+response_company_rule,Reply times: multi-company,om.crm.response,,crud,"[('company_id', 'in', company_ids + [False])]"
