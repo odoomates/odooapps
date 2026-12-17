@@ -93,7 +93,12 @@ covers them too.
 * ``om_dynamic_reports`` — Dynamic Accounting Reports: the reports on screen,
   with filters, comparison, horizontal groups, drill-down and export; with the
   assets, the budgets and the currency revaluation, their own reports come with
-  it. https://apps.odoo.com/apps/modules/20.0/om_dynamic_reports
+  it.
+
+  - Cash Forecast: the cash of the weeks or months ahead, down to the documents.
+  - Budget: planned against actual, down to the journal items.
+
+  https://apps.odoo.com/apps/modules/20.0/om_dynamic_reports
 * ``om_account_deferred`` — Deferred Revenue and Expense: revenue and expense
   spread over the months they belong to from the start and end dates of the
   invoice and bill lines, with the Deferred Revenue and Deferred Expense
