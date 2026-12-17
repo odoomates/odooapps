@@ -51,7 +51,17 @@
                        t-att-title="mark.title"/>
                     <span t-if="row.depth === 0 and !row.hidden and row.hiddenCount"
                           class="badge badge-pill badge-warning ml-2" t-esc="hiddenLabel(row.hiddenCount)"/>
-                    <span class="ml-auto pl-2 small o_om_menu_tree_configure" aria-hidden="true">
+                    <button t-if="row.canReadOnly and (row.readOnly or !readonly)" type="button"
+                            class="btn btn-sm ml-auto o_om_read_only"
+                            t-att-class="{'o_om_read_only_on': row.readOnly, 'o_om_read_only_app': row.depth === 0}"
+                            t-att-aria-pressed="row.readOnly ? 'true' : 'false'"
+                            t-att-title="readOnlyTitle(row.readOnly)" t-att-aria-label="readOnlyTitle(row.readOnly)"
+                            t-att-disabled="readonly or state.busy"
+                            t-on-click="setReadOnly(row.id, !row.readOnly)">
+                        <i t-if="row.readOnly or row.depth" class="fa fa-lock" t-att-class="{'mr-1': !row.depth}"/>
+                        <t t-if="!row.depth">Read only</t>
+                    </button>
+                    <span class="pl-2 small o_om_menu_tree_configure" t-att-class="{'ml-auto': !row.canReadOnly}" aria-hidden="true">
                         <t t-if="row.selected">Configuring</t><t t-else="">Configure</t>
                         <i class="fa fa-chevron-right ml-1"/>
                     </span>
