@@ -1,0 +1,18 @@
+<odoo>
+    <record id="view_tax_return_fr_credit" model="ir.ui.view">
+        <field name="name">om.tax.return.fr.credit</field>
+        <field name="model">om.tax.return</field>
+        <field name="inherit_id" ref="om_account_tax_return.view_tax_return_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/div[@role='alert']" position="after">
+                <field name="fr_fix_aa" invisible="1"/>
+                <field name="fr_fix_refund" invisible="1"/>
+                <div class="alert alert-danger" role="alert" invisible="not fr_credit_error or state != 'draft'">
+                    <field name="fr_credit_error" readonly="1" nolabel="1"/>
+                    <button name="action_fr_fix_aa" type="object" string="Correct box AA" class="btn-secondary" invisible="not fr_fix_aa"/>
+                    <button name="action_fr_fix_refund" type="object" string="Correct box 26" class="btn-secondary" invisible="not fr_fix_refund"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

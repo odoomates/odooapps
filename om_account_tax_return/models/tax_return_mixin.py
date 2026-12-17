@@ -26,6 +26,7 @@ from odoo.fields import Domain
 from odoo.tools.binary import BinaryBytes
 
 from odoo.addons.accounting_pdf_reports.report.report_tax_grid import _Evaluator
+
 from . import return_file
 
 # the columns of the return: the label of an expression of the tax report -> field of the return line
@@ -668,7 +669,8 @@ class OmTaxReturnMixin(models.AbstractModel):
                 {'state': 'filed', 'filed_on': fields.Datetime.now()})
             if not record._om_period_closed():
                 to_close |= record
-        if len(to_close) == 1 and len(self) == 1:
+        if (len(to_close) == 1 and len(self) == 1
+                and self.env.user.has_group('account.group_account_manager')):
             # the taxes of the period are locked by the Tax Closing, which sets the tax lock date
             return to_close.action_close_taxes()
         return True

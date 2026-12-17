@@ -1,5 +1,6 @@
 from odoo import api, models
-from odoo.fields import Domain
+from odoo.exceptions import UserError
+from odoo.fields import Date, Domain
 from odoo.tools.translate import LazyTranslate
 
 from odoo.addons.accounting_pdf_reports.report.report_tax_grid import _Evaluator
@@ -16,16 +17,86 @@ CARRIED_CREDIT = ('box_22', '_applied_carryover_balance')
 class _Ca3Evaluator(_Evaluator):
     """ The figures of the French tax report, line 22 brought in from the closings of the previous periods """
 
-    def __init__(self, env, report, options, carried_credit=0.0):
+    def __init__(self, env, report, options, carried_credit=0.0, fiscal_rounding=True):
+        self.fiscal_rounding = fiscal_rounding
         super().__init__(env, report, options)
         self.carried_credit = carried_credit
         self.carried_expression = self.by_code.get((report.id, *CARRIED_CREDIT))
 
+    def _apply_subformula(self, value, subformula, report_id):
+        if not self.fiscal_rounding and subformula.startswith('round('):
+            return value
+        return super()._apply_subformula(value, subformula, report_id)
+
+    def apply_tax_return(self, tax_return, use_stored=False):
+        # Apply return figures before computing the CA3 totals.
+        adjusted = {}
+        if not use_stored:
+            for adjustment in tax_return.adjustment_ids:
+                for column in ('base', 'tax', 'adjustment'):
+                    key = (adjustment.line_id.id, column)
+                    adjusted[key] = (
+                        adjusted.get(key, 0.0) + adjustment[column]
+                    )
+
+        overrides = {}
+        currency = tax_return.currency_id
+
+        for line in tax_return.line_ids.filtered('is_input'):
+            for column, expression in tax_return._om_line_expressions(
+                line.report_line_id
+            ).items():
+                if expression == self.carried_expression:
+                    continue
+
+                if use_stored or line.is_manual:
+                    overrides[expression.id] = line[column]
+                else:
+                    amount = adjusted.get((line.id, column), 0.0)
+                    if amount:
+                        books = currency.round(
+                            self.value(expression) or 0.0
+                        )
+                        overrides[expression.id] = currency.round(
+                            books + amount
+                        )
+
+        self.cache.update(overrides)
+
     def _external_engine(self, expression):
-        value = super()._external_engine(expression)
-        if expression == self.carried_expression and not value:
-            return self.carried_credit
-        return value
+        if expression != self.carried_expression:
+            return super()._external_engine(expression)
+
+        # A stored zero is a value, not the absence of a carryover.
+        External = self.env['account.report.external.value']
+        value = External.search(
+            self._external_domain(expression),
+            order='date desc, id desc',
+            limit=1,
+        )
+        date_from = Date.to_date(self.date_from)
+        if value and value.date == date_from:
+            return value.value
+
+        # Do not revive an older credit when the immediately
+        # preceding return is reopened.
+        if 'om.tax.return' in self.env:
+            previous_draft = self.env['om.tax.return'].search_count([
+                ('company_id', '=', self.company.id),
+                ('report_id', '=', self.report.id),
+                ('date_to', '=', Date.subtract(date_from, days=1)),
+                ('state', '=', 'draft'),
+            ], limit=1)
+            if previous_draft and self.company.fr_fiscal_closing_enabled:
+                # A posted closing validates the credit in the books.
+                closed = self.env['account.move'].search_count([
+                    ('company_id', '=', self.company.id),
+                    ('om_tax_closing_date', '=', Date.subtract(date_from, days=1)),
+                    ('state', '=', 'posted'),
+                ], limit=1)
+                return self.carried_credit if closed else 0.0
+
+        return value.value if value else self.carried_credit
 
 
 class OmL10nFrCa3(models.AbstractModel):
@@ -63,6 +134,37 @@ class OmL10nFrCa3(models.AbstractModel):
         return self.env['res.company'].browse(self.env['account.move.line']._branch_ids(company.ids))
 
     @api.model
+    def _fr_source_notice(self, options):
+        tax_return = self._fr_source_return(options)
+        if not tax_return:
+            return self.env._(
+                "Data source: accounting entries and tax grids."
+            )
+
+        status = (
+            self.env._("Filed")
+            if tax_return.state == 'filed'
+            else self.env._("Draft")
+        )
+
+        if (
+            options.get('ca3_source') == 'return'
+            or tax_return.state == 'filed'
+        ):
+            return self.env._(
+                "Data source: stored figures of VAT return %(name)s (%(status)s).",
+                name=tax_return.display_name,
+                status=status,
+            )
+
+        return self.env._(
+            "Data source: accounting figures with adjustments from VAT return "
+            "%(name)s (%(status)s).",
+            name=tax_return.display_name,
+            status=status,
+        )
+
+    @api.model
     def _om_notice(self, options):
         company = self.env.company
         if not self._fr_is_french(company):
@@ -71,17 +173,37 @@ class OmL10nFrCa3(models.AbstractModel):
                 "accounts. Choose a company with a French chart of accounts in the company switcher.",
                 company=company.name)
         notices = [self.env._(
-            "A help to fill the official 3310-CA3 form on impots.gouv.fr: amounts in whole euros, as the form "
-            "asks; nothing is filed from here.")]
+            "Assistance with form 3310-CA3 on impots.gouv.fr. "
+            "Amounts rounded to the nearest euro. "
+            "No electronic submission from Odoo.")]
         if self.env.companies - self._fx_companies():
             notices.append(self.env._(
                 "A VAT return is filed per company: this one is for %(company)s (with its branches) only.",
                 company=company.name))
+        notices.append(self._fr_source_notice(options))
         return ' '.join(notices)
 
     @api.model
     def _om_currency(self):
         return self.env.company.currency_id
+
+    @api.model
+    def _om_choices(self):
+        choices = super()._om_choices()
+        if 'om.tax.return' in self.env:
+            choices.append({
+                'key': 'ca3_source',
+                'label': self.env._("Data Source"),
+                'icon': 'fact_check',
+                'menu': 'bar',
+                'default': 'auto',
+                'choices': [
+                    ['auto', self.env._("Automatic")],
+                    ['books', self.env._("Accounting")],
+                    ['return', self.env._("VAT Return")],
+                ],
+            })
+        return choices
 
     @api.model
     def _om_choices_meta(self):
@@ -108,13 +230,64 @@ class OmL10nFrCa3(models.AbstractModel):
     # ------------------------------------------------------------------
 
     @api.model
+    def _fr_matching_returns(self, options):
+        if 'om.tax.return' not in self.env:
+            return False
+
+        TaxReturn = self.env['om.tax.return']
+        if (
+            options.get('target_move', 'posted') != 'posted'
+            or options.get('journal_ids')
+        ):
+            return TaxReturn
+
+        return TaxReturn.search([
+            ('company_id', '=', self.env.company.id),
+            ('report_id', '=', self._fr_tax_report().id),
+            ('date_from', '=', options['date_from']),
+            ('date_to', '=', options['date_to']),
+            ('compute_date', '!=', False),
+            ('state', 'in', ('draft', 'filed')),
+        ], limit=2)
+
+    @api.model
+    def _fr_source_return(self, options):
+        source = options.get('ca3_source', 'auto')
+        if source == 'books':
+            return False
+
+        returns = self._fr_matching_returns(options)
+        if returns and len(returns) == 1:
+            return returns
+
+        if source == 'return':
+            raise UserError(self.env._(
+                "Select posted entries without a journal filter and "
+                "a period matching exactly one computed VAT return."
+            ))
+
+        return False
+
+    @api.model
     def _fr_evaluator(self, options):
         report = self._fr_tax_report()
-        return _Ca3Evaluator(self.env, report, {
+        evaluator = _Ca3Evaluator(self.env, report, {
             'date_from': options['date_from'], 'date_to': options['date_to'],
             'target_move': options.get('target_move', 'posted'),
             'used_context': {'company_id': self.env.company.id, 'journal_ids': options.get('journal_ids') or []},
         }, carried_credit=self._fr_carried_credit(options))
+
+        tax_return = self._fr_source_return(options)
+        if tax_return:
+            evaluator.apply_tax_return(
+                tax_return,
+                use_stored=(
+                    options.get('ca3_source') == 'return'
+                    or tax_return.state == 'filed'
+                ),
+            )
+
+        return evaluator
 
     @api.model
     def _fr_carried_credit(self, options):
@@ -229,11 +402,46 @@ class OmL10nFrCa3(models.AbstractModel):
     @api.model
     def _om_report_button_action(self, options, key):
         if key == 'tax_closing':
-            return self._odr_tax_closing_action(options, self._fr_tax_company())
+            company = self._fr_tax_company()
+            action = self._odr_tax_closing_action(options, company)
+
+            if (
+                company
+                and company.fr_fiscal_closing_enabled
+                and not company.parent_id
+                and not company.child_ids
+                and 'om.tax.return' in self.env
+            ):
+                report = self._fr_tax_report()
+                tax_returns = self.env['om.tax.return'].search([
+                    ('company_id', '=', company.id),
+                    ('report_id', '=', report.id),
+                    ('date_from', '=', options['date_from']),
+                    ('date_to', '=', options['date_to']),
+                ], limit=2)
+
+                if len(tax_returns) > 1:
+                    raise UserError(self.env._(
+                        "Several tax returns match the closing period."
+                    ))
+
+                if tax_returns:
+                    if not tax_returns.compute_date:
+                        raise UserError(self.env._(
+                            "Compute the tax return before closing the period."
+                        ))
+
+                    return_action = tax_returns.action_close_taxes()
+                    action['context'].update(return_action['context'])
+
+            return action
         return super()._om_report_button_action(options, key)
 
     @api.model
     def _om_export_extra(self, options):
-        return {'note': self.env._(
+        note = self.env._(
             "Help to fill the 3310-CA3 VAT return, from the tax grids of the French localization. Check the "
-            "figures before filing them on impots.gouv.fr: nothing is filed from here.")}
+            "figures before filing them on impots.gouv.fr: nothing is filed from here.")
+        if self._fr_is_french(self.env.company):
+            note = "%s\n%s" % (note, self._fr_source_notice(options))
+        return {'note': note}

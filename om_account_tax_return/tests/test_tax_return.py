@@ -185,6 +185,31 @@ class TestTaxReturn(AccountTestInvoicingCommon):
         tax_return.action_draft()
         self.assertEqual(tax_return.state, 'draft')
 
+    def test_filing_as_accountant(self):
+        accountant = self.env['res.users'].create({
+            'name': 'Tax Return Accountant',
+            'login': 'tax_return_accountant',
+            'company_id': self.company.id,
+            'company_ids': [Command.set(self.company.ids)],
+            'group_ids': [Command.set([
+                self.env.ref('account.group_account_user').id,
+            ])],
+        })
+        self.assertTrue(accountant.has_group('account.group_account_user'))
+        self.assertFalse(accountant.has_group('account.group_account_manager'))
+
+        tax_return = self.new_return().with_user(accountant)
+        tax_return.action_compute()
+        tax_return.write({
+            'reference': 'REF-ACCOUNTANT',
+            'filing_date': '2026-04-20',
+        })
+
+        result = tax_return.action_file()
+
+        self.assertIs(result, True)
+        self.assertEqual(tax_return.state, 'filed')
+
     def test_working_papers(self):
         tax_return = self.new_return()
         tax_return.action_compute()

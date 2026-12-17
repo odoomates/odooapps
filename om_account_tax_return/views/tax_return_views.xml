@@ -72,6 +72,13 @@
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_closing_moves" type="object" class="oe_stat_button"
+                                icon="fa-book" invisible="not closing_move_count"
+                                groups="account.group_account_user,account.group_account_manager">
+                            <field name="closing_move_count" widget="statinfo" string="Tax Closing Entries"/>
+                        </button>
+                    </div>
                     <div class="alert alert-danger" role="alert" invisible="not error_count or state != 'draft'">
                         <field name="error_count" class="oe_inline"/> checks to fix before filing: see the Checks tab.
                     </div>

@@ -87,22 +87,80 @@ set is never changed; an upgrade changes nothing):
 * Tax closing: tax payable account 44551 (TVA à décaisser), tax receivable
   account 44567 (crédit de TVA à reporter), the tax due rounded to the euro
   with the rounding on 758 (gain) and 658 (loss).
+* CA3 destination accounts: VAT refund requested (44583) and similar taxes
+  payable (44558) are proposed from the French chart when available. Energy
+  excise payable and refund accounts can be configured as required.
 * Assets (``om_account_asset``): disposals booked gross, the sale price on 757
   and the book value on 657.
 
 CA3 and the tax closing
 =======================
 
-The CA3 shows every box in whole euros, as the form asks (the French tax grids
-of the localization round each box). **Close Tax Period** on the CA3 opens the
-tax closing of the period of the report for the company of the return, as on
-the Tax Report (one period, no comparison, accounting managers). The closing
-rounds the VAT due or the credit to the euro, the cents going to 758 or 658.
-When the closing carries the VAT credit forward, the next CA3 shows that
-credit on line 22 (credit carried forward from line 27 of the previous return).
-The CA3 computes some boxes from the rounded bases (e.g. 20 % of the rounded
-base of line 08), so the VAT due of the form can differ by a euro or two from
-the VAT booked on the invoices: the closing books the VAT of the journal items.
+The CA3 shows the amounts of the official form in whole euros.
+**Close Tax Period** on the CA3 opens the tax closing of the period of the
+report for the company of the return, as on the Tax Report (one period,
+no comparison, accounting managers).
+
+The French CA3 closing must be explicitly enabled in the accounting settings
+of the company. It is disabled by default, including for existing companies
+upgrading the module. When disabled, the generic tax closing remains available.
+The French closing is supported for companies without branches.
+
+When enabled, the closing allocates the CA3 amounts to the corresponding accounts:
+
+* Box 26: VAT refund requested (44583).
+* Box 27: VAT credit carried forward (44567).
+* Box 28: VAT payable (44551).
+* Box 29: similar taxes payable (44558).
+* Box Z5: energy excise duties payable.
+* Box Y5: energy excise refund.
+
+The destination accounts can be reviewed in the tax closing wizard.
+Accounts required for non-zero amounts must be configured before closing.
+The French closing reconciles the booked tax amounts with the rounded CA3
+amounts, using the rounding gain and loss accounts (758 and 658).
+
+The next CA3 shows the VAT credit carried forward in box 22, including an
+explicit zero carryover. With French tax closing enabled, a draft return
+for the previous period blocks an older credit only if that period has no
+posted closing entry. If the closing entry is posted, box 22 keeps the
+credit recorded in the books.
+
+VAT return integration
+======================
+
+When ``om_account_tax_return`` is installed, the dynamic CA3 report can use
+the figures of a matching computed tax return for the same company, report
+and exact period:
+
+Three data sources are available:
+
+* **Automatic** (default): for a matching draft return, adjustments and
+  manual input overrides are applied to the current accounting figures.
+  For a filed return, the stored input figures are used.
+  Without a matching return, the report uses accounting figures.
+* **Accounting**: the figures are calculated from accounting entries and
+  tax grids, without the current return's adjustments or manual overrides.
+* **VAT Return**: the stored input figures of the matching computed or filed
+  return are used. A matching return is required.
+
+Return-based figures require posted entries without a journal filter.
+The report identifies its data source and, where applicable, the name
+and status of the return. The source selection is for reporting only:
+it does not modify the return or the tax closing workflow.
+
+When closing a period from the dynamic CA3 report, a matching tax return
+is used for the closing workflow. Its figures are used for the allocation
+of VAT refunds and credits, and the generated closing entry is linked to
+that return. The closing covers the entire period, not just the journals
+selected in the report.
+
+If a matching return has not been computed, or several returns match the
+period, the closing is blocked. When ``om_l10n_fr_tax_return`` is installed,
+its French CA3 credit allocation consistency checks also apply.
+
+The CA3 is an aid to completing form 3310-CA3 on impots.gouv.fr. No return
+or refund application is submitted electronically by this module.
 
 Where
 =====
@@ -131,4 +189,18 @@ Dependencies
 Credits
 =======
 
-Odoo Mates, odoomates@gmail.com
+Co-authors
+----------
+
+* Joachim Buron Pilâtre, jbpilatre@gmail.com
+* Odoo Mates, odoomates@gmail.com
+
+Maintainer
+----------
+
+* Odoo Mates, odoomates@gmail.com
+
+The French localization for Odoo Community is a collaborative
+project covering French accounting requirements, financial
+reporting, VAT returns, FEC, functional testing and ongoing
+improvements.
