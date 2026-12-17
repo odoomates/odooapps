@@ -5,6 +5,7 @@ from freezegun import freeze_time
 from odoo import fields
 from odoo.fields import Command
 from odoo.tests import JsonRpcException, tagged
+from odoo.tools import mute_logger
 
 from odoo.addons.mail.tests.common import MailCase
 from odoo.addons.om_appointment.models.om_appointment_type import SlotTaken
@@ -185,7 +186,7 @@ class TestAppointmentPayment(AppointmentCommon, PaymentHttpCommon, MailCase):
         url = f'/appointment/booking/{booking.access_token}'
         self.assertIn("no longer held", self.url_open(f'{url}/pay').text)
         self.assertEqual(booking.state, 'cancelled')
-        with self.assertRaises(JsonRpcException):
+        with mute_logger('odoo.http'), self.assertRaises(JsonRpcException):
             self._transaction(booking)
 
     def test_how_to_pay_a_transfer(self):
