@@ -1,7 +1,7 @@
 {
     'name': 'France - CA3 Return Checks',
     'summary': 'Consistency checks and credit allocation controls for French CA3 VAT returns',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'author': 'Joachim Buron Pilâtre, Odoo Mates',
     'maintainer': 'Odoo Mates, Joachim Buron Pilâtre <jbpilatre@gmail.com>',
