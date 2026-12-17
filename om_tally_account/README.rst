@@ -30,7 +30,9 @@ Importing
 
 * **Opening balances** as on a cut-over date, in one entry dated the day before
   in a dedicated journal. Receivables and payables get one line per open bill
-  (reference, date, due date); the difference in opening balances of Tally goes
+  (reference, date, due date). The income and expenses of the financial years
+  before the one of the cut-over are in the profit and loss ledger (or the
+  retained earnings), as Tally starts them at zero every year; the difference in opening balances of Tally goes
   to the account you choose. The Stock-in-Hand ledgers stay in the entry unless
   "Leave Stock-in-Hand Out" is set (their amount then goes to the difference
   account).
@@ -40,8 +42,28 @@ Importing
   entry, or Sales and Purchase vouchers as invoices and bills (products, taxes,
   cost centres), notes as refunds, receipts and payments posted in their bank or
   cash journal. Bills are reconciled by the references of Tally (New Ref, Agst
-  Ref). When the taxes of Odoo do not give the amount of Tally, the voucher is
-  posted with the amounts of Tally.
+  Ref); a reference used again in another financial year is another bill.
+* **GST of each line**: an invoice with items at several rates gets the tax of
+  each of them, from the GST details of the voucher, else of the item or the
+  ledger. The total and the tax stay the ones of Tally to the paisa. The company
+  needs its GSTIN in Odoo first: its GST taxes are not active without it.
+* **Supplier bills** take the date of the supplier's invoice as their bill date;
+  the date of the voucher stays the accounting date.
+* **Place of supply**: the one of the voucher, for the GST reports.
+* **A party on both sides**: a purchase from a customer becomes a bill, and a sale
+  to a supplier an invoice. A transfer entry then moves it to the one account the
+  party has in Tally, where its sales and purchases settle each other.
+* **Uncleared cheques** (option): the cheques and transfers the bank has not
+  cleared in Tally go to the outstanding receipts and payments accounts, to be
+  matched with the next bank statements. For the bank accounts reconciled in
+  Tally only.
+* **To Review**: a voucher whose tax matches no tax of Odoo is posted with the
+  amounts of Tally but without taxes, or as a journal entry; it is listed under
+  To Review with the reason, as the tax reports leave it out.
+* **Other currencies**: entries, open bills, bank accounts and invoices keep
+  their amount in the currency they were made in, with the rate of Tally. The
+  exchange gains and losses are the entries made in Tally: reconciling the
+  imported bills adds none.
 * **Trial balance check** per account before posting (Tally, Odoo after the
   import, already in Odoo), and again after posting.
 * Posting runs in batches in the background, each voucher on its own: an error

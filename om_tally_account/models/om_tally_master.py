@@ -144,6 +144,18 @@ class OmTallyVoucher(models.Model):
 
     move_id = fields.Many2one('account.move', string='Odoo Entry', ondelete='set null', readonly=True, copy=False)
 
+    transfer_move_id = fields.Many2one(
+        'account.move', string='Transfer Entry', readonly=True, copy=False, ondelete='set null', index='btree_not_null',
+        help="A purchase from a customer, or a sale to a supplier: moves the bill to the one account the party has in "
+             "Tally, where its sales and purchases settle each other.")
+    needs_review = fields.Boolean(string='To Review', readonly=True, copy=False, index='btree_not_null',
+                                  help="Imported, but its entry in Odoo should be looked at.")
+    review_reason = fields.Text(readonly=True, copy=False)
+
+    def action_reviewed(self):
+        self.write({'needs_review': False})
+        return True
+
     def action_open_move(self):
         self.ensure_one()
         return {'type': 'ir.actions.act_window', 'res_model': 'account.move', 'res_id': self.move_id.id,

@@ -45,6 +45,10 @@
                         invisible="not post_error">
                     <field name="post_error" string="In Error" widget="statinfo"/>
                 </button>
+                <button name="action_open_reviews" type="object" class="oe_stat_button text-warning" icon="flag"
+                        invisible="not review_count">
+                    <field name="review_count" string="To Review" widget="statinfo"/>
+                </button>
             </xpath>
             <xpath expr="//field[@name='read_background']" position="attributes">
                 <attribute name="readonly">1</attribute>
@@ -104,6 +108,7 @@
                             <field name="import_journal_id" placeholder="Made when empty"/>
                             <field name="difference_account_id" required="state in ('mapped', 'checked')"/>
                             <field name="exclude_stock_in_hand"/>
+                            <field name="uncleared_apart" readonly="state in ('posting', 'done')"/>
                             <field name="fallback_partner_id" placeholder="Made when a party is skipped"/>
                         </group>
                         <group string="Differences">
@@ -256,6 +261,13 @@
             <xpath expr="//header/field[@name='state']" position="before">
                 <button name="action_retry" type="object" string="Try Again" invisible="state != 'error'"
                         groups="om_tally_base.group_om_tally_manager"/>
+                <button name="action_reviewed" type="object" string="Mark as Reviewed" invisible="not needs_review"
+                        groups="om_tally_base.group_om_tally_manager"/>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning mb-0" role="alert" invisible="not needs_review">
+                    <field name="review_reason"/>
+                </div>
             </xpath>
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button name="action_open_move" type="object" class="oe_stat_button" icon="account_balance"
@@ -265,6 +277,36 @@
             </xpath>
             <xpath expr="//field[@name='is_accounting']" position="before">
                 <field name="move_id" invisible="not move_id"/>
+                <field name="transfer_move_id" invisible="not transfer_move_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="om_tally_voucher_view_list_account" model="ir.ui.view">
+        <field name="name">om.tally.voucher.list.account</field>
+        <field name="model">om.tally.voucher</field>
+        <field name="inherit_id" ref="om_tally_base.om_tally_voucher_view_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <header>
+                    <button name="action_reviewed" type="object" string="Mark as Reviewed"
+                            groups="om_tally_base.group_om_tally_manager"/>
+                </header>
+            </xpath>
+            <xpath expr="//field[@name='state']" position="before">
+                <field name="needs_review" optional="hide"/>
+                <field name="review_reason" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="om_tally_voucher_view_search_account" model="ir.ui.view">
+        <field name="name">om.tally.voucher.search.account</field>
+        <field name="model">om.tally.voucher</field>
+        <field name="inherit_id" ref="om_tally_base.om_tally_voucher_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='filter_error']" position="after">
+                <filter name="filter_review" string="To Review" domain="[('needs_review', '=', True)]"/>
             </xpath>
         </field>
     </record>

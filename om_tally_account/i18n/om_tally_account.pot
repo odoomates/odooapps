@@ -6,14 +6,23 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-26 04:13+0000\n"
-"PO-Revision-Date: 2026-11-26 04:13+0000\n"
+"POT-Creation-Date: 2026-12-17 19:38+0000\n"
+"PO-Revision-Date: 2026-12-17 19:38+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: \n"
+
+#. module: om_tally_account
+#. odoo-python
+#: code:addons/om_tally_account/models/om_tally_import.py:0
+msgid ""
+"%(count)s bank entries are not cleared by the bank in Tally. Tick "
+"\"Uncleared Cheques Apart\" in the options to match them with the next bank "
+"statements in Odoo."
+msgstr ""
 
 #. module: om_tally_account
 #. odoo-python
@@ -111,6 +120,14 @@ msgstr ""
 #. module: om_tally_account
 #: model:ir.model.fields,help:om_tally_account.field_om_tally_check_line__is_explained
 msgid "A difference that comes from an option you chose."
+msgstr ""
+
+#. module: om_tally_account
+#: model:ir.model.fields,help:om_tally_account.field_om_tally_voucher__transfer_move_id
+msgid ""
+"A purchase from a customer, or a sale to a supplier: moves the bill to the "
+"one account the party has in Tally, where its sales and purchases settle "
+"each other."
 msgstr ""
 
 #. module: om_tally_account
@@ -465,6 +482,12 @@ msgstr ""
 #. module: om_tally_account
 #. odoo-python
 #: code:addons/om_tally_account/models/om_tally_import.py:0
+msgid "GST is not active"
+msgstr ""
+
+#. module: om_tally_account
+#. odoo-python
+#: code:addons/om_tally_account/models/om_tally_import.py:0
 msgid "GSTIN/VAT"
 msgstr ""
 
@@ -522,7 +545,21 @@ msgstr ""
 #. module: om_tally_account
 #. odoo-python
 #: code:addons/om_tally_account/models/om_tally_import.py:0
+msgid ""
+"Imported as a journal entry, not as an invoice (several parties or none, a "
+"party of the other side, or amounts an invoice cannot give): the tax reports"
+" leave its tax out."
+msgstr ""
+
+#. module: om_tally_account
+#. odoo-python
+#: code:addons/om_tally_account/models/om_tally_import.py:0
 msgid "Imported before"
+msgstr ""
+
+#. module: om_tally_account
+#: model:ir.model.fields,help:om_tally_account.field_om_tally_voucher__needs_review
+msgid "Imported, but its entry in Odoo should be looked at."
 msgstr ""
 
 #. module: om_tally_account
@@ -671,6 +708,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_tally_account/models/om_tally_import.py:0
 msgid "Mapping proposed for %s ledgers."
+msgstr ""
+
+#. module: om_tally_account
+#: model_terms:ir.ui.view,arch_db:om_tally_account.om_tally_voucher_view_form_account
+#: model_terms:ir.ui.view,arch_db:om_tally_account.om_tally_voucher_view_list_account
+msgid "Mark as Reviewed"
 msgstr ""
 
 #. module: om_tally_account
@@ -829,6 +872,11 @@ msgid "Opening Journal"
 msgstr ""
 
 #. module: om_tally_account
+#: model:ir.model.fields,field_description:om_tally_account.field_om_tally_import__opening_results_closed
+msgid "Opening Results Closed"
+msgstr ""
+
+#. module: om_tally_account
 #. odoo-python
 #: code:addons/om_tally_account/models/om_tally_import.py:0
 msgid "Opening balance"
@@ -922,8 +970,9 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_tally_account/models/om_tally_import.py:0
 msgid ""
-"Posting finished: %(done)s vouchers imported, %(errors)s in error. Set the "
-"lock date to %(date)s in the accounting settings once checked."
+"Posting finished: %(done)s vouchers imported, %(errors)s in error, "
+"%(reviews)s to review. Set the lock date to %(date)s in the accounting "
+"settings once checked."
 msgstr ""
 
 #. module: om_tally_account
@@ -963,6 +1012,17 @@ msgstr ""
 #. module: om_tally_account
 #: model_terms:ir.ui.view,arch_db:om_tally_account.om_tally_ledger_view_form_account
 msgid "Receivable/Payable Account"
+msgstr ""
+
+#. module: om_tally_account
+#. odoo-python
+#: code:addons/om_tally_account/models/om_tally_import.py:0
+msgid "Results of the earlier years"
+msgstr ""
+
+#. module: om_tally_account
+#: model:ir.model.fields,field_description:om_tally_account.field_om_tally_voucher__review_reason
+msgid "Review Reason"
 msgstr ""
 
 #. module: om_tally_account
@@ -1163,11 +1223,36 @@ msgid "Tax account"
 msgstr ""
 
 #. module: om_tally_account
+#: model:ir.model.fields,help:om_tally_account.field_om_tally_import__uncleared_apart
+msgid ""
+"The cheques and transfers the bank has not cleared in Tally go to the "
+"outstanding receipts and payments accounts, to be matched with the next bank"
+" statements in Odoo. For the bank accounts reconciled in Tally only."
+msgstr ""
+
+#. module: om_tally_account
+#. odoo-python
+#: code:addons/om_tally_account/models/om_tally_import.py:0
+msgid ""
+"The company has no active GST taxes in Odoo: set its GSTIN and its GST "
+"registration in the accounting settings before importing, or the invoices "
+"are imported without taxes."
+msgstr ""
+
+#. module: om_tally_account
 #. odoo-python
 #: code:addons/om_tally_account/models/om_tally_import.py:0
 msgid ""
 "The cost centres became analytic accounts: enable Analytic Accounting in the"
 " settings of Accounting to see them."
+msgstr ""
+
+#. module: om_tally_account
+#. odoo-python
+#: code:addons/om_tally_account/models/om_tally_import.py:0
+msgid ""
+"The currency %s matches no currency of Odoo: only the amounts in the "
+"currency of the company are imported."
 msgstr ""
 
 #. module: om_tally_account
@@ -1183,6 +1268,13 @@ msgid "The journal of the vouchers whose voucher type has no journal."
 msgstr ""
 
 #. module: om_tally_account
+#: model:ir.model.fields,help:om_tally_account.field_om_tally_import__opening_results_closed
+msgid ""
+"The opening entry holds the income and expenses of its financial year only; "
+"those of the years before are in the retained earnings."
+msgstr ""
+
+#. module: om_tally_account
 #. odoo-python
 #: code:addons/om_tally_account/models/om_tally_import.py:0
 msgid "The tax number %s of the company was refused: enter it by hand."
@@ -1191,6 +1283,14 @@ msgstr ""
 #. module: om_tally_account
 #: model:ir.model.fields,help:om_tally_account.field_om_tally_ledger__tax_id
 msgid "The tax of Odoo this tax ledger stands for, used to rebuild invoices."
+msgstr ""
+
+#. module: om_tally_account
+#. odoo-python
+#: code:addons/om_tally_account/models/om_tally_import.py:0
+msgid ""
+"The tax of Tally matches no tax of Odoo at the rates of the lines: the "
+"invoice has its amounts but no taxes, so the tax reports leave it out."
 msgstr ""
 
 #. module: om_tally_account
@@ -1205,8 +1305,20 @@ msgid "The voucher is off by %s."
 msgstr ""
 
 #. module: om_tally_account
+#: model:ir.model.fields,field_description:om_tally_account.field_om_tally_voucher__needs_review
+#: model_terms:ir.ui.view,arch_db:om_tally_account.om_tally_import_view_form_account
+#: model_terms:ir.ui.view,arch_db:om_tally_account.om_tally_voucher_view_search_account
+msgid "To Review"
+msgstr ""
+
+#. module: om_tally_account
 #: model_terms:ir.ui.view,arch_db:om_tally_account.om_tally_import_view_form_account
 msgid "Total"
+msgstr ""
+
+#. module: om_tally_account
+#: model:ir.model.fields,field_description:om_tally_account.field_om_tally_voucher__transfer_move_id
+msgid "Transfer Entry"
 msgstr ""
 
 #. module: om_tally_account
@@ -1230,6 +1342,23 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_tally_account/models/om_tally_import.py:0
 msgid "Unbalanced in Tally"
+msgstr ""
+
+#. module: om_tally_account
+#: model:ir.model.fields,field_description:om_tally_account.field_om_tally_import__uncleared_apart
+msgid "Uncleared Cheques Apart"
+msgstr ""
+
+#. module: om_tally_account
+#. odoo-python
+#: code:addons/om_tally_account/models/om_tally_import.py:0
+msgid "Uncleared cheques"
+msgstr ""
+
+#. module: om_tally_account
+#. odoo-python
+#: code:addons/om_tally_account/models/om_tally_import.py:0
+msgid "Uncleared cheques and transfers"
 msgstr ""
 
 #. module: om_tally_account
@@ -1279,6 +1408,13 @@ msgid "Vouchers to Import"
 msgstr ""
 
 #. module: om_tally_account
+#. odoo-python
+#: code:addons/om_tally_account/models/om_tally_import.py:0
+#: model:ir.model.fields,field_description:om_tally_account.field_om_tally_import__review_count
+msgid "Vouchers to Review"
+msgstr ""
+
+#. module: om_tally_account
 #: model:ir.model.fields,help:om_tally_account.field_om_tally_check_line__existing_balance
 msgid ""
 "What Odoo holds on this account before the cut-over date, outside this "
@@ -1305,6 +1441,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_tally_account/models/om_tally_import.py:0
 msgid "id"
+msgstr ""
+
+#. module: om_tally_account
+#. odoo-python
+#: code:addons/om_tally_account/models/om_tally_import.py:0
+msgid "import_id"
 msgstr ""
 
 #. module: om_tally_account
