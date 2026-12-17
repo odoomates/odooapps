@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.om_appointment</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="56"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Appointments" string="Appointments" name="om_appointment" groups="om_appointment.group_appointment_manager">
+                    <block title="Protection of the Booking Page" name="om_appointment_protection">
+                        <setting id="om_appointment_max_per_hour" help="Online bookings accepted in one hour from the same network address (0: no limit)">
+                            <field name="om_appointment_max_per_hour"/>
+                        </setting>
+                        <setting id="om_appointment_max_per_email" help="Online bookings still to come that one email address can have (0: no limit)">
+                            <field name="om_appointment_max_per_email"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_om_appointment_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'om_appointment', 'bin_size': False}</field>
+    </record>
+
+</odoo>
