@@ -27,7 +27,8 @@ class OmTallyVoucher(models.Model):
     number = fields.Char(string='Voucher Number', readonly=True)
     display_number = fields.Char(string='Voucher', compute='_compute_display_number', store=True)
     reference = fields.Char(string='Supplier Invoice No.', readonly=True)
-    reference_date = fields.Date(readonly=True)
+    reference_date = fields.Date(string='Supplier Invoice Date', readonly=True)
+    place_of_supply = fields.Char(string='Place of Supply', readonly=True)
     party_name = fields.Char(string='Party Name', readonly=True)
     party_ledger_id = fields.Many2one('om.tally.ledger', string='Party', ondelete='set null', index=True)
     narration = fields.Text(readonly=True)
@@ -103,6 +104,12 @@ class OmTallyVoucherLine(models.Model):
     ledger_name = fields.Char(required=True, readonly=True)
     ledger_id = fields.Many2one('om.tally.ledger', string='Ledger', ondelete='set null', index=True)
     amount = fields.Monetary(readonly=True, help="Debit positive, credit negative.")
+    amount_currency = fields.Float(string='Amount in Currency', digits=(16, 4), readonly=True,
+                                   help="In the currency of the entry when it is not the one of the company; debit "
+                                        "positive, credit negative.")
+    foreign_currency_name = fields.Char(string='Currency in Tally', readonly=True)
+    gst_rate = fields.Float(string='GST Rate (%)', readonly=True)
+    has_gst_rate = fields.Boolean(string='GST Rate on the Voucher', readonly=True)
     debit = fields.Monetary(compute='_compute_debit_credit')
     credit = fields.Monetary(compute='_compute_debit_credit')
     is_deemed_positive = fields.Boolean(string='Debit Side', readonly=True)
@@ -111,6 +118,10 @@ class OmTallyVoucherLine(models.Model):
                                     help="The accounting allocation of an inventory line (invoice mode).")
     instrument_number = fields.Char(string='Cheque/Instrument No.', readonly=True)
     instrument_date = fields.Date(readonly=True)
+    bank_date = fields.Date(readonly=True, help="When the bank cleared the entry, as reconciled in "
+                                                "Tally.")
+    uncleared_amount = fields.Monetary(string='Not Cleared', readonly=True,
+                                       help="What the bank has not cleared yet; debit positive, credit negative.")
     bill_ids = fields.One2many('om.tally.voucher.bill', 'line_id', string='Bill Allocations')
     cost_ids = fields.One2many('om.tally.voucher.cost', 'line_id', string='Cost Centre Allocations')
 
@@ -136,6 +147,7 @@ class OmTallyVoucherBill(models.Model):
         ('new', 'New Ref'), ('agst', 'Agst Ref'), ('advance', 'Advance'), ('on_account', 'On Account'),
     ], required=True, default='on_account')
     amount = fields.Monetary(help="Debit positive, credit negative.")
+    amount_currency = fields.Float(string='Amount in Currency', digits=(16, 4))
     credit_period = fields.Char()
     due_date = fields.Date()
 
@@ -174,3 +186,5 @@ class OmTallyVoucherInventory(models.Model):
     godown_id = fields.Many2one('om.tally.godown', string='Godown', ondelete='set null')
     batch_name = fields.Char(string='Batch', readonly=True)
     ledger_name = fields.Char(string='Accounting Ledger', readonly=True)
+    gst_rate = fields.Float(string='GST Rate (%)', readonly=True)
+    has_gst_rate = fields.Boolean(string='GST Rate on the Voucher', readonly=True)

@@ -116,6 +116,9 @@ class OmTallyLedger(models.Model):
     opening_debit = fields.Monetary(compute='_compute_debit_credit', string='Opening Debit')
     opening_credit = fields.Monetary(compute='_compute_debit_credit', string='Opening Credit')
     currency_name = fields.Char(string='Tally Currency', readonly=True)
+    opening_currency_amount = fields.Float(string='Opening Balance in Currency', digits=(16, 4), readonly=True,
+                                           help="For a ledger in another currency; debit positive, credit negative.")
+    gst_rate = fields.Float(string='GST Rate (%)', readonly=True)
     is_billwise = fields.Boolean(string='Maintain Bill-wise', readonly=True)
     is_cost_centres_on = fields.Boolean(string='Cost Centres Applicable', readonly=True)
     credit_period = fields.Char(string='Default Credit Period', readonly=True)
@@ -204,6 +207,7 @@ class OmTallyLedgerBill(models.Model):
     credit_period = fields.Char()
     due_date = fields.Date()
     amount = fields.Monetary(help="Debit positive, credit negative.")
+    amount_currency = fields.Float(string='Amount in Currency', digits=(16, 4))
     is_advance = fields.Boolean(string='Advance')
 
 
@@ -284,7 +288,10 @@ class OmTallyCurrency(models.Model):
                 match = Currency.search(['|', ('full_name', '=ilike', currency.formal_name),
                                          ('name', '=ilike', currency.formal_name)], limit=1)
             if not match and currency.name:
-                match = Currency.search([('symbol', '=', currency.name)], limit=1)
+                # '$' is the symbol of many currencies: the one in use, else the user chooses
+                matches = Currency.search([('symbol', '=', currency.name)])
+                match = matches if len(matches) == 1 else matches.filtered('active')
+                match = match if len(match) == 1 else Currency
             currency.currency_id = match
 
 

@@ -231,6 +231,8 @@
                             <field name="base_type"/>
                             <field name="party_ledger_id"/>
                             <field name="reference" invisible="not reference"/>
+                            <field name="reference_date" invisible="not reference_date"/>
+                            <field name="place_of_supply" invisible="not place_of_supply"/>
                             <field name="amount"/>
                             <field name="currency_id" invisible="1"/>
                         </group>
@@ -256,8 +258,12 @@
                                     <field name="is_party" optional="show"/>
                                     <field name="from_inventory" optional="hide"/>
                                     <field name="instrument_number" optional="hide"/>
+                                    <field name="bank_date" optional="hide"/>
+                                    <field name="uncleared_amount" optional="hide"/>
                                     <field name="debit" sum="Total"/>
                                     <field name="credit" sum="Total"/>
+                                    <field name="amount_currency" optional="hide"/>
+                                    <field name="foreign_currency_name" optional="hide"/>
                                     <field name="currency_id" column_invisible="1"/>
                                 </list>
                                 <form>
@@ -304,6 +310,7 @@
                                     <field name="quantity"/>
                                     <field name="unit_name"/>
                                     <field name="rate"/>
+                                    <field name="gst_rate" optional="hide"/>
                                     <field name="amount" sum="Total"/>
                                     <field name="ledger_name" optional="hide"/>
                                     <field name="currency_id" column_invisible="1"/>

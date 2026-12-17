@@ -14,7 +14,8 @@ import re
 from lxml import etree
 
 from .tally_values import (
-    tally_bool, tally_date, tally_debit, tally_due_date, tally_number, tally_quantity, tally_rate,
+    tally_bool, tally_date, tally_debit, tally_due_date, tally_foreign, tally_number, tally_quantity,
+    tally_rate,
 )
 
 CHAR_REF = re.compile(r'&#(x[0-9a-fA-F]+|[0-9]+);')
@@ -183,6 +184,7 @@ def _bill_openings(element):
             'credit_period': credit_period,
             'due_date': tally_due_date(bill_date, credit_period),
             'amount': amount,
+            'amount_currency': tally_foreign(bill.findtext('OPENINGBALANCE') or bill.findtext('AMOUNT'))[0],
             'is_advance': tally_bool(bill.findtext('ISADVANCE')),
         })
     return bills
@@ -195,6 +197,8 @@ def _ledger(element):
     values.update({
         'parent_name': _text(element, 'PARENT'),
         'opening_balance': tally_debit(element.findtext('OPENINGBALANCE')),
+        'opening_currency_amount': tally_foreign(element.findtext('OPENINGBALANCE'))[0],
+        'gst_rate': _gst_rate(element)[0],
         'closing_balance': tally_debit(element.findtext('CLOSINGBALANCE')),
         'currency_name': _text(element, 'CURRENCYNAME'),
         'is_billwise': tally_bool(element.findtext('ISBILLWISEON')),
@@ -343,6 +347,40 @@ def _godown(element):
     return values
 
 
+def _gst_rate(element):
+    """ (rate, set) of the GST details of an element: the integrated rate, else central + state. A supply marked
+    exempt or nil rated has a rate of 0 that is set; without details nothing is. """
+    taxability = _text(element, 'GSTOVRDNTAXABILITY', 'TAXABILITY').lower()
+    if taxability in ('exempt', 'nil rated', 'non-gst'):
+        return 0.0, True
+    integrated, local, found = 0.0, {}, False
+    for details in element.iter('RATEDETAILS.LIST'):
+        head, rate = _text(details, 'GSTRATEDUTYHEAD').lower(), _text(details, 'GSTRATE')
+        if not rate:
+            continue
+        rate = abs(tally_number(rate))
+        if head in ('igst', 'integrated tax'):
+            integrated, found = rate, True
+        elif head.startswith(('cgst', 'central')):
+            local['central'], found = rate, True
+        elif head.startswith(('sgst', 'utgst', 'state', 'ut tax')):
+            local['state'], found = rate, True
+    return integrated or sum(local.values()), found
+
+
+def _bank_clearing(entry):
+    """ (the date the bank cleared a bank entry, the amount it has not cleared yet): Tally writes the date of the bank
+    on each cheque or transfer of the entry once it is reconciled. """
+    allocations = entry.findall('BANKALLOCATIONS.LIST')
+    dates = [tally_date(_text(allocation, 'BANKERSDATE')) for allocation in allocations]
+    if not allocations or all(dates):
+        return max(dates, default=False), 0.0
+    if not any(dates):
+        return False, tally_debit(entry.findtext('AMOUNT'))
+    return False, sum(tally_debit(allocation.findtext('AMOUNT'))
+                      for allocation, day in zip(allocations, dates, strict=True) if not day)
+
+
 def _ledger_line(entry, from_inventory=False):
     bills = []
     for bill in entry.findall('BILLALLOCATIONS.LIST'):
@@ -352,7 +390,8 @@ def _ledger_line(entry, from_inventory=False):
         if not amount:
             continue
         credit_period = _text(bill, 'BILLCREDITPERIOD')
-        bills.append({'name': name, 'bill_type': bill_type, 'amount': amount, 'credit_period': credit_period})
+        bills.append({'name': name, 'bill_type': bill_type, 'amount': amount, 'credit_period': credit_period,
+                      'amount_currency': tally_foreign(bill.findtext('AMOUNT'))[0]})
     costs = []
     for category in entry.findall('CATEGORYALLOCATIONS.LIST'):
         category_name = _text(category, 'CATEGORY') or 'Primary Cost Category'
@@ -361,6 +400,9 @@ def _ledger_line(entry, from_inventory=False):
             if amount:
                 costs.append({'category_name': category_name, 'name': _text(centre, 'NAME'), 'amount': amount})
     bank = entry.find('BANKALLOCATIONS.LIST')
+    amount_currency, foreign_currency_name = tally_foreign(entry.findtext('AMOUNT'))
+    gst_rate, has_gst_rate = _gst_rate(entry)
+    bank_date, uncleared_amount = _bank_clearing(entry)
     return {
         'ledger_name': _text(entry, 'LEDGERNAME'),
         'amount': tally_debit(entry.findtext('AMOUNT')),
@@ -369,6 +411,12 @@ def _ledger_line(entry, from_inventory=False):
         'from_inventory': from_inventory,
         'instrument_number': _text(bank, 'INSTRUMENTNUMBER') if bank is not None else '',
         'instrument_date': tally_date(_text(bank, 'INSTRUMENTDATE')) if bank is not None else False,
+        'bank_date': bank_date,
+        'uncleared_amount': uncleared_amount,
+        'amount_currency': amount_currency,
+        'foreign_currency_name': foreign_currency_name,
+        'gst_rate': gst_rate,
+        'has_gst_rate': has_gst_rate,
         'bills': bills,
         'costs': costs,
     }
@@ -381,6 +429,7 @@ def _inventory_lines(entry, inward_default):
     rate = tally_rate(entry.findtext('RATE'))
     discount = abs(tally_number(entry.findtext('DISCOUNT')))
     ledger = _text(entry, 'ACCOUNTINGALLOCATIONS.LIST/LEDGERNAME')
+    gst_rate, has_gst_rate = _gst_rate(entry)
     lines = []
     batches = entry.findall('BATCHALLOCATIONS.LIST')
     for batch in batches or [entry]:
@@ -399,6 +448,8 @@ def _inventory_lines(entry, inward_default):
             'godown_name': _text(batch, 'GODOWNNAME') if batch is not entry else '',
             'batch_name': _text(batch, 'BATCHNAME') if batch is not entry else '',
             'ledger_name': ledger,
+            'gst_rate': gst_rate,
+            'has_gst_rate': has_gst_rate,
         })
     return lines
 
@@ -428,6 +479,7 @@ def _voucher(element):
         'number': _text(element, 'VOUCHERNUMBER'),
         'reference': _text(element, 'REFERENCE'),
         'reference_date': tally_date(_text(element, 'REFERENCEDATE')),
+        'place_of_supply': _text(element, 'PLACEOFSUPPLY'),
         'party_name': _text(element, 'PARTYLEDGERNAME', 'PARTYNAME'),
         'narration': _text(element, 'NARRATION'),
         'is_cancelled': tally_bool(element.findtext('ISCANCELLED')),

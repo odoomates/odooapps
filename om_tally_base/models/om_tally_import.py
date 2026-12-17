@@ -343,6 +343,18 @@ class OmTallyImport(models.Model):
             Model.create(to_create)
         return len(records)
 
+    def _om_tally_currency(self, name):
+        """ The currency of Odoo of a symbol (or name) Tally writes, or nothing: the one of the company, or unknown. """
+        self.ensure_one()
+        if not name:
+            return self.env['res.currency']
+        record = self.env['om.tally.currency'].search([
+            ('import_id', '=', self.id), '|', '|', ('name', '=', name), ('iso_code', '=', name),
+            ('formal_name', '=', name)], limit=1)
+        currency = record.currency_id or self.env['res.currency'].with_context(active_test=False).search(
+            [('name', '=', name)], limit=1)
+        return currency if currency != self.currency_id else self.env['res.currency']
+
     def _om_tally_voucher_vals(self, values):
         lines = []
         for sequence, line in enumerate(values['lines'], start=1):
@@ -350,6 +362,7 @@ class OmTallyImport(models.Model):
                 'name': bill['name'],
                 'bill_type': BILL_TYPES.get(bill['bill_type'].lower(), 'on_account'),
                 'amount': bill['amount'],
+                'amount_currency': bill['amount_currency'],
                 'credit_period': bill['credit_period'],
                 'due_date': tally_due_date(values['date'], bill['credit_period']),
             }) for bill in line['bills']]
@@ -359,18 +372,25 @@ class OmTallyImport(models.Model):
                 'sequence': sequence,
                 'ledger_name': line['ledger_name'],
                 'amount': line['amount'],
+                'amount_currency': line['amount_currency'],
+                'foreign_currency_name': line['foreign_currency_name'],
+                'gst_rate': line['gst_rate'],
+                'has_gst_rate': line['has_gst_rate'],
                 'is_deemed_positive': line['is_deemed_positive'],
                 'is_party': line['is_party'] or line['ledger_name'] == values['party_name'],
                 'from_inventory': line['from_inventory'],
                 'instrument_number': line['instrument_number'],
                 'instrument_date': line['instrument_date'],
+                'bank_date': line['bank_date'],
+                'uncleared_amount': line['uncleared_amount'],
                 'bill_ids': bills,
                 'cost_ids': costs,
             }))
         inventory = [Command.create(line) for line in values['inventory']]
         vals = {key: values[key] for key in (
             'guid', 'alter_id', 'master_id', 'date', 'effective_date', 'voucher_type_name', 'number', 'reference',
-            'reference_date', 'party_name', 'narration', 'is_cancelled', 'is_optional', 'is_postdated', 'is_invoice',
+            'reference_date', 'place_of_supply', 'party_name', 'narration', 'is_cancelled', 'is_optional',
+            'is_postdated', 'is_invoice',
             'is_deleted', 'view')}
         vals.update({'line_ids': [Command.clear()] + lines, 'inventory_ids': [Command.clear()] + inventory})
         return vals
@@ -783,6 +803,14 @@ class OmTallyImport(models.Model):
             add('warning', env._("Unknown voucher types"), env._(
                 "%(voucher)s is of type %(type)s, which was not read.", voucher=voucher.display_number,
                 type=voucher.voucher_type_name), voucher)
+        for currency_name, count in env['om.tally.voucher.line']._read_group(
+                [('import_id', '=', self.id), ('foreign_currency_name', 'not in', (False, ''))],
+                ['foreign_currency_name'], ['__count']):
+            if not self._om_tally_currency(currency_name):
+                add('warning', env._("Currencies to choose"), env._(
+                    "%(count)s entries are in %(currency)s, which matches no currency of Odoo: choose it under "
+                    "Currencies, or they are imported in the currency of the company only.",
+                    count=count, currency=currency_name))
         skipped = Counter()
         for voucher in vouchers.filtered(lambda v: not v.is_accounting):
             reason = (voucher.is_cancelled and env._("cancelled")) or (voucher.is_optional and env._("optional")) \
