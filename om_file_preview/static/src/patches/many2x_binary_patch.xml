@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-inherit="web.Many2XBinary.attachment_preview" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_image_box')]" position="attributes">
+            <attribute name="t-att-data-tooltip">(this.isViewable(file) ? 'Preview ' : 'Download ') + file.name</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('o_image_box')]/a" position="attributes">
+            <attribute name="t-on-click">(ev) => this.onFileClick(ev, file)</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('caption')]/a[hasclass('ml4')][1]" position="attributes">
+            <attribute name="t-att-data-tooltip">(this.isViewable(file) ? 'Preview ' : 'Download ') + file.name</attribute>
+            <attribute name="t-on-click">(ev) => this.onFileClick(ev, file)</attribute>
+        </xpath>
+    </t>
+
+</templates>

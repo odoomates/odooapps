@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-inherit="web.BinaryField" t-inherit-mode="extension">
+        <xpath expr="//t[@name='download']" position="before">
+            <button t-if="this.previewFile" type="button" class="oi btn btn-link o_om_file_preview_button" data-icon="visibility"
+                data-tooltip="Preview" aria-label="Preview" t-on-click.stop.prevent="this.onFilePreview"/>
+        </xpath>
+        <xpath expr="//a[hasclass('o_form_uri')]" position="before">
+            <a t-if="this.previewFile" class="o_form_uri o_om_file_preview_button me-3" href="#" t-on-click.prevent.stop="this.onFilePreview">
+                <span class="oi me-2" data-icon="visibility"/>Preview
+            </a>
+        </xpath>
+    </t>
+
+</templates>

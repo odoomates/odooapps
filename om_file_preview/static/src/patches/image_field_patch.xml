@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_file_preview.ImagePreviewButton">
+        <button t-if="this.canPreviewImage" type="button"
+            class="o_om_image_preview btn btn-secondary o_btn_circle position-absolute top-0 end-0 z-1 opacity-0 opacity-100-hover"
+            data-tooltip="Preview" aria-label="Preview" t-on-click.stop.prevent="this.onImagePreview">
+            <i class="oi oi-fw" data-icon="visibility"/>
+        </button>
+    </t>
+
+    <t t-inherit="web.ImageField" t-inherit-mode="extension">
+        <xpath expr="//img" position="before">
+            <t t-call="om_file_preview.ImagePreviewButton"/>
+        </xpath>
+    </t>
+
+    <t t-inherit="web.ContactImageField" t-inherit-mode="extension">
+        <xpath expr="//img" position="before">
+            <t t-call="om_file_preview.ImagePreviewButton"/>
+        </xpath>
+    </t>
+
+    <t t-inherit="html_editor.ImageFieldWithMediaDialog" t-inherit-mode="extension">
+        <xpath expr="//img" position="before">
+            <t t-call="om_file_preview.ImagePreviewButton"/>
+        </xpath>
+    </t>
+
+</templates>
