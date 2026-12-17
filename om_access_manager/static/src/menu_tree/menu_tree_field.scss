@@ -4,6 +4,29 @@
     width: 100%;
 }
 
+// the Read only choice of an app or a menu: an outline, filled once on
+.o_om_read_only {
+    padding: 0 .5rem;
+    border: 1px solid var(--border-color, #dee2e6);
+    border-radius: 1rem;
+    color: $text-muted;
+    font-size: .75rem;
+    line-height: 1.4rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+
+    &:hover, &:focus-visible {
+        border-color: $primary;
+        color: $primary;
+    }
+
+    &.o_om_read_only_on, &.o_om_read_only_on:hover {
+        border-color: $primary;
+        background-color: $primary;
+        color: $white;
+    }
+}
+
 .o_om_menu_tree_layout {
     display: flex;
     flex-wrap: wrap;
@@ -45,6 +68,19 @@
             visibility: hidden;
             color: $primary;
             white-space: nowrap;
+        }
+
+        .badge {
+            flex-shrink: 0;
+        }
+
+        // below the apps the choice shows when on, or on the row pointed at
+        .o_om_read_only:not(.o_om_read_only_on, .o_om_read_only_app, :focus-visible) {
+            opacity: 0;
+        }
+
+        &:hover .o_om_read_only.o_om_read_only, &.o_om_menu_tree_selected .o_om_read_only.o_om_read_only {
+            opacity: 1;
         }
 
         &:hover {
