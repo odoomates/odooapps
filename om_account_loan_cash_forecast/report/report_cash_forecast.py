@@ -49,6 +49,7 @@ class ReportCashForecast(models.AbstractModel):
                 'amount': -loan.currency_id._convert(amount, currency, company, wizard.date_from),
                 'row': row,
                 'partner': loan.partner_id.commercial_partner_id.name or loan.name,
+                'record': loan,
             })
         return items
 

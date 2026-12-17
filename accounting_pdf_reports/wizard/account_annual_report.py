@@ -11,6 +11,7 @@ class AccountAnnualReport(models.TransientModel):
     _inherit = 'account.common.report'
     _description = 'Annual Report'
     _report_all_companies = True
+    _dynamic_report_modules = {}
 
     date_from = fields.Date(string='Start Date', required=True, default=lambda self: self._default_date_from())
     date_to = fields.Date(string='End Date', required=True, default=lambda self: self._default_date_to())

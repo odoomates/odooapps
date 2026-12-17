@@ -56,7 +56,8 @@ class ReportCashForecast(models.AbstractModel):
         """ The receipts (positive) and payments (negative) expected up to `date_to`, in company currency.
         Other modules add theirs.
 
-        :return: list of dictionaries with `date`, `amount`, `row` and `partner` (a name)
+        :return: list of dictionaries with `date`, `amount`, `row`, `partner` (a name) and `record` (the document
+                 the amount comes from, optional)
         """
         company = wizard.company_id
         currency = company.currency_id
@@ -89,6 +90,7 @@ class ReportCashForecast(models.AbstractModel):
                 'amount': amount,
                 'row': 'customers' if line.account_id.account_type == 'asset_receivable' else 'suppliers',
                 'partner': line.partner_id.commercial_partner_id.name or _('No partner'),
+                'record': line.move_id,
             })
 
         # payments registered but not in the bank yet
@@ -102,6 +104,7 @@ class ReportCashForecast(models.AbstractModel):
                         'amount': line.amount_residual,
                         'row': 'transit_in' if line.amount_residual > 0 else 'transit_out',
                         'partner': line.partner_id.commercial_partner_id.name or _('No partner'),
+                        'record': line.move_id,
                     })
 
         # bank and cash entries already recorded with a date in the forecast
@@ -114,6 +117,7 @@ class ReportCashForecast(models.AbstractModel):
                     'amount': line.balance,
                     'row': 'bank_in' if line.balance > 0 else 'bank_out',
                     'partner': line.partner_id.commercial_partner_id.name or _('No partner'),
+                    'record': line.move_id,
                 })
 
         # the payments of the recurring payments module, when it is installed
@@ -128,6 +132,7 @@ class ReportCashForecast(models.AbstractModel):
                     'amount': amount if inbound else -amount,
                     'row': 'recurring_in' if inbound else 'recurring_out',
                     'partner': line.partner_id.commercial_partner_id.name or _('No partner'),
+                    'record': line.recurring_payment_id,
                 })
 
         # the items entered by hand
@@ -139,18 +144,40 @@ class ReportCashForecast(models.AbstractModel):
                     'amount': amount if item.direction == 'in' else -amount,
                     'row': 'expected_in' if item.direction == 'in' else 'expected_out',
                     'partner': item.partner_id.commercial_partner_id.name or item.name,
+                    'record': item,
                 })
         return items
 
     @api.model
+    def _get_opening_domain(self, wizard):
+        """ The journal items of the opening balance: the bank and cash entries before the forecast. """
+        return [('company_id', 'child_of', wizard.company_id.id), ('account_id.account_type', '=', 'asset_cash'),
+                ('parent_state', '=', 'posted'), ('date', '<', wizard.date_from)]
+
+    @api.model
+    def _get_opening_balance(self, wizard):
+        [(opening,)] = self.env['account.move.line']._read_group(
+            self._get_opening_domain(wizard), aggregates=['balance:sum'])
+        return opening
+
+    @api.model
     def _get_forecast(self, wizard):
-        """ :return: dictionary with `columns` (labels), `opening` and `closing` (per column), `sections`
-                     (receipts and payments, each with rows {key, name, amounts, total, partners}) and `net` """
+        """ :return: see `_build_forecast` """
         wizard.ensure_one()
-        company = wizard.company_id
-        currency = company.currency_id
         periods = wizard._get_periods()
-        date_to = periods[-1][1]
+        items = self._get_forecast_items(wizard, periods[-1][1])
+        return self._build_forecast(
+            wizard, periods, items, self._get_opening_balance(wizard), wizard.company_id.currency_id)
+
+    @api.model
+    def _build_forecast(self, wizard, periods, items, opening, currency):
+        """ Lay out the expected `items` (see `_get_forecast_items`) and the `opening` balance, both in `currency`,
+        in the `periods` of the wizard.
+
+        :return: dictionary with `columns` (labels), `opening` and `closing` (per column), `sections` (receipts and
+                 payments, each with rows {key, name, amounts, total, partners}) and `net`; the partners of a row
+                 hold their `items`, as a list of (column index, item)
+        """
         with_overdue = wizard.overdue == 'include'
         columns = ([_('Overdue')] if with_overdue else []) + [label for _start, _end, label in periods]
         offset = 1 if with_overdue else 0
@@ -165,17 +192,14 @@ class ReportCashForecast(models.AbstractModel):
 
         amounts = defaultdict(lambda: [0.0] * len(columns))
         partners = defaultdict(lambda: defaultdict(lambda: [0.0] * len(columns)))
-        for item in self._get_forecast_items(wizard, date_to):
+        partner_items = defaultdict(list)
+        for item in items:
             column = column_of(item['date'])
             if column is None:
                 continue
             amounts[item['row']][column] += item['amount']
             partners[item['row']][item['partner']][column] += item['amount']
-
-        [(opening,)] = self.env['account.move.line']._read_group(
-            [('company_id', 'child_of', company.id), ('account_id.account_type', '=', 'asset_cash'),
-             ('parent_state', '=', 'posted'), ('date', '<', wizard.date_from)],
-            aggregates=['balance:sum'])
+            partner_items[item['row'], item['partner']].append((column, item))
         opening = currency.round(opening)
 
         labels = self._get_row_labels()
@@ -192,7 +216,7 @@ class ReportCashForecast(models.AbstractModel):
                     continue
                 row_partners = sorted((
                     {'name': partner, 'amounts': [currency.round(amount) for amount in partner_amounts],
-                     'total': currency.round(sum(partner_amounts))}
+                     'total': currency.round(sum(partner_amounts)), 'items': partner_items[row_key, partner]}
                     for partner, partner_amounts in partners[row_key].items()
                     if not currency.is_zero(sum(abs(amount) for amount in partner_amounts))
                 ), key=lambda values: -abs(values['total']))
@@ -217,7 +241,7 @@ class ReportCashForecast(models.AbstractModel):
             'opening': openings,
             'closing': closings,
             'currency': currency,
-            'company': company,
+            'company': wizard.company_id,
             'lowest': min(closings) if closings else opening,
         }
 

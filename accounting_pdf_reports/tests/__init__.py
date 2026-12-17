@@ -14,3 +14,4 @@ from . import test_branch_reports
 from . import test_partner_ledger
 from . import test_general_ledger
 from . import test_report_fixes
+from . import test_dynamic_report_hint

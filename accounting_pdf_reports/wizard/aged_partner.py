@@ -13,6 +13,11 @@ class AccountAgedTrialBalance(models.TransientModel):
     journal_ids = fields.Many2many('account.journal', string='Journals', required=True)
     date_from = fields.Date(string='As of Date', default=fields.Date.context_today)
 
+    def _get_dynamic_report_title(self):
+        if self.env.context.get('hide_result_selection'):
+            return self.env._('Aged Receivable') if self.result_selection == 'customer' else self.env._('Aged Payable')
+        return super()._get_dynamic_report_title()
+
     def _get_report_data(self, data):
         res = {}
         data = self.pre_print_report(data)

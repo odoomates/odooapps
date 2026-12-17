@@ -7,6 +7,7 @@ ALL_COMPANIES_JOURNAL_DOMAIN = "[('company_id', 'child_of', allowed_company_ids)
 
 class ReportCompanyNotice(models.AbstractModel):
     _name = "om.report.company.notice"
+    _inherit = "om.dynamic.report.hint"
     _description = "Notice of the company a report covers"
 
     # a default and not a compute: the form opens a new record with the fields it has no dependency for left empty
