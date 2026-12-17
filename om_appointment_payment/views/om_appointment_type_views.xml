@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_appointment_type_view_form" model="ir.ui.view">
+        <field name="name">om.appointment.type.form.payment</field>
+        <field name="model">om.appointment.type</field>
+        <field name="inherit_id" ref="om_appointment.om_appointment_type_view_form"/>
+        <field name="arch" type="xml">
+            <sheet position="before">
+                <field name="has_payment_provider" invisible="1"/>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not price or has_payment_provider">
+                    No payment provider is published: customers cannot pay, and cannot book this appointment.
+                </div>
+            </sheet>
+            <field name="phone_required" position="after">
+                <field name="currency_id" invisible="1"/>
+                <field name="price"/>
+                <field name="price_per_person" invisible="not price or book_with != 'resource' or not ask_seats"/>
+                <label for="payment_minutes" invisible="not price"/>
+                <div class="o_row" invisible="not price"><field name="payment_minutes" class="oe_inline"/> minutes</div>
+            </field>
+        </field>
+    </record>
+
+</odoo>

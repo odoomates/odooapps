@@ -1,0 +1,20 @@
+id,name,model_id,group_id/id,operation,domain
+access_om_appointment_type_user,om.appointment.type.user,om.appointment.type,om_appointment.group_appointment_user,r,
+access_om_appointment_type_manager,om.appointment.type.manager,om.appointment.type,om_appointment.group_appointment_manager,crud,
+om_appointment_type_rule_company,Appointment type: multi-company,om.appointment.type,,crud,"[('company_id', 'in', company_ids)]"
+access_om_appointment_hours_user,om.appointment.hours.user,om.appointment.hours,om_appointment.group_appointment_user,r,
+access_om_appointment_hours_manager,om.appointment.hours.manager,om.appointment.hours,om_appointment.group_appointment_manager,crud,
+access_om_appointment_question_user,om.appointment.question.user,om.appointment.question,om_appointment.group_appointment_user,r,
+access_om_appointment_question_manager,om.appointment.question.manager,om.appointment.question,om_appointment.group_appointment_manager,crud,
+access_om_appointment_resource_user,om.appointment.resource.user,om.appointment.resource,om_appointment.group_appointment_user,r,
+access_om_appointment_resource_manager,om.appointment.resource.manager,om.appointment.resource,om_appointment.group_appointment_manager,crud,
+om_appointment_resource_rule_company,Appointment resource: multi-company,om.appointment.resource,,crud,"[('company_id', 'in', company_ids + [False])]"
+access_resource_resource_appointment_manager,resource.resource.appointment.manager,resource.resource,om_appointment.group_appointment_manager,crud,"[('resource_type', '=', 'material')]"
+om_appointment_booking_rule_user,Booking: own bookings and bookings of resources,om.appointment.booking,om_appointment.group_appointment_user,cru,"['|', ('user_id', '=', user.id), ('user_id', '=', False)]"
+om_appointment_booking_rule_manager,Booking: manager,om.appointment.booking,om_appointment.group_appointment_manager,crud,
+om_appointment_booking_rule_company,Booking: multi-company,om.appointment.booking,,crud,"[('company_id', 'in', company_ids)]"
+om_appointment_answer_rule_user,Booking answer: of the visible bookings,om.appointment.answer,om_appointment.group_appointment_user,crud,"['|', ('booking_id.user_id', '=', user.id), ('booking_id.user_id', '=', False)]"
+om_appointment_answer_rule_manager,Booking answer: manager,om.appointment.answer,om_appointment.group_appointment_manager,crud,
+om_appointment_answer_rule_company,Booking answer: multi-company,om.appointment.answer,,crud,"[('booking_id.company_id', 'in', company_ids)]"
+access_om_appointment_agenda_system,om.appointment.agenda.system,om.appointment.agenda,base.group_system,r,
+access_om_appointment_hit_system,om.appointment.hit.system,om.appointment.hit,base.group_system,r,

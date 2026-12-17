@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="s_om_appointment" name="Appointments">
+        <section class="s_om_appointment pt48 pb48">
+            <div class="container">
+                <h2>Book an appointment</h2>
+                <p class="lead">Choose the time that suits you.</p>
+                <div class="s_om_appointment_cards o_not_editable" contenteditable="false">
+                    <a class="btn btn-primary" href="/appointment">See the appointments</a>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <template id="snippets" inherit_id="website.snippets" name="Appointments">
+        <xpath expr="//t[@t-snippet='website.s_opening_hours']" position="before">
+            <t t-snippet="om_appointment_website.s_om_appointment" string="Appointments" group="contact_and_forms">
+                <keywords>appointment, booking, calendar, meeting, reservation</keywords>
+            </t>
+        </xpath>
+    </template>
+
+</odoo>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_appointment_booking_view_form" model="ir.ui.view">
+        <field name="name">om.appointment.booking.form.crm</field>
+        <field name="model">om.appointment.booking</field>
+        <field name="inherit_id" ref="om_appointment.om_appointment_booking_view_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <field name="lead_id" invisible="1" groups="sales_team.group_sale_salesman"/>
+                <button name="action_open_lead" type="object" class="oe_stat_button" icon="star"
+                    invisible="not lead_id" groups="sales_team.group_sale_salesman">
+                    <div class="o_stat_info"><span class="o_stat_text">Opportunity</span></div>
+                </button>
+            </div>
+        </field>
+    </record>
+
+</odoo>

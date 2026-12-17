@@ -1,0 +1,382 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="page_list" name="Appointments: List">
+        <t t-call="portal.frontend_layout" no_header="embed" no_footer="embed">
+            <t t-set="additional_title">Book an Appointment</t>
+            <div id="wrap" class="o_om_appointment_page">
+                <div class="oe_structure" id="oe_structure_om_appointment_list_top"/>
+                <div class="container py-4 py-lg-5">
+                    <h1 class="h2 mb-4">Book an appointment</h1>
+                    <div t-if="not types" class="alert alert-info">There is nothing to book online at the moment.</div>
+                    <t t-call="om_appointment.type_cards"/>
+                </div>
+                <div class="oe_structure" id="oe_structure_om_appointment_list_bottom"/>
+            </div>
+        </t>
+    </template>
+
+    <template id="type_cards" name="Appointments: Cards">
+        <div class="row g-3">
+            <div t-foreach="types" t-as="appointment_type" class="col-12 col-md-6 col-lg-4">
+                <div class="card h-100 o_om_appointment_card">
+                    <div class="card-body d-flex flex-column">
+                        <h2 class="h5 card-title" t-out="appointment_type.name"/>
+                        <t t-call="om_appointment.type_facts"/>
+                        <a t-attf-href="/appointment/{{ appointment_type.slug }}{{ '?embed=1' if embed else '' }}"
+                            class="btn btn-primary mt-auto stretched-link">Choose a time</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="type_facts" name="Appointments: Duration and Place">
+        <ul class="list-unstyled text-muted small mb-3 o_om_appointment_facts">
+            <li class="mb-1"><i class="oi oi-fw me-1" data-icon="schedule"/>
+                <span t-out="appointment_type.duration" t-options="{'widget': 'duration', 'unit': 'hour', 'round': 'minute'}"/>
+            </li>
+            <li class="mb-1">
+                <i class="oi oi-fw me-1" t-att-data-icon="{'online': 'videocam', 'phone': 'phone'}.get(appointment_type.location_type, 'location_on')"/>
+                <span t-out="appointment_type._get_place()"/>
+            </li>
+        </ul>
+    </template>
+
+    <template id="page_type" name="Appointments: Booking Page">
+        <t t-call="portal.frontend_layout" no_header="embed" no_footer="embed">
+            <t t-set="additional_title" t-value="appointment_type.name"/>
+            <div id="wrap" class="o_om_appointment_page">
+                <div t-attf-class="container #{'py-2' if embed else 'py-4 py-lg-5'}">
+                    <!-- replaced as a whole when the visitor changes something -->
+                    <div class="o_om_appointment" t-att-data-step="step" t-att-data-tz="tz"
+                        t-att-data-guess-tz="1 if tz_is_guess else None" t-att-data-tz-url="tz_is_guess and page_url(tz='TIMEZONE')">
+                        <div class="row g-4">
+                            <div class="col-12 col-lg-4">
+                                <t t-call="om_appointment.page_type_side"/>
+                            </div>
+                            <div class="col-12 col-lg-8">
+                                <div t-if="message" class="alert alert-warning o_om_appointment_message" role="alert" t-out="message"/>
+                                <div t-if="booking and step != 'confirm'" class="alert alert-info">
+                                    Now on <strong t-out="booking._appointment_when()"/>. Choose another time.
+                                </div>
+                                <t t-if="step == 'who'" t-call="om_appointment.page_type_who"/>
+                                <t t-if="step == 'time'" t-call="om_appointment.page_type_time"/>
+                                <t t-if="step == 'form'" t-call="om_appointment.page_type_form"/>
+                                <t t-if="step == 'confirm'" t-call="om_appointment.page_type_move"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="page_type_side" name="Appointments: What is Booked">
+        <div class="o_om_appointment_side">
+            <a t-if="not booking and not embed" href="/appointment" class="small text-decoration-none">
+                <i class="oi oi-fw" data-icon="arrow_back"/>All appointments
+            </a>
+            <h1 class="h3 mt-2" t-out="appointment_type.name"/>
+            <t t-call="om_appointment.type_facts"/>
+            <div t-if="chosen" class="d-flex align-items-center gap-2 mb-3">
+                <img class="rounded-circle o_om_appointment_avatar" alt="" width="40" height="40"
+                    t-attf-src="/appointment/{{ appointment_type.slug }}/avatar/{{ chosen.id }}"/>
+                <span class="fw-bold" t-out="chosen.name"/>
+                <a t-if="can_choose" class="small ms-auto" data-om-nav="1" t-att-href="page_url(who=False, month=False, day=False)">Change</a>
+            </div>
+            <div t-elif="can_choose and who == 'any'" class="mb-3">
+                <span class="fw-bold">Anyone available</span>
+                <a class="small ms-2" data-om-nav="1" t-att-href="page_url(who=False, month=False, day=False)">Change</a>
+            </div>
+            <div t-if="appointment_type.description and step in ('who', 'time') and not booking" class="text-muted" t-out="appointment_type.description"/>
+        </div>
+    </template>
+
+    <template id="page_type_who" name="Appointments: Choose With Whom">
+        <h2 class="h5 mb-3"><t t-if="appointment_type.book_with == 'user'">With whom?</t><t t-else="">Which one?</t></h2>
+        <div class="row g-2">
+            <div class="col-12 col-md-6">
+                <a class="card h-100 text-decoration-none text-reset o_om_appointment_who" data-om-nav="1" t-att-href="page_url(who='any')">
+                    <span class="card-body d-flex align-items-center gap-3">
+                        <span class="rounded-circle bg-light d-flex align-items-center justify-content-center o_om_appointment_any">
+                            <i class="oi" t-att-data-icon="'group' if appointment_type.book_with == 'user' else 'event_available'"/>
+                        </span>
+                        <span><span class="fw-bold d-block">Anyone available</span><span class="small text-muted">Shows the most free times</span></span>
+                    </span>
+                </a>
+            </div>
+            <div t-foreach="bookable" t-as="record" class="col-12 col-md-6">
+                <a class="card h-100 text-decoration-none text-reset o_om_appointment_who" data-om-nav="1" t-att-href="page_url(who=record.id)">
+                    <span class="card-body d-flex align-items-center gap-3">
+                        <img class="rounded-circle o_om_appointment_avatar" alt="" width="48" height="48"
+                            t-attf-src="/appointment/{{ appointment_type.slug }}/avatar/{{ record.id }}"/>
+                        <span>
+                            <span class="fw-bold d-block" t-out="record.name"/>
+                            <span t-if="appointment_type.book_with == 'resource'" class="small text-muted">
+                                <t t-if="record.capacity &gt; 1"><t t-out="record.capacity"/> people</t>
+                                <t t-if="record.description" t-out="record.description"/>
+                            </span>
+                            <span t-else="" class="small text-muted" t-out="appointment_type._get_public_job(record)"/>
+                        </span>
+                    </span>
+                </a>
+            </div>
+        </div>
+    </template>
+
+    <template id="page_type_time" name="Appointments: Choose the Time">
+        <form class="row g-2 mb-3 o_om_appointment_options" method="get" t-if="seats_choices or timezones">
+            <t t-foreach="[('who', who), ('month', month.strftime('%Y-%m')), ('day', day and day.isoformat()), ('embed', embed and 1)]" t-as="param">
+                <input t-if="param[1]" type="hidden" t-att-name="param[0]" t-att-value="param[1]"/>
+            </t>
+            <div t-if="seats_choices" class="col-12 col-sm-5">
+                <label class="form-label small mb-1" for="om_seats">People</label>
+                <select id="om_seats" name="seats" class="form-select">
+                    <option t-foreach="seats_choices" t-as="count" t-att-value="count" t-att-selected="count == seats" t-out="count"/>
+                </select>
+            </div>
+            <div t-if="timezones" class="col-12 col-sm-7">
+                <label class="form-label small mb-1" for="om_tz">Your time zone</label>
+                <select id="om_tz" name="tz" class="form-select">
+                    <option t-foreach="timezones" t-as="timezone" t-att-value="timezone" t-att-selected="timezone == tz" t-out="timezone.replace('_', ' ')"/>
+                </select>
+            </div>
+            <noscript><div class="col-12"><button type="submit" class="btn btn-sm btn-secondary">Apply</button></div></noscript>
+        </form>
+        <div class="row g-4">
+            <div class="col-12 col-md-7">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <a t-attf-class="btn btn-light #{'' if previous_month else 'disabled invisible'}" data-om-nav="1" rel="nofollow" aria-label="Previous month"
+                        t-att-href="page_url(month=previous_month, day=False)"><i class="oi" data-icon="chevron_left"/></a>
+                    <h2 class="h5 mb-0 text-capitalize o_om_appointment_month" t-out="month_label"/>
+                    <a t-attf-class="btn btn-light #{'' if next_month else 'disabled invisible'}" data-om-nav="1" rel="nofollow" aria-label="Next month"
+                        t-att-href="page_url(month=next_month, day=False)"><i class="oi" data-icon="chevron_right"/></a>
+                </div>
+                <table class="table table-borderless text-center mb-0 o_om_appointment_calendar">
+                    <thead><tr><th t-foreach="weekdays" t-as="weekday" scope="col" class="small text-muted fw-normal p-1" t-out="weekday"/></tr></thead>
+                    <tbody>
+                        <tr t-foreach="weeks" t-as="week">
+                            <td t-foreach="week" t-as="date" class="p-1">
+                                <a t-if="date.month == month.month and date in free_days" data-om-nav="1" rel="nofollow"
+                                    t-att-href="page_url(month=month.strftime('%Y-%m'), day=date.isoformat())"
+                                    t-att-aria-label="format_day(date)" t-att-aria-current="'date' if date == day else None"
+                                    t-attf-class="o_om_appointment_day o_om_appointment_day_free #{'active' if date == day else ''}" t-out="date.day"/>
+                                <span t-elif="date.month == month.month" class="o_om_appointment_day text-muted opacity-50" t-out="date.day"/>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="col-12 col-md-5">
+                <t t-if="times">
+                    <h3 class="h6 mb-3 o_om_appointment_day_label" id="om_times" t-out="day_label"/>
+                    <div class="row g-2 o_om_appointment_times">
+                        <div t-foreach="times" t-as="option" class="col-4 col-md-6">
+                            <a class="btn btn-outline-primary w-100 o_om_appointment_slot" data-om-nav="1" rel="nofollow"
+                                t-att-href="page_url(month=month.strftime('%Y-%m'), day=day.isoformat(), slot=option['slot'], tz=tz)" t-out="option['label']"/>
+                        </div>
+                    </div>
+                </t>
+                <div t-else="" class="alert alert-light border o_om_appointment_none">
+                    <p t-if="next_month" class="mb-0">No free time this month.
+                        <a data-om-nav="1" rel="nofollow" t-att-href="page_url(month=next_month, day=False)">Look at the next one</a>
+                    </p>
+                    <p t-else="" class="mb-0">There is no free time at the moment.</p>
+                </div>
+                <p class="small text-muted mt-3 mb-0">Times are in <span class="o_om_appointment_tz" t-out="tz.replace('_', ' ')"/>.</p>
+            </div>
+        </div>
+    </template>
+
+    <template id="page_type_slot" name="Appointments: Chosen Time">
+        <div class="border rounded p-3 mb-4 d-flex align-items-center gap-3">
+            <i class="oi oi-2x text-primary" data-icon="calendar_today"/>
+            <div>
+                <div class="fw-bold o_om_appointment_chosen" t-out="slot_label['day']"/>
+                <div><t t-out="slot_label['hours']"/> <span class="small text-muted" t-out="'(%s)' % tz.replace('_', ' ')"/></div>
+                <div t-if="seats &gt; 1" class="small text-muted"><t t-out="seats"/> people</div>
+            </div>
+            <a class="ms-auto" data-om-nav="1" t-att-href="back_url">Change</a>
+        </div>
+    </template>
+
+    <template id="page_type_hidden" name="Appointments: What the Form Sends">
+        <input type="hidden" name="slot" t-att-value="slot"/>
+        <t t-foreach="[('who', who), ('seats', seats), ('tz', tz), ('embed', embed and 1)]" t-as="param">
+            <input t-if="param[1]" type="hidden" t-att-name="param[0]" t-att-value="param[1]"/>
+        </t>
+    </template>
+
+    <template id="page_type_form" name="Appointments: Contact and Questions">
+        <t t-call="om_appointment.page_type_slot"/>
+        <form t-attf-action="/appointment/{{ appointment_type.slug }}/book" method="post" class="o_om_appointment_form" data-captcha="om_appointment">
+            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <input type="hidden" name="form_token" t-att-value="form_token"/>
+            <t t-call="om_appointment.page_type_hidden"/>
+            <div class="visually-hidden" aria-hidden="true">
+                <label>Leave this empty <input type="text" name="company_website" tabindex="-1" autocomplete="off"/></label>
+            </div>
+            <div t-if="errors.get('form')" class="alert alert-danger o_om_appointment_error" role="alert" t-out="errors['form']"/>
+            <t t-set="known" t-value="user.partner_id if not user._is_public() and not user._is_internal() else None"/>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label" for="om_name">Your name *</label>
+                    <input id="om_name" name="contact_name" required="required" maxlength="100" autocomplete="name"
+                        t-attf-class="form-control #{'is-invalid' if errors.get('contact_name') else ''}"
+                        t-att-value="post.get('contact_name') or (known and known.name)"/>
+                    <div class="invalid-feedback" t-out="errors.get('contact_name')"/>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label" for="om_email">Email *</label>
+                    <input id="om_email" type="email" name="email" required="required" maxlength="200" autocomplete="email"
+                        t-attf-class="form-control #{'is-invalid' if errors.get('email') else ''}"
+                        t-att-value="post.get('email') or (known and known.email)"/>
+                    <div class="invalid-feedback" t-out="errors.get('email')"/>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label" for="om_phone">Phone<t t-if="appointment_type.phone_required"> *</t></label>
+                    <input id="om_phone" type="tel" name="phone" maxlength="30" autocomplete="tel" t-att-required="appointment_type.phone_required or None"
+                        t-attf-class="form-control #{'is-invalid' if errors.get('phone') else ''}"
+                        t-att-value="post.get('phone') or (known and known.phone)"/>
+                    <div class="invalid-feedback" t-out="errors.get('phone')"/>
+                </div>
+                <t t-foreach="appointment_type.question_ids" t-as="question">
+                    <t t-set="field" t-value="'question_%s' % question.id"/>
+                    <t t-set="given" t-value="request.httprequest.form.getlist(field)"/>
+                    <div class="col-12">
+                        <t t-if="question.question_type == 'checkbox'">
+                            <fieldset>
+                                <legend class="form-label fs-6"><t t-out="question.name"/><t t-if="question.required"> *</t></legend>
+                                <div t-foreach="question._get_choices()" t-as="choice" class="form-check">
+                                    <input type="checkbox" class="form-check-input" t-att-name="field" t-att-value="choice"
+                                        t-attf-id="{{ field }}_{{ choice_index }}" t-att-checked="choice in given"/>
+                                    <label class="form-check-label" t-attf-for="{{ field }}_{{ choice_index }}" t-out="choice"/>
+                                </div>
+                            </fieldset>
+                        </t>
+                        <t t-else="">
+                            <label class="form-label" t-att-for="field"><t t-out="question.name"/><t t-if="question.required"> *</t></label>
+                            <textarea t-if="question.question_type == 'text'" t-att-id="field" t-att-name="field" rows="3" maxlength="4000"
+                                t-attf-class="form-control #{'is-invalid' if errors.get(field) else ''}" t-att-placeholder="question.placeholder"
+                                t-att-required="question.required or None" t-out="given[0] if given else ''"/>
+                            <select t-elif="question.question_type == 'select'" t-att-id="field" t-att-name="field"
+                                t-attf-class="form-select #{'is-invalid' if errors.get(field) else ''}" t-att-required="question.required or None">
+                                <option value="" t-out="question.placeholder or ''"/>
+                                <option t-foreach="question._get_choices()" t-as="choice" t-att-value="choice" t-att-selected="choice in given" t-out="choice"/>
+                            </select>
+                            <input t-else="" t-att-id="field" t-att-name="field" maxlength="200" t-att-placeholder="question.placeholder"
+                                t-attf-class="form-control #{'is-invalid' if errors.get(field) else ''}" t-att-required="question.required or None"
+                                t-att-value="given[0] if given else None"/>
+                        </t>
+                        <div t-if="errors.get(field)" class="invalid-feedback d-block" t-out="errors.get(field)"/>
+                    </div>
+                </t>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary btn-lg w-100 o_om_appointment_submit">
+                        <t t-if="appointment_type.needs_approval">Send the Request</t>
+                        <t t-else="">Confirm the Appointment</t>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </template>
+
+    <template id="page_type_move" name="Appointments: Move a Booking">
+        <t t-call="om_appointment.page_type_slot"/>
+        <form t-attf-action="/appointment/booking/{{ booking.access_token }}/move/confirm" method="post" class="o_om_appointment_form">
+            <t t-call="om_appointment.page_type_hidden"/>
+            <button type="submit" class="btn btn-primary btn-lg w-100 o_om_appointment_submit">Move My Appointment Here</button>
+            <a class="btn btn-link w-100 mt-2" t-attf-href="/appointment/booking/{{ booking.access_token }}{{ '?embed=1' if embed else '' }}">Keep the current time</a>
+        </form>
+    </template>
+
+    <template id="page_booking" name="Appointments: My Booking">
+        <t t-call="portal.frontend_layout" no_header="embed" no_footer="embed">
+            <t t-set="additional_title" t-value="appointment_type.name"/>
+            <div id="wrap" class="o_om_appointment_page">
+                <div t-attf-class="container #{'py-2' if embed else 'py-4 py-lg-5'}">
+                    <div class="row justify-content-center">
+                        <div class="col-12 col-lg-8 o_om_appointment_booking" t-att-data-state="booking.state">
+                            <div t-if="message" class="alert alert-warning" role="alert" t-out="message"/>
+                            <div class="text-center mb-4">
+                                <t t-call="om_appointment.page_booking_status"/>
+                            </div>
+                            <div class="card">
+                                <div class="card-body">
+                                    <h2 class="h5" t-out="appointment_type.name"/>
+                                    <dl class="row mb-0">
+                                        <dt class="col-sm-3 fw-normal text-muted">When</dt>
+                                        <dd class="col-sm-9 fw-bold o_om_appointment_when" t-out="when"/>
+                                        <t t-if="booking._get_booked()">
+                                            <dt class="col-sm-3 fw-normal text-muted"><t t-if="booking.user_id">With</t><t t-else="">Booked</t></dt>
+                                            <dd class="col-sm-9" t-out="booking._get_booked().name"/>
+                                        </t>
+                                        <t t-if="booking.seats &gt; 1">
+                                            <dt class="col-sm-3 fw-normal text-muted">People</dt>
+                                            <dd class="col-sm-9" t-out="booking.seats"/>
+                                        </t>
+                                        <dt class="col-sm-3 fw-normal text-muted">Where</dt>
+                                        <dd class="col-sm-9">
+                                            <t t-if="appointment_type.location_type == 'phone' and booking.phone">We call you on <t t-out="booking.phone"/></t>
+                                            <a t-elif="booking.state == 'confirmed' and booking.video_url and not is_past" target="_blank" rel="noopener"
+                                                class="o_om_appointment_join" t-att-href="booking.video_url">Join the video call</a>
+                                            <t t-else="" t-out="appointment_type._get_place()"/>
+                                        </dd>
+                                        <dt class="col-sm-3 fw-normal text-muted">Name</dt>
+                                        <dd class="col-sm-9 mb-0" t-out="booking.contact_name"/>
+                                    </dl>
+                                </div>
+                            </div>
+                            <div t-if="booking.state in ('confirmed', 'request') and appointment_type._get_confirmation_message()" class="mt-4"
+                                t-out="appointment_type.confirmation_message"/>
+                            <div t-if="booking.state == 'confirmed' and not is_past" class="d-flex flex-wrap gap-2 mt-4 justify-content-center">
+                                <a class="btn btn-light border" t-attf-href="{{ booking_url }}/ics"><i class="oi oi-fw me-1" data-icon="calendar_add_on"/>Add to my calendar</a>
+                                <a class="btn btn-light border" target="_blank" rel="noopener noreferrer" t-att-href="google_url">Google Calendar</a>
+                            </div>
+                            <div t-if="can_move or can_cancel" class="mt-4 text-center">
+                                <a t-if="can_move" class="btn btn-outline-primary o_om_appointment_move" t-attf-href="{{ booking_url }}/move{{ '?embed=1' if embed else '' }}">Move</a>
+                                <details t-if="can_cancel" class="mt-3 o_om_appointment_cancel">
+                                    <summary class="text-danger">Cancel this appointment</summary>
+                                    <form t-attf-action="{{ booking_url }}/cancel" method="post" class="mt-3">
+                                        <input t-if="embed" type="hidden" name="embed" value="1"/>
+                                        <label class="form-label" for="om_reason">Reason (optional)</label>
+                                        <input id="om_reason" name="reason" class="form-control mb-3" maxlength="200"/>
+                                        <button type="submit" class="btn btn-danger">Yes, Cancel It</button>
+                                    </form>
+                                </details>
+                            </div>
+                            <p t-elif="booking.state in ('confirmed', 'request') and not is_past" class="mt-4 text-center text-muted small">
+                                To change this appointment, please contact us.
+                            </p>
+                            <p t-if="can_book_again and (is_past or booking.state == 'cancelled')" class="mt-4 text-center">
+                                <a class="btn btn-primary" t-attf-href="/appointment/{{ appointment_type.slug }}{{ '?embed=1' if embed else '' }}">Book another time</a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="page_booking_status" name="Appointments: Status of My Booking">
+        <t t-if="booking.state == 'cancelled'">
+            <i class="oi oi-filled text-danger o_om_appointment_icon" data-icon="cancel"/>
+            <h1 class="h3 mt-2">Appointment cancelled</h1>
+        </t>
+        <t t-elif="booking.state == 'request'">
+            <i class="oi oi-filled text-warning o_om_appointment_icon" data-icon="hourglass_top"/>
+            <h1 class="h3 mt-2">We have received your request</h1>
+            <p class="text-muted mb-0">The time is held for you. You get an email as soon as it is confirmed.</p>
+        </t>
+        <t t-elif="is_past">
+            <h1 class="h3 mt-2">This appointment is over</h1>
+        </t>
+        <t t-else="">
+            <i class="oi oi-filled text-success o_om_appointment_icon" data-icon="check_circle"/>
+            <h1 class="h3 mt-2">Your appointment is confirmed</h1>
+            <p t-if="is_new" class="text-muted mb-0">A confirmation is on its way to <t t-out="booking.email"/>.</p>
+        </t>
+    </template>
+
+</odoo>
