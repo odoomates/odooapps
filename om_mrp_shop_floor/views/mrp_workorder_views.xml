@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mrp_production_workorder_form_view_inherit" model="ir.ui.view">
+        <field name="name">mrp.workorder.form.om.shop.floor</field>
+        <field name="model">mrp.workorder</field>
+        <field name="inherit_id" ref="mrp.mrp_production_workorder_form_view_inherit"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='components']" position="after">
+                <page string="Steps" name="om_steps" invisible="not om_step_ids">
+                    <field name="om_step_ids" readonly="state in ('done', 'cancel')">
+                        <list editable="bottom" create="0" delete="0">
+                            <field name="name" readonly="1"/>
+                            <field name="kind" readonly="1"/>
+                            <field name="is_required" readonly="1" optional="hide"/>
+                            <field name="value_number" readonly="kind != 'number'" invisible="kind != 'number'" force_save="1"/>
+                            <field name="unit" readonly="1" optional="show"/>
+                            <field name="value_text" readonly="kind != 'text'" invisible="kind != 'text'" force_save="1"/>
+                            <field name="is_done" readonly="kind == 'info'" invisible="kind == 'info'"/>
+                            <field name="done_uid" optional="show"/>
+                            <field name="done_date" optional="hide"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
