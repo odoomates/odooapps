@@ -6,11 +6,10 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-07-18 22:04+0000\n"
-"PO-Revision-Date: 2026-07-18 22:04+0000\n"
+"POT-Creation-Date: 2026-12-13 02:56+0000\n"
+"PO-Revision-Date: 2026-12-13 02:56+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
-"Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
@@ -136,32 +135,36 @@ msgstr ""
 #. module: om_account_followup
 #. odoo-python
 #: code:addons/om_account_followup/wizard/followup_print.py:0
-msgid " email(s) sent"
-msgstr " correo(s) enviado(s)"
+msgid ""
+"%(count)s email(s) should have been sent, but %(unknown)s had unknown email "
+"address(es)"
+msgstr ""
+"Se deberían haber enviado %(count)s correo(s) electrónico(s), pero "
+"%(unknown)s tenía dirección(es) de correo electrónico desconocida(s)"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/wizard/followup_send.py:0
+msgid "%(count)s reminder(s) sent."
+msgstr "Se enviaron %(count)s recordatorio(s)."
 
 #. module: om_account_followup
 #. odoo-python
 #: code:addons/om_account_followup/wizard/followup_print.py:0
-msgid " email(s) should have been sent, but "
-msgstr " correo(s) deberían haberse enviado, pero "
+msgid "%s email(s) sent"
+msgstr "%s correo(s) enviado(s)"
 
 #. module: om_account_followup
 #. odoo-python
 #: code:addons/om_account_followup/wizard/followup_print.py:0
-msgid " had unknown email address(es)"
-msgstr " tenía direcciones de correo desconocidas"
+msgid "%s letter(s) in report"
+msgstr "%s letra(s) en el informe"
 
 #. module: om_account_followup
 #. odoo-python
 #: code:addons/om_account_followup/wizard/followup_print.py:0
-msgid " letter(s) in report"
-msgstr " carta(s) en el informe"
-
-#. module: om_account_followup
-#. odoo-python
-#: code:addons/om_account_followup/wizard/followup_print.py:0
-msgid " manual action(s) assigned:"
-msgstr " acciones manual(es) asignadas:"
+msgid "%s manual action(s) assigned:"
+msgstr "%s acción(es) manual(es) asignada(s):"
 
 #. module: om_account_followup
 #. odoo-python
@@ -171,262 +174,213 @@ msgstr ""
 "%s contactos no tienen créditos y, por lo tanto, la acción queda anulada"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
-msgid ", the latest payment follow-up was:"
-msgstr ", la última gestión de cobro fue:"
+#: model:ir.actions.report,print_report_name:om_account_followup.action_report_customer_statement
+msgid "'Statement - %s' % (object.name or '')"
+msgstr "'Declaración - %s' % (object.name or '')"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
-msgid ": Current Date"
-msgstr ": Fecha actual"
-
-#. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
-msgid ": Partner Name"
-msgstr ": Nombre del contacto"
-
-#. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
-msgid ": User Name"
-msgstr ": Nombre de usuario"
-
-#. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
-msgid ": User's Company Name"
-msgstr ": Nombre de la empresa del usuario"
-
-#. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.report_followup
-msgid ""
-"<br/>\n"
-"                                Customer ref:"
-msgstr ""
-"<br/>\n"
-"                                Referencia del cliente:"
-
-#. module: om_account_followup
-#: model:mail.template,body_html:om_account_followup.email_template_om_account_followup_level0
-msgid ""
-"<div style=\"font-family: 'Lucica Grande', Ubuntu, Arial, Verdana, sans-serif; font-size: 12px; color: rgb(34, 34, 34); background-color: rgb(255, 255, 255); \">\n"
-"\n"
-"    <p>Dear <t t-out=\"object.name\"/>,</p>\n"
-"    <p>\n"
-"    Exception made if there was a mistake of ours, it seems that the following amount stays unpaid. Please, take\n"
-"appropriate measures in order to carry out this payment in the next 8 days.\n"
-"\n"
-"Would your payment have been carried out after this mail was sent, please ignore this message. Do not hesitate to\n"
-"contact our accounting department.  \n"
-"\n"
-"    </p>\n"
-"<br/>\n"
-"Best Regards,\n"
-"<br/>\n"
-"   <br/>\n"
-"<t t-out=\"user.name\"/>\n"
-"\n"
-"<br/>\n"
-"<br/>\n"
-"\n"
-"\n"
-"<t t-out=\"object.get_followup_table_html()\"/>\n"
-"\n"
-"    <br/>\n"
-"\n"
-"</div>\n"
-"            "
-msgstr ""
-"<div style=\"font-family: 'Lucica Grande', Ubuntu, Arial, Verdana, sans-serif; font-size: 12px; color: rgb(34, 34, 34); background-color: rgb(255, 255, 255); \">\n"
-"\n"
-"    <p>Estimado <t t-out=\"object.name\"/>,</p>\n"
-"    <p>\n"
-"   Salvo que hayamos cometido un error, parece que la siguiente cantidad permanece impaga. Por favor, tome\n"
-"medidas apropiadas para efectuar este pago en los próximos 8 días.\n"
-"\n"
-"Si su pago se realizó después de que se enviara este correo electrónico, ignore este mensaje. No dude en ponerse en\n"
-"contacto con nuestro departamento de contabilidad.\n"
-"\n"
-"    </p>\n"
-"<br/>\n"
-"Atentamente,\n"
-"<br/>\n"
-"   <br/>\n"
-"<t t-out=\"user.name\"/>\n"
-"\n"
-"<br/>\n"
-"<br/>\n"
-"\n"
-"\n"
-"<t t-out=\"object.get_followup_table_html()\"/>\n"
-"\n"
-"    <br/>\n"
-"\n"
-"</div>\n"
-"            "
-
-#. module: om_account_followup
-#: model:mail.template,body_html:om_account_followup.email_template_om_account_followup_level2
-msgid ""
-"<div style=\"font-family: 'Lucica Grande', Ubuntu, Arial, Verdana, sans-serif; font-size: 12px; color: rgb(34, 34, 34); background-color: rgb(255, 255, 255); \">\n"
-"    \n"
-"    <p>Dear <t t-out=\"object.name\"/>,</p>\n"
-"    <p>\n"
-"    Despite several reminders, your account is still not settled.\n"
-"Unless full payment is made in next 8 days, legal action for the recovery of the debt will be taken without\n"
-"further notice.\n"
-"I trust that this action will prove unnecessary and details of due payments is printed below.\n"
-"In case of any queries concerning this matter, do not hesitate to contact our accounting department.\n"
-"</p>\n"
-"<br/>\n"
-"Best Regards,\n"
-"<br/>\n"
-"<br/>\n"
-"<t t-out=\"user.name\"/>\n"
-"<br/>\n"
-"<br/>\n"
-"\n"
-"\n"
-"<t t-out=\"object.get_followup_table_html()\"/>\n"
-"\n"
-"    <br/>\n"
-"\n"
-"</div>\n"
-"            "
-msgstr ""
-"<div style=\"font-family: 'Lucica Grande', Ubuntu, Arial, Verdana, sans-serif; font-size: 12px; color: rgb(34, 34, 34); background-color: rgb(255, 255, 255); \">\n"
-"    \n"
-"    <p>Estimado <t t-out=\"object.name\"/>,</p>\n"
-"    <p>\n"
-"    A pesar de varios recordatorios, su cuenta aún no está saldada.\n"
-"Si no se efectúa el pago completo en los próximos 8 días, se emprenderán acciones legales para el cobro de la deuda sin \n"
-"previo aviso.\n"
-"Confío en que esta medida resulte innecesaria y los detalles de los pagos pendientes se imprimen a continuación.\n"
-"Si tiene alguna duda sobre este asunto, no dude en ponerse en contacto con nuestro departamento de contabilidad.\n"
-"</p>\n"
-"<br/>\n"
-"Atentamente,\n"
-"<br/>\n"
-"<br/>\n"
-"<t t-out=\"user.name\"/>\n"
-"<br/>\n"
-"<br/>\n"
-"\n"
-"\n"
-"<t t-out=\"object.get_followup_table_html()\"/>\n"
-"\n"
-"    <br/>\n"
-"\n"
-"</div>\n"
-"            "
+#: model:ir.actions.report,print_report_name:om_account_followup.action_report_vendor_statement
+msgid "'Vendor Statement - %s' % (object.name or '')"
+msgstr "'Declaración del Vendedor - %s' % (object.name or '')"
 
 #. module: om_account_followup
 #: model:mail.template,body_html:om_account_followup.email_template_om_account_followup_default
 msgid ""
-"<div style=\"font-family: 'Lucica Grande', Ubuntu, Arial, Verdana, sans-serif; font-size: 12px; color: rgb(34, 34, 34); background-color: rgb(255, 255, 255); \">\n"
-"    \n"
-"    <p>Dear <t t-out=\"object.name\"/>,</p>\n"
-"    <p>\n"
-"    Exception made if there was a mistake of ours, it seems that the following amount stays unpaid. Please, take\n"
-"appropriate measures in order to carry out this payment in the next 8 days.\n"
-"Would your payment have been carried out after this mail was sent, please ignore this message. Do not hesitate to\n"
-"contact our accounting department.\n"
+"<div style=\"margin: 0; padding: 0; font-size: 14px;\">\n"
+"    <p style=\"margin: 0 0 12px 0;\">Dear <t t-out=\"object.name or ''\"/>,</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">According to our records, the invoices below are past their due date.</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">If you have already paid them, please ignore this message. Otherwise, please settle them at your earliest convenience, and do not hesitate to contact us if you have any question.</p>\n"
+"    <t t-out=\"object.get_followup_table_html()\"/>\n"
+"    <p style=\"margin: 12px 0 0 0;\">\n"
+"        Best regards,<br/>\n"
+"        <t t-out=\"user.name or ''\"/><br/>\n"
+"        <t t-out=\"env.company.name or ''\"/>\n"
 "    </p>\n"
-"<br/>\n"
-"Best Regards,\n"
-"<br/>\n"
-"<br/>\n"
-"<t t-out=\"user.name\"/>\n"
-"<br/>\n"
-"<br/>\n"
-"\n"
-"<t t-out=\"object.get_followup_table_html()\"/>\n"
-"\n"
-"<br/>\n"
 "</div>\n"
 "            "
 msgstr ""
-"<div style=\"font-family: 'Lucica Grande', Ubuntu, Arial, Verdana, sans-serif; font-size: 12px; color: rgb(34, 34, 34); background-color: rgb(255, 255, 255); \">\n"
-"    \n"
-"    <p>Estimado <t t-out=\"object.name\"/>,</p>\n"
-"    <p>\n"
-"    Salvo que hayamos cometido un error, parece que la siguiente cantidad permanece impaga. Por favor, tome\n"
-"se adoptarán las medidas adecuadas para efectuar este pago en los próximos 8 días.\n"
-"Si su pago se realizó después de que se envió este correo electrónico, ignore este mensaje. No dude en\n"
-"Póngase en contacto con nuestro departamento de contabilidad.\n"
+"<div style=\"margin: 0; padding: 0; font-size: 14px;\">\n"
+"    <p style=\"margin: 0 0 12px 0;\">Estimado <t t-out=\"object.name or ''\"/>,</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">Según nuestros registros, las facturas que se detallan a continuación están vencidas.</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">Si ya las ha pagado, por favor ignore este mensaje. De lo contrario, le rogamos que las liquide a la mayor brevedad posible, y no dude en contactarnos si tiene alguna pregunta.</p>\n"
+"    <t t-out=\"object.get_followup_table_html()\"/>\n"
+"    <p style=\"margin: 12px 0 0 0;\">\n"
+"        Atentamente,<br/>\n"
+"        <t t-out=\"user.name or ''\"/><br/>\n"
+"        <t t-out=\"env.company.name or ''\"/>\n"
 "    </p>\n"
-"<br/>\n"
-"Atentamente,\n"
-"<br/>\n"
-"<br/>\n"
-"<t t-out=\"user.name\"/>\n"
-"<br/>\n"
-"<br/>\n"
-"\n"
-"<t t-out=\"object.get_followup_table_html()\"/>\n"
-"\n"
-"<br/>\n"
-"</div>\n"
-"            "
+"</div>"
 
 #. module: om_account_followup
 #: model:mail.template,body_html:om_account_followup.email_template_om_account_followup_level1
 msgid ""
-"<div style=\"font-family: 'Lucica Grande', Ubuntu, Arial, Verdana, sans-serif; font-size: 12px; color: rgb(34, 34, 34); background-color: rgb(255, 255, 255); \">\n"
-"    \n"
-"    <p>Dear <t t-out=\"object.name\"/>,</p>\n"
-"   <p>\n"
-"    We are disappointed to see that despite sending a reminder, that your account is now seriously overdue.\n"
-"It is essential that immediate payment is made, otherwise we will have to consider placing a stop on your account\n"
-"which means that we will no longer be able to supply your company with (goods/services).\n"
-"Please, take appropriate measures in order to carry out this payment in the next 8 days.\n"
-"If there is a problem with paying invoice that we are not aware of, do not hesitate to contact our accounting\n"
-"department. so that we can resolve the matter quickly.\n"
-"Details of due payments is printed below.\n"
-" </p>\n"
-"<br/>\n"
-"Best Regards,\n"
-"    \n"
-"<br/>\n"
-"<br/>\n"
-"<t t-out=\"user.name\"/>\n"
-"    \n"
-"<br/>\n"
-"<br/>\n"
-"\n"
-"<t t-out=\"object.get_followup_table_html()\"/>\n"
-"\n"
-"    <br/>\n"
-"\n"
+"<div style=\"margin: 0; padding: 0; font-size: 14px;\">\n"
+"    <p style=\"margin: 0 0 12px 0;\">Dear <t t-out=\"object.name or ''\"/>,</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">Despite our previous reminder, the invoices below are still unpaid.</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">Please settle them within the next 8 days, or let us know if there is an issue we should be aware of, so that we can solve it quickly.</p>\n"
+"    <t t-out=\"object.get_followup_table_html()\"/>\n"
+"    <p style=\"margin: 12px 0 0 0;\">\n"
+"        Best regards,<br/>\n"
+"        <t t-out=\"user.name or ''\"/><br/>\n"
+"        <t t-out=\"env.company.name or ''\"/>\n"
+"    </p>\n"
 "</div>\n"
 "            "
 msgstr ""
-"<div style=\"font-family: 'Lucica Grande', Ubuntu, Arial, Verdana, sans-serif; font-size: 12px; color: rgb(34, 34, 34); background-color: rgb(255, 255, 255); \">\n"
-"    \n"
-"    <p>Estimado <t t-out=\"object.name\"/>,</p>\n"
-"   <p>\n"
-"    Lamentamos comprobar que, a pesar de haberle enviado un recordatorio, su cuenta presenta un retraso considerable en el pago.\n"
-"Es imprescindible que el pago se realice de inmediato; de lo contrario, tendremos que considerar la posibilidad de bloquear su cuenta\n"
-"lo que significa que ya no podremos suministrar a su empresa (bienes/servicios).\n"
-"Por favor, tome las medidas necesarias para efectuar este pago en los próximos 8 días.\n"
-"Si existe algún problema con el pago de una factura del que no tengamos conocimiento, no dude en ponerse en contacto con nuestro departamento de contabilidad \n"
-"para que podamos resolverlo rápidamente.\n"
-"Los detalles de los pagos pendientes se imprimen a continuación.\n"
-" </p>\n"
-"<br/>\n"
-"Atentamente,\n"
-"    \n"
-"<br/>\n"
-"<br/>\n"
-"<t t-out=\"user.name\"/>\n"
-"    \n"
-"<br/>\n"
-"<br/>\n"
-"\n"
-"<t t-out=\"object.get_followup_table_html()\"/>\n"
-"\n"
-"    <br/>\n"
-"\n"
+"<div style=\"margin: 0; padding: 0; font-size: 14px;\">\n"
+"    <p style=\"margin: 0 0 12px 0;\">Estimado <t t-out=\"object.name or ''\"/>,</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">A pesar de nuestro recordatorio previo, las facturas que se enumeran a continuación aún no han sido pagadas.</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">Por favor, liquídelas en los próximos 8 días, o infórmenos si hay algún problema del que debamos estar al tanto, para que podamos resolverlo rápidamente.</p>\n"
+"    <t t-out=\"object.get_followup_table_html()\"/>\n"
+"    <p style=\"margin: 12px 0 0 0;\">\n"
+"        Saludos cordiales,<br/>\n"
+"        <t t-out=\"user.name or ''\"/><br/>\n"
+"        <t t-out=\"env.company.name or ''\"/>\n"
+"    </p>\n"
+"</div>"
+
+#. module: om_account_followup
+#: model:mail.template,body_html:om_account_followup.email_template_om_account_followup_level2
+msgid ""
+"<div style=\"margin: 0; padding: 0; font-size: 14px;\">\n"
+"    <p style=\"margin: 0 0 12px 0;\">Dear <t t-out=\"object.name or ''\"/>,</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">Despite several reminders, the invoices below are still unpaid.</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">Unless the full amount is paid within the next 8 days, we will have to put your account on hold and take further action to recover the debt. We trust this will not be necessary: please contact our accounting department if you have any question.</p>\n"
+"    <t t-out=\"object.get_followup_table_html()\"/>\n"
+"    <p style=\"margin: 12px 0 0 0;\">\n"
+"        Best regards,<br/>\n"
+"        <t t-out=\"user.name or ''\"/><br/>\n"
+"        <t t-out=\"env.company.name or ''\"/>\n"
+"    </p>\n"
 "</div>\n"
 "            "
+msgstr ""
+"<div style=\"margin: 0; padding: 0; font-size: 14px;\">\n"
+"    <p style=\"margin: 0 0 12px 0;\">Estimado <t t-out=\"object.name or ''\"/>,</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">A pesar de varios recordatorios, las facturas que se detallan a continuación aún no se han pagado.</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">A menos que se pague el monto total en los próximos 8 días, nos veremos obligados a poner su cuenta en espera y tomar medidas adicionales para recuperar la deuda. Confiamos en que esto no será necesario: por favor, contacte a nuestro departamento de contabilidad si tiene alguna pregunta.</p>\n"
+"    <t t-out=\"object.get_followup_table_html()\"/>\n"
+"    <p style=\"margin: 12px 0 0 0;\">\n"
+"        Atentamente,<br/>\n"
+"        <t t-out=\"user.name or ''\"/><br/>\n"
+"        <t t-out=\"env.company.name or ''\"/>\n"
+"    </p>\n"
+"</div>"
+
+#. module: om_account_followup
+#: model:mail.template,body_html:om_account_followup.email_template_vendor_statement
+msgid ""
+"<div style=\"margin: 0; padding: 0; font-size: 14px;\">\n"
+"    <p style=\"margin: 0 0 12px 0;\">Dear <t t-out=\"object.name or ''\"/>,</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">Please find attached the bills and payments still open in our records for your account.</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">Could you check them against your own statement and let us know of any difference?</p>\n"
+"    <p style=\"margin: 12px 0 0 0;\">\n"
+"        Best regards,<br/>\n"
+"        <t t-out=\"user.name or ''\"/><br/>\n"
+"        <t t-out=\"env.company.name or ''\"/>\n"
+"    </p>\n"
+"</div>\n"
+"            "
+msgstr ""
+"<div style=\"margin: 0; padding: 0; font-size: 14px;\">\n"
+"    <p style=\"margin: 0 0 12px 0;\">Estimado <t t-out=\"object.name or ''\"/>,</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">Adjunto encontrará las facturas y pagos que aún están abiertos en nuestros registros para su cuenta.</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">¿Podría revisarlos con su propio estado de cuenta y hacernos saber si hay alguna diferencia?</p>\n"
+"    <p style=\"margin: 12px 0 0 0;\">\n"
+"        Saludos cordiales,<br/>\n"
+"        <t t-out=\"user.name or ''\"/><br/>\n"
+"        <t t-out=\"env.company.name or ''\"/>\n"
+"    </p>\n"
+"</div>"
+
+#. module: om_account_followup
+#: model:mail.template,body_html:om_account_followup.email_template_customer_statement
+msgid ""
+"<div style=\"margin: 0; padding: 0; font-size: 14px;\">\n"
+"    <p style=\"margin: 0 0 12px 0;\">Dear <t t-out=\"object.name or ''\"/>,</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">Please find attached the statement of your account with <t t-out=\"env.company.name or ''\"/>, with the invoices and payments still open.</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">If anything does not match your records, please let us know.</p>\n"
+"    <p style=\"margin: 12px 0 0 0;\">\n"
+"        Best regards,<br/>\n"
+"        <t t-out=\"user.name or ''\"/><br/>\n"
+"        <t t-out=\"env.company.name or ''\"/>\n"
+"    </p>\n"
+"</div>\n"
+"            "
+msgstr ""
+"<div style=\"margin: 0; padding: 0; font-size: 14px;\">\n"
+"    <p style=\"margin: 0 0 12px 0;\">Estimado <t t-out=\"object.name or ''\"/>,</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">Adjunto encontrará el estado de su cuenta con <t t-out=\"env.company.name or ''\"/>, con las facturas y pagos aún pendientes.</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">Si algo no coincide con sus registros, por favor háganoslo saber.</p>\n"
+"    <p style=\"margin: 12px 0 0 0;\">\n"
+"        Saludos cordiales,<br/>\n"
+"        <t t-out=\"user.name or ''\"/><br/>\n"
+"        <t t-out=\"env.company.name or ''\"/>\n"
+"    </p>\n"
+"</div>"
+
+#. module: om_account_followup
+#: model:mail.template,body_html:om_account_followup.email_template_om_account_followup_level0
+msgid ""
+"<div style=\"margin: 0; padding: 0; font-size: 14px;\">\n"
+"    <p style=\"margin: 0 0 12px 0;\">Dear <t t-out=\"object.name or ''\"/>,</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">This is a friendly reminder that the invoices below are past their due date.</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">If you have already paid them, please ignore this message. Otherwise, you can pay them from the links below or by bank transfer. Do not hesitate to contact us if you have any question.</p>\n"
+"    <t t-out=\"object.get_followup_table_html()\"/>\n"
+"    <p style=\"margin: 12px 0 0 0;\">\n"
+"        Best regards,<br/>\n"
+"        <t t-out=\"user.name or ''\"/><br/>\n"
+"        <t t-out=\"env.company.name or ''\"/>\n"
+"    </p>\n"
+"</div>\n"
+"            "
+msgstr ""
+"<div style=\"margin: 0; padding: 0; font-size: 14px;\">\n"
+"    <p style=\"margin: 0 0 12px 0;\">Estimado <t t-out=\"object.name or ''\"/>,</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">Este es un recordatorio amistoso de que las facturas a continuación están vencidas.</p>\n"
+"    <p style=\"margin: 0 0 12px 0;\">Si ya las ha pagado, por favor ignore este mensaje. De lo contrario, puede pagarlas desde los enlaces a continuación o mediante transferencia bancaria. No dude en contactarnos si tiene alguna pregunta.</p>\n"
+"    <t t-out=\"object.get_followup_table_html()\"/>\n"
+"    <p style=\"margin: 12px 0 0 0;\">\n"
+"        Saludos cordiales,<br/>\n"
+"        <t t-out=\"user.name or ''\"/><br/>\n"
+"        <t t-out=\"env.company.name or ''\"/>\n"
+"    </p>\n"
+"</div>"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "<span class=\"fw-bold me-1\">Vendor Statement</span>"
+msgstr "<span class=\"fw-bold me-1\">Declaración del Vendedor</span>"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
+msgid "<span class=\"ms-2\">days overdue</span>"
+msgstr "<span class=\"ms-2\"> días de retraso </span>"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_kanban
+msgid "<span class=\"text-muted\">Due</span>"
+msgstr "<span class=\"text-muted\">Debido</span>"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_kanban
+msgid "<span class=\"text-muted\">Overdue</span>"
+msgstr "<span class=\"text-muted\">Atrasado</span>"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+msgid "<strong>Date</strong>"
+msgstr "<strong>Fecha</strong>"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+msgid "<strong>Payment Details</strong>"
+msgstr "<strong>Detalles de Pago</strong>"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+msgid "<strong>Reminder</strong>"
+msgstr "<strong>Recordatorio</strong>"
 
 #. module: om_account_followup
 #: model:mail.template,name:om_account_followup.email_template_om_account_followup_level1
@@ -434,14 +388,25 @@ msgid "A bit urging second payment follow-up reminder email"
 msgstr "Segundo recordatorio de pago (algo insistente)"
 
 #. module: om_account_followup
+#: model_terms:ir.actions.act_window,help:om_account_followup.action_om_account_followup_definition_form
+msgid ""
+"A plan lists the reminders sent to the customers who do not pay on time: after how many days,\n"
+"                    by email, by letter, or as an action for the person in charge."
+msgstr ""
+"Un plan enumera los recordatorios enviados a los clientes que no pagan a "
+"tiempo: después de cuántos días, por correo electrónico, por carta, o como "
+"una acción para la persona responsable."
+
+#. module: om_account_followup
 #: model:ir.model,name:om_account_followup.model_followup_followup
 msgid "Account Follow-up"
 msgstr "Seguimiento de cuentas"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
-msgid "Account Move line"
-msgstr "Línea de asiento"
+#: model:ir.model.fields.selection,name:om_account_followup.selection__res_partner__followup_status__in_need_of_action
+#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_search_view
+msgid "Action Needed"
+msgstr "Se requiere acción"
 
 #. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_line__manual_action_note
@@ -449,41 +414,59 @@ msgid "Action To Do"
 msgstr "Acción a realizar"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
-msgid "Action to be taken e.g. Give a phonecall, Check if it's paid, ..."
-msgstr ""
-"Acción a realizar, p. ej.: llamar por teléfono, comprobar si está pagada, "
-"..."
-
-#. module: om_account_followup
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
-msgid "After"
-msgstr "Después"
+msgid "Actions"
+msgstr "Acciones"
 
 #. module: om_account_followup
 #. odoo-python
 #: code:addons/om_account_followup/models/partner.py:0
-#: model_terms:ir.ui.view,arch_db:om_account_followup.report_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+msgid "Ageing"
+msgstr "Envejecimiento"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/wizard/followup_send.py:0
+msgid ""
+"Also open in other companies of the group: %(customers)s. Send from %(main)s"
+" to include everything."
+msgstr ""
+"También con partidas abiertas en otras empresas del grupo: %(customers)s. "
+"Envíe desde %(main)s para incluirlo todo."
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_followup_open_items
 msgid "Amount"
 msgstr "Importe"
 
 #. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+msgid "Amount (%s)"
+msgstr "Cantidad (%s)"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_stat__balance
 #: model:ir.model.fields,field_description:om_account_followup.field_res_partner__payment_amount_due
 #: model:ir.model.fields,field_description:om_account_followup.field_res_users__payment_amount_due
 msgid "Amount Due"
 msgstr "Importe pendiente"
 
 #. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_stat__balance_overdue
 #: model:ir.model.fields,field_description:om_account_followup.field_res_partner__payment_amount_overdue
 #: model:ir.model.fields,field_description:om_account_followup.field_res_users__payment_amount_overdue
 msgid "Amount Overdue"
 msgstr "Importe vencido"
 
 #. module: om_account_followup
-#. odoo-python
-#: code:addons/om_account_followup/models/partner.py:0
-msgid "Amount due"
-msgstr "Importe pendiente"
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "Amounts"
+msgstr "Cantidades"
 
 #. module: om_account_followup
 #. odoo-python
@@ -497,7 +480,11 @@ msgid "Assign a Responsible"
 msgstr "Asignar responsable"
 
 #. module: om_account_followup
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_stat__balance
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__attach_invoices
+msgid "Attach the Overdue Invoices"
+msgstr "Adjuntar las facturas vencidas"
+
+#. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_stat_by_partner__balance
 msgid "Balance"
 msgstr "Saldo"
@@ -513,46 +500,61 @@ msgid "Balance Amount"
 msgstr "Importe del saldo"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
-msgid ""
-"Below is the history of the transactions of this\n"
-"                            customer. You can check \"No Follow-up\" in\n"
-"                            order to exclude it from the next follow-up\n"
-"                            actions."
-msgstr ""
-"A continuación aparece el historial de las transacciones de este\n"
-"                            cliente. Puede marcar \"Sin seguimiento\" para\n"
-"                            excluirlo de las próximas acciones de seguimiento."
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__body
+msgid "Body"
+msgstr "Cuerpo"
 
 #. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_followup__branch_notice
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_print__branch_notice
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__branch_notice
+msgid "Branch Notice"
+msgstr "Aviso de sucursal"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/followup.py:0
+msgid "Call the customer about the overdue invoices."
+msgstr "Llama al cliente sobre las facturas vencidas."
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_followup_send_form
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_print
 msgid "Cancel"
 msgstr "Cancelar"
 
 #. module: om_account_followup
-#: model:ir.model.fields,help:om_account_followup.field_followup_print__test_print
-msgid ""
-"Check if you want to print follow-ups without changing follow-up level."
-msgstr ""
-"Marque si desea imprimir los recordatorios sin cambiar el nivel de "
-"seguimiento."
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+msgid "Choose the email template of the reminder."
+msgstr "Elige la plantilla de correo electrónico del recordatorio."
 
 #. module: om_account_followup
-#: model_terms:ir.actions.act_window,help:om_account_followup.action_om_account_followup_definition_form
-msgid "Click to define follow-up levels and their related actions."
-msgstr ""
-"Haga clic para definir los niveles de seguimiento y sus acciones "
-"relacionadas."
+#. odoo-python
+#: code:addons/om_account_followup/models/followup.py:0
+msgid "Choose the user sending the automatic follow-ups."
+msgstr "Elige el usuario que envía los seguimientos automáticos."
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/wizard/followup_send.py:0
+msgid "Choose to send an email, to print a letter, or both."
+msgstr "Elige enviar un correo electrónico, imprimir una carta o ambos."
 
 #. module: om_account_followup
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
-msgid "Click to mark the action as done."
-msgstr "Haga clic para marcar la acción como realizada."
+msgid "Clear Promise"
+msgstr "Promesa Clara"
 
 #. module: om_account_followup
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_sending_results
 msgid "Close"
 msgstr "Cerrar"
+
+#. module: om_account_followup
+#: model:ir.model,name:om_account_followup.model_res_company
+msgid "Companies"
+msgstr "Compañías"
 
 #. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_followup__company_id
@@ -574,9 +576,15 @@ msgid "Contact"
 msgstr "Contacto"
 
 #. module: om_account_followup
+#: model_terms:ir.actions.act_window,help:om_account_followup.action_om_account_followup_definition_form
+msgid "Create a follow-up plan"
+msgstr "Crear un plan de seguimiento"
+
+#. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_followup__create_uid
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_line__create_uid
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_print__create_uid
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__create_uid
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_sending_results__create_uid
 msgid "Created by"
 msgstr "Creado por"
@@ -585,6 +593,7 @@ msgstr "Creado por"
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_followup__create_date
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_line__create_date
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_print__create_date
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__create_date
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_sending_results__create_date
 msgid "Created on"
 msgstr "Creado el"
@@ -595,15 +604,58 @@ msgid "Credit"
 msgstr "Crédito"
 
 #. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_stat__partner_id
 #: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_tree
-msgid "Customer Followup"
-msgstr "Seguimiento de clientes"
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_followup_send_form
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_stat_search
+msgid "Customer"
+msgstr "Cliente"
 
 #. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_res_partner__payment_note
 #: model:ir.model.fields,field_description:om_account_followup.field_res_users__payment_note
 msgid "Customer Payment Promise"
 msgstr "Promesa de pago del cliente"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+msgid "Customer Reference"
+msgstr "Referencia del cliente"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+#: model:ir.actions.report,name:om_account_followup.action_report_customer_statement
+#: model:ir.model,name:om_account_followup.model_report_om_account_followup_report_customer_statement
+#: model:mail.template,name:om_account_followup.email_template_customer_statement
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+msgid "Customer Statement"
+msgstr "Declaración del cliente"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+msgid "Customer statement printed"
+msgstr "Estado de cuenta impreso"
+
+#. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__partner_ids
+msgid "Customers"
+msgstr "Clientes"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+msgid "Date"
+msgstr "Fecha"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+msgid "Days Overdue"
+msgstr "Días de retraso"
 
 #. module: om_account_followup
 #: model:ir.model.constraint,message:om_account_followup.constraint_followup_line_days_uniq
@@ -621,10 +673,7 @@ msgid "Default payment follow-up reminder e-mail"
 msgstr "Correo predeterminado de recordatorio de pago"
 
 #. module: om_account_followup
-#. odoo-python
-#: code:addons/om_account_followup/models/partner.py:0
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_sending_results__description
-#: model_terms:ir.ui.view,arch_db:om_account_followup.report_followup
 msgid "Description"
 msgstr "Descripción"
 
@@ -632,6 +681,7 @@ msgstr "Descripción"
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_followup__display_name
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_line__display_name
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_print__display_name
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__display_name
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_sending_results__display_name
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_stat__display_name
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_stat_by_partner__display_name
@@ -639,29 +689,28 @@ msgid "Display Name"
 msgstr "Nombre para mostrar"
 
 #. module: om_account_followup
-#: model:ir.ui.menu,name:om_account_followup.om_account_followup_s
-msgid "Do Manual Follow-Ups"
-msgstr "Realizar seguimientos manuales"
+#: model:ir.model.fields,field_description:om_account_followup.field_account_bank_statement_line__followup_dispute_reason
+#: model:ir.model.fields,field_description:om_account_followup.field_account_move__followup_dispute_reason
+msgid "Dispute Reason"
+msgstr "Motivo de la disputa"
 
 #. module: om_account_followup
-#: model:ir.model.fields,help:om_account_followup.field_followup_print__partner_lang
-msgid ""
-"Do not change message text, if you want to send email in partner language, "
-"or configure from company"
-msgstr ""
-"No cambie el texto del mensaje si desea enviar el correo en el idioma del "
-"contacto, o configúrelo desde la compañía"
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+#: model:ir.model.fields,field_description:om_account_followup.field_account_bank_statement_line__followup_disputed
+#: model:ir.model.fields,field_description:om_account_followup.field_account_move__followup_disputed
+#: model:ir.model.fields,field_description:om_account_followup.field_account_move_line__followup_disputed
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_account_invoice_filter_followup
+msgid "Disputed"
+msgstr "Disputado"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.report_followup
-msgid ""
-"Document: Customer account statement\n"
-"                                <br/>\n"
-"                                Date:"
-msgstr ""
-"Documento: Estado de cuenta del cliente\n"
-"                                <br/>\n"
-"                                Fecha:"
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+msgid "Document"
+msgstr "Documento"
 
 #. module: om_account_followup
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_sending_results
@@ -669,13 +718,9 @@ msgid "Download Letters"
 msgstr "Descargar cartas"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.report_followup
-msgid "Due"
-msgstr "Vencido"
-
-#. module: om_account_followup
 #. odoo-python
 #: code:addons/om_account_followup/models/partner.py:0
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
 msgid "Due Date"
 msgstr "Fecha de vencimiento"
 
@@ -685,30 +730,89 @@ msgid "Due Days"
 msgstr "Días vencidos"
 
 #. module: om_account_followup
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_print__email_body
-msgid "Email Body"
-msgstr "Cuerpo del correo"
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_followup_send_form
+msgid ""
+"Each customer receives the email of the template, with its own overdue "
+"invoices."
+msgstr ""
+"Cada cliente recibe el correo electrónico de la plantilla, con sus propias "
+"facturas vencidas."
 
 #. module: om_account_followup
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_print__email_subject
-msgid "Email Subject"
-msgstr "Asunto del correo"
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__send_email
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
+msgid "Email"
+msgstr "Correo electrónico"
 
 #. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_line__email_template_id
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__template_id
 msgid "Email Template"
 msgstr "Plantilla de correo"
 
 #. module: om_account_followup
-#. odoo-python
-#: code:addons/om_account_followup/models/partner.py:0
-msgid "Email not sent because of email address of partner not filled in"
+#: model:ir.model.fields,help:om_account_followup.field_followup_followup__auto_send
+msgid ""
+"Every day, send the reminders that are due: update the follow-up levels, "
+"send the emails and schedule the manual actions. Letters are not printed "
+"automatically: print them from the customers."
 msgstr ""
-"Correo no enviado porque la dirección de correo del contacto no está "
-"informada"
+"Todos los días, envía los recordatorios que correspondan: actualiza los "
+"niveles de seguimiento, envía los correos electrónicos y programa las "
+"acciones manuales. Las cartas no se imprimen automáticamente: imprímelas "
+"desde los clientes."
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "Excel"
+msgstr "Excel"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_tree
+msgid "Exclude"
+msgstr "Excluir"
+
+#. module: om_account_followup
+#: model:ir.model.fields.selection,name:om_account_followup.selection__res_partner__followup_status__excluded
+#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_search_view
+msgid "Excluded"
+msgstr "Excluido"
+
+#. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_res_partner__followup_excluded
+#: model:ir.model.fields,field_description:om_account_followup.field_res_users__followup_excluded
+msgid "Excluded from Follow-ups"
+msgstr "Excluido de los seguimientos"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/wizard/followup_send.py:0
+msgid "Excluded from the follow-ups: %s"
+msgstr "Excluido de los seguimientos: %s"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "Exclusion"
+msgstr "Exclusión"
+
+#. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_res_partner__followup_exclusion_reason
+#: model:ir.model.fields,field_description:om_account_followup.field_res_users__followup_exclusion_reason
+msgid "Exclusion Reason"
+msgstr "Razón de exclusión"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/followup.py:0
+msgid "Final notice"
+msgstr "Aviso final"
 
 #. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_stat__date_move
+msgid "First Open Item"
+msgstr "Primer elemento abierto"
+
+#. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_stat_by_partner__date_move
 msgid "First move"
 msgstr "Primer movimiento"
@@ -720,19 +824,23 @@ msgstr "Primer recordatorio de pago (cortés)"
 
 #. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_line__followup_id
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_stat__followup_id
 msgid "Follow Ups"
 msgstr "Seguimientos"
 
 #. module: om_account_followup
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_print__followup_id
-msgid "Follow-Up"
-msgstr "Seguimiento"
+#: model:mail.activity.type,summary:om_account_followup.mail_activity_type_followup
+msgid "Follow up the overdue payments"
+msgstr "Hacer seguimiento de los pagos atrasados"
 
 #. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_line__name
 msgid "Follow-Up Action"
 msgstr "Acción de seguimiento"
+
+#. module: om_account_followup
+#: model:ir.ui.menu,name:om_account_followup.menu_action_followup_stat_follow
+msgid "Follow-Up Analysis"
+msgstr "Análisis de seguimiento"
 
 #. module: om_account_followup
 #: model:ir.ui.menu,name:om_account_followup.menu_finance_followup
@@ -742,11 +850,14 @@ msgstr "Seguimientos"
 #. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_followup__followup_line
 #: model:ir.ui.menu,name:om_account_followup.om_account_followup_main_menu
-#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_search_view
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_form
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_tree
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
 msgid "Follow-up"
 msgstr "Seguimiento"
+
+#. module: om_account_followup
+#: model:ir.actions.act_window,name:om_account_followup.action_followup_stat
+msgid "Follow-up Analysis"
+msgstr "Análisis de seguimiento"
 
 #. module: om_account_followup
 #: model:ir.model,name:om_account_followup.model_followup_line
@@ -755,20 +866,28 @@ msgstr "Criterios de seguimiento"
 
 #. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_account_move_line__followup_line_id
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_stat__followup_id
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_stat_search
 msgid "Follow-up Level"
 msgstr "Nivel de seguimiento"
 
 #. module: om_account_followup
-#: model:ir.actions.act_window,name:om_account_followup.action_om_account_followup_definition_form
-#: model:ir.ui.menu,name:om_account_followup.om_account_followup_menu
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_tree
 msgid "Follow-up Levels"
 msgstr "Niveles de seguimiento"
 
 #. module: om_account_followup
-#: model:ir.actions.report,name:om_account_followup.action_report_followup
-msgid "Follow-up Report"
-msgstr "Informe de seguimiento"
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_form
+msgid "Follow-up Plan"
+msgstr "Plan de seguimiento"
+
+#. module: om_account_followup
+#: model:ir.actions.act_window,name:om_account_followup.action_om_account_followup_definition_form
+#: model:ir.ui.menu,name:om_account_followup.om_account_followup_menu
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_tree
+msgid "Follow-up Plans"
+msgstr "Planes de seguimiento"
 
 #. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_res_partner__payment_responsible_id
@@ -793,27 +912,37 @@ msgid "Follow-up Statistics by Partner"
 msgstr "Estadísticas de seguimiento por contacto"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_tree
-msgid "Follow-up Steps"
-msgstr "Pasos de seguimiento"
+#: model:ir.model.fields,field_description:om_account_followup.field_res_partner__followup_status
+#: model:ir.model.fields,field_description:om_account_followup.field_res_users__followup_status
+msgid "Follow-up Status"
+msgstr "Estado de seguimiento"
 
 #. module: om_account_followup
 #. odoo-python
 #: code:addons/om_account_followup/wizard/followup_print.py:0
-msgid "Follow-up letter of <i>{followup}</i> will be sent"
-msgstr "Se enviará la carta de seguimiento de <i>{followup}</i>"
+msgid "Follow-up letter of %s will be sent"
+msgstr "Se enviará la carta de seguimiento de %s"
 
 #. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+msgid "Follow-up reminder sent: %s"
+msgstr "Recordatorio de seguimiento enviado: %s"
+
+#. module: om_account_followup
+#: model:ir.actions.server,name:om_account_followup.ir_cron_send_followups_ir_actions_server
+msgid "Follow-up: send the reminders due"
+msgstr "Seguimiento: enviar los recordatorios pendientes"
+
+#. module: om_account_followup
+#: model:ir.actions.act_window,name:om_account_followup.action_customer_followup
+#: model:ir.ui.menu,name:om_account_followup.om_account_followup_s
+#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_tree
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_stat_graph
-msgid "Follow-up lines"
-msgstr "Líneas de seguimiento"
-
-#. module: om_account_followup
-#: model:ir.actions.act_window,name:om_account_followup.action_followup_stat
-#: model:ir.ui.menu,name:om_account_followup.menu_action_followup_stat_follow
-msgid "Follow-ups Analysis"
-msgstr "Análisis de seguimientos"
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_stat_list
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_stat_pivot
+msgid "Follow-ups"
+msgstr "Seguimientos"
 
 #. module: om_account_followup
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_stat_search
@@ -821,26 +950,22 @@ msgid "Follow-ups Sent"
 msgstr "Seguimientos enviados"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_search_view
-msgid "Follow-ups To Do"
-msgstr "Seguimientos pendientes"
+#: model:ir.model.fields,field_description:om_account_followup.field_res_partner__followup_branch_notice
+#: model:ir.model.fields,field_description:om_account_followup.field_res_users__followup_branch_notice
+msgid "Followup Branch Notice"
+msgstr "Aviso de sucursal de seguimiento"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_search_view
-msgid "Followup Level"
-msgstr "Nivel de seguimiento"
+#: model:ir.model.fields,field_description:om_account_followup.field_res_partner__followup_currency_id
+#: model:ir.model.fields,field_description:om_account_followup.field_res_users__followup_currency_id
+msgid "Followup Currency"
+msgstr "Moneda de seguimiento"
 
 #. module: om_account_followup
-#: model_terms:ir.actions.act_window,help:om_account_followup.action_om_account_followup_definition_form
-msgid ""
-"For each step, specify the actions to be taken and delay in\n"
-"                    days. It is\n"
-"                    possible to use print and e-mail templates to send specific\n"
-"                    messages to\n"
-"                    the customer."
-msgstr ""
-"Para cada paso, especifique las acciones a tomar y el retraso en\n"
-"                    días. Es posible usar plantillas de impresión y correo electrónico para enviar mensajes específicos al cliente."
+#. odoo-python
+#: code:addons/om_account_followup/models/followup.py:0
+msgid "Friendly reminder"
+msgstr "Recordatorio amistoso"
 
 #. module: om_account_followup
 #: model:ir.model.fields,help:om_account_followup.field_followup_line__sequence
@@ -851,23 +976,10 @@ msgstr ""
 "Indica el orden de secuencia al mostrar una lista de líneas de seguimiento."
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_stat_search
-msgid "Group By"
-msgstr "Agrupar por"
-
-#. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
-msgid ""
-"He said the problem was temporary and promised to pay 50% before 15th of "
-"May, balance before 1st of July."
-msgstr ""
-"Dijo que el problema era temporal y prometió pagar el 50% antes del 15 de "
-"mayo, y el saldo antes del 1 de julio."
-
-#. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_followup__id
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_line__id
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_print__id
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__id
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_sending_results__id
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_stat__id
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_stat_by_partner__id
@@ -875,36 +987,53 @@ msgid "ID"
 msgstr "ID"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
 msgid ""
-"If not specified by the latest follow-up level, it will send from the "
-"default email template"
+"If you have already paid, please ignore the overdue amounts. For any question about this\n"
+"                    statement, contact our accounting department."
 msgstr ""
-"Si no está especificado por el último nivel de seguimiento, se enviará desde"
-" la plantilla de correo predeterminada"
+"Si ya ha pagado, por favor ignore los montos vencidos. Para cualquier "
+"pregunta sobre este estado de cuenta, comuníquese con nuestro departamento "
+"de contabilidad."
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_stat_search
-msgid "Including journal entries marked as a litigation"
+#: model_terms:ir.actions.act_window,help:om_account_followup.action_customer_followup
+msgid ""
+"In a branch, the follow-ups cover only the open items of the branch. For a customer who buys\n"
+"                    from several companies of the group, send the reminders from the main company: the customer\n"
+"                    gets one reminder with everything."
 msgstr ""
+"En una sucursal, los seguimientos solo cubren las partidas abiertas de la "
+"sucursal. Para un cliente que compra a varias empresas del grupo, envíe los "
+"recordatorios desde la empresa principal: el cliente recibe un único "
+"recordatorio con todo."
 
 #. module: om_account_followup
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_stat_by_partner__invoice_partner_id
-msgid "Invoice Address"
-msgstr ""
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "In charge of the collection"
+msgstr "A cargo de la colección"
 
 #. module: om_account_followup
 #. odoo-python
 #: code:addons/om_account_followup/models/partner.py:0
-#: model_terms:ir.ui.view,arch_db:om_account_followup.report_followup
-msgid "Invoice Date"
-msgstr ""
+msgid "Invoice"
+msgstr "Factura"
+
+#. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_stat_by_partner__invoice_partner_id
+msgid "Invoice Address"
+msgstr "Dirección de facturación"
 
 #. module: om_account_followup
 #. odoo-python
-#: code:addons/om_account_followup/wizard/followup_print.py:0
-msgid "Invoices Reminder"
-msgstr ""
+#: code:addons/om_account_followup/models/partner.py:0
+msgid "Invoice Date"
+msgstr "Fecha de la factura"
+
+#. module: om_account_followup
+#: model:ir.model,name:om_account_followup.model_account_move
+msgid "Journal Entry"
+msgstr "Asiento contable"
 
 #. module: om_account_followup
 #: model:ir.model,name:om_account_followup.model_account_move_line
@@ -918,9 +1047,26 @@ msgid "Journal Items to Reconcile"
 msgstr "Apuntes contables para conciliar"
 
 #. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_followup__last_auto_send
+msgid "Last Automatic Sending"
+msgstr "Último envío automático"
+
+#. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_stat__date_move_last
+msgid "Last Open Item"
+msgstr "Último elemento abierto"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_tree
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "Last Reminder"
+msgstr "Último recordatorio"
+
+#. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_followup__write_uid
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_line__write_uid
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_print__write_uid
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__write_uid
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_sending_results__write_uid
 msgid "Last Updated by"
 msgstr "Actualizado por"
@@ -929,18 +1075,20 @@ msgstr "Actualizado por"
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_followup__write_date
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_line__write_date
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_print__write_date
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__write_date
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_sending_results__write_date
 msgid "Last Updated on"
 msgstr "Actualizado el"
 
 #. module: om_account_followup
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_stat__date_move_last
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_stat_by_partner__date_move_last
 msgid "Last move"
 msgstr "Último movimiento"
 
 #. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_account_move_line__followup_date
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_stat__date_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_stat_search
 msgid "Latest Follow-up"
 msgstr "Último seguimiento"
 
@@ -979,31 +1127,23 @@ msgid "Latest follow-up"
 msgstr "Último seguimiento"
 
 #. module: om_account_followup
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_stat__date_followup
-msgid "Latest followup"
-msgstr "Último seguimiento"
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__print_letter
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
+msgid "Letter"
+msgstr "Carta"
 
 #. module: om_account_followup
 #. odoo-python
 #: code:addons/om_account_followup/models/partner.py:0
-msgid "Lit."
-msgstr "Lit."
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "Log a Call"
+msgstr "Registrar una llamada"
 
 #. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_line__manual_action
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
 msgid "Manual Action"
 msgstr "Acción manual"
-
-#. module: om_account_followup
-#: model:ir.actions.act_window,name:om_account_followup.action_customer_followup
-msgid "Manual Follow-Ups"
-msgstr "Seguimientos manuales"
-
-#. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.report_followup
-msgid "Maturity Date"
-msgstr "Fecha de vencimiento"
 
 #. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_stat_by_partner__max_followup_id
@@ -1013,10 +1153,6 @@ msgstr "Nivel máximo de seguimiento"
 #. module: om_account_followup
 #: model:ir.actions.act_window,name:om_account_followup.action_customer_my_followup
 #: model:ir.ui.menu,name:om_account_followup.menu_sale_followup
-msgid "My Follow-Ups"
-msgstr "Mis seguimientos"
-
-#. module: om_account_followup
 #: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_search_view
 msgid "My Follow-ups"
 msgstr "Mis seguimientos"
@@ -1044,9 +1180,31 @@ msgid "Next Action Date"
 msgstr "Fecha de la próxima acción"
 
 #. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_res_partner__followup_next_date
+#: model:ir.model.fields,field_description:om_account_followup.field_res_users__followup_next_date
+msgid "Next Reminder"
+msgstr "Próximo recordatorio"
+
+#. module: om_account_followup
+#: model:ir.model.fields.selection,name:om_account_followup.selection__res_partner__followup_status__no_action_needed
+msgid "No Overdue"
+msgstr "Sin retraso"
+
+#. module: om_account_followup
 #: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_search_view
 msgid "No Responsible"
 msgstr "No responsable"
+
+#. module: om_account_followup
+#: model_terms:ir.actions.act_window,help:om_account_followup.action_customer_my_followup
+msgid "No customer to follow up"
+msgstr "Ningún cliente a quien darle seguimiento"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/wizard/followup_send.py:0
+msgid "No email address: %s"
+msgstr "Sin dirección de correo electrónico: %s"
 
 #. module: om_account_followup
 #: model_terms:ir.actions.act_window,help:om_account_followup.account_manual_reconcile_action
@@ -1054,9 +1212,50 @@ msgid "No journal items found."
 msgstr "No se encontraron entradas en el diario."
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_stat_search
-msgid "Not Litigation"
-msgstr "No es un litigio"
+#: model_terms:ir.actions.act_window,help:om_account_followup.action_followup_stat
+msgid "No overdue customer"
+msgstr "Cliente sin retrasos"
+
+#. module: om_account_followup
+#: model:ir.model.fields,help:om_account_followup.field_res_partner__followup_excluded
+#: model:ir.model.fields,help:om_account_followup.field_res_users__followup_excluded
+msgid "No reminder is sent to this customer."
+msgstr "No se envía ningún recordatorio a este cliente."
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/wizard/followup_send.py:0
+msgid "Not sent, without email address: %s"
+msgstr "No enviado, sin dirección de correo electrónico: %s"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "Note"
+msgstr "Nota"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/wizard/followup_print.py:0
+msgid "Nothing is due any more."
+msgstr "Nada se debe ya."
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+msgid "Nothing is open on this account."
+msgstr "Nada está abierto en esta cuenta."
+
+#. module: om_account_followup
+#: model_terms:ir.actions.act_window,help:om_account_followup.action_customer_followup
+msgid "Nothing to follow up"
+msgstr "Nada que dar seguimiento"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_tree
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "Oldest Due Date"
+msgstr "Fecha de vencimiento más antigua"
 
 #. module: om_account_followup
 #: model:ir.model.constraint,message:om_account_followup.constraint_followup_followup_company_uniq
@@ -1064,27 +1263,70 @@ msgid "Only one follow-up per company is allowed"
 msgstr "Solo se permite un seguimiento por empresa."
 
 #. module: om_account_followup
-#: model:ir.model.fields,help:om_account_followup.field_res_partner__payment_responsible_id
-#: model:ir.model.fields,help:om_account_followup.field_res_users__payment_responsible_id
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
 msgid ""
-"Optionally you can assign a user to this field, which will make him "
-"responsible for the action."
+"Only the accounting users have access to the follow-ups and statements of "
+"the customers."
 msgstr ""
-"Opcionalmente, puede asignar un usuario a este campo, lo que lo hará "
-"responsable de la acción."
+"Solo los usuarios de contabilidad tienen acceso a los seguimientos y "
+"extractos de los clientes."
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/wizard/followup_print.py:0
+msgid ""
+"Only the open items of %(branch)s are reminded. The automatic sending of the"
+" plan runs from %(main)s and covers all its branches."
+msgstr ""
+"Solo se recuerdan las partidas abiertas de %(branch)s. El envío automático "
+"del plan se hace desde %(main)s y cubre todas sus sucursales."
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_followup_open_items
+msgid "Open Amount"
+msgstr "Monto Abierto"
 
 #. module: om_account_followup
 #. odoo-python
 #: code:addons/om_account_followup/models/partner.py:0
-msgid "Overdue email sent to %s, "
-msgstr "Correo electrónico vencido enviado a %s, "
+msgid "Open Amount (%s)"
+msgstr "Monto Abierto (%s)"
 
 #. module: om_account_followup
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_stat__partner_id
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_stat_by_partner__partner_id
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_followup_open_items
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "Open Items"
+msgstr "Partidas abiertas"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+msgid "Operator %s is not supported for this search."
+msgstr "El operador %s no es compatible con esta búsqueda."
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+#: model:ir.model.fields.selection,name:om_account_followup.selection__res_partner__followup_status__with_overdue_invoices
+#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_search_view
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_stat_search
+msgid "Overdue"
+msgstr "Atrasado"
+
+#. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_stat_by_partner__partner_id
 msgid "Partner"
 msgstr "Empresa"
+
+#. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__partner_count
+msgid "Partner Count"
+msgstr "Cantidad de socios"
 
 #. module: om_account_followup
 #: model_terms:ir.ui.view,arch_db:om_account_followup.account_move_line_partner_tree
@@ -1103,11 +1345,7 @@ msgid "Partners"
 msgstr "Empresas"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_search_view
-msgid "Partners with Overdue Credits"
-msgstr "Empresas con créditos vencidos"
-
-#. module: om_account_followup
+#: model:mail.activity.type,name:om_account_followup.mail_activity_type_followup
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
 msgid "Payment Follow-up"
 msgstr "Seguimiento de pagos"
@@ -1119,21 +1357,44 @@ msgid "Payment Note"
 msgstr "Nota de pago"
 
 #. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+msgid "Payment follow-up call"
+msgstr "Llamada de seguimiento de pago"
+
+#. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_print__followup_id
+msgid "Plan"
+msgstr "Plan"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+msgid ""
+"Please check these open amounts against your records and let our accounting department know\n"
+"                    of any difference."
+msgstr ""
+"Por favor, verifique estos importes pendientes con sus registros y comunique"
+" cualquier diferencia a nuestro departamento de contabilidad."
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "Print"
+msgstr "Imprimir"
+
+#. module: om_account_followup
 #: model:ir.model,name:om_account_followup.model_followup_print
 msgid "Print Follow-up & Send Mail to Customers"
 msgstr "Imprimir seguimiento y enviar correo a los clientes"
 
 #. module: om_account_followup
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
-msgid "Print Overdue Payments"
-msgstr "Imprimir pagos atrasados"
+msgid "Print Statement"
+msgstr "Declaración de impresión"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
-msgid "Print overdue payments report independent of follow-up line"
-msgstr ""
-"Imprimir informe de pagos vencidos independientemente de la línea de "
-"seguimiento"
+#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_tree
+msgid "Print Statements"
+msgstr "Declaraciones de impresión"
 
 #. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_line__description
@@ -1141,31 +1402,57 @@ msgid "Printed Message"
 msgstr "Mensaje impreso"
 
 #. module: om_account_followup
-#. odoo-python
-#: code:addons/om_account_followup/models/partner.py:0
-msgid "Printed overdue payments report"
-msgstr "Informe impreso de pagos atrasados"
+#: model:ir.model.fields.selection,name:om_account_followup.selection__res_partner__followup_status__promise
+#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_search_view
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "Promise to Pay"
+msgstr "Promesa de Pago"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.report_followup
-msgid "Ref"
-msgstr ""
+#: model:ir.model.fields,field_description:om_account_followup.field_res_partner__followup_promise_amount
+#: model:ir.model.fields,field_description:om_account_followup.field_res_users__followup_promise_amount
+msgid "Promised Amount"
+msgstr "Monto Prometido"
+
+#. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_res_partner__followup_promise_date
+#: model:ir.model.fields,field_description:om_account_followup.field_res_users__followup_promise_date
+msgid "Promised Payment Date"
+msgstr "Fecha de Pago Prometida"
+
+#. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__recipient_ids
+msgid "Recipients"
+msgstr "Destinatarios"
 
 #. module: om_account_followup
 #. odoo-python
 #: code:addons/om_account_followup/models/partner.py:0
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
 msgid "Reference"
 msgstr "Referencia"
 
 #. module: om_account_followup
-#: model:ir.model,name:om_account_followup.model_report_om_account_followup_report_followup
-msgid "Report Followup"
-msgstr "Informe de seguimiento"
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_stat_search
+msgid "Reminded"
+msgstr "Recordado"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
-msgid "Responsible of credit collection"
-msgstr "Responsable del cobro de créditos"
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__level_id
+msgid "Reminder"
+msgstr "Recordatorio"
+
+#. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_res_partner__followup_level_due_id
+#: model:ir.model.fields,field_description:om_account_followup.field_res_users__followup_level_due_id
+msgid "Reminder Due"
+msgstr "Recordatorio pendiente"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+msgid "Reminder not sent"
+msgstr "Recordatorio no enviado"
 
 #. module: om_account_followup
 #: model:ir.model,name:om_account_followup.model_followup_sending_results
@@ -1174,28 +1461,47 @@ msgstr "Resultados del envío de las diferentes cartas y correos electrónicos"
 
 #. module: om_account_followup
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_filter
-msgid "Search Follow-up"
-msgstr "Buscar seguimiento"
+msgid "Search Follow-up Plans"
+msgstr "Buscar planes de seguimiento"
 
 #. module: om_account_followup
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_print__email_conf
-msgid "Send Email Confirmation"
-msgstr "Enviar confirmación por correo electrónico"
+#. odoo-python
+#: code:addons/om_account_followup/models/followup.py:0
+msgid "Second reminder"
+msgstr "Segundo recordatorio"
 
 #. module: om_account_followup
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_print__partner_lang
-msgid "Send Email in Partner Language"
-msgstr "Enviar correo electrónico en el idioma de la Empresa"
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_followup_send_form
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "Send"
+msgstr "Enviar"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
+msgid "Send After"
+msgstr "Enviar después"
 
 #. module: om_account_followup
 #: model:ir.actions.act_window,name:om_account_followup.action_om_account_followup_print
-msgid "Send Follow-Ups"
-msgstr "Enviar seguimientos"
+#: model:ir.ui.menu,name:om_account_followup.om_account_followup_print_menu
+msgid "Send All Reminders"
+msgstr "Enviar todos los recordatorios"
 
 #. module: om_account_followup
-#: model:ir.ui.menu,name:om_account_followup.om_account_followup_print_menu
-msgid "Send Letters and Emails"
-msgstr "Enviar cartas y correos electrónicos"
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_followup__auto_user_id
+msgid "Send As"
+msgstr "Enviar como"
+
+#. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_followup__auto_send
+msgid "Send Automatically"
+msgstr "Enviar automáticamente"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+msgid "Send Customer Statement"
+msgstr "Enviar estado de cuenta al cliente"
 
 #. module: om_account_followup
 #. odoo-python
@@ -1204,9 +1510,40 @@ msgid "Send Letters and Emails: Actions Summary"
 msgstr "Envío de cartas y correos electrónicos: Resumen de acciones"
 
 #. module: om_account_followup
+#: model:ir.model,name:om_account_followup.model_followup_send
+msgid "Send Payment Reminder"
+msgstr "Enviar recordatorio de pago"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+#: model:ir.actions.act_window,name:om_account_followup.action_followup_send
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_followup_send_form
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
-msgid "Send Overdue Email"
-msgstr "Enviar correo de pagos vencidos"
+msgid "Send Reminder"
+msgstr "Enviar recordatorio"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_tree
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_print
+msgid "Send Reminders"
+msgstr "Enviar recordatorios"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "Send Statement"
+msgstr "Enviar estado de cuenta"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_tree
+msgid "Send Statements"
+msgstr "Enviar estados de cuenta"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+msgid "Send Vendor Statement"
+msgstr "Enviar estado de cuenta del proveedor"
 
 #. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_line__send_letter
@@ -1214,25 +1551,26 @@ msgid "Send a Letter"
 msgstr "Enviar una carta"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
-msgid "Send a Letter or Email"
-msgstr "Enviar una carta o un correo electrónico"
-
-#. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_line__send_email
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
 msgid "Send an Email"
 msgstr "Enviar un correo electrónico"
 
 #. module: om_account_followup
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_print
-msgid "Send emails and generate letters"
-msgstr "Enviar correos electrónicos y generar cartas"
+msgid "Send follow-ups"
+msgstr "Enviar recordatorios"
 
 #. module: om_account_followup
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_print
-msgid "Send follow-ups"
-msgstr "Enviar recordatorios"
+msgid ""
+"Send the reminders due to the customers of the plan: the emails are sent, the letters are\n"
+"                        gathered in one PDF and the manual actions are scheduled. The excluded customers and the\n"
+"                        ones who promised to pay later are left alone."
+msgstr ""
+"Envía los recordatorios correspondientes a los clientes del plan: los "
+"correos electrónicos se envían, las cartas se recopilan en un PDF y se "
+"programan las acciones manuales. Los clientes excluidos y los que "
+"prometieron pagar más tarde se dejan solos."
 
 #. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_followup_line__sequence
@@ -1242,34 +1580,128 @@ msgid "Sequence"
 msgstr "Secuencia"
 
 #. module: om_account_followup
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_print__summary
-msgid "Summary"
-msgstr "Resumen"
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "Statement in Excel"
+msgstr "Declaración en Excel"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_tree
+msgid "Statements in Excel"
+msgstr "Declaraciones en Excel"
+
+#. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__subject
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_followup_send_form
+msgid "Subject"
+msgstr "Asunto"
 
 #. module: om_account_followup
 #: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_sending_results
-msgid "Summary of actions"
+msgid "Summary of Actions"
 msgstr "Resumen de acciones"
 
 #. module: om_account_followup
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_print__test_print
-msgid "Test Print"
-msgstr "Impresión de prueba"
+#: model:ir.model.fields,help:om_account_followup.field_followup_send__attach_invoices
+msgid "The PDF of the overdue invoices are attached to the email."
+msgstr "El PDF de las facturas vencidas está adjunto al correo electrónico."
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
-msgid "The"
-msgstr "El"
+#: model_terms:ir.actions.act_window,help:om_account_followup.action_followup_stat
+msgid ""
+"The amounts due and overdue of the customers, by follow-up level, once "
+"invoices are past their due date."
+msgstr ""
+"Los importes pendientes y vencidos de los clientes, por nivel de "
+"seguimiento, una vez que las facturas han pasado su fecha de vencimiento."
+
+#. module: om_account_followup
+#: model:ir.model.fields,help:om_account_followup.field_account_bank_statement_line__followup_disputed
+#: model:ir.model.fields,help:om_account_followup.field_account_move__followup_disputed
+#: model:ir.model.fields,help:om_account_followup.field_account_move_line__followup_disputed
+msgid ""
+"The customer disputes this invoice: it is left out of the follow-up "
+"reminders and of the overdue amounts until the dispute is settled."
+msgstr ""
+"El cliente disputa esta factura: se excluye de los recordatorios de "
+"seguimiento y de los importes vencidos hasta que se resuelva la disputa."
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_move_form_followup
+msgid ""
+"The customer disputes this invoice: it is left out of the payment reminders."
+msgstr ""
+"El cliente disputa esta factura: se omite en los recordatorios de pago."
+
+#. module: om_account_followup
+#: model:ir.model.fields,help:om_account_followup.field_res_partner__followup_promise_date
+#: model:ir.model.fields,help:om_account_followup.field_res_users__followup_promise_date
+msgid ""
+"The customer promised to pay by this date: no reminder is sent until then."
+msgstr ""
+"El cliente prometió pagar para esta fecha: no se enviará ningún recordatorio"
+" hasta entonces."
 
 #. module: om_account_followup
 #. odoo-python
-#: code:addons/om_account_followup/report/followup_print.py:0
+#: code:addons/om_account_followup/wizard/followup_send.py:0
+msgid "The customers are excluded from the follow-ups."
+msgstr "Los clientes están excluidos de los seguimientos."
+
+#. module: om_account_followup
+#: model_terms:ir.actions.act_window,help:om_account_followup.action_customer_my_followup
 msgid ""
-"The followup plan defined for the current company does not have any followup"
-" action."
+"The customers with an amount due whose follow-up you are responsible for are"
+" listed here."
 msgstr ""
-"El plan de seguimiento definido para la empresa actual no incluye ninguna  "
-"acción de seguimiento."
+"Los clientes con un importe adeudado cuya gestión de seguimiento es su "
+"responsabilidad se enumeran aquí."
+
+#. module: om_account_followup
+#: model_terms:ir.actions.act_window,help:om_account_followup.action_customer_followup
+msgid ""
+"The customers with open invoices show here, with the reminders to send "
+"today."
+msgstr ""
+"Los clientes con facturas pendientes se muestran aquí, con los recordatorios"
+" para enviar hoy."
+
+#. module: om_account_followup
+#: model:ir.model.fields,help:om_account_followup.field_res_partner__followup_next_date
+#: model:ir.model.fields,help:om_account_followup.field_res_users__followup_next_date
+msgid ""
+"The day the next reminder is due, from the due dates of the open invoices "
+"and the delays of the follow-up plan."
+msgstr ""
+"El día en que se debe el siguiente recordatorio, a partir de las fechas de "
+"vencimiento de las facturas abiertas y los retrasos del plan de seguimiento."
+
+#. module: om_account_followup
+#: model:ir.model.fields,help:om_account_followup.field_followup_followup__auto_user_id
+msgid ""
+"The follow-up emails are sent in the name of this user, with the access "
+"rights of this user."
+msgstr ""
+"Los correos electrónicos de seguimiento se envían en nombre de este usuario,"
+" con los derechos de acceso de este usuario."
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
+msgid "The follow-up responsible of the customer"
+msgstr "El responsable de seguimiento del cliente"
+
+#. module: om_account_followup
+#: model:ir.model.fields,help:om_account_followup.field_followup_send__level_id
+msgid ""
+"The level of the reminder sent. It follows the level due for the customer."
+msgstr ""
+"El nivel del recordatorio enviado. Sigue el nivel correspondiente al "
+"cliente."
+
+#. module: om_account_followup
+#: model:ir.model.fields,help:om_account_followup.field_res_partner__followup_level_due_id
+#: model:ir.model.fields,help:om_account_followup.field_res_users__followup_level_due_id
+msgid "The level of the reminder to send now."
+msgstr "El nivel del recordatorio para enviar ahora."
 
 #. module: om_account_followup
 #: model:ir.model.fields,help:om_account_followup.field_res_partner__latest_followup_level_id
@@ -1278,14 +1710,21 @@ msgid "The maximum follow-up level"
 msgstr "El nivel máximo de seguimiento"
 
 #. module: om_account_followup
-#: model:ir.model.fields,help:om_account_followup.field_res_partner__latest_followup_level_id_without_lit
-#: model:ir.model.fields,help:om_account_followup.field_res_users__latest_followup_level_id_without_lit
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
 msgid ""
-"The maximum follow-up level without taking into account the account move "
-"lines with litigation"
+"The message printed at the top of the customer statement. It can use\n"
+"                                    <code>%(partner_name)s</code> (the customer),\n"
+"                                    <code>%(date)s</code> (the date of the statement),\n"
+"                                    <code>%(company_name)s</code> (your company) and\n"
+"                                    <code>%(user_signature)s</code> (the user printing it).\n"
+"                                    Write <code>%%</code> for a percent sign."
 msgstr ""
-"El nivel máximo de seguimiento sin tener en cuenta las líneas de movimiento "
-"de cuentas con litigios"
+"El mensaje impreso en la parte superior del estado de cuenta del cliente. Puede usar  \n"
+"                                    <code>%(partner_name)s</code> (el cliente),  \n"
+"                                    <code>%(date)s</code> (la fecha del estado de cuenta),  \n"
+"                                    <code>%(company_name)s</code> (su empresa) y  \n"
+"                                    <code>%(user_signature)s</code> (el usuario que lo imprime).  \n"
+"                                    Escriba <code>%%</code> para un signo de porcentaje."
 
 #. module: om_account_followup
 #: model:ir.model.fields,help:om_account_followup.field_followup_line__delay
@@ -1301,31 +1740,49 @@ msgstr ""
 #. module: om_account_followup
 #. odoo-python
 #: code:addons/om_account_followup/models/partner.py:0
-msgid ""
-"The partner does not have any accounting entries to print in the overdue "
-"report for the current company."
+msgid "The reminder could not be emailed: the customer has no email address."
 msgstr ""
-"La Empresa no tiene ningún asiento contable que imprimir en el informe de "
-"pagos atrasados ​​de la empresa actual."
+"El recordatorio no pudo enviarse por correo electrónico: el cliente no tiene"
+" dirección de correo electrónico."
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_form
+msgid ""
+"The reminders are sent when an invoice is overdue by the number of days of a level.\n"
+"                            When a customer has several overdue invoices, the reminder of the most overdue one is\n"
+"                            sent. One plan per company: its customers all follow it."
+msgstr ""
+"Los recordatorios se envían cuando una factura está vencida por el número de"
+" días de un nivel. Cuando un cliente tiene varias facturas vencidas, se "
+"envía el recordatorio de la más vencida. Un plan por empresa: todos sus "
+"clientes lo siguen."
+
+#. module: om_account_followup
+#: model:ir.model.fields,help:om_account_followup.field_res_partner__payment_responsible_id
+#: model:ir.model.fields,help:om_account_followup.field_res_users__payment_responsible_id
+msgid ""
+"The user in charge of collecting the payments of this customer: the manual "
+"actions of the follow-ups are assigned to this user."
+msgstr ""
+"El usuario encargado de cobrar los pagos de este cliente: las acciones "
+"manuales de seguimiento están asignadas a este usuario."
 
 #. module: om_account_followup
 #. odoo-python
 #: code:addons/om_account_followup/models/partner.py:0
-msgid "There is no followup plan defined for the current company."
-msgstr "No existe un plan de seguimiento definido para la empresa actual."
+msgid ""
+"There is nothing open to print in the statement of the current company."
+msgstr "No hay nada abierto para imprimir en el estado de la empresa actual."
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_print
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
 msgid ""
-"This action will send follow-up emails, print the\n"
-"                        letters and\n"
-"                        set the manual actions per customer, according to the\n"
-"                        follow-up levels defined."
+"This customer also has %(amount)s open in %(companies)s. Send the reminder "
+"from %(main)s to include everything."
 msgstr ""
-"Esta acción enviará correos electrónicos de seguimiento, imprimirá las\n"
-"                        cartas y\n"
-"                        configurará las acciones manuales por cliente, según los\n"
-"                        niveles de seguimiento definidos."
+"Este cliente también tiene %(amount)s abiertos en %(companies)s. Envíe el "
+"recordatorio desde %(main)s para incluirlo todo."
 
 #. module: om_account_followup
 #: model:ir.model.fields,help:om_account_followup.field_followup_print__date
@@ -1335,52 +1792,25 @@ msgstr ""
 " seguimientos."
 
 #. module: om_account_followup
-#: model:ir.model.fields,help:om_account_followup.field_res_partner__payment_next_action
-#: model:ir.model.fields,help:om_account_followup.field_res_users__payment_next_action
-msgid ""
-"This is the next action to be taken.  It will automatically be set when the "
-"partner gets a follow-up level that requires a manual action. "
-msgstr ""
-"Esta es la siguiente acción a realizar. Se configurará automáticamente "
-"cuando la empresa alcance un nivel de seguimiento que requiera una acción "
-"manual. "
+#. odoo-python
+#: code:addons/om_account_followup/models/followup.py:0
+msgid "This plan belongs to %(main)s; its branches use it too."
+msgstr "Este plan pertenece a %(main)s; sus sucursales también lo usan."
 
 #. module: om_account_followup
-#: model:ir.model.fields,help:om_account_followup.field_res_partner__payment_next_action_date
-#: model:ir.model.fields,help:om_account_followup.field_res_users__payment_next_action_date
-msgid ""
-"This is when the manual follow-up is needed. The date will be set to the "
-"current date when the partner gets a follow-up level that requires a manual "
-"action. Can be practical to set manually e.g. to see if he keeps his "
-"promises."
-msgstr ""
-"Es entonces cuando se requiere un seguimiento manual. La fecha se "
-"establecerá en la fecha actual cuando la empresa alcance un nivel de "
-"seguimiento que requiera una acción manual. Puede ser práctico configurarlo "
-"manualmente , por ejemplo, para comprobar si cumple sus promesas."
+#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_tree
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_followup_open_items
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_stat_list
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "Total"
+msgstr "Total"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_form
-msgid ""
-"To remind customers of paying their invoices, you can\n"
-"                        define different actions depending on how severely\n"
-"                        overdue the customer is. These actions are bundled\n"
-"                        into follow-up levels that are triggered when the due\n"
-"                        date of an invoice has passed a certain\n"
-"                        number of days. If there are other overdue invoices for\n"
-"                        the\n"
-"                        same customer, the actions of the most\n"
-"                        overdue invoice will be executed."
-msgstr ""
-"Para recordar a los clientes que paguen sus facturas, puede\n"
-"                        definir diferentes acciones según\n"
-"                        el grado de retraso en el pago. Estas acciones se\n"
-"                        agrupan en niveles de seguimiento que se activan cuando \n"
-"                        han transcurrido ciertos días desde la \n"
-"                        fecha de vencimiento de una factura. Si el mismo cliente tiene otras facturas vencidas,\n"
-"                        se ejecutarán las\n"
-"                        acciones correspondientes a la\n"
-"                        factura con mayor retraso."
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+msgid "Total Open"
+msgstr "Total Abierto"
 
 #. module: om_account_followup
 #: model_terms:ir.ui.view,arch_db:om_account_followup.account_move_line_partner_tree
@@ -1395,11 +1825,6 @@ msgid "Total debit"
 msgstr "Débito total"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.report_followup
-msgid "Total:"
-msgstr ""
-
-#. module: om_account_followup
 #: model:ir.model.fields,field_description:om_account_followup.field_res_partner__unreconciled_aml_ids
 #: model:ir.model.fields,field_description:om_account_followup.field_res_users__unreconciled_aml_ids
 msgid "Unreconciled Aml"
@@ -1409,6 +1834,37 @@ msgstr "AML no reconciliado"
 #: model:mail.template,name:om_account_followup.email_template_om_account_followup_level2
 msgid "Urging payment follow-up reminder email"
 msgstr "Correo electrónico de recordatorio de seguimiento de pago"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+msgid "Vendor Reference"
+msgstr "Referencia del proveedor"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+#: model:ir.actions.report,name:om_account_followup.action_report_vendor_statement
+#: model:ir.model,name:om_account_followup.model_report_om_account_followup_report_vendor_statement
+#: model:mail.template,name:om_account_followup.email_template_vendor_statement
+#: model_terms:ir.ui.view,arch_db:om_account_followup.report_customer_statement_document
+msgid "Vendor Statement"
+msgstr "Declaración del Vendedor"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+msgid "Vendor statement printed"
+msgstr "Estado del proveedor impreso"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.customer_followup_search_view
+msgid "Waiting for the Next Reminder"
+msgstr "Esperando el próximo recordatorio"
+
+#. module: om_account_followup
+#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__warning
+msgid "Warning"
+msgstr "Advertencia"
 
 #. module: om_account_followup
 #: model:ir.model.fields,help:om_account_followup.field_followup_line__send_letter
@@ -1436,134 +1892,10 @@ msgid "Worst Due Date"
 msgstr "Peor fecha de vencimiento"
 
 #. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
-msgid ""
-"Write here the introduction in the letter,\n"
-"                            according to the level of the follow-up. You can\n"
-"                            use the following keywords in the text. Don't\n"
-"                            forget to translate in all languages you installed\n"
-"                            using to top right icon."
-msgstr ""
-"Escribe aquí la introducción de la carta,\n"
-"                            según el nivel de seguimiento. Puedes\n"
-"                            usar las siguientes palabras clave en el texto. No\n"
-"                            olvides traducir a todos los idiomas que hayas instalado\n"
-"                            usando el icono superior derecho."
-
-#. module: om_account_followup
 #. odoo-python
 #: code:addons/om_account_followup/models/partner.py:0
-msgid ""
-"You became responsible to do the next action for the payment follow-up of "
-"<b><a href='#id={id}&view_type=form&model=res.partner'>{name}</a></b>"
-msgstr ""
-"Usted se hizo responsable de realizar la siguiente acción para el "
-"seguimiento del pago de <b><a "
-"href='#id={id}&view_type=form&model=res.partner'>{name}</a></b>"
-
-#. module: om_account_followup
-#. odoo-python
-#: code:addons/om_account_followup/models/followup.py:0
-msgid ""
-"Your description is invalid, use the right legend or %% if you want to use "
-"the percent character."
-msgstr ""
-"Tu descripción no es válida, usa la leyenda correcta o %% si quieres usar el"
-" símbolo de porcentaje."
-
-#. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
-msgid "days overdue, do the following actions:"
-msgstr "Si el plazo de pago está vencido, realice las siguientes acciones:"
-
-#. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_print
-msgid "or"
-msgstr "o"
-
-#. module: om_account_followup
-#: model:mail.template,subject:om_account_followup.email_template_om_account_followup_default
-#: model:mail.template,subject:om_account_followup.email_template_om_account_followup_level0
-#: model:mail.template,subject:om_account_followup.email_template_om_account_followup_level1
-#: model:mail.template,subject:om_account_followup.email_template_om_account_followup_level2
-msgid "{{ user.company_id.name }} Payment Reminder"
-msgstr "{{ user.company_id.name }} Recordatorio de pago"
-
-#. module: om_account_followup
-#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
-msgid "⇾ Mark as Done"
-msgstr "⇾ Marcar como hecho"
-
-#. module: om_account_followup
-#. odoo-python
-#: code:addons/om_account_followup/wizard/followup_send.py:0
-msgid ""
-"Also open in other companies of the group: %(customers)s. Send from %(main)s"
-" to include everything."
-msgstr ""
-"También con partidas abiertas en otras empresas del grupo: %(customers)s. "
-"Envíe desde %(main)s para incluirlo todo."
-
-#. module: om_account_followup
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_followup__branch_notice
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_print__branch_notice
-#: model:ir.model.fields,field_description:om_account_followup.field_followup_send__branch_notice
-msgid "Branch Notice"
-msgstr "Aviso de sucursal"
-
-#. module: om_account_followup
-#: model:ir.model.fields,field_description:om_account_followup.field_res_partner__followup_branch_notice
-#: model:ir.model.fields,field_description:om_account_followup.field_res_users__followup_branch_notice
-msgid "Followup Branch Notice"
-msgstr "Aviso de sucursal de seguimiento"
-
-#. module: om_account_followup
-#: model_terms:ir.actions.act_window,help:om_account_followup.action_customer_followup
-msgid ""
-"In a branch, the follow-ups cover only the open items of the branch. For a customer who buys\n"
-"                    from several companies of the group, send the reminders from the main company: the customer\n"
-"                    gets one reminder with everything."
-msgstr ""
-"En una sucursal, los seguimientos solo cubren las partidas abiertas de la "
-"sucursal. Para un cliente que compra a varias empresas del grupo, envíe los "
-"recordatorios desde la empresa principal: el cliente recibe un único "
-"recordatorio con todo."
-
-#. module: om_account_followup
-#. odoo-python
-#: code:addons/om_account_followup/models/partner.py:0
-msgid ""
-"Only the accounting users have access to the follow-ups and statements of "
-"the customers."
-msgstr ""
-"Solo los usuarios de contabilidad tienen acceso a los seguimientos y "
-"extractos de los clientes."
-
-#. module: om_account_followup
-#. odoo-python
-#: code:addons/om_account_followup/wizard/followup_print.py:0
-msgid ""
-"Only the open items of %(branch)s are reminded. The automatic sending of the"
-" plan runs from %(main)s and covers all its branches."
-msgstr ""
-"Solo se recuerdan las partidas abiertas de %(branch)s. El envío automático "
-"del plan se hace desde %(main)s y cubre todas sus sucursales."
-
-#. module: om_account_followup
-#. odoo-python
-#: code:addons/om_account_followup/models/partner.py:0
-msgid ""
-"This customer also has %(amount)s open in %(companies)s. Send the reminder "
-"from %(main)s to include everything."
-msgstr ""
-"Este cliente también tiene %(amount)s abiertos en %(companies)s. Envíe el "
-"recordatorio desde %(main)s para incluirlo todo."
-
-#. module: om_account_followup
-#. odoo-python
-#: code:addons/om_account_followup/models/followup.py:0
-msgid "This plan belongs to %(main)s; its branches use it too."
-msgstr "Este plan pertenece a %(main)s; sus sucursales también lo usan."
+msgid "Yes"
+msgstr "Sí"
 
 #. module: om_account_followup
 #. odoo-python
@@ -1584,3 +1916,56 @@ msgid ""
 msgstr ""
 "Está trabajando en %(branch)s: los recordatorios enviados desde aquí solo "
 "listan las partidas abiertas de %(branch)s."
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/partner.py:0
+msgid ""
+"You became responsible to do the next action for the payment follow-up of"
+msgstr ""
+"Te convertiste en responsable de realizar la siguiente acción para el "
+"seguimiento del pago de"
+
+#. module: om_account_followup
+#. odoo-python
+#: code:addons/om_account_followup/models/followup.py:0
+msgid ""
+"Your description is invalid, use the right legend or %% if you want to use "
+"the percent character."
+msgstr ""
+"Tu descripción no es válida, usa la leyenda correcta o %% si quieres usar el"
+" símbolo de porcentaje."
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
+msgid "e.g. Call the customer"
+msgstr "p. ej. Llama al cliente"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "e.g. Payment plan agreed with the customer"
+msgstr "p. ej. Plan de pago acordado con el cliente"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_om_account_followup_followup_line_form
+msgid "e.g. Second reminder"
+msgstr "p. ej. Segundo recordatorio"
+
+#. module: om_account_followup
+#: model_terms:ir.ui.view,arch_db:om_account_followup.view_partner_inherit_followup_form
+msgid "e.g. Will pay half before the 15th, the rest next month"
+msgstr "p. ej. Pagará la mitad antes del día 15, el resto el próximo mes"
+
+#. module: om_account_followup
+#: model:mail.template,subject:om_account_followup.email_template_om_account_followup_default
+#: model:mail.template,subject:om_account_followup.email_template_om_account_followup_level0
+#: model:mail.template,subject:om_account_followup.email_template_om_account_followup_level1
+#: model:mail.template,subject:om_account_followup.email_template_om_account_followup_level2
+msgid "{{ user.env.company.name }} Payment Reminder"
+msgstr "Recordatorio de pago de {{ user.env.company.name }}"
+
+#. module: om_account_followup
+#: model:mail.template,subject:om_account_followup.email_template_customer_statement
+#: model:mail.template,subject:om_account_followup.email_template_vendor_statement
+msgid "{{ user.env.company.name }} Statement of Account"
+msgstr "Estado de cuenta {{ user.env.company.name }}"
