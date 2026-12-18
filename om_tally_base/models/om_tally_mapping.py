@@ -28,6 +28,7 @@ class OmTallyMapping(models.Model):
         ('opening', 'Opening Entry'),
         ('opening_stock', 'Opening Stock'),
         ('bill', 'Bill'),
+        ('uncleared', 'Uncleared Bank Entry'),
     ], required=True, index=True)
     tally_guid = fields.Char(string='Tally GUID', required=True, index=True)
     tally_name = fields.Char(string='Tally Name')

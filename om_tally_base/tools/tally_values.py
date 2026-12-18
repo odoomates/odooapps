@@ -9,6 +9,8 @@ import re
 from datetime import date, datetime, timedelta
 
 NUMBER = re.compile(r'\d[\d,]*(?:\.\d+)?|\.\d+')
+# the dot of 'Rs.8200' belongs to the symbol, not to the number
+SYMBOL_DOT = re.compile(r'(?<=[^\W\d_])\.')
 DAYS = re.compile(r'(-?\d+)\s*(day|days|d)?\b', re.I)
 DATE_FORMATS = ('%Y%m%d', '%d-%b-%Y', '%d-%b-%y', '%d-%m-%Y', '%d/%m/%Y', '%Y-%m-%d', '%d.%m.%Y', '%d %b %Y')
 
@@ -72,6 +74,7 @@ def tally_number(value):
         text = text.rsplit('=', 1)[1]
     elif '@' in text:
         text = text.split('@', 1)[0]
+    text = SYMBOL_DOT.sub('', text)
     match = NUMBER.search(text)
     if not match:
         return 0.0
@@ -84,6 +87,17 @@ def tally_number(value):
 def tally_debit(value):
     """ A Tally amount in the Odoo convention: the debit positive, the credit negative. """
     return -tally_number(value)
+
+
+def tally_foreign(value):
+    """ (amount, currency) of an amount in another currency, '-$100.00 @ Rs 82/$ = -Rs 8200.00' -> (100.0, '$'),
+    the debit positive; (0.0, '') for an amount in the base currency only. """
+    text = str(value or '')
+    if '@' not in text or '=' not in text:
+        return 0.0, ''
+    foreign = text.split('@', 1)[0]
+    symbol = NUMBER.sub('', SYMBOL_DOT.sub('', foreign)).replace('-', '').strip(' ()')
+    return (-tally_number(foreign), symbol) if symbol else (0.0, '')
 
 
 def tally_quantity(value):

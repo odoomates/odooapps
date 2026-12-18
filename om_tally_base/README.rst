@@ -36,7 +36,8 @@ Company, groups, ledgers (with bill-wise opening allocations, GSTIN, address,
 state, bank and tax details), voucher types, cost categories and centres,
 currencies, units, stock groups, categories and items (with the opening stock
 per godown and batch), godowns, and vouchers with their ledger, bill, cost
-centre, bank and inventory lines.
+centre, bank and inventory lines, the GST rate of each line and the amounts in
+other currencies, the place of supply, and what the bank has cleared.
 
 Tally writes a debit as a negative amount: one helper (``tally_debit`` in
 ``tools/tally_values.py``) turns every amount into the Odoo convention.
@@ -55,7 +56,7 @@ Counts per voucher type and financial year, the books beginning date, the
 difference in opening balances, and the problems found: unbalanced vouchers,
 unknown ledgers or groups, duplicate names, parties without GSTIN or TRN, tax
 numbers that do not look right, bill-wise
-openings that do not add up, negative stock, cancelled, optional and post-dated
+openings that do not add up, currencies to choose, negative stock, cancelled, optional and post-dated
 vouchers left out.
 
 A sample export of a trading company is in ``data/sample``; the "Load Sample
