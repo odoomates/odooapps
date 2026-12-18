@@ -16,6 +16,7 @@
                        decoration-success="om_social_status in ('delivered', 'read', 'received')"
                        decoration-danger="om_social_status == 'failed'"
                        decoration-info="om_social_status in ('queued', 'sent')"/>
+                <field name="om_social_retry_date" optional="show"/>
             </list>
         </field>
     </record>
@@ -28,11 +29,16 @@
             <form create="0" edit="0" delete="0">
                 <header>
                     <button name="action_om_social_retry" type="object" string="Send Again" class="btn-primary"
-                            invisible="om_social_status not in ('failed', 'cancel')"/>
+                            invisible="om_social_status not in ('failed', 'cancel') and not om_social_retry_date"/>
                     <button name="action_om_social_cancel" type="object" string="Cancel"
                             invisible="om_social_status != 'queued'"/>
                     <field name="om_social_status" widget="statusbar" statusbar_visible="queued,sent,delivered,read"/>
                 </header>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not om_social_retry_date">
+                    Not sent yet, Odoo will retry on
+                    <field name="om_social_retry_date" class="oe_inline" readonly="1"/>:
+                    <field name="om_social_retry_reason" class="oe_inline" readonly="1"/>
+                </div>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_open_document" type="object" class="oe_stat_button" icon="description"
@@ -59,6 +65,7 @@
                             <field name="om_social_address"/>
                             <field name="notification_status" string="Status"/>
                             <field name="failure_reason"/>
+                            <field name="om_social_retry_date"/>
                         </list>
                     </field>
                 </sheet>
@@ -84,6 +91,10 @@
                 <filter name="failed" string="Failed" domain="[('om_social_has_error', '=', True)]"/>
                 <filter name="queued" string="Queued"
                         domain="[('notification_ids', 'any', [('notification_type', '=', 'om_social'), ('notification_status', '=', 'ready')])]"/>
+                <filter name="retry" string="Will Retry"
+                        domain="[('notification_ids', 'any', [
+                            ('notification_type', '=', 'om_social'), ('notification_status', '=', 'ready'),
+                            ('om_social_retry_date', '!=', False)])]"/>
                 <separator/>
                 <filter name="group_account" string="Account" context="{'group_by': 'om_social_account_id'}"/>
                 <filter name="group_model" string="Document Type" context="{'group_by': 'model'}"/>

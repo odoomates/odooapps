@@ -40,6 +40,37 @@ Configuration
    address and allowed users.
 #. Give your users the Social Inbox access rights (User, or Administrator to manage the accounts).
 
+The key of the secrets
+======================
+
+The access tokens and other secrets of the accounts are encrypted in the database with a key that is not
+in it, and are never shown again nor exported. The key is, in this order:
+
+* the ``om_social_key`` option of the configuration file of Odoo,
+* the ``OM_SOCIAL_KEY`` environment variable,
+* a file made by itself the first time, ``om_social_base/server.key`` in the data directory of Odoo.
+
+Nothing to set up for one server whose data directory is kept. With several servers or containers for the
+same database, give them all the same option (any long random text), before the upgrade or the first
+account. Keep a copy of the key apart from the backups of the database.
+
+A database restored on another server, or a key lost or changed: the secrets do not open any more. The
+account says so, its messages fail with the reason, and they work again once the account is connected
+again, or the key is back: copy the key file (or the option) of the first server, then
+click Check Connection on the account. Everything else is as it was.
+
+A copy of the database on the same server opens its secrets, as before. A neutralized copy has none: it
+writes to no customer until an account is connected in it.
+
+Messages refused for a moment
+=============================
+
+When a provider answers that it takes no message for a moment (too many messages, a service down), the
+message is not failed: it says Will retry, with the reason, and goes again by itself after 2, 15 and 60
+minutes; then it fails. Click on it to send it now, or cancel it in Social Inbox > Messages (filter Will
+Retry). A message the provider did not answer for (a timeout, a lost connection) is never sent again by
+itself: the customer may have it already.
+
 For developers
 ==============
 
@@ -52,6 +83,11 @@ For developers
   ``_om_social_receipt_<provider>`` and ``_om_social_picture_<provider>``, and extends
   ``_compute_capabilities`` (files, batches, sending without a user) and
   ``_om_social_free_text_until`` (a window for free text).
+* A secret ``<name>`` of a provider is a computed field that is always empty, with an inverse that calls
+  ``_om_social_secret_set(name, value)``, stored in a field ``<name>_encrypted`` nobody reads; the server
+  reads it with ``_om_social_secret(name)``, which raises ``SecretKeyError`` when the key does not open it.
+* A provider that gets a clear temporary refusal calls ``_om_social_retry_later(reason)`` on the
+  notification, and its queue takes the ``ready`` ones whose ``om_social_retry_date`` is empty or past.
 * Incoming data goes to ``_om_social_receive``, ``_om_social_update_status`` and
   ``_om_social_receive_reaction`` of the account; a message is posted from code with
   ``_message_om_social`` on any document with a chatter.

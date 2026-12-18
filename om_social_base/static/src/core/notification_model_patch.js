@@ -1,4 +1,5 @@
 import { Notification } from "@mail/core/common/notification_model";
+import { deserializeDateTime, formatDateTime } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
 import { patch } from "@web/core/utils/patch";
 import { getSocialChannel } from "../channels";
@@ -17,6 +18,10 @@ patch(Notification.prototype, {
         }
         return super.failureMessage;
     },
+    /** Refused for a moment: it goes again by itself. */
+    get socialWillRetry() {
+        return this.isSocial && this.notification_status === "ready" && Boolean(this.om_social_retry_date);
+    },
     get icon() {
         return this.isSocial && !this.isFailure ? this.socialChannel.icon : super.icon;
     },
@@ -24,6 +29,9 @@ patch(Notification.prototype, {
         return this.isSocial ? this.socialChannel.label : super.label;
     },
     get statusIcon() {
+        if (this.socialWillRetry) {
+            return "schedule";
+        }
         if (this.isSocial && ["pending", "sent"].includes(this.notification_status)) {
             return "check";
         }
@@ -36,6 +44,12 @@ patch(Notification.prototype, {
         return super.statusClass;
     },
     get statusTitle() {
+        if (this.socialWillRetry) {
+            return _t("Not sent yet, will retry on %(date)s: %(reason)s", {
+                date: formatDateTime(deserializeDateTime(this.om_social_retry_date)),
+                reason: this.failure_reason || "",
+            });
+        }
         if (this.isSocial && this.om_social_read) {
             return _t("Read");
         }

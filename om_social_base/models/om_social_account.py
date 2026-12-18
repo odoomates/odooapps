@@ -8,6 +8,8 @@ from odoo.tools import plaintext2html
 
 from odoo.addons.mail.tools.discuss import Store
 
+from ..tools import SecretKeyError, SecretStore
+
 _logger = logging.getLogger(__name__)
 
 # the profile picture of a customer without a contact is fetched again after this long
@@ -113,6 +115,31 @@ class OmSocialAccount(models.Model):
         self.ensure_one()
         if self.env.user not in self.user_ids:
             raise UserError(_("You are not allowed to use the account %(account)s.", account=self.display_name))
+
+    # ------------------------------------------------------------
+    # SECRETS: encrypted in the database, read by the server only
+    # ------------------------------------------------------------
+
+    def _om_social_secret_set(self, name, value):
+        """ Keep the secret ``name`` (an access token...), encrypted, in the
+        field ``<name>_encrypted`` of the provider; empty, it is dropped. """
+        self.ensure_one()
+        self.sudo()[f'{name}_encrypted'] = SecretStore.encrypt(value, f'{self._name}:{self.id}:{name}')
+
+    def _om_social_secret(self, name):
+        """ The secret ``name``, or False without one.
+
+        :raise SecretKeyError: the key of this server does not open it
+        """
+        self.ensure_one()
+        try:
+            return SecretStore.decrypt(self.sudo()[f'{name}_encrypted'], f'{self._name}:{self._origin.id}:{name}')
+        except ValueError as error:
+            raise SecretKeyError(self.env._(
+                "The secrets of %(account)s cannot be read with the key of this server: the database comes from "
+                "another server, or the key changed. Connect the account again to enter them again, or put the "
+                "key back.",
+                account=self.name)) from error
 
     # ------------------------------------------------------------
     # ADDRESSES: how a channel writes the number or handle of a customer
@@ -459,6 +486,8 @@ class OmSocialAccount(models.Model):
             if not target:
                 continue
             post_values = {'attachments': attachments or [], 'om_social_message_id': message_id or False}
+            if not from_me:
+                post_values.update(self._om_social_receive_values())
             if target == channel and quoted_id:
                 # shown in the conversation as an answer to the message it quotes
                 post_values['parent_id'] = Message.search([
@@ -484,6 +513,12 @@ class OmSocialAccount(models.Model):
         if not from_me:
             channel.om_social_last_incoming = fields.Datetime.now()
         return message
+
+    def _om_social_receive_values(self):
+        """ More values for the message being received: provider modules add
+        theirs (the button the customer tapped...), as fields of the message
+        in ``_get_message_create_valid_field_names``. """
+        return {}
 
     def _om_social_receive_reaction(self, address, message_id, emoji, from_me=False, user_ref=False):
         """ A reaction of the contact (or of the user, from the phone) to a
