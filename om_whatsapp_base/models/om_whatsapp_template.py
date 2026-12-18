@@ -112,7 +112,7 @@ class OmWhatsappTemplate(models.Model):
         return Markup(
             '<div class="o_om_whatsapp_preview"><div class="o_om_whatsapp_preview_bubble">%s'
             '<div class="o_om_whatsapp_preview_text">%s</div>%s<div class="o_om_whatsapp_preview_time">12:00</div>'
-            '</div></div>') % (header, body, self._om_whatsapp_preview_footer())
+            '</div>%s</div>') % (header, body, self._om_whatsapp_preview_footer(), self._om_whatsapp_preview_buttons())
 
     def _om_whatsapp_preview_values(self, expressions):
         """ The value of each field of the body, from a document of the
@@ -131,6 +131,10 @@ class OmWhatsappTemplate(models.Model):
 
     def _om_whatsapp_preview_footer(self):
         """ What a provider shows under the text: nothing by default. """
+        return Markup()
+
+    def _om_whatsapp_preview_buttons(self):
+        """ What a provider shows below the message: nothing by default. """
         return Markup()
 
     def _om_whatsapp_render_report(self, res_id):

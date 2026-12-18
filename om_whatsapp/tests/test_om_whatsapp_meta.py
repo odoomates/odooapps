@@ -85,7 +85,7 @@ class TestOmWhatsappMetaSetup(MetaCase):
                          ('connected', WABA_ID, PHONE_ID))
         self.assertEqual((account.phone, account.meta_verified_name, account.meta_waba_name),
                          ('+1 555-000-1111', 'Odoo Mates', 'Odoo Mates Business'))
-        self.assertEqual((account.meta_app_id, account.meta_access_token), (APP_ID, TOKEN))
+        self.assertEqual((account.meta_app_id, account._om_social_secret('meta_access_token')), (APP_ID, TOKEN))
         self.assertTrue(account.meta_token_expires)
         self.assertEqual(meta.registered, {PHONE_ID: account.meta_pin})
         self.assertEqual(len(account.meta_pin), 6)
@@ -122,7 +122,7 @@ class TestOmWhatsappMetaSetup(MetaCase):
             setup._onchange_app_secret()
             self.assertIn('Odoo Mates WhatsApp', setup.secret_check)
             setup.action_check_secret()
-            self.assertEqual(self.account.sudo().meta_app_secret, APP_SECRET)
+            self.assertEqual(self.account._om_social_secret('meta_app_secret'), APP_SECRET)
             setup.access_token = 'expired'
             setup._onchange_access_token()
             self.assertIn('not valid any more', setup.token_check)
@@ -148,7 +148,8 @@ class TestOmWhatsappMetaSetup(MetaCase):
             setup = self._setup()
             setup.action_check_app_id()
             setup.action_check_secret()
-        self.assertEqual((self.account.sudo().meta_app_id, self.account.sudo().meta_app_secret), ('111111111111', 'live'))
+        self.assertEqual((self.account.sudo().meta_app_id, self.account._om_social_secret('meta_app_secret')),
+                         ('111111111111', 'live'))
 
     def test_one_number_connects_at_once(self):
         with fake_meta() as meta:
@@ -173,7 +174,8 @@ class TestOmWhatsappMetaSetup(MetaCase):
             meta.tokens[PERMANENT_TOKEN]['granular_scopes'] = meta.tokens[TOKEN]['granular_scopes']
             setup.action_save_permanent()
         account = self.account.sudo()
-        self.assertEqual((account.meta_access_token, account.meta_token_expires), (PERMANENT_TOKEN, False))
+        self.assertEqual((account._om_social_secret('meta_access_token'), account.meta_token_expires),
+                         (PERMANENT_TOKEN, False))
         self.assertEqual(account.meta_state, 'connected')
 
     def test_wrong_credentials_are_told(self):
@@ -212,7 +214,7 @@ class TestOmWhatsappMetaSetup(MetaCase):
                 {'account_id': self.account.id, 'step': 'permanent', 'access_token': PERMANENT_TOKEN,
                  'app_id': APP_ID, 'app_secret': APP_SECRET})
             setup.action_save_permanent()
-        self.assertEqual(self.account.sudo().meta_access_token, PERMANENT_TOKEN)
+        self.assertEqual(self.account._om_social_secret('meta_access_token'), PERMANENT_TOKEN)
 
     def test_a_local_odoo_is_told_why_no_message_comes_in(self):
         self.env['ir.config_parameter'].sudo().set_str('web.base.url', 'http://localhost:8069')
@@ -305,8 +307,8 @@ class TestOmWhatsappMetaSetup(MetaCase):
 
 
     def test_secret_only_for_managers(self):
-        """ default_get is open to every user: it gives the App Secret only
-        to who may change the account. """
+        """ default_get is open to every user: it gives the app only to who
+        may change the account, and the App Secret to nobody. """
         self.account.write({'meta_app_id': APP_ID, 'meta_app_secret': APP_SECRET})
         Setup = self.env['om.whatsapp.meta.setup'].with_context(default_account_id=self.account.id)
         for groups in ('base.group_portal', 'base.group_user', 'base.group_user,om_whatsapp_base.group_om_whatsapp_user'):
@@ -314,7 +316,7 @@ class TestOmWhatsappMetaSetup(MetaCase):
             with self.assertRaises(AccessError):
                 Setup.with_user(user).default_get(['account_id', 'app_id', 'app_secret'])
         values = Setup.with_user(self.manager).default_get(['account_id', 'app_id', 'app_secret'])
-        self.assertEqual(values['app_secret'], APP_SECRET)
+        self.assertEqual((values['app_id'], values.get('app_secret')), (APP_ID, None))
 
     def test_meta_buttons_for_managers(self):
         """ The buttons are hidden to users, and closed to them as well: a
@@ -543,6 +545,35 @@ class TestOmWhatsappMetaTemplates(MetaCase):
         self.assertEqual(self.template.meta_status, 'APPROVED')
         self.template.body = 'Hi {{ object.name }}, your customer code is {{ object.email }}.'
         self.assertEqual((self.template.meta_status, self.template.meta_reason), ('draft', 'Changed: submit it again.'))
+
+    def test_changed_text_waits_for_meta(self):
+        """ Meta approves the text it has: not the one changed in Odoo since,
+        in the nightly sync nor by the webhook. """
+        first = self.template.body
+        approved = {'event': 'APPROVED', 'message_template_id': 'tpl-1', 'reason': 'NONE'}
+        with fake_meta() as meta, self._render_report():
+            self._connect()
+            self.template.action_meta_submit()
+            # changed during the review
+            self.template.body = 'Hi {{ object.name }}, your code is {{ object.ref }}.'
+            self.assertEqual(self.template.meta_status, 'draft')
+            meta.templates[0]['status'] = 'APPROVED'
+            self.account._meta_process_webhook('message_template_status_update', approved)
+            self.assertEqual(self.template.meta_status, 'draft')
+            self.env['om.social.account']._cron_meta_sync_templates()
+            self.assertEqual((self.template.meta_status, self.template.meta_reason),
+                             ('draft', 'Changed: submit it again.'))
+            self.assertFalse(self.template._meta_ready(self.account))
+            # the text Meta approved, back
+            self.template.body = first
+            self.env['om.social.account']._cron_meta_sync_templates()
+            self.assertEqual(self.template.meta_status, 'APPROVED')
+            # submitted again: in review, then approved
+            self.template.body = 'Hi {{ object.name }}, your code is {{ object.ref }}.'
+            self.template.action_meta_submit()
+            self.assertEqual(self.template.meta_status, 'PENDING')
+            self.account._meta_process_webhook('message_template_status_update', approved)
+            self.assertEqual(self.template.meta_status, 'APPROVED')
 
     def test_meta_refuses_a_text_starting_with_a_field(self):
         self.template.body = '{{ object.name }}, your order is ready'

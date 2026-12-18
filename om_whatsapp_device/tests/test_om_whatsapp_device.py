@@ -7,9 +7,11 @@ from unittest.mock import patch
 
 from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError
+from odoo.modules.module import load_script
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
 from odoo.tools import mute_logger
 
+from odoo.addons.om_social_base.tools import SecretStore
 from odoo.addons.om_whatsapp_device.models import om_social_account as device_module
 
 from .fake_bridge import fake_bridge
@@ -111,6 +113,45 @@ class TestOmWhatsappDeviceLink(DeviceCase):
             self.account.with_user(self.manager).read(['device_secret'])
         with self.assertRaises(AccessError):
             self.account.with_user(self.manager).write({'device_bridge_url': 'http://10.0.0.1:8077'})
+
+    def test_the_secret_of_the_version_before(self):
+        """ Encrypted, and still the one of the running bridge. """
+        params = self.env['ir.config_parameter'].sudo()
+        params.set_str('om_whatsapp_device.secret', 'the-secret-of-the-running-bridge')
+        self.assertEqual(self.account._device_bridge_secret(), 'the-secret-of-the-running-bridge')
+        self.env.flush_all()
+        migration = load_script(str(Path(device_module.__file__).parents[1] / 'migrations/2.1.0/pre-migrate.py'),
+                                'om_whatsapp_device_2_1_0')
+        migration.migrate(self.env.cr, '20.0.2.0.3')
+        migration.migrate(self.env.cr, '20.0.2.0.3')
+        self.env.transaction.invalidate_ormcache('stable')
+        self.env.invalidate_all()
+        self.assertTrue(SecretStore.is_encrypted(params.get_str('om_whatsapp_device.secret')))
+        self.assertEqual(self.account._device_bridge_secret(), 'the-secret-of-the-running-bridge')
+
+    def test_the_key_is_lost(self):
+        """ Told, and repaired by a new secret. """
+        self.account._device_bridge_secret()
+        admin = new_test_user(self.env, 'om_whatsapp_device_admin',
+                              groups='base.group_system,om_whatsapp_base.group_om_whatsapp_manager')
+        account = self.account.with_user(admin)
+        with fake_bridge() as bridge:
+            self._link(bridge)
+            with patch.object(SecretStore, '_read_key', return_value=b'the key of another server'):
+                self.env.invalidate_all()
+                self.assertEqual((account.device_secret, account.device_secret_lost), (False, True))
+                with self.assertRaisesRegex(UserError, 'New Bridge Secret'):
+                    account.action_device_link()
+                self.env['om.social.account']._cron_device_check()
+                self.assertEqual(account.device_state, 'offline')
+                self.assertIn('New Bridge Secret', account.device_reason)
+                with self.assertRaises(AccessError):
+                    self.account.with_user(self.manager).action_device_new_secret()
+                account.action_device_new_secret()
+                self.env.invalidate_all()
+                self.assertFalse(account.device_secret_lost)
+                self.env['om.social.account']._cron_device_check()
+        self.assertEqual(account.device_state, 'linked')
 
 
 @tagged('post_install', '-at_install')

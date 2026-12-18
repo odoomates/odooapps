@@ -36,6 +36,18 @@ Features
   (in review, approved, rejected with the reason) comes by itself. Changing the field behind a number
   keeps the approval; changing the text asks for a new one. The preview under the text shows the
   samples given to Meta and the footer.
+* Buttons on the templates: quick replies, links (fixed, or ending with a field:
+  ``https://example.com/orders/{{ object.name }}``), a call and a code to copy, within the limits of
+  Meta, checked before they are submitted; shown in the preview, and brought with the templates made in
+  Meta. Changing the field of a link, the code or the key of a reply keeps the approval. The buttons go
+  with the approved template only: free text has none.
+* A tapped quick reply comes to the conversation and to the document of the message, as an answer.
+* Meta refusing a message for a moment (its rate limits, a service down): it goes again by itself after
+  2, 15 and 60 minutes, and says so. Never after a timeout or a lost connection, nor when a part of it
+  went out: the customer would get it twice.
+* The access token, the App Secret, the two-step PIN and the verify token of the webhook are encrypted in
+  the database, with a key that is not in it. The access token and the App Secret are
+  never shown again (see The key of the secrets in the README of Social Inbox).
 * The templates made in Meta come to Odoo by themselves: when Meta tells their status through the
   webhook, and once a day (scheduled action WhatsApp: sync the templates of Meta). Sync Templates on
   the account brings them at once. They come archived until their fields are set in place of
@@ -73,6 +85,17 @@ without a session: on a server with several databases, Odoo must find this one a
 Automation rules are not installed with this module: to send, for example, the quotation when an order
 is confirmed, install the Automation Rules app and set up the rule as described in the README of the
 base module, with an approved template.
+
+Act on a tapped button
+======================
+
+Give the quick reply a key (e.g. ``delivery_ok``). With Automation Rules, make a rule on the model
+Message, On create, with the domain ``[('om_whatsapp_button', '=', 'delivery_ok'), ('model', '=',
+'sale.order')]``: the message is ``record``, its document ``env[record.model].browse(record.res_id)``.
+The same message is in the conversation too (model ``discuss.channel``): keep the model in the domain.
+
+In code, extend ``_om_whatsapp_button_tapped(message, key, text, document, template)`` of
+``om.social.account``: called once for each tap, of a template or of an interactive message.
 
 The Graph API version is v23.0; the system parameter ``om_whatsapp.graph_version`` moves to a newer one.
 

@@ -30,6 +30,8 @@ class MailMessage(models.Model):
         ('failed', 'Failed'),
         ('cancel', 'Cancelled'),
     ], string='Message Status', compute='_compute_om_social_status')
+    om_social_retry_date = fields.Datetime('Next Try', compute='_compute_om_social_retry')
+    om_social_retry_reason = fields.Char('Reason of the Wait', compute='_compute_om_social_retry')
     om_social_receipt = fields.Selection(
         [('read', 'Read'), ('played', 'Played')], string='Receipt', readonly=True, copy=False,
         help="For a message received: what the channel was told, once a user read it in Discuss or played it.")
@@ -65,6 +67,14 @@ class MailMessage(models.Model):
                 continue
             notification = message._om_social_notifications()[:1]
             message.om_social_status = notification._om_social_get_status() if notification else 'received'
+
+    @api.depends('message_type', 'notification_ids.notification_status')
+    def _compute_om_social_retry(self):
+        for message in self:
+            waiting = message._om_social_notifications().filtered(
+                lambda n: n.notification_status == 'ready' and n.om_social_retry_date)[:1]
+            message.om_social_retry_date = waiting.om_social_retry_date
+            message.om_social_retry_reason = waiting.failure_reason
 
     def _compute_om_social_has_error(self):
         failed = self.env['mail.notification'].sudo().search([
@@ -277,13 +287,16 @@ class MailMessage(models.Model):
         }
 
     def action_om_social_retry(self):
-        """ Send the failed or cancelled messages again, by the author. """
+        """ Send the failed or cancelled messages again, by the author; the
+        ones waiting for their next try go now. """
         self.check_access('read')
         notifications = self._om_social_notifications().filtered(
-            lambda n: n.notification_status in ('exception', 'canceled') and n.om_social_address)
+            lambda n: n.om_social_address
+            and (n.notification_status in ('exception', 'canceled') or n.om_social_retry_date))
         if not notifications:
             raise UserError(_("There is no failed message to send again."))
-        notifications.write({'notification_status': 'ready', 'failure_type': False, 'failure_reason': False})
+        notifications.write({'notification_status': 'ready', 'failure_type': False, 'failure_reason': False,
+                             'om_social_retry_date': False, 'om_social_retry_count': 0})
         notifications.mail_message_id._notify_message_notification_update()
         return notifications._om_social_send()
 

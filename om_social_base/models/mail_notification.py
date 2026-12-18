@@ -1,8 +1,12 @@
+from datetime import timedelta
+
 from odoo import _, fields, models
 from odoo.exceptions import UserError
 
 # A late or repeated status update never moves a message back.
 STATUS_RANK = {'ready': 0, 'process': 0, 'pending': 1, 'sent': 2}
+# the minutes before each automatic try of a message refused for a moment
+RETRY_DELAYS = (2, 15, 60)
 
 
 class MailNotification(models.Model):
@@ -18,11 +22,17 @@ class MailNotification(models.Model):
         help="Where the message goes: the phone number or the handle of the customer, else the user ID the channel "
              "gives them.")
     failure_type = fields.Selection(selection_add=[('om_social_error', 'Sending Error')])
+    om_social_retry_date = fields.Datetime(
+        'Next Try', help="The provider refused the message for a moment (too many messages, a service down): it goes "
+                         "again by itself then.")
+    om_social_retry_count = fields.Integer('Automatic Tries')
 
     def _store_notification_fields(self, res):
         super()._store_notification_fields(res)
         is_social = lambda n: n.notification_type == 'om_social'  # noqa: E731
         res.attr('failure_reason', predicate=is_social)
+        res.attr('om_social_retry_date', lambda n: fields.Datetime.to_string(n.om_social_retry_date),
+                 predicate=is_social)
         res.attr('om_social_read', lambda n: n.is_read and n._om_social_tracks_read(), predicate=is_social)
         res.attr('om_social_channel', lambda n: n.sudo().mail_message_id.om_social_account_id.channel or False,
                  predicate=is_social)
@@ -52,20 +62,46 @@ class MailNotification(models.Model):
                 'notification_status': 'exception' if status == 'failed' else 'canceled',
                 'failure_type': 'om_social_error' if status == 'failed' else False,
                 'failure_reason': failure_reason,
+                'om_social_retry_date': False,
             })
         elif status == 'read':
             to_update = notifications.filtered(
                 lambda n: n.notification_status in STATUS_RANK and n._om_social_tracks_read() and not n.is_read)
-            to_update.write({'notification_status': 'sent', 'is_read': True, 'failure_type': False, 'failure_reason': False})
+            to_update.write({'notification_status': 'sent', 'is_read': True, 'failure_type': False,
+                             'failure_reason': False, 'om_social_retry_date': False})
         else:
             target = {'sent': 'pending', 'delivered': 'sent'}[status]
             to_update = notifications.filtered(
                 lambda n: STATUS_RANK.get(n.notification_status, 99) < STATUS_RANK[target])
             just_sent = to_update.filtered(lambda n: n.notification_status in ('ready', 'process'))
-            to_update.write({'notification_status': target, 'failure_type': False, 'failure_reason': False})
+            to_update.write({'notification_status': target, 'failure_type': False, 'failure_reason': False,
+                             'om_social_retry_date': False})
             just_sent._om_social_copy_to_conversation()
         to_update.mail_message_id._notify_message_notification_update()
         return to_update
+
+    def _om_social_retry_later(self, reason):
+        """ The provider refused these queued messages for a moment, and surely
+        did not send them: they wait, with the reason, and go again later; after
+        the last try they fail. Never for a provider that did not answer: the
+        message may have gone out.
+
+        :return: the notifications that go again; the queue of their provider
+            sends them at their ``om_social_retry_date``
+        """
+        queued = self.filtered(lambda n: n.notification_type == 'om_social' and n.notification_status == 'ready').sudo()
+        spent = queued.filtered(lambda n: n.om_social_retry_count >= len(RETRY_DELAYS))
+        spent._om_social_set_status('failed', self.env._("%(reason)s (Tried %(count)s times.)", reason=reason,
+                                                count=len(RETRY_DELAYS) + 1))
+        waiting = queued - spent
+        for count, notifications in waiting.grouped('om_social_retry_count').items():
+            notifications.write({
+                'om_social_retry_count': count + 1,
+                'om_social_retry_date': fields.Datetime.now() + timedelta(minutes=RETRY_DELAYS[count]),
+                'failure_reason': reason,
+            })
+        waiting.mail_message_id._notify_message_notification_update()
+        return waiting
 
     def _om_social_copy_to_conversation(self):
         """ A message sent from a document goes to the conversation with its

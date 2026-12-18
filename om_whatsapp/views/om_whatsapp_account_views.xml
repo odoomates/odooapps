@@ -31,6 +31,11 @@
                 <div class="alert alert-warning" role="alert" invisible="provider != 'meta' or meta_state != 'error'">
                     <field name="meta_status_message" class="text-break"/>
                 </div>
+                <div class="alert alert-danger" role="alert"
+                     invisible="provider != 'meta' or not meta_secret_problem
+                                or (meta_state == 'error' and meta_status_message == meta_secret_problem)">
+                    <field name="meta_secret_problem" class="text-break"/>
+                </div>
                 <div class="alert alert-info" role="alert" invisible="provider != 'meta' or meta_state != 'draft'">
                     Save the account, then click <b>Connect to Meta</b>: a few small steps, each with a button to the right
                     page of Meta, and Odoo does the rest.
