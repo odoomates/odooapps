@@ -20,6 +20,26 @@
                     <field name="meta_reason"/>
                 </div>
             </xpath>
+            <page name="body" position="inside">
+                <div class="mt-4" invisible="not is_meta">
+                    <label for="button_ids" class="fw-bold"/>
+                    <div class="text-muted">At most 10, the quick replies side by side; 2 links, 1 call, 1 code.
+                        A link may end with a field: https://example.com/orders/{{ object.name }}. A tapped quick
+                        reply comes to the conversation and the document, with its key for automation rules.</div>
+                    <field name="button_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="type"/>
+                            <field name="text" readonly="type == 'copy_code'" placeholder="e.g. Confirm"/>
+                            <field name="value" readonly="type in ('quick_reply', 'other')"
+                                   required="type in ('url', 'phone', 'copy_code')"/>
+                            <field name="sample" readonly="type not in ('url', 'copy_code')" optional="show"/>
+                            <field name="key" readonly="type != 'quick_reply'" optional="show"/>
+                            <field name="meta_type" optional="hide"/>
+                        </list>
+                    </field>
+                </div>
+            </page>
             <page name="body" position="after">
                 <page string="Meta" name="meta" invisible="not is_meta">
                     <group>

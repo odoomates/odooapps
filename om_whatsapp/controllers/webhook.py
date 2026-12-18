@@ -6,6 +6,7 @@ import logging
 from odoo import SUPERUSER_ID, http
 from odoo.http import request
 
+from odoo.addons.om_social_base.tools import SecretKeyError
 from odoo.addons.om_whatsapp.models.om_social_account import WEBHOOK_PATH
 
 _logger = logging.getLogger(__name__)
@@ -42,7 +43,13 @@ class OmWhatsappWebhook(http.Controller):
                     if phone_number_id else Account.search([('provider', '=', 'meta'), ('meta_waba_id', '=', entry.get('id'))], limit=1)
                 if not account:
                     continue
-                if not self._signed_by(account, body, signature):
+                try:
+                    signed = self._signed_by(account, body, signature)
+                except SecretKeyError as error:
+                    # told on the account; Meta keeps the message and posts it again for days
+                    account._meta_secret_lost(error)
+                    return request.make_response('Service Unavailable', status=503)
+                if not signed:
                     _logger.warning("WhatsApp webhook not signed by the app of %s: ignored", account.name)
                     return request.make_response('Forbidden', status=403)
                 try:
@@ -55,6 +62,6 @@ class OmWhatsappWebhook(http.Controller):
 
     @staticmethod
     def _signed_by(account, body, signature):
-        secret = (account.meta_app_secret or '').encode()
+        secret = (account._om_social_secret('meta_app_secret') or '').encode()
         expected = 'sha256=' + hmac.new(secret, body, hashlib.sha256).hexdigest()
         return bool(secret) and hmac.compare_digest(expected, signature)

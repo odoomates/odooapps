@@ -8,6 +8,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 from odoo.http.router import db_list
 
+from odoo.addons.om_social_base.tools import SecretKeyError
 from odoo.addons.om_whatsapp.models.om_whatsapp_template import META_STATES, META_VARIABLE
 from odoo.addons.om_whatsapp.tools import MetaApi, MetaApiError
 
@@ -47,8 +48,18 @@ class OmWhatsappAccount(models.Model):
 
     provider = fields.Selection(selection_add=[('meta', 'Meta (Cloud API)')], ondelete={'meta': 'set default'})
     meta_app_id = fields.Char('App ID', groups='om_whatsapp_base.group_om_whatsapp_manager', copy=False)
-    meta_app_secret = fields.Char('App Secret', groups='om_whatsapp_base.group_om_whatsapp_manager', copy=False)
-    meta_access_token = fields.Char('Access Token', groups='om_whatsapp_base.group_om_whatsapp_manager', copy=False)
+    # written, never read back: the server reads them with _om_social_secret
+    meta_app_secret = fields.Char(
+        'App Secret', compute='_compute_meta_secrets', inverse='_inverse_meta_app_secret',
+        groups='om_whatsapp_base.group_om_whatsapp_manager', copy=False)
+    meta_access_token = fields.Char(
+        'Access Token', compute='_compute_meta_secrets', inverse='_inverse_meta_access_token',
+        groups='om_whatsapp_base.group_om_whatsapp_manager', copy=False)
+    meta_app_secret_encrypted = fields.Char(
+        'App Secret (Encrypted)', groups=fields.NO_ACCESS, copy=False, readonly=True, prefetch=False)
+    meta_access_token_encrypted = fields.Char(
+        'Access Token (Encrypted)', groups=fields.NO_ACCESS, copy=False, readonly=True, prefetch=False)
+    meta_secret_problem = fields.Char(compute='_compute_meta_secret_problem', compute_sudo=True)
     meta_waba_id = fields.Char('WhatsApp Business Account ID', readonly=True, copy=False)
     meta_waba_name = fields.Char('Business Account', readonly=True, copy=False)
     meta_phone_number_id = fields.Char('Phone Number ID', readonly=True, copy=False, index='btree_not_null')
@@ -56,12 +67,19 @@ class OmWhatsappAccount(models.Model):
                                      help="The name of the business shown in WhatsApp, approved by Meta.")
     meta_quality_rating = fields.Char('Quality Rating', readonly=True, copy=False)
     meta_messaging_limit = fields.Char('Messaging Limit', readonly=True, copy=False)
-    meta_pin = fields.Char('Two-step Verification PIN', groups='om_whatsapp_base.group_om_whatsapp_manager', copy=False,
-                           help="Set on the number when Odoo registers it. Keep it: Meta asks for it to register the "
-                                "number elsewhere.")
+    # Odoo makes these two, and the manager may need them in Meta: shown, never exported
+    meta_pin = fields.Char(
+        'Two-step Verification PIN', compute='_compute_meta_pin', inverse='_inverse_meta_pin',
+        groups='om_whatsapp_base.group_om_whatsapp_manager', copy=False, exportable=False,
+        help="Set on the number when Odoo registers it. Keep it: Meta asks for it to register the number elsewhere.")
     meta_verify_token = fields.Char(
-        'Webhook Verify Token', groups='om_whatsapp_base.group_om_whatsapp_manager', copy=False,
+        'Webhook Verify Token', compute='_compute_meta_verify_token', inverse='_inverse_meta_verify_token',
+        groups='om_whatsapp_base.group_om_whatsapp_manager', copy=False, exportable=False,
         default=lambda self: secrets.token_urlsafe(24))
+    meta_pin_encrypted = fields.Char(
+        'Two-step Verification PIN (Encrypted)', groups=fields.NO_ACCESS, copy=False, readonly=True, prefetch=False)
+    meta_verify_token_encrypted = fields.Char(
+        'Webhook Verify Token (Encrypted)', groups=fields.NO_ACCESS, copy=False, readonly=True, prefetch=False)
     meta_webhook_url = fields.Char('Webhook Callback URL', compute='_compute_meta_webhook_url')
     meta_state = fields.Selection([
         ('draft', 'Not Connected'),
@@ -76,6 +94,72 @@ class OmWhatsappAccount(models.Model):
 
     _meta_phone_number_unique = models.Constraint(
         'unique (meta_phone_number_id)', 'A Meta number is the number of one account only.')
+
+    def _compute_meta_secrets(self):
+        self.meta_app_secret = False
+        self.meta_access_token = False
+
+    def _inverse_meta_app_secret(self):
+        for account in self:
+            account._om_social_secret_set('meta_app_secret', account.meta_app_secret)
+
+    def _inverse_meta_access_token(self):
+        for account in self:
+            account._om_social_secret_set('meta_access_token', account.meta_access_token)
+
+    def _meta_shown_secret(self, name):
+        """ False when the key of this server does not open it. """
+        try:
+            return self._om_social_secret(name)
+        except SecretKeyError:
+            return False
+
+    @api.depends('meta_pin_encrypted')
+    def _compute_meta_pin(self):
+        for account in self:
+            account.meta_pin = account._meta_shown_secret('meta_pin')
+
+    def _inverse_meta_pin(self):
+        for account in self:
+            account._om_social_secret_set('meta_pin', account.meta_pin)
+
+    @api.depends('meta_verify_token_encrypted')
+    def _compute_meta_verify_token(self):
+        for account in self:
+            account.meta_verify_token = account._meta_shown_secret('meta_verify_token')
+
+    def _inverse_meta_verify_token(self):
+        for account in self:
+            account._om_social_secret_set('meta_verify_token', account.meta_verify_token)
+
+    def _meta_webhook_token(self):
+        """ The verify token of the webhook, a new one when there is none or
+        it does not open any more. """
+        self.ensure_one()
+        account = self.sudo()
+        if not account.meta_verify_token:
+            account.meta_verify_token = secrets.token_urlsafe(24)
+        return account.meta_verify_token
+
+    @api.depends('meta_app_secret_encrypted', 'meta_access_token_encrypted')
+    def _compute_meta_secret_problem(self):
+        """ Told on the account as soon as it opens, before a message fails. """
+        for account in self:
+            account.meta_secret_problem = False
+            for name in ('meta_access_token', 'meta_app_secret'):
+                try:
+                    account._om_social_secret(name)
+                except SecretKeyError as error:
+                    account.meta_secret_problem = str(error)
+                    break
+
+    def _meta_secret_lost(self, error):
+        """ A secret does not open any more: the account needs attention. """
+        self.ensure_one()
+        account = self.sudo()
+        if (account.meta_state, account.meta_status_message) != ('error', str(error)):
+            _logger.warning("WhatsApp account %s: %s", account.name, error)
+            account.write({'meta_state': 'error', 'meta_status_message': str(error)})
 
     @api.depends('provider')
     def _compute_capabilities(self):
@@ -112,10 +196,10 @@ class OmWhatsappAccount(models.Model):
         return url.scheme == 'https' and not self._meta_local_host(url.hostname)
 
     def _meta_api(self):
+        """ :raise SecretKeyError: the secrets do not open with the key of this server """
         self.ensure_one()
-        account = self.sudo()
-        return MetaApi(self.env, access_token=account.meta_access_token, app_id=account.meta_app_id,
-                       app_secret=account.meta_app_secret)
+        return MetaApi(self.env, access_token=self._om_social_secret('meta_access_token'),
+                       app_id=self.sudo().meta_app_id, app_secret=self._om_social_secret('meta_app_secret'))
 
     # ------------------------------------------------------------
     # ACTIONS
@@ -187,8 +271,8 @@ class OmWhatsappAccount(models.Model):
         self.ensure_one()
         account = self.sudo()
         problems = []
-        api = self._meta_api()
         try:
+            api = self._meta_api()
             token = api.debug_token()
             expires = token.get('expires_at') or 0
             account.meta_token_expires = datetime.fromtimestamp(expires) if expires else False
@@ -211,6 +295,8 @@ class OmWhatsappAccount(models.Model):
                 problems.append(self._meta_unreachable_message())
         except MetaApiError as error:
             problems.append(_("Meta says: %(error)s", error=error))
+        except SecretKeyError as error:
+            problems.append(str(error))
         account.write({
             'meta_state': 'error' if problems else 'connected',
             'meta_status_message': '\n'.join(problems) or False,
@@ -249,7 +335,7 @@ class OmWhatsappAccount(models.Model):
                 raise UserError(self._meta_database_message())
             api = self._meta_api()
             api.subscribe_app(account.meta_waba_id)
-            api.set_webhook(self.meta_webhook_url, account.meta_verify_token, WEBHOOK_FIELDS)
+            api.set_webhook(self.meta_webhook_url, account._meta_webhook_token(), WEBHOOK_FIELDS)
         except MetaApiError as error:
             raise UserError(_("Meta says: %(error)s", error=error)) from error
         self._meta_check()
@@ -340,40 +426,78 @@ class OmWhatsappAccount(models.Model):
     @api.model
     def _cron_meta_send_queue(self, limit=200):
         """ Send the queued messages of the Meta accounts, one after the
-        other, saved one by one. """
+        other, saved one by one; the ones Meta refused for a moment, once
+        their time has come. """
         Notification = self.env['mail.notification'].sudo()
         notifications = Notification.search([
             ('notification_type', '=', 'om_social'),
             ('notification_status', '=', 'ready'),
+            '|', ('om_social_retry_date', '=', False), ('om_social_retry_date', '<=', fields.Datetime.now()),
             ('mail_message_id.om_social_account_id.provider', '=', 'meta'),
         ], order='id', limit=limit)
         for account in notifications.mail_message_id.om_social_account_id:
-            for notification in notifications.filtered(lambda n: n.mail_message_id.om_social_account_id == account):
-                account._meta_send(notification)
+            queue = notifications.filtered(lambda n: n.mail_message_id.om_social_account_id == account)
+            for index, notification in enumerate(queue, start=1):
+                limit_reason = account._meta_send(notification)
+                if limit_reason:
+                    # Meta takes nothing more from the account for now: the rest waits too
+                    account._meta_retry_later(queue[index:], limit_reason)
                 if self.env.context.get('cron_id'):
                     self.env['ir.cron']._commit_progress(1, remaining=0)
+                if limit_reason:
+                    break
         if len(notifications) == limit:
             self.env.ref('om_whatsapp.ir_cron_meta_send_queue')._trigger()
 
+    def _meta_retry_later(self, notifications, reason):
+        """ Queue the messages Meta refused for a moment for their next try. """
+        waiting = notifications._om_social_retry_later(reason)
+        if waiting:
+            self.env.ref('om_whatsapp.ir_cron_meta_send_queue').sudo()._trigger(
+                at=sorted(set(waiting.mapped('om_social_retry_date'))))
+
     def _meta_send(self, notifications):
         """ Send from the server, one message after the other: Meta answers
-        with the id of the message, the webhook tells the rest. """
+        with the id of the message, the webhook tells the rest. What Meta
+        refuses for a moment goes again later; what it did not answer does not.
+
+        :return: the reason, when Meta takes nothing more from the account for now
+        """
         self.ensure_one()
         if self.meta_state == 'draft' or not self.meta_phone_number_id:
             notifications._om_social_set_status('failed', _("%(account)s is not connected to Meta.", account=self.name))
-            return
-        api = self._meta_api()
+            return None
+        try:
+            api = self._meta_api()
+        except SecretKeyError as error:
+            self._meta_secret_lost(error)
+            notifications._om_social_set_status('failed', str(error))
+            return None
+        limit_reason = None
         for notification in notifications:
+            # the queue and a user who sends again: one of them sends it
+            if not notification.try_lock_for_update(allow_referencing=True):
+                continue
+            notification.invalidate_recordset(['notification_status'])
+            if notification.notification_status != 'ready':
+                continue
             try:
                 whatsapp_id = self._meta_send_notification(api, notification)
             except MetaApiError as error:
-                notification._om_social_set_status('failed', self._meta_explain(error))
+                reason = self._meta_explain(error)
+                if error.temporary:
+                    self._meta_retry_later(notification, reason)
+                    if error.account_limit:
+                        limit_reason = reason
+                else:
+                    notification._om_social_set_status('failed', reason)
                 continue
             except UserError as error:
                 notification._om_social_set_status('failed', str(error))
                 continue
             notification.mail_message_id.sudo().om_social_message_id = whatsapp_id
             notification._om_social_set_status('sent')
+        return limit_reason
 
     def _meta_send_notification(self, api, notification):
         """ An approved template of Meta, with the PDF as its header; else the
@@ -397,6 +521,7 @@ class OmWhatsappAccount(models.Model):
                     {'type': 'document', 'document': {'id': media_id, 'filename': header.name}}]})
             if parameters := template._meta_parameters(record):
                 components.append({'type': 'body', 'parameters': [{'type': 'text', 'text': value} for value in parameters]})
+            components += template._meta_button_components(record)
             payloads.append({**to, 'type': 'template', 'template': {
                 'name': template.meta_name, 'language': {'code': template.meta_language}, 'components': components}})
             text = ''
@@ -420,7 +545,15 @@ class OmWhatsappAccount(models.Model):
         if quoted := message._om_social_quoted():
             # a reply in Discuss: the first message quotes the one it answers
             payloads[0]['context'] = {'message_id': quoted['id']}
-        ids = [api.send_message(self.meta_phone_number_id, payload) for payload in payloads]
+        ids = []
+        for payload in payloads:
+            try:
+                ids.append(api.send_message(self.meta_phone_number_id, payload))
+            except MetaApiError as error:
+                if ids:
+                    # a part went out: sent again by itself, the customer would get it twice
+                    error.temporary = error.account_limit = False
+                raise
         return ids[0]
 
     def _meta_recipient(self, number, user_id=False):
@@ -523,13 +656,13 @@ class OmWhatsappAccount(models.Model):
         elif field == 'message_template_status_update':
             template = self.env['om.whatsapp.template'].with_context(active_test=False).search(
                 [('meta_template_id', '=', str(value.get('message_template_id')))], limit=1)
-            if template and value.get('event') in dict(META_STATES):
+            if template and template.meta_status != 'draft' and value.get('event') in dict(META_STATES):
                 template.with_context(om_whatsapp_meta_sync=True).write({
                     'meta_status': value['event'],
                     'meta_reason': value.get('reason') if value.get('reason') not in (None, 'NONE') else False,
                 })
-            elif not template:
-                # a template made in Meta: it comes to Odoo with the others
+            elif not template or template.meta_status == 'draft':
+                # made in Meta, it comes to Odoo with the others; changed in Odoo since, the sync compares them
                 self._meta_sync_templates_quietly()
         elif field == 'phone_number_quality_update':
             self.sudo().write({
@@ -574,7 +707,7 @@ class OmWhatsappAccount(models.Model):
             self._om_social_receive_reaction(number, reaction.get('message_id'), reaction.get('emoji') or '',
                                              user_ref=user_id)
             return
-        body, attachments, voice = '', [], False
+        body, attachments, voice, button = '', [], False, None
         if kind == 'system':
             # the customer changed their number, or WhatsApp gave them a new user ID
             system = message.get('system') or {}
@@ -585,10 +718,16 @@ class OmWhatsappAccount(models.Model):
         elif kind == 'text':
             body = (message.get('text') or {}).get('body') or ''
         elif kind == 'button':
-            body = (message.get('button') or {}).get('text') or ''
+            # a quick reply of a template
+            answer = message.get('button') or {}
+            body = answer.get('text') or ''
+            button = {'key': answer.get('payload') or body, 'text': body}
         elif kind == 'interactive':
             interactive = message.get('interactive') or {}
-            body = (interactive.get('button_reply') or interactive.get('list_reply') or {}).get('title') or ''
+            answer = interactive.get('button_reply') or interactive.get('list_reply') or {}
+            body = answer.get('title') or ''
+            if answer:
+                button = {'key': answer.get('id') or body, 'text': body}
         elif kind == 'location':
             location = message.get('location') or {}
             place = ' '.join(filter(None, [location.get('name'), location.get('address')]))
@@ -605,17 +744,60 @@ class OmWhatsappAccount(models.Model):
                 attachments.append((name, content))
             except MetaApiError as error:
                 body = '\n'.join(filter(None, [body, _("(The file could not be downloaded from Meta: %(error)s)", error=error)]))
+            except SecretKeyError as error:
+                self._meta_secret_lost(error)
+                body = '\n'.join(filter(None, [body, f"({error})"]))
         else:
             body = f"[{kind}]"
+        quoted_id = (message.get('context') or {}).get('id') or False
+        # Meta may post a message again: its button is tapped once
+        if button and (not button['key'] or self.env['mail.message'].sudo().search_count([
+            ('om_social_account_id', '=', self.id), ('om_social_message_id', '=', message.get('id')),
+        ], limit=1)):
+            button = None
         # in the context: the modules that extend _om_whatsapp_receive keep working
-        self.with_context(om_whatsapp_user_id=user_id, om_whatsapp_username=username)._om_whatsapp_receive(
+        received = self.with_context(
+            om_whatsapp_user_id=user_id, om_whatsapp_username=username, om_whatsapp_button=button and button['key'],
+        )._om_whatsapp_receive(
             number, body,
             whatsapp_id=message.get('id'),
             attachments=attachments,
-            quoted_id=(message.get('context') or {}).get('id') or False,
+            quoted_id=quoted_id,
             profile_name=profile_name or False,
             voice=voice and bool(attachments),
         )
+        if received and button:
+            address = self._om_social_format_address(number) if number else False
+            document = self._om_social_find_document(address, quoted_id, user_ref=user_id)
+            template = self.env['mail.message'].sudo().search([
+                ('om_social_account_id', '=', self.id), ('om_social_message_id', '=', quoted_id),
+                ('om_whatsapp_template_id', '!=', False),
+            ], limit=1).om_whatsapp_template_id if quoted_id else self.env['om.whatsapp.template']
+            try:
+                with self.env.cr.savepoint():
+                    self._om_whatsapp_button_tapped(received, button['key'], button['text'], document, template)
+            except Exception:
+                # the message is kept, whatever an extension does of it
+                _logger.exception("WhatsApp button %s of %s not handled", button['key'], self.name)
+
+    def _om_social_receive_values(self):
+        values = super()._om_social_receive_values()
+        if button := self.env.context.get('om_whatsapp_button'):
+            values['om_whatsapp_button'] = button
+        return values
+
+    def _om_whatsapp_button_tapped(self, message, key, text, document, template):
+        """ The customer tapped a button: a quick reply of a template, or an
+        answer of an interactive message. Modules extend it to act on it; it
+        does nothing by itself.
+
+        :param message: the mail.message of the conversation
+        :param key: the key of the button, else its label
+        :param text: its label
+        :param document: the document the message answers, or None
+        :param template: the template of the button (om.whatsapp.template), or empty
+        """
+        self.ensure_one()
 
     # ------------------------------------------------------------
     # TEMPLATES
@@ -652,6 +834,9 @@ class OmWhatsappAccount(models.Model):
         try:
             with self.env.cr.savepoint():
                 return self._meta_sync_templates()
+        except SecretKeyError as error:
+            self._meta_secret_lost(error)
+            return 0
         except UserError as error:
             _logger.info("WhatsApp templates of %s not synced: %s", self.name, error)
             return 0
@@ -672,10 +857,16 @@ class OmWhatsappAccount(models.Model):
             status = data.get('status') if data.get('status') in dict(META_STATES) else 'PENDING'
             values = {'meta_status': status, 'meta_reason': data.get('rejected_reason') not in (None, 'NONE')
                       and data.get('rejected_reason') or False, 'meta_category': data.get('category')}
+            components = {c.get('type'): c for c in data.get('components') or []}
+            buttons = (components.get('BUTTONS') or {}).get('buttons') or []
             if template := known.get(data.get('id')):
+                if template.meta_status == 'draft' and not template._meta_is_reviewed(data):
+                    # changed in Odoo: Meta speaks of the text before, the new one waits for its submission
+                    continue
+                if buttons and not template.button_ids:
+                    values['button_ids'] = [fields.Command.create(b) for b in Template._meta_button_values(buttons)]
                 template.write(values)
                 continue
-            components = {c.get('type'): c for c in data.get('components') or []}
             text = (components.get('BODY') or {}).get('text') or ''
             Template.create({
                 **values,
@@ -690,6 +881,7 @@ class OmWhatsappAccount(models.Model):
                 'meta_footer': (components.get('FOOTER') or {}).get('text'),
                 # {{1}} until a field is set in its place, e.g. {{ object.partner_id.name }}
                 'body': META_VARIABLE.sub(lambda match: "{{ '%s' }}" % match.group(1), text),
+                'button_ids': [fields.Command.create(button) for button in Template._meta_button_values(buttons)],
             })
             created += 1
         return created

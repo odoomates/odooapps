@@ -13,15 +13,39 @@ GRAPH_URL = 'https://graph.facebook.com'
 GRAPH_VERSION = 'v23.0'
 TIMEOUT = 20
 
+# the limits of Meta that pass by themselves: the calls of the app (4), the
+# messages of the business account (80007) and of the number (130429): nothing
+# else goes for a while either
+ACCOUNT_LIMIT_CODES = {4, 80007, 130429}
+# too many messages to the same customer (131056)
+LIMIT_CODES = ACCOUNT_LIMIT_CODES | {131056}
+# a service of Meta down for a moment
+SERVICE_CODES = {2, 131016}
+# blocked for the quality of the messages or the policies, or kept back to
+# spare the customer: sending again makes it worse
+BLOCKED_CODES = {368, 131048, 131049}
+
 
 class MetaApiError(Exception):
-    """ An error of Meta, with its code, as its documentation lists them. """
+    """ An error of Meta, with its code, as its documentation lists them.
+    ``temporary``: Meta answered that it did not take the call, for a moment
+    only: it can be made again later. ``account_limit``: it would refuse the
+    other messages of the account now too. No answer (a timeout, a lost
+    connection) is never temporary: Meta may have done what was asked. """
 
-    def __init__(self, message, code=None, subcode=None, trace_id=None):
+    def __init__(self, message, code=None, subcode=None, trace_id=None, status=None):
         super().__init__(message)
         self.code = code
         self.subcode = subcode
         self.trace_id = trace_id
+        blocked = code in BLOCKED_CODES
+        self.account_limit = not blocked and (
+            code in ACCOUNT_LIMIT_CODES or (status == 429 and code not in LIMIT_CODES))
+        # a 5xx counts with an error of Meta in it only, not one of a proxy on
+        # the way; 504 is a timeout behind Meta
+        server_error = code is not None and status is not None and 500 <= status < 600 and status != 504
+        self.temporary = not blocked and (
+            self.account_limit or code in LIMIT_CODES or server_error or (code in SERVICE_CODES and status != 504))
 
 
 class MetaApi:
@@ -40,6 +64,14 @@ class MetaApi:
     def app_token(self):
         return f'{self.app_id}|{self.app_secret}'
 
+    def _hide_secrets(self, text):
+        """ Meta repeats a token it refuses in its error: not in the logs, nor
+        on the messages. """
+        for secret in (self.access_token, self.app_secret):
+            if secret:
+                text = text.replace(secret, '***')
+        return text
+
     def _request(self, method, path, params=None, json=None, token=None, files=None, data=None, headers=None):
         """ One call to the Graph API: the decoded answer, or MetaApiError. """
         url = f'{GRAPH_URL}/{self.version}/{path.lstrip("/")}'
@@ -49,7 +81,7 @@ class MetaApi:
                                         headers=headers, timeout=TIMEOUT)
         except requests.RequestException as error:
             # not the error itself: it holds the url, and some urls hold the token
-            raise MetaApiError(f"Meta could not be reached ({type(error).__name__}).") from error
+            raise MetaApiError(f"Meta could not be reached ({type(error).__name__}).") from None
         try:
             answer = response.json()
         except ValueError:
@@ -57,9 +89,10 @@ class MetaApi:
         if response.ok and 'error' not in answer:
             return answer
         error = answer.get('error') or {}
-        message = error.get('error_user_msg') or error.get('message') or response.reason
-        _logger.info("Meta %s %s: %s", method, path, error or response.status_code)
-        raise MetaApiError(message, error.get('code'), error.get('error_subcode'), error.get('fbtrace_id'))
+        message = self._hide_secrets(str(error.get('error_user_msg') or error.get('message') or response.reason))
+        _logger.info("Meta %s %s: %s", method, path, self._hide_secrets(str(error or response.status_code)))
+        raise MetaApiError(message, error.get('code'), error.get('error_subcode'), error.get('fbtrace_id'),
+                           status=response.status_code)
 
     # ------------------------------------------------------------
     # SETUP

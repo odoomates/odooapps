@@ -7,6 +7,7 @@ from markupsafe import Markup
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
+from odoo.addons.om_social_base.tools import SecretKeyError, SecretStore
 from odoo.addons.om_whatsapp.models.om_social_account import WEBHOOK_FIELDS
 from odoo.addons.om_whatsapp.tools import MetaApi, MetaApiError
 
@@ -48,9 +49,15 @@ class OmWhatsappMetaSetup(models.TransientModel):
         ('test', 'Test Message'),
     ], default='app', required=True)
     app_id = fields.Char('App ID')
-    app_secret = fields.Char('App Secret', groups='om_whatsapp_base.group_om_whatsapp_manager')
+    # written, never read back: the server reads them with _secret
+    app_secret = fields.Char(compute='_compute_secrets', inverse='_inverse_app_secret',
+                             groups='om_whatsapp_base.group_om_whatsapp_manager')
+    app_secret_encrypted = fields.Char(groups=fields.NO_ACCESS, readonly=True)
+    app_secret_saved = fields.Boolean(compute='_compute_app_secret_saved', compute_sudo=True)
     app_name = fields.Char('App', readonly=True)
-    access_token = fields.Char('Access Token', groups='om_whatsapp_base.group_om_whatsapp_manager')
+    access_token = fields.Char(compute='_compute_secrets', inverse='_inverse_access_token',
+                               groups='om_whatsapp_base.group_om_whatsapp_manager')
+    access_token_encrypted = fields.Char(groups=fields.NO_ACCESS, readonly=True)
     waba_id = fields.Char('WhatsApp Business Account ID')
     number_ids = fields.One2many('om.whatsapp.meta.setup.number', 'setup_id', string='Numbers Found')
     number_id = fields.Many2one('om.whatsapp.meta.setup.number', string='Number', domain="[('setup_id', '=', id)]")
@@ -72,6 +79,44 @@ class OmWhatsappMetaSetup(models.TransientModel):
     link_api_setup = fields.Char(compute='_compute_links')
     link_explorer = fields.Char(compute='_compute_links')
     link_system_users = fields.Char(compute='_compute_links')
+
+    def _compute_secrets(self):
+        self.app_secret = False
+        self.access_token = False
+
+    def _inverse_app_secret(self):
+        self._keep_secret('app_secret')
+
+    def _inverse_access_token(self):
+        self._keep_secret('access_token')
+
+    def _keep_secret(self, name):
+        for setup in self:
+            setup.sudo()[f'{name}_encrypted'] = SecretStore.encrypt(
+                (setup[name] or '').strip(), f'{self._name}:{setup.id}:{name}')
+
+    def _secret(self, name):
+        """ A secret typed in the assistant, now or on a page before; the App
+        Secret of the account when none was, for the same app. """
+        self.ensure_one()
+        if typed := (self[name] or '').strip():
+            return typed
+        if stored := self.sudo()[f'{name}_encrypted']:
+            try:
+                return SecretStore.decrypt(stored, f'{self._name}:{self._origin.id}:{name}')
+            except ValueError as error:
+                raise UserError(self.env._("The key of this server changed: open the assistant again.")) from error
+        if name == 'app_secret' and (self.app_id or '').strip() == self.account_id.sudo().meta_app_id:
+            return self.account_id._om_social_secret('meta_app_secret') or ''
+        return ''
+
+    @api.depends('app_id', 'account_id')
+    def _compute_app_secret_saved(self):
+        for setup in self:
+            try:
+                setup.app_secret_saved = bool(setup.app_id and setup._secret('app_secret'))
+            except UserError:
+                setup.app_secret_saved = False
 
     @api.depends('step')
     def _compute_progress(self):
@@ -127,10 +172,13 @@ class OmWhatsappMetaSetup(models.TransientModel):
     def _onchange_access_token(self):
         """ The checks of Connect, told at once: valid, for this app, with
         both permissions. """
-        if not (self.access_token or '').strip() or not self.app_id or not self.app_secret:
+        if not (self.access_token or '').strip() or not self.app_id:
             self.token_check = False
             return
         try:
+            if not self._secret('app_secret'):
+                self.token_check = False
+                return
             token = self._check_token()
         except UserError as error:
             self.token_check = self._check_html(False, error.args[0])
@@ -154,11 +202,12 @@ class OmWhatsappMetaSetup(models.TransientModel):
     def default_get(self, fields):
         values = super().default_get(fields)
         if account_id := values.get('account_id'):
-            # default_get is open to anyone: the secret only goes to who may change the account
+            # default_get is open to anyone: the app only goes to who may change the account; its
+            # secret stays on the server
             account = self.env['om.social.account'].browse(account_id)
             self._check_account(account)
             account = account.sudo()
-            values.update(app_id=account.meta_app_id, app_secret=account.meta_app_secret)
+            values.update(app_id=account.meta_app_id)
         return values
 
     def _check_account(self, account):
@@ -183,8 +232,8 @@ class OmWhatsappMetaSetup(models.TransientModel):
 
     def _api(self):
         self.ensure_one()
-        return MetaApi(self.env, access_token=(self.access_token or '').strip(), app_id=(self.app_id or '').strip(),
-                       app_secret=(self.app_secret or '').strip())
+        return MetaApi(self.env, access_token=self._secret('access_token'), app_id=(self.app_id or '').strip(),
+                       app_secret=self._secret('app_secret'))
 
     def action_back(self):
         self.ensure_one()
@@ -212,8 +261,12 @@ class OmWhatsappMetaSetup(models.TransientModel):
         """ Meta answers with the name of the app: the App ID and the App
         Secret go together. """
         self.ensure_one()
-        self.app_secret = (self.app_secret or '').strip()
-        if not self.app_secret:
+        try:
+            secret = self._secret('app_secret')
+        except SecretKeyError:
+            # the one of the account is lost: a new one is needed
+            secret = ''
+        if not secret:
             raise UserError(_("Paste the App Secret, copied from the settings of your app."))
         try:
             app = self._api().get_app()
@@ -221,7 +274,7 @@ class OmWhatsappMetaSetup(models.TransientModel):
             raise UserError(_("Meta does not know this App Secret with this App ID: copy the App Secret again (Show, "
                               "then copy), from the same app.\n\nMeta says: %(error)s", error=error)) from error
         self.app_name = app.get('name')
-        self._keep({'meta_app_secret': self.app_secret})
+        self._keep({'meta_app_secret': secret})
         return self._go('token')
 
     def _keep(self, values):
@@ -242,7 +295,6 @@ class OmWhatsappMetaSetup(models.TransientModel):
         once. """
         self.ensure_one()
         self.account_id.check_access('write')
-        self.access_token = (self.access_token or '').strip()
         if not self._waba_ids(self._check_token()):
             return self._go('waba')
         self.waba_id = False
@@ -267,7 +319,7 @@ class OmWhatsappMetaSetup(models.TransientModel):
     def _check_token(self):
         """ What Meta says of the token, refused with what to do. """
         self.ensure_one()
-        if not self.access_token:
+        if not self._secret('access_token'):
             raise UserError(_("Paste the token copied from the page of Meta."))
         api = self._api()
         try:
@@ -359,11 +411,12 @@ class OmWhatsappMetaSetup(models.TransientModel):
         account = self.account_id.sudo()
         number = self.number_id
         account._meta_take_number(number.phone_number_id, number.display_phone_number)
+        known_pin = account.meta_pin
         account.write({
             'provider': 'meta',
             'meta_app_id': self.app_id.strip(),
-            'meta_app_secret': self.app_secret.strip(),
-            'meta_access_token': self.access_token.strip(),
+            'meta_app_secret': self._secret('app_secret'),
+            'meta_access_token': self._secret('access_token'),
             'meta_token_expires': self._token_expiry(token),
             'meta_waba_id': number.waba_id,
             'meta_waba_name': number.waba_name,
@@ -372,7 +425,7 @@ class OmWhatsappMetaSetup(models.TransientModel):
             'meta_quality_rating': number.quality_rating,
             'meta_messaging_limit': number.messaging_limit,
             'phone': number.display_phone_number,
-            'meta_pin': account.meta_pin or ''.join(secrets.choice('0123456789') for _i in range(6)),
+            'meta_pin': known_pin or ''.join(secrets.choice('0123456789') for _i in range(6)),
         })
         api = account._meta_api()
         steps = []
@@ -385,7 +438,13 @@ class OmWhatsappMetaSetup(models.TransientModel):
                               self.env._("Meta says: %(error)s", error=account._meta_explain(error))))
 
         def register():
-            api.register_phone_number(number.phone_number_id, account.meta_pin)
+            try:
+                api.register_phone_number(number.phone_number_id, account.meta_pin)
+            except MetaApiError:
+                if not known_pin:
+                    # not the PIN of the number: none is kept
+                    account.meta_pin = False
+                raise
             return self.env._("Two-step verification PIN %(pin)s: keep it, Meta asks for it to move the number.",
                               pin=account.meta_pin)
 
@@ -395,7 +454,7 @@ class OmWhatsappMetaSetup(models.TransientModel):
                 raise MetaApiError(account._meta_unreachable_message())
             if not account._meta_database_reachable():
                 raise MetaApiError(account._meta_database_message())
-            api.set_webhook(account.meta_webhook_url, account.meta_verify_token, WEBHOOK_FIELDS)
+            api.set_webhook(account.meta_webhook_url, account._meta_webhook_token(), WEBHOOK_FIELDS)
             return account.meta_webhook_url
 
         def test_message():
@@ -477,7 +536,6 @@ class OmWhatsappMetaSetup(models.TransientModel):
         """ The token of a system user, which never expires, for the same
         WhatsApp account. """
         self.ensure_one()
-        self.access_token = (self.access_token or '').strip()
         token = self._check_token()
         self._check_account(self.account_id)
         account = self.account_id.sudo()
@@ -496,7 +554,7 @@ class OmWhatsappMetaSetup(models.TransientModel):
             raise UserError(_("This token does not reach the WhatsApp account %(account)s: give it to the system user "
                               "(Assign assets), then make the token again.",
                               account=account.meta_waba_name or account.meta_waba_id))
-        account.write({'meta_access_token': self.access_token, 'meta_token_expires': False})
+        account.write({'meta_access_token': self._secret('access_token'), 'meta_token_expires': False})
         account._meta_check()
         return {'type': 'ir.actions.act_window_close'}
 
