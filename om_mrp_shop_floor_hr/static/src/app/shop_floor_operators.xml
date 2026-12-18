@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_mrp_shop_floor_hr.Header" t-inherit="om_mrp_shop_floor.Header" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_om_sf_tools')]" position="inside">
+            <button class="btn o_om_sf_icon o_om_sf_operator d-flex align-items-center gap-1" title="Operator" aria-label="Operator"
+                    t-on-click="() => this.openOperators()">
+                <i class="oi" data-icon="person"/>
+                <span class="text-truncate" t-if="this.operator" t-out="this.operator.name"/>
+                <span t-else="">Sign in</span>
+            </button>
+        </xpath>
+    </t>
+
+    <t t-name="om_mrp_shop_floor_hr.DialogBody" t-inherit="om_mrp_shop_floor.DialogBody" t-inherit-mode="extension">
+        <xpath expr="//t[@t-if=&quot;dialog.type === 'keypad'&quot;]" position="before">
+            <t t-if="dialog.type === 'operators'">
+                <h3>Who is working?</h3>
+                <p class="text-muted">Scan your badge, or choose your name and type your PIN.</p>
+                <div t-if="this.crew.list.length" class="o_om_sf_choices mb-3">
+                    <div t-foreach="this.crew.list" t-as="operator" t-key="operator.id" class="d-flex gap-2">
+                        <button class="btn o_om_sf_main flex-grow-1 o_om_sf_crew" t-att-class="operator.id === this.crew.currentId ? 'btn-primary' : 'btn-light'"
+                                t-on-click="() => { this.closeDialog(); this.chooseOperator(operator.id); }" t-out="operator.name"/>
+                        <button class="btn btn-light o_om_sf_main" title="Sign out" aria-label="Sign out" t-on-click="() => this.signOut(operator.id)">
+                            <i class="oi" data-icon="logout"/>
+                        </button>
+                    </div>
+                </div>
+                <input type="search" class="form-control o_om_sf_search mb-3" placeholder="Search a name" t-on-input="this.onOperatorSearch"/>
+                <div class="o_om_sf_people">
+                    <button t-foreach="dialog.employees" t-as="employee" t-key="employee.id" class="btn btn-light o_om_sf_main o_om_sf_employee"
+                            t-on-click="() => this.askPin(employee)" t-out="employee.name"/>
+                </div>
+            </t>
+            <t t-if="dialog.type === 'pin'">
+                <h3>PIN of <t t-out="dialog.employee.name"/></h3>
+                <div class="o_om_sf_keypad_value">
+                    <input type="password" inputmode="none" autocomplete="off" class="form-control" aria-label="PIN" t-att-value="dialog.pin"
+                           t-on-input="this.onPinInput" t-on-keydown="this.onPinKey"/>
+                </div>
+                <div class="o_om_sf_keypad">
+                    <button t-foreach="['7', '8', '9', '4', '5', '6', '1', '2', '3']" t-as="key" t-key="key" class="btn btn-light" t-on-click="() => this.pinPress(key)" t-out="key"/>
+                    <span/>
+                    <button class="btn btn-light" t-on-click="() => this.pinPress('0')">0</button>
+                    <button class="btn btn-light" title="Delete" aria-label="Delete" t-on-click="() => this.pinPress('back')"><i class="oi" data-icon="backspace"/></button>
+                </div>
+                <button class="btn btn-primary o_om_sf_main w-100 mt-3 o_om_sf_pin_ok" t-on-click="() => this.confirmPin()">OK</button>
+            </t>
+        </xpath>
+    </t>
+</templates>
