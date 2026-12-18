@@ -1,6 +1,6 @@
 {
     'name': 'Readonly Users',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'author': 'Odoo Mates',
     'category': 'Tools',
     'description': 'Completely free. One checkbox on the user form makes a user read only: they open and read '

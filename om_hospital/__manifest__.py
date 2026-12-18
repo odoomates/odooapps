@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 18 Development Tutorials',
-    'version': '18.0.3.0.0',
+    'version': '18.0.3.0.1',
     'summary': 'Learn Odoo 18 development: eLearning courses with the Odoo Mates videos, and a hospital app to build',
     'description': """
 Learn Odoo 18 development inside your own Odoo: six eLearning courses with the

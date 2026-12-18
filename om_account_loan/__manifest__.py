@@ -1,6 +1,6 @@
 {
     'name': 'Loans and Leases',
-    'version': '1.0.0',
+    'version': '1.0.1',
     'category': 'Accounting',
     'summary': 'Bank loans and leases: amortization schedule, drawdowns in tranches, instalments, early '
                'repayment, floating rates, lease liability and lessor bills, withholding tax on the interest, '

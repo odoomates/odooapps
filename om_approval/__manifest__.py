@@ -1,6 +1,6 @@
 {
     'name': 'Approvals - Multi-Level Approval for Any Button',
-    'version': '1.1.2',
+    'version': '1.1.3',
     'category': 'Productivity',
     'summary': 'Multi-level approvals for quotations, purchase orders, vendor bills, payments, transfers and any '
                'button of any app, without code: amount limits, several approvers, locked records',

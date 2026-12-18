@@ -1,6 +1,6 @@
 {
     'name': 'Loans and Leases in the Cash Forecast',
-    'version': '1.0.0',
+    'version': '1.0.1',
     'category': 'Accounting',
     'summary': 'The instalments of the loans and the payments of the leases in the cash forecast',
     'description': 'Bridge between Loans and Leases and Cash Forecast: the instalments still to pay of the '

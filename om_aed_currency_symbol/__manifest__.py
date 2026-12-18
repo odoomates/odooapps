@@ -1,7 +1,7 @@
 # Part of om_aed_currency_symbol (Odoo Mates). License: LGPL-3.
 {
     'name': 'UAE Dirham Symbol (AED)',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
