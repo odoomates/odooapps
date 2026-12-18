@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="mrp_production_view_search_schedule" model="ir.ui.view">
+        <field name="name">mrp.production.search.schedule</field>
+        <field name="model">mrp.production</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <search string="Schedule">
+                <field name="name" string="Manufacturing Order" filter_domain="['|', ('name', 'ilike', self), ('origin', 'ilike', self)]"/>
+                <field name="product_id"/>
+                <field name="move_raw_ids" string="Component" filter_domain="[('move_raw_ids.product_id', 'ilike', self)]"/>
+                <field name="user_id"/>
+                <filter string="Not Finished" name="open" domain="[('state', 'in', ('confirmed', 'progress', 'to_close'))]"/>
+                <filter string="In Progress" name="progress" domain="[('state', '=', 'progress')]"/>
+                <filter string="Done" name="done" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter string="Work Orders to Plan" name="to_plan" domain="[('schedule_to_plan', '=', True)]"/>
+                <filter string="Late Orders" name="late_orders" domain="[('schedule_is_late', '=', True)]"
+                    help="Orders that end after their deadline"/>
+                <filter string="Conflicts" name="conflicts" domain="[('workorder_ids.schedule_has_conflict', '=', True)]"/>
+                <filter string="Broken Dependencies" name="issues" domain="[('workorder_ids.schedule_broken_dependency', '=', True)]"/>
+                <filter string="Missing Components" name="missing_components"
+                    domain="[('components_availability_state', 'in', ('late', 'unavailable'))]"/>
+                <group>
+                    <filter string="Product" name="group_product" context="{'group_by': 'product_id'}"/>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Responsible" name="group_user" context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="mrp_production_view_gantt" model="ir.ui.view">
+        <field name="name">mrp.production.gantt</field>
+        <field name="model">mrp.production</field>
+        <field name="arch" type="xml">
+            <gantt string="Manufacturing Orders"
+                   js_class="om_mrp_schedule_gantt"
+                   date_start="date_start"
+                   date_stop="date_finished"
+                   default_scale="month"
+                   scales="day,week,month"
+                   default_group_by="product_id"
+                   default_order="date_start"
+                   color="schedule_color"
+                   progress="schedule_progress"
+                   dependency_field="schedule_component_order_ids"
+                   decoration-danger="schedule_alert_level == 'danger'"
+                   decoration-striped="schedule_to_plan"
+                   create="0" delete="0" plan="0">
+                <field name="state"/>
+                <field name="schedule_locked"/>
+                <field name="schedule_stamp"/>
+                <field name="schedule_alerts"/>
+                <field name="schedule_alert_level"/>
+                <field name="schedule_to_plan"/>
+                <templates>
+                    <t t-name="popover-header"><field name="name"/></t>
+                    <t t-name="gantt-popover">
+                        <div><field name="product_id" options="{'no_open': True}"/></div>
+                        <div class="d-flex gap-2"><span class="fw-bold">Quantity</span><field name="product_qty"/><field name="uom_id" options="{'no_open': True}"/></div>
+                        <div class="d-flex gap-2">
+                            <i class="oi oi-fw text-muted lh-base" data-icon="calendar_today" title="Dates"/>
+                            <field name="date_start"/><span>-</span><field name="date_finished"/>
+                        </div>
+                        <div class="d-flex gap-2" t-if="record.date_deadline.raw_value"><span class="fw-bold">Deadline</span><field name="date_deadline"/></div>
+                        <div class="d-flex gap-2"><span class="fw-bold">Status</span><field name="state"/></div>
+                        <div class="d-flex gap-2" t-if="record.components_availability.raw_value"><span class="fw-bold">Components</span><field name="components_availability"/></div>
+                        <div t-if="record.schedule_to_plan.raw_value" class="text-muted">Some work orders are not planned.</div>
+                        <div t-if="record.schedule_alert_text.raw_value" class="text-danger mt-1" style="white-space: pre-line;"><field name="schedule_alert_text"/></div>
+                        <div t-if="record.schedule_locked.raw_value" class="text-muted small mt-1">Started or finished: it cannot be moved.</div>
+                    </t>
+                </templates>
+            </gantt>
+        </field>
+    </record>
+
+    <record id="action_mrp_production_schedule" model="ir.actions.act_window">
+        <field name="name">Manufacturing Order Schedule</field>
+        <field name="res_model">mrp.production</field>
+        <field name="path">manufacturing-order-schedule</field>
+        <field name="view_mode">gantt,list,form</field>
+        <field name="view_ids" eval="[
+            (5, 0, 0),
+            (0, 0, {'view_mode': 'gantt', 'view_id': ref('mrp_production_view_gantt'), 'sequence': 1}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('mrp.mrp_production_tree_view'), 'sequence': 2}),
+            (0, 0, {'view_mode': 'form', 'sequence': 3})]"/>
+        <field name="search_view_id" ref="mrp_production_view_search_schedule"/>
+        <field name="domain">[('state', '!=', 'cancel')]</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No manufacturing order yet</p>
+            <p>Manufacturing orders show here from their start to their end.</p>
+        </field>
+    </record>
+
+    <record id="action_mrp_production_replan" model="ir.actions.server">
+        <field name="name">Replan</field>
+        <field name="model_id" ref="mrp.model_mrp_production"/>
+        <field name="binding_model_id" ref="mrp.model_mrp_production"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="group_ids" eval="[(4, ref('mrp.group_mrp_routings'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_schedule_replan()</field>
+    </record>
+
+    <record id="action_mrp_production_backward" model="ir.actions.server">
+        <field name="name">Plan Backwards from Deadline</field>
+        <field name="model_id" ref="mrp.model_mrp_production"/>
+        <field name="binding_model_id" ref="mrp.model_mrp_production"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="group_ids" eval="[(4, ref('mrp.group_mrp_routings'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_schedule_backward()</field>
+    </record>
+
+    <record id="action_mrp_production_unplan" model="ir.actions.server">
+        <field name="name">Unplan</field>
+        <field name="model_id" ref="mrp.model_mrp_production"/>
+        <field name="binding_model_id" ref="mrp.model_mrp_production"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[(4, ref('mrp.group_mrp_routings'))]"/>
+        <field name="state">code</field>
+        <field name="code">records.action_schedule_unplan()</field>
+    </record>
+
+</odoo>

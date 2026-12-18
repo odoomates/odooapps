@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="mrp_workorder_view_search_schedule" model="ir.ui.view">
+        <field name="name">mrp.workorder.search.schedule</field>
+        <field name="model">mrp.workorder</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <search string="Schedule">
+                <field name="production_id"/>
+                <field name="name" string="Operation"/>
+                <field name="workcenter_id"/>
+                <field name="product_id"/>
+                <field name="move_raw_ids" string="Component" filter_domain="[('move_raw_ids.product_id', 'ilike', self)]"/>
+                <filter string="Not Finished" name="open" domain="[('state', 'in', ('blocked', 'ready', 'progress'))]"/>
+                <filter string="Blocked" name="blocked" domain="[('state', '=', 'blocked')]"/>
+                <filter string="To Do" name="ready" domain="[('state', '=', 'ready')]"/>
+                <filter string="In Progress" name="progress" domain="[('state', '=', 'progress')]"/>
+                <filter string="Done" name="finish" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter string="Conflicts" name="conflicts" domain="[('schedule_has_conflict', '=', True)]"/>
+                <filter string="Broken Dependencies" name="issues" domain="[('schedule_broken_dependency', '=', True)]"/>
+                <filter string="Missing Components" name="missing_components" domain="[('schedule_missing_components', '=', True)]"/>
+                <filter string="Late Orders" name="late_orders" domain="[('schedule_is_late', '=', True)]"
+                    help="Orders that end after their deadline"/>
+                <group>
+                    <filter string="Work Center" name="group_workcenter" context="{'group_by': 'workcenter_id'}"/>
+                    <filter string="Manufacturing Order" name="group_production" context="{'group_by': 'production_id'}"/>
+                    <filter string="Product" name="group_product" context="{'group_by': 'product_id'}"/>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="mrp_workorder_view_gantt" model="ir.ui.view">
+        <field name="name">mrp.workorder.gantt</field>
+        <field name="model">mrp.workorder</field>
+        <field name="arch" type="xml">
+            <gantt string="Work Orders"
+                   js_class="om_mrp_schedule_gantt"
+                   date_start="date_start"
+                   date_stop="date_finished"
+                   default_scale="week"
+                   scales="day,week,month"
+                   default_group_by="workcenter_id"
+                   default_order="date_start"
+                   color="schedule_color"
+                   progress="progress"
+                   dependency_field="blocked_by_workorder_ids"
+                   progress_bar="workcenter_id"
+                   decoration-danger="schedule_alert_level == 'danger'"
+                   display_unavailability="1"
+                   precision="{'day': 'hour:quarter'}"
+                   create="0" delete="0" plan="0">
+                <field name="state"/>
+                <field name="workcenter_id"/>
+                <field name="production_id"/>
+                <field name="schedule_locked"/>
+                <field name="schedule_stamp"/>
+                <field name="schedule_alerts"/>
+                <field name="schedule_alert_level"/>
+                <templates>
+                    <t t-name="popover-header"><field name="production_id" options="{'no_open': True}"/></t>
+                    <t t-name="gantt-popover">
+                        <div class="fw-bold"><field name="name"/></div>
+                        <div><field name="product_id" options="{'no_open': True}"/></div>
+                        <div class="d-flex gap-2">
+                            <i class="oi oi-fw text-muted lh-base" data-icon="calendar_today" title="Dates"/>
+                            <field name="date_start"/><span>-</span><field name="date_finished"/>
+                        </div>
+                        <div class="d-flex gap-2"><span class="fw-bold">Work Center</span><field name="workcenter_id" options="{'no_open': True}"/></div>
+                        <div class="d-flex gap-2"><span class="fw-bold">Status</span><field name="state"/></div>
+                        <div class="d-flex gap-2"><span class="fw-bold">Expected Duration</span><field name="duration_expected" widget="float_time" options="{'unit': 'minutes'}"/></div>
+                        <div class="d-flex gap-2" t-if="record.duration.raw_value"><span class="fw-bold">Real Duration</span><field name="duration" widget="float_time" options="{'unit': 'minutes'}"/></div>
+                        <div t-if="record.schedule_alert_text.raw_value" class="text-danger mt-1" style="white-space: pre-line;"><field name="schedule_alert_text"/></div>
+                        <div t-if="record.schedule_locked.raw_value" class="text-muted small mt-1">Started or finished: it cannot be moved.</div>
+                        <div class="d-flex gap-2 mt-2">
+                            <button name="action_schedule_open_order" type="object" class="btn btn-sm btn-secondary">Open Order</button>
+                            <t t-if="!record.schedule_locked.raw_value">
+                                <button name="action_schedule_replan" type="object" class="btn btn-sm btn-secondary">Replan</button>
+                                <button name="action_schedule_unplan" type="object" class="btn btn-sm btn-secondary">Unplan</button>
+                            </t>
+                        </div>
+                    </t>
+                </templates>
+            </gantt>
+        </field>
+    </record>
+
+    <record id="action_mrp_workorder_schedule" model="ir.actions.act_window">
+        <field name="name">Work Order Schedule</field>
+        <field name="res_model">mrp.workorder</field>
+        <field name="path">work-order-schedule</field>
+        <field name="view_mode">gantt,list,form</field>
+        <field name="view_ids" eval="[
+            (5, 0, 0),
+            (0, 0, {'view_mode': 'gantt', 'view_id': ref('mrp_workorder_view_gantt'), 'sequence': 1}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('mrp.mrp_production_workorder_tree_view'), 'sequence': 2}),
+            (0, 0, {'view_mode': 'form', 'sequence': 3})]"/>
+        <field name="search_view_id" ref="mrp_workorder_view_search_schedule"/>
+        <field name="domain">[('production_state', 'not in', ('draft', 'cancel')), ('state', '!=', 'cancel')]</field>
+        <field name="context">{'display_complete_name': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No work orders planned yet</p>
+            <p>Confirm a manufacturing order with operations, then plan it from the schedule.</p>
+        </field>
+    </record>
+
+    <record id="action_mrp_workorder_replan" model="ir.actions.server">
+        <field name="name">Replan</field>
+        <field name="model_id" ref="mrp.model_mrp_workorder"/>
+        <field name="binding_model_id" ref="mrp.model_mrp_workorder"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[(4, ref('mrp.group_mrp_routings'))]"/>
+        <field name="state">code</field>
+        <field name="code">records.action_schedule_replan()</field>
+    </record>
+
+</odoo>
