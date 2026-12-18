@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_commission_line_view_form_pos" model="ir.ui.view">
+        <field name="name">om.commission.line.form.pos</field>
+        <field name="model">om.commission.line</field>
+        <field name="inherit_id" ref="om_sale_commission.om_commission_line_view_form"/>
+        <field name="arch" type="xml">
+            <button name="action_open_source" position="attributes">
+                <attribute name="invisible">not move_id and not order_id and not pos_order_id</attribute>
+            </button>
+            <field name="order_id" position="after">
+                <field name="pos_order_id" invisible="not pos_order_id"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="om_commission_line_view_search_pos" model="ir.ui.view">
+        <field name="name">om.commission.line.search.pos</field>
+        <field name="model">om.commission.line</field>
+        <field name="inherit_id" ref="om_sale_commission.om_commission_line_view_search"/>
+        <field name="arch" type="xml">
+            <field name="order_id" position="after">
+                <field name="pos_order_id"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>
