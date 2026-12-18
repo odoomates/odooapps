@@ -18,6 +18,13 @@
                 </header>
             </xpath>
             <xpath expr="//sheet/div[hasclass('oe_title')]" position="before">
+                <div class="alert alert-danger" role="alert" groups="base.group_system"
+                     invisible="provider != 'device' or not device_secret_lost">
+                    The secret of the WhatsApp Bridge cannot be read with the key of this server: the database comes
+                    from another server, or the key changed. Make a new one, then start the bridge again with it.
+                    <button name="action_device_new_secret" type="object" string="New Bridge Secret"
+                            class="btn-link p-0"/>
+                </div>
                 <div class="alert alert-info" role="alert" invisible="provider != 'device' or device_state == 'linked'">
                     <b>Link your WhatsApp in a few steps</b>
                     <ol class="mb-1 mt-2">

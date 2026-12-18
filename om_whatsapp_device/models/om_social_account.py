@@ -18,11 +18,13 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 from odoo.tools import config
 
+from odoo.addons.om_social_base.tools import SecretKeyError, SecretStore
 from odoo.addons.om_whatsapp_device.tools import BridgeError, WhatsappBridge
 
 _logger = logging.getLogger(__name__)
 
 WEBHOOK_PATH = '/om_whatsapp_device/webhook'
+SECRET_PARAMETER = 'om_whatsapp_device.secret'
 BRIDGE_DIR = Path(__file__).resolve().parent.parent / 'bridge'
 DEFAULT_BRIDGE_URL = 'http://127.0.0.1:8077'
 # what the WhatsApp Bridge says of a session, as the state of the account
@@ -80,6 +82,7 @@ class OmWhatsappAccount(models.Model):
                                     help="A random pause of a person between two messages.")
     device_secret = fields.Char('Secret of the Bridge', compute='_compute_device_secret',
                                 groups='base.group_system')
+    device_secret_lost = fields.Boolean(compute='_compute_device_secret', groups='base.group_system')
 
     _device_key_unique = models.Constraint('unique (device_key)', 'A session is the session of one account.')
 
@@ -92,21 +95,62 @@ class OmWhatsappAccount(models.Model):
             account.can_send_unattended = True
 
     def _compute_device_secret(self):
-        self.device_secret = self._device_bridge_secret()
+        try:
+            self.device_secret = self._device_bridge_secret()
+            self.device_secret_lost = False
+        except SecretKeyError:
+            self.device_secret = False
+            self.device_secret_lost = True
 
     @api.model
     def _device_bridge_secret(self):
-        """ The secret shared with the WhatsApp Bridge: made on first use. """
+        """ The secret shared with the WhatsApp Bridge: made on first
+        use, encrypted in the database.
+
+        :raise SecretKeyError: the key of this server does not open it
+        """
         params = self.env['ir.config_parameter'].sudo()
-        secret = params.get_str('om_whatsapp_device.secret')
-        if not secret:
+        stored = params.get_str(SECRET_PARAMETER)
+        if not stored:
             secret = secrets.token_urlsafe(32)
-            params.set_str('om_whatsapp_device.secret', secret)
-        return secret
+            params.set_str(SECRET_PARAMETER, SecretStore.encrypt(secret, SECRET_PARAMETER))
+            return secret
+        if not SecretStore.is_encrypted(stored):
+            # set by hand in the system parameters
+            return stored
+        try:
+            return SecretStore.decrypt(stored, SECRET_PARAMETER)
+        except ValueError as error:
+            raise SecretKeyError(self.env._(
+                "The secret of the WhatsApp Bridge cannot be read with the key of this server: the database comes from "
+                "another server, or the key changed. An administrator clicks New Bridge Secret on the account, then "
+                "starts the bridge again with it; or put the key back.")) from error
+
+    def action_device_new_secret(self):
+        """ A new secret for the bridge, when the one of the database does not
+        open any more: the bridge starts again with it. """
+        if not self.env.user._is_system():
+            raise AccessError(self.env._("Only an administrator of Odoo changes the secret of the WhatsApp Bridge."))
+        self.env['ir.config_parameter'].sudo().set_str(SECRET_PARAMETER, False)
+        self._device_bridge_secret()
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {'type': 'success', 'sticky': True,
+                       'message': self.env._("New secret made: stop the WhatsApp Bridge if it runs, then start it "
+                                             "again, from here or as a service with the secret of the tab WhatsApp QR "
+                                             "in OM_WA_SECRET."),
+                       'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}},
+        }
 
     def _device_bridge(self):
+        """ :raise BridgeError: its secret does not open with the key of this server """
         self.ensure_one()
-        return WhatsappBridge(self.sudo().device_bridge_url or DEFAULT_BRIDGE_URL, self._device_bridge_secret())
+        try:
+            secret = self._device_bridge_secret()
+        except SecretKeyError as error:
+            raise BridgeError(str(error)) from error
+        return WhatsappBridge(self.sudo().device_bridge_url or DEFAULT_BRIDGE_URL, secret)
 
     def _device_webhook_url(self):
         """ The bridge runs on this server: it calls Odoo on this server,
@@ -401,7 +445,11 @@ class OmWhatsappAccount(models.Model):
             notifications._om_social_set_status('failed', _(
                 "%(account)s is not linked to WhatsApp: link it on the account.", account=self.name))
             return
-        bridge = self._device_bridge()
+        try:
+            bridge = self._device_bridge()
+        except BridgeError as error:
+            notifications._om_social_set_status('failed', str(error))
+            return
         for notification in notifications:
             message = notification.mail_message_id.sudo()
             files = [{

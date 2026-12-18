@@ -6,6 +6,7 @@ import logging
 from odoo import SUPERUSER_ID, http
 from odoo.http import request
 
+from odoo.addons.om_social_base.tools import SecretKeyError
 from odoo.addons.om_whatsapp_device.models.om_social_account import WEBHOOK_PATH
 
 _logger = logging.getLogger(__name__)
@@ -21,7 +22,11 @@ class OmWhatsappDeviceWebhook(http.Controller):
         body = request.httprequest.get_data()
         env = request.env(user=SUPERUSER_ID)
         Account = env['om.social.account'].with_context(active_test=False)
-        secret = Account._device_bridge_secret().encode()
+        try:
+            secret = Account._device_bridge_secret().encode()
+        except SecretKeyError as error:
+            _logger.warning("WhatsApp Bridge: a call not read: %s", error)
+            return request.make_response('Service Unavailable', status=503)
         expected = 'sha256=' + hmac.new(secret, body, hashlib.sha256).hexdigest()
         if not hmac.compare_digest(expected, request.httprequest.headers.get('X-Signature-256', '')):
             _logger.warning("WhatsApp Bridge: a call not signed with its secret, ignored")
