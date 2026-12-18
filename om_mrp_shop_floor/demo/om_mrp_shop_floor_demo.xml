@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mrp.mrp_routing_workcenter_5" model="mrp.routing.workcenter">
+        <field name="om_instructions"><![CDATA[<p>Work on the felt mat: the table top scratches easily.</p>]]></field>
+    </record>
+
+    <record id="step_desk_prepare" model="om.mrp.operation.step">
+        <field name="operation_id" ref="mrp.mrp_routing_workcenter_5"/>
+        <field name="sequence">10</field>
+        <field name="name">Lay the table top upside down</field>
+        <field name="kind">info</field>
+        <field name="note"><![CDATA[<p>Put the table top on the felt, the four holes up.</p>]]></field>
+        <field name="image" type="bytes" file="mrp/static/img/table.png"/>
+        <field name="document" type="bytes" file="mrp/static/img/assebly-worksheet.pdf"/>
+        <field name="document_name">worksheet.pdf</field>
+    </record>
+    <record id="step_desk_legs" model="om.mrp.operation.step">
+        <field name="operation_id" ref="mrp.mrp_routing_workcenter_5"/>
+        <field name="sequence">20</field>
+        <field name="name">Screw the four legs by hand</field>
+        <field name="kind">tick</field>
+        <field name="note"><![CDATA[<ul><li>One bolt and four screws for each leg.</li><li>Do not tighten yet.</li></ul>]]></field>
+    </record>
+    <record id="step_desk_height" model="om.mrp.operation.step">
+        <field name="operation_id" ref="mrp.mrp_routing_workcenter_5"/>
+        <field name="sequence">30</field>
+        <field name="name">Measure the height</field>
+        <field name="kind">number</field>
+        <field name="unit">cm</field>
+        <field name="note"><![CDATA[<p>From the floor to the top, in the middle of the long side.</p>]]></field>
+    </record>
+</odoo>

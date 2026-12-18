@@ -1,0 +1,465 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_mrp_shop_floor.App">
+        <div class="o_om_shop_floor h-100 d-flex flex-column">
+            <t t-call="om_mrp_shop_floor.Header"/>
+            <t t-if="this.state.feedback">
+                <div class="o_om_sf_feedback d-flex align-items-center gap-2 px-3 py-2" role="status"
+                     t-att-class="'o_om_sf_feedback_' + this.state.feedback.type"
+                     t-on-click="() => this.state.feedback = null">
+                    <i class="oi" t-att-data-icon="this.state.feedback.type === 'error' ? 'error' : this.state.feedback.type === 'warning' ? 'warning' : 'check_circle'"/>
+                    <span class="flex-grow-1" t-out="this.state.feedback.message"/>
+                    <i class="oi" data-icon="close"/>
+                </div>
+            </t>
+            <div t-if="this.state.camera" class="o_om_sf_camera">
+                <BarcodeVideoScanner facingMode="'environment'" onResult="(barcode) => this.onScan(barcode)"
+                                     onError.bind="this.onCameraError" delayBetweenScan="1500"/>
+            </div>
+            <t t-if="this.state.screen === 'home'" t-call="om_mrp_shop_floor.Home"/>
+            <t t-elif="this.state.screen === 'board'" t-call="om_mrp_shop_floor.Board"/>
+            <t t-elif="this.state.screen === 'job'" t-call="om_mrp_shop_floor.Job"/>
+            <t t-if="this.state.dialog" t-call="om_mrp_shop_floor.Dialog"/>
+            <div t-if="this.state.busy" class="o_om_sf_busy"/>
+        </div>
+    </t>
+
+    <t t-name="om_mrp_shop_floor.Header">
+        <header class="o_om_sf_header d-flex align-items-center gap-2 px-2">
+            <button t-if="this.state.screen === 'job'" class="btn o_om_sf_icon" title="Back" aria-label="Back"
+                    t-on-click="() => this.leaveJob()">
+                <i class="oi" data-icon="arrow_back"/>
+            </button>
+            <div class="flex-grow-1 text-truncate ps-1">
+                <t t-if="this.state.screen === 'home'">
+                    <div class="o_om_sf_title">Shop Floor</div>
+                    <div class="o_om_sf_subtitle" t-out="this.state.home.company"/>
+                </t>
+                <t t-elif="this.state.screen === 'board'">
+                    <button class="btn o_om_sf_switch text-truncate" t-on-click="() => this.goHome()">
+                        <t t-if="this.state.board.workcenter" t-out="this.state.board.workcenter.name"/>
+                        <t t-else="">Orders without work orders</t>
+                        <i class="oi ms-1" data-icon="swap_horiz"/>
+                    </button>
+                </t>
+                <t t-else="">
+                    <div class="o_om_sf_title text-truncate">
+                        <t t-out="this.state.job.order"/><t t-if="this.state.job.name"> - <t t-out="this.state.job.name"/></t>
+                    </div>
+                    <div class="o_om_sf_subtitle text-truncate" t-out="this.state.job.workcenter ? this.state.job.workcenter.name : ''"/>
+                </t>
+            </div>
+            <div class="o_om_sf_tools d-flex gap-1">
+                <button t-if="this.cameraSupported" class="btn o_om_sf_icon" title="Scan with the camera" aria-label="Scan with the camera"
+                        t-on-click="() => this.toggleCamera()">
+                    <i class="oi" data-icon="photo_camera"/>
+                </button>
+                <button class="btn o_om_sf_icon" title="Sound on or off" aria-label="Sound on or off" t-on-click="() => this.toggleMute()">
+                    <i class="oi" t-att-data-icon="this.state.muted ? 'volume_off' : 'volume_up'"/>
+                </button>
+                <button t-if="this.state.screen === 'home'" class="btn o_om_sf_icon o_om_sf_exit" title="Exit" aria-label="Exit" t-on-click="() => this.exit()">
+                    <i class="oi" data-icon="logout"/>
+                </button>
+            </div>
+        </header>
+    </t>
+
+    <!-- The bar of a blocked work centre -->
+    <t t-name="om_mrp_shop_floor.Blocked">
+        <div t-if="this.currentWorkcenter and this.currentWorkcenter.blocked" class="o_om_sf_blocked d-flex align-items-center gap-3 px-3 py-2">
+            <i class="oi" data-icon="block"/>
+            <div class="flex-grow-1">
+                <strong>Blocked<t t-if="this.currentWorkcenter.block">: <t t-out="this.currentWorkcenter.block.reason"/></t></strong>
+                <div t-if="this.currentWorkcenter.block" class="small">
+                    <t t-if="this.currentWorkcenter.block.description"><t t-out="this.currentWorkcenter.block.description"/> - </t>
+                    <t t-out="this.currentWorkcenter.block.user"/>, <t t-out="this.when(this.currentWorkcenter.block.since)"/>
+                </div>
+            </div>
+            <button class="btn btn-light o_om_sf_unblock" t-on-click="() => this.unblock()">Unblock</button>
+        </div>
+    </t>
+
+    <!-- Choice of the work centre -->
+    <t t-name="om_mrp_shop_floor.Home">
+        <main class="o_om_sf_body flex-grow-1 overflow-auto p-3">
+            <h2 class="o_om_sf_section">Where do you work?</h2>
+            <div class="o_om_sf_grid">
+                <button t-foreach="this.state.home.workcenters" t-as="workcenter" t-key="workcenter.id"
+                        class="btn o_om_sf_tile" t-att-class="workcenter.blocked ? 'o_om_sf_tile_blocked' : ''"
+                        t-att-data-workcenter-id="workcenter.id"
+                        t-on-click="() => this.openWorkcenter(workcenter.id)">
+                    <span class="o_om_sf_tile_name" t-out="workcenter.name"/>
+                    <span t-if="workcenter.blocked" class="o_om_sf_late">Blocked<t t-if="workcenter.block">: <t t-out="workcenter.block.reason"/></t></span>
+                    <span class="o_om_sf_tile_counts">
+                        <span><b t-out="workcenter.running"/> started</span>
+                        <span><b t-out="workcenter.ready"/> ready</span>
+                        <span t-if="workcenter.late" class="o_om_sf_late"><b t-out="workcenter.late"/> late</span>
+                    </span>
+                </button>
+                <button t-if="this.state.home.without_workorder or !this.state.home.workcenters.length" class="btn o_om_sf_tile" data-workcenter-id="0"
+                        t-on-click="() => this.openWorkcenter(0)">
+                    <span class="o_om_sf_tile_name">Orders without work orders</span>
+                    <span class="o_om_sf_tile_counts"><span><b t-out="this.state.home.without_workorder"/> to do</span></span>
+                </button>
+            </div>
+        </main>
+    </t>
+
+    <!-- Jobs of a work centre -->
+    <t t-name="om_mrp_shop_floor.Board">
+        <t t-call="om_mrp_shop_floor.Blocked"/>
+        <div class="o_om_sf_bar d-flex gap-2 p-2">
+            <input type="search" class="form-control o_om_sf_search" placeholder="Search an order or a product"
+                   t-att-value="this.state.search" t-on-input="this.onSearch"/>
+            <button t-if="this.state.board.workcenter and !this.state.board.workcenter.blocked" class="btn btn-outline-danger o_om_sf_block text-nowrap"
+                    t-on-click="() => this.openBlock()">
+                <i class="oi me-1" data-icon="block"/>Block
+            </button>
+        </div>
+        <main class="o_om_sf_body flex-grow-1 overflow-auto px-3 pb-3">
+            <div t-if="!this.state.board.jobs.length" class="text-center text-muted p-5">
+                <div class="fs-3">Nothing to do here</div>
+                <div>Scan a work order or a manufacturing order to open it.</div>
+            </div>
+            <t t-foreach="this.groups" t-as="group" t-key="group.key">
+                <h2 class="o_om_sf_section"><t t-out="group.name"/> <span class="text-muted" t-out="group.jobs.length"/></h2>
+                <div class="o_om_sf_grid">
+                    <button t-foreach="group.jobs" t-as="job" t-key="job.kind + job.id" class="btn o_om_sf_card"
+                            t-att-class="'o_om_sf_card_' + job.status + (job.late ? ' o_om_sf_card_late' : '')"
+                            t-att-data-job="job.kind + job.id" t-on-click="() => this.openJob(job.kind, job.id)">
+                        <span class="d-flex justify-content-between gap-2 w-100">
+                            <span class="o_om_sf_card_order">
+                                <i t-if="job.priority !== '0'" class="oi oi-filled o_om_sf_star" data-icon="star" title="Urgent"/>
+                                <t t-out="job.order"/>
+                            </span>
+                            <span t-if="job.late" class="badge o_om_sf_badge_late">Late</span>
+                            <span t-elif="job.status === 'paused'" class="badge text-bg-light" t-out="this.statusLabel(job.status)"/>
+                        </span>
+                        <span class="o_om_sf_card_product" t-out="job.product"/>
+                        <span class="d-flex justify-content-between align-items-end gap-2 w-100">
+                            <span class="o_om_sf_card_qty"><b t-out="this.fmt(job.qty)"/> <t t-out="job.uom"/></span>
+                            <span t-if="job.kind === 'wo' and (job.status === 'running' or job.duration)" class="o_om_sf_card_time"
+                                  t-att-class="this.isOvertime(job, this.state.board.receivedAt) ? 'o_om_sf_late' : ''"
+                                  t-out="this.clockText(this.elapsed(job, this.state.board.receivedAt))"/>
+                            <span t-elif="job.date" class="text-muted small" t-out="this.when(job.date)"/>
+                        </span>
+                        <span class="o_om_sf_card_foot text-truncate w-100">
+                            <t t-if="job.name" t-out="job.name"/>
+                            <span t-if="job.working.length"> - <t t-out="job.working.join(', ')"/></span>
+                            <span t-if="job.missing" class="o_om_sf_late"> - Components missing</span>
+                        </span>
+                    </button>
+                </div>
+            </t>
+            <p t-if="this.state.board.more" class="text-center text-muted mt-3">There are more orders: search to find them.</p>
+        </main>
+    </t>
+
+    <!-- One job -->
+    <t t-name="om_mrp_shop_floor.Job">
+        <t t-set="job" t-value="this.state.job"/>
+        <t t-call="om_mrp_shop_floor.Blocked"/>
+        <main class="o_om_sf_body flex-grow-1 overflow-auto p-3">
+            <section class="o_om_sf_panel o_om_sf_summary d-flex flex-wrap align-items-center gap-3">
+                <img t-if="job.image" t-att-src="job.image" class="o_om_sf_product_image" alt=""/>
+                <div class="o_om_sf_summary_product">
+                    <div class="o_om_sf_product" t-out="job.product"/>
+                    <div class="text-muted">
+                        Planned: <b><t t-out="this.fmt(job.planned_qty)"/> <t t-out="job.uom"/></b>
+                        <span t-if="job.late" class="badge o_om_sf_badge_late ms-2">Late</span>
+                        <span t-if="job.priority !== '0'" class="badge text-bg-warning ms-2">Urgent</span>
+                    </div>
+                    <div t-foreach="job.previous" t-as="previous" t-key="previous_index" class="text-muted small">
+                        <t t-out="previous.name"/>: <t t-if="previous.state === 'done' or job.continuous"><t t-out="this.fmt(previous.qty)"/> <t t-out="job.uom"/></t><t t-else="">not finished</t>
+                    </div>
+                </div>
+                <div t-if="this.started" class="o_om_sf_qty">
+                    <div class="o_om_sf_label" t-out="job.continuous ? this.labels.recorded : this.labels.made"/>
+                    <div class="d-flex align-items-center gap-2">
+                        <button t-if="!this.serialsDrive and !job.continuous" class="btn btn-light o_om_sf_round" aria-label="Less" title="Less"
+                                t-att-disabled="this.shownQty &lt;= 1" t-on-click="() => this.stepQty(-1)">
+                            <i class="oi" data-icon="remove"/>
+                        </button>
+                        <button class="btn o_om_sf_qty_value" t-att-disabled="this.serialsDrive" t-on-click="() => this.editQty()">
+                            <b t-out="this.fmt(this.shownQty)"/>
+                            <small t-out="job.uom"/>
+                        </button>
+                        <button t-if="!this.serialsDrive" class="btn btn-light o_om_sf_round" aria-label="More" title="More" t-on-click="() => this.stepQty(1)">
+                            <i class="oi" data-icon="add"/>
+                        </button>
+                    </div>
+                </div>
+                <div t-if="job.kind === 'wo'" class="o_om_sf_timer ms-auto text-end">
+                    <div class="o_om_sf_clock" t-att-class="this.isOvertime(job, job.receivedAt) ? 'o_om_sf_late' : ''"
+                         t-out="this.clockText(this.elapsed(job, job.receivedAt))"/>
+                    <div class="o_om_sf_progress"><div t-att-style="'width:' + this.progressWidth + '%'" t-att-class="this.isOvertime(job, job.receivedAt) ? 'o_om_sf_over' : ''"/></div>
+                    <div class="text-muted small">
+                        Expected <t t-out="this.clockText(job.expected * 60)"/>
+                    </div>
+                    <div t-if="job.working.length" class="small o_om_sf_working"><i class="oi" data-icon="person"/> <t t-out="job.working.join(', ')"/></div>
+                </div>
+            </section>
+
+            <div class="o_om_sf_columns">
+                <div>
+                    <section t-if="job.tracking !== 'none' and job.last and this.started" class="o_om_sf_panel o_om_sf_lots">
+                        <h3>
+                            <t t-if="job.tracking === 'serial'">Serial numbers <span class="text-muted"><t t-out="job.lots.length"/> / <t t-out="this.fmt(job.planned_qty)"/></span></t>
+                            <t t-else="">Lot</t>
+                        </h3>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span t-foreach="job.lots" t-as="lot" t-key="lot.id" class="o_om_sf_lot o_om_sf_lot_taken">
+                                <t t-out="lot.name"/>
+                                <button class="btn" title="Remove" aria-label="Remove" t-on-click="() => this.removeLot(lot)"><i class="oi" data-icon="close"/></button>
+                            </span>
+                            <button class="btn btn-light o_om_sf_btn o_om_sf_lot_scan" t-on-click="() => this.askLot('finished')"><i class="oi me-1" data-icon="barcode"/>Scan or type</button>
+                            <button t-if="job.tracking === 'serial' ? job.lots.length &lt; job.planned_qty : !job.lots.length" class="btn btn-light o_om_sf_btn o_om_sf_lot_generate"
+                                    t-on-click="() => this.generateLots()"><i class="oi me-1" data-icon="add"/>Generate</button>
+                        </div>
+                    </section>
+
+                    <section class="o_om_sf_panel">
+                        <h3>Components</h3>
+                        <p t-if="!job.components.length" class="text-muted mb-0">No component for this operation.</p>
+                        <div t-foreach="job.components" t-as="component" t-key="component.id" class="o_om_sf_component"
+                             t-att-class="{ 'o_om_sf_component_done': component.picked and component.recorded >= component.planned, 'o_om_sf_component_part': component.picked and component.recorded lt component.planned }"
+                             t-att-data-component="component.id">
+                            <div class="d-flex align-items-center gap-2">
+                                <button class="btn o_om_sf_check" t-att-disabled="!this.started" t-att-aria-label="this.labels.confirm" t-att-title="this.labels.confirm"
+                                        t-on-click="() => component.tracking === 'none' ? this.toggleComponent(component) : this.askLot(component.id)">
+                                    <i class="oi" t-att-data-icon="component.picked ? 'check' : component.tracking === 'none' ? '' : 'barcode'"/>
+                                </button>
+                                <div class="flex-grow-1 o_om_sf_component_name">
+                                    <div t-out="component.product"/>
+                                    <div class="small">
+                                        <span t-if="component.missing" class="o_om_sf_late me-2">
+                                            Missing: <t t-out="this.fmt(component.on_hand)"/> in stock
+                                        </span>
+                                        <span t-elif="component.on_hand !== null" class="text-muted me-2"><t t-out="this.fmt(component.on_hand)"/> in stock</span>
+                                        <span t-if="component.whole_order" class="text-muted">Used when the order is closed</span>
+                                    </div>
+                                </div>
+                                <button class="btn o_om_sf_component_qty" t-att-disabled="!this.started" t-on-click="() => this.editComponent(component)">
+                                    <b><t t-out="this.fmt(component.recorded)"/></b> / <t t-out="this.fmt(component.planned)"/>
+                                    <small class="ms-1" t-out="component.uom"/>
+                                </button>
+                            </div>
+                            <div t-if="component.lines.length and this.started" class="d-flex flex-wrap gap-2 mt-2 ps-5">
+                                <t t-foreach="component.lines" t-as="line" t-key="line.id">
+                                    <span t-if="line.picked" class="o_om_sf_lot o_om_sf_lot_taken">
+                                        <button class="btn" t-att-disabled="component.tracking === 'serial'" t-on-click="() => this.editLotLine(line)">
+                                            <t t-out="line.lot or this.labels.noLot"/><t t-if="component.tracking === 'lot'">: <b t-out="this.fmt(line.qty)"/></t>
+                                        </button>
+                                        <button class="btn" title="Remove" aria-label="Remove" t-on-click="() => this.removeLotLine(line)"><i class="oi" data-icon="close"/></button>
+                                    </span>
+                                    <button t-elif="line.lot" class="btn o_om_sf_lot" title="Reserved: tap to take it" t-on-click="() => this.takeLotLine(component, line)">
+                                        <t t-out="line.lot"/><t t-if="component.tracking === 'lot'">: <t t-out="this.fmt(line.qty)"/></t>
+                                    </button>
+                                </t>
+                            </div>
+                        </div>
+                        <div t-if="job.scraps.length" class="mt-3">
+                            <h4>Scrapped</h4>
+                            <div t-foreach="job.scraps" t-as="scrap" t-key="scrap.id" class="small">
+                                <b><t t-out="this.fmt(scrap.qty)"/> <t t-out="scrap.uom"/></b> <t t-out="scrap.product"/>
+                                <span t-if="scrap.reason" class="text-muted"> - <t t-out="scrap.reason"/></span>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div t-if="job.steps.length or job.instructions or job.bom_note">
+                    <section t-if="job.instructions or job.bom_note" class="o_om_sf_panel">
+                        <h3>Instructions</h3>
+                        <div t-if="job.instructions" t-out="this.html(job.instructions)"/>
+                        <div t-if="job.bom_note" t-out="this.html(job.bom_note)"/>
+                    </section>
+                    <section t-if="job.steps.length" class="o_om_sf_panel">
+                        <h3>Steps</h3>
+                        <div t-foreach="job.steps" t-as="step" t-key="step.key or step.id" class="o_om_sf_step"
+                             t-att-class="{ 'o_om_sf_step_done': step.done, 'o_om_sf_step_failed': step.failed }" t-att-data-step="step.key or step.id">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="o_om_sf_step_number" t-out="step_index + 1"/>
+                                <div class="flex-grow-1">
+                                    <span class="o_om_sf_step_name" t-out="step.name"/>
+                                    <span t-if="step.required and !step.done" class="text-danger ms-1" title="Required">*</span>
+                                    <div t-if="step.result" class="small text-muted" t-out="step.result"/>
+                                </div>
+                                <button t-if="step.document" class="btn btn-light o_om_sf_btn" t-on-click="() => this.openDocument(step)">PDF</button>
+                                <button t-if="step.kind !== 'info'" class="btn o_om_sf_btn o_om_sf_step_record" t-att-disabled="!this.started"
+                                        t-att-class="step.done ? 'btn-success' : step.failed ? 'btn-danger' : 'btn-primary'" t-on-click="() => this.tapStep(step)">
+                                    <t t-if="step.kind === 'tick'"><i class="oi" data-icon="check"/> <t t-if="!step.done">Done</t></t>
+                                    <t t-elif="step.done and step.kind === 'number'"><t t-out="this.fmt(step.value)"/> <t t-out="step.unit"/></t>
+                                    <t t-elif="step.done and step.kind === 'text'" t-out="step.value"/>
+                                    <t t-elif="step.label" t-out="step.label"/>
+                                    <t t-else="">Enter</t>
+                                </button>
+                            </div>
+                            <div t-if="step.note" class="o_om_sf_step_note" t-out="this.html(step.note)"/>
+                            <img t-if="step.image" t-att-src="step.image" class="o_om_sf_step_image" alt="" t-on-click="() => this.openPicture(step)"/>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <div t-if="this.state.target" class="o_om_sf_target d-flex flex-wrap align-items-center gap-2 p-2">
+            <i class="oi" data-icon="barcode"/>
+            <span class="flex-grow-1">Scan the lot or serial number of <b t-out="this.targetName"/></span>
+            <input type="text" class="form-control o_om_sf_manual" placeholder="or type it here" autocomplete="off" t-ref="this.manualRef"
+                   t-att-value="this.state.manual" t-on-input="this.onManualInput" t-on-keydown="this.onManualKey"/>
+            <button class="btn btn-light o_om_sf_btn" t-on-click="() => this.submitManual()">Add</button>
+            <button class="btn o_om_sf_btn text-white" title="Close" aria-label="Close" t-on-click="() => this.cancelTarget()"><i class="oi" data-icon="close"/></button>
+        </div>
+
+        <footer class="o_om_sf_footer d-flex gap-2 p-2">
+            <button class="btn btn-light o_om_sf_main o_om_sf_more" t-on-click="() => this.openMenu()"><i class="oi" data-icon="more_vert"/><span>More</span></button>
+            <button t-if="job.kind === 'wo' and job.mine" class="btn btn-warning o_om_sf_main flex-grow-1 o_om_sf_pause" t-on-click="() => this.pause()">
+                <i class="oi oi-filled" data-icon="pause"/><span>Pause</span>
+            </button>
+            <button t-if="(job.kind === 'wo' and !job.mine) or job.status === 'ready'" class="btn btn-primary o_om_sf_main flex-grow-1 o_om_sf_start"
+                    t-att-disabled="job.status === 'waiting' or (job.workcenter and job.workcenter.blocked)" t-on-click="() => this.start()">
+                <i class="oi oi-filled" data-icon="play_arrow"/>
+                <span><t t-if="job.status === 'running'">Join</t><t t-elif="job.status === 'paused'">Continue</t><t t-else="">Start</t></span>
+            </button>
+            <button t-if="this.started" class="btn btn-success o_om_sf_main flex-grow-1 o_om_sf_finish" t-on-click="() => this.finish()">
+                <i class="oi" data-icon="check"/><span t-out="this.finishLabel"/>
+            </button>
+        </footer>
+    </t>
+
+    <!-- Dialogs: one at a time, over the screen -->
+    <t t-name="om_mrp_shop_floor.Dialog">
+        <t t-set="dialog" t-value="this.state.dialog"/>
+        <div class="o_om_sf_overlay d-flex align-items-center justify-content-center p-3" t-on-click.self="() => this.closeDialog()">
+            <div class="o_om_sf_dialog" t-att-class="'o_om_sf_dialog_' + dialog.type" role="dialog" aria-modal="true">
+                <button class="btn o_om_sf_dialog_close" title="Close" aria-label="Close" t-on-click="() => this.closeDialog()"><i class="oi" data-icon="close"/></button>
+                <t t-call="om_mrp_shop_floor.DialogBody"/>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="om_mrp_shop_floor.DialogBody">
+        <t t-if="dialog.type === 'keypad'">
+            <h3 t-out="dialog.title"/>
+            <div class="o_om_sf_keypad_value">
+                <input type="text" inputmode="none" class="form-control" aria-label="Quantity" t-att-value="dialog.value" t-on-input="this.onKeypadInput" t-on-keydown="this.onKeypadKey"/>
+                <span t-out="dialog.unit"/>
+            </div>
+            <div t-if="dialog.hint" class="text-muted text-center mb-2" t-out="dialog.hint"/>
+            <div class="o_om_sf_keypad">
+                <button t-foreach="['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0']" t-as="key" t-key="key" class="btn btn-light" t-on-click="() => this.keypadPress(key)" t-out="key"/>
+                <button class="btn btn-light" title="Delete" aria-label="Delete" t-on-click="() => this.keypadPress('back')"><i class="oi" data-icon="backspace"/></button>
+            </div>
+            <button class="btn btn-primary o_om_sf_main w-100 mt-3 o_om_sf_keypad_ok" t-on-click="() => this.keypadConfirm()">OK</button>
+        </t>
+
+        <t t-elif="dialog.type === 'text'">
+            <h3 t-out="dialog.step.name"/>
+            <textarea class="form-control" rows="3" t-att-value="dialog.value" t-on-input="(ev) => this.onDialogText(ev, 'value')"/>
+            <button class="btn btn-primary o_om_sf_main w-100 mt-3" t-on-click="() => this.saveText()">Save</button>
+        </t>
+
+        <t t-elif="dialog.type === 'block'">
+            <h3>Why is <t t-out="this.currentWorkcenter.name"/> blocked?</h3>
+            <p class="text-muted">The timers of its orders stop.</p>
+            <input type="text" class="form-control o_om_sf_search mb-3" placeholder="Details (optional)" t-on-input="(ev) => this.onDialogText(ev, 'description')"/>
+            <div class="o_om_sf_choices">
+                <button t-foreach="this.settings.block_reasons" t-as="reason" t-key="reason.id" class="btn btn-outline-danger o_om_sf_main" t-on-click="() => this.block(reason.id)" t-out="reason.name"/>
+            </div>
+        </t>
+
+        <t t-elif="dialog.type === 'scrap'">
+            <t t-if="!dialog.component">
+                <h3>What is scrapped?</h3>
+                <div class="o_om_sf_choices">
+                    <button t-foreach="this.state.job.components" t-as="component" t-key="component.id" class="btn btn-light o_om_sf_main" t-on-click="() => this.scrapComponent(component)" t-out="component.product"/>
+                </div>
+            </t>
+            <t t-else="">
+                <h3>Scrap <t t-out="dialog.component.product"/></h3>
+                <label class="d-flex align-items-center gap-2 mb-2">
+                    <span class="o_om_sf_label">Quantity</span>
+                    <input type="text" inputmode="decimal" class="form-control o_om_sf_search o_om_sf_scrap_qty" t-att-value="dialog.qty" t-on-input="(ev) => this.onDialogText(ev, 'qty')"/>
+                    <span t-out="dialog.component.uom"/>
+                </label>
+                <label t-if="dialog.component.tracking !== 'none'" class="d-flex align-items-center gap-2 mb-2">
+                    <span class="o_om_sf_label">Lot / serial</span>
+                    <input type="text" class="form-control o_om_sf_search" t-att-value="dialog.lot" t-on-input="(ev) => this.onDialogText(ev, 'lot')"/>
+                </label>
+                <t t-if="this.settings.scrap_reasons.length">
+                    <div class="o_om_sf_label mt-3 mb-2">Reason</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button t-foreach="this.settings.scrap_reasons" t-as="reason" t-key="reason.id" class="btn o_om_sf_btn"
+                                t-att-class="dialog.reasons.includes(reason.id) ? 'btn-primary' : 'btn-light'" t-on-click="() => this.toggleScrapReason(reason.id)" t-out="reason.name"/>
+                    </div>
+                </t>
+                <button class="btn btn-danger o_om_sf_main w-100 mt-3 o_om_sf_scrap_ok" t-on-click="() => this.confirmScrap()">Scrap</button>
+            </t>
+        </t>
+
+        <t t-elif="dialog.type === 'ask' and dialog.question === 'consumption'">
+            <h3>The components differ from the plan</h3>
+            <table class="table o_om_sf_table">
+                <thead><tr><th>Component</th><th class="text-end">Planned</th><th class="text-end">Used</th></tr></thead>
+                <tbody>
+                    <tr t-foreach="dialog.lines" t-as="line" t-key="line.id">
+                        <td t-out="line.product"/>
+                        <td class="text-end text-nowrap"><t t-out="this.fmt(line.planned)"/> <t t-out="line.uom"/></td>
+                        <td class="text-end text-nowrap"><b><t t-out="this.fmt(line.used)"/> <t t-out="line.uom"/></b></td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="o_om_sf_choices">
+                <button class="btn btn-primary o_om_sf_main o_om_sf_keep" t-on-click="() => this.answer('keep')">This is what was used</button>
+                <button class="btn btn-light o_om_sf_main o_om_sf_planned" t-on-click="() => this.answer('planned')">Use the planned quantities</button>
+                <button class="btn btn-light o_om_sf_main" t-on-click="() => this.closeDialog()">Go back and correct</button>
+            </div>
+        </t>
+
+        <t t-elif="dialog.type === 'ask'">
+            <h3><t t-out="this.fmt(dialog.made)"/> <t t-out="dialog.uom"/> made, <t t-out="this.fmt(dialog.left)"/> left</h3>
+            <div class="o_om_sf_choices">
+                <button class="btn btn-primary o_om_sf_main o_om_sf_backorder" t-on-click="() => this.answer('backorder')">Make the rest later</button>
+                <button class="btn btn-light o_om_sf_main o_om_sf_close_order" t-on-click="() => this.answer('close')">Do not make the rest</button>
+                <button class="btn btn-light o_om_sf_main" t-on-click="() => this.closeDialog()">Go back and correct</button>
+            </div>
+        </t>
+
+        <t t-elif="dialog.type === 'menu'">
+            <h3 t-out="this.state.job.order"/>
+            <div class="o_om_sf_choices">
+                <button t-if="this.state.job.components.length" class="btn btn-light o_om_sf_main o_om_sf_scrap" t-on-click="() => this.openScrap()"><i class="oi" data-icon="delete"/><span>Scrap</span></button>
+                <button t-if="this.currentWorkcenter and !this.currentWorkcenter.blocked" class="btn btn-light o_om_sf_main" t-on-click="() => this.openBlock()"><i class="oi" data-icon="block"/><span>Block the work centre</span></button>
+                <button t-if="this.state.job.working.length and (!this.state.job.mine or this.state.job.working.length gt 1)" class="btn btn-light o_om_sf_main o_om_sf_stop_all" t-on-click="() => this.stopEveryone()"><i class="oi" data-icon="stop"/><span>Stop the work of everyone</span></button>
+                <button t-if="this.state.job.kind === 'wo' and this.state.job.last and this.started" class="btn btn-light o_om_sf_main o_om_sf_finish_only" t-on-click="() => this.finishOnly()"><i class="oi" data-icon="check"/><span>Finish, close the order later</span></button>
+                <button t-if="this.state.job.lots.length" class="btn btn-light o_om_sf_main" t-on-click="() => this.print('lots')"><i class="oi" data-icon="print"/><span>Print the lot labels</span></button>
+                <button t-if="this.state.job.kind === 'wo'" class="btn btn-light o_om_sf_main" t-on-click="() => this.print('workorder')"><i class="oi" data-icon="print"/><span>Print the work order</span></button>
+                <button class="btn btn-light o_om_sf_main" t-on-click="() => this.print('order')"><i class="oi" data-icon="print"/><span>Print the production order</span></button>
+            </div>
+        </t>
+
+        <t t-elif="dialog.type === 'done'">
+            <div class="text-center o_om_sf_done">
+                <i class="oi" data-icon="check_circle"/>
+                <h3 t-out="dialog.message"/>
+            </div>
+            <div class="o_om_sf_choices">
+                <button class="btn btn-primary o_om_sf_main" t-on-click="() => this.closeDialog()">Next order</button>
+                <button class="btn btn-light o_om_sf_main o_om_sf_print_labels" t-on-click="() => this.print('labels', 'mo', dialog.id)"><i class="oi" data-icon="print"/><span>Print the product labels</span></button>
+                <button t-if="dialog.lots" class="btn btn-light o_om_sf_main" t-on-click="() => this.print('lots', 'mo', dialog.id)"><i class="oi" data-icon="print"/><span>Print the lot labels</span></button>
+            </div>
+        </t>
+
+        <t t-elif="dialog.type === 'picture'">
+            <h3 t-out="dialog.title"/>
+            <img t-att-src="dialog.src" class="o_om_sf_picture" alt=""/>
+        </t>
+
+        <t t-elif="dialog.type === 'document'">
+            <h3 t-out="dialog.title"/>
+            <iframe t-att-src="dialog.src" class="o_om_sf_document" title="PDF"/>
+        </t>
+    </t>
+</templates>
