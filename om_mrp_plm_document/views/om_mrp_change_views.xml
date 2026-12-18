@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_mrp_change_view_form" model="ir.ui.view">
+        <field name="name">om.mrp.change.form.om.mrp.plm.document</field>
+        <field name="model">om.mrp.change</field>
+        <field name="inherit_id" ref="om_mrp_plm.om_mrp_change_view_form"/>
+        <field name="arch" type="xml">
+            <button name="action_open_base" position="before">
+                <button name="action_om_drawings" type="object" class="oe_stat_button" icon="design_services" invisible="not new_bom_id"
+                        groups="om_document.group_documents_user">
+                    <field name="om_drawing_count" widget="statinfo" string="Drawings"/>
+                </button>
+            </button>
+        </field>
+    </record>
+
+</odoo>

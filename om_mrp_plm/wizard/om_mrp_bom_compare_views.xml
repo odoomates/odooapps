@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_mrp_bom_compare_view_form" model="ir.ui.view">
+        <field name="name">om.mrp.bom.compare.form</field>
+        <field name="model">om.mrp.bom.compare</field>
+        <field name="arch" type="xml">
+            <form string="Compare Revisions">
+                <field name="possible_bom_ids" invisible="1"/>
+                <group>
+                    <group><field name="old_bom_id" options="{'no_create': True, 'no_open': True}"/></group>
+                    <group><field name="new_bom_id" options="{'no_create': True, 'no_open': True}"/></group>
+                </group>
+                <field name="comparison" invisible="not comparison"/>
+                <p class="text-muted" invisible="comparison">No difference.</p>
+                <footer>
+                    <button string="Close" special="cancel" class="btn-primary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

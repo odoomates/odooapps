@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_mrp_where_used_view_form" model="ir.ui.view">
+        <field name="name">om.mrp.where.used.form</field>
+        <field name="model">om.mrp.where.used</field>
+        <field name="arch" type="xml">
+            <form string="Where Used">
+                <group>
+                    <field name="product_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Components or products"/>
+                </group>
+                <footer>
+                    <button name="action_search" type="object" string="Search" class="btn-primary" data-hotkey="q"/>
+                    <button string="Discard" special="cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_om_mrp_where_used" model="ir.actions.act_window">
+        <field name="name">Where Used</field>
+        <field name="res_model">om.mrp.where.used</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="om_mrp_where_used_line_view_list" model="ir.ui.view">
+        <field name="name">om.mrp.where.used.line.list</field>
+        <field name="model">om.mrp.where.used.line</field>
+        <field name="arch" type="xml">
+            <list string="Where Used" create="0" edit="0" delete="0" action="action_open_bom" type="object" decoration-bf="level == 1">
+                <field name="level"/>
+                <field name="component_id"/>
+                <field name="quantity"/>
+                <field name="uom_id" groups="uom.group_uom"/>
+                <field name="product_tmpl_id" string="Used In"/>
+                <field name="bom_id"/>
+                <field name="made_ids" widget="many2many_tags" optional="hide" groups="product.group_product_variant"/>
+                <field name="bom_quantity" optional="show"/>
+                <field name="bom_uom_id" optional="hide" groups="uom.group_uom"/>
+                <field name="bom_type" optional="show"/>
+                <field name="open_change_count" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_mrp_where_used_line_view_search" model="ir.ui.view">
+        <field name="name">om.mrp.where.used.line.search</field>
+        <field name="model">om.mrp.where.used.line</field>
+        <field name="arch" type="xml">
+            <search string="Where Used">
+                <field name="product_tmpl_id" string="Used In"/>
+                <field name="component_id"/>
+                <filter name="direct" string="Directly" domain="[('level', '=', 1)]"/>
+                <separator/>
+                <filter name="kit" string="Kit" domain="[('bom_type', '=', 'phantom')]"/>
+                <group>
+                    <filter name="group_by_level" string="Level" context="{'group_by': 'level'}"/>
+                    <filter name="group_by_component" string="Component" context="{'group_by': 'component_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_mrp_where_used_line" model="ir.actions.act_window">
+        <field name="name">Where Used</field>
+        <field name="res_model">om.mrp.where.used.line</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Not used in any bill of materials</p>
+            <p>Only the revisions in use are searched, through all levels.</p>
+        </field>
+    </record>
+
+    <record id="action_product_product_where_used" model="ir.actions.server">
+        <field name="name">Where Used</field>
+        <field name="model_id" ref="product.model_product_product"/>
+        <field name="binding_model_id" ref="product.model_product_product"/>
+        <field name="group_ids" eval="[(4, ref('mrp.group_mrp_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = env['om.mrp.where.used']._open_for(records)</field>
+    </record>
+
+    <record id="action_product_template_where_used" model="ir.actions.server">
+        <field name="name">Where Used</field>
+        <field name="model_id" ref="product.model_product_template"/>
+        <field name="binding_model_id" ref="product.model_product_template"/>
+        <field name="group_ids" eval="[(4, ref('mrp.group_mrp_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = env['om.mrp.where.used']._open_for(records.product_variant_ids)</field>
+    </record>
+
+</odoo>

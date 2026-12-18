@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_mrp_change_orders_view_form" model="ir.ui.view">
+        <field name="name">om.mrp.change.orders.form</field>
+        <field name="model">om.mrp.change.orders</field>
+        <field name="arch" type="xml">
+            <form string="Draft Orders">
+                <p>These draft orders use an earlier revision. The ones left in the list move to the revision in use:
+                    their components and operations are made again, what was edited by hand on them is lost.</p>
+                <field name="possible_production_ids" invisible="1"/>
+                <field name="production_ids">
+                    <list no_open="1">
+                        <field name="name"/>
+                        <field name="product_id"/>
+                        <field name="product_qty"/>
+                        <field name="uom_id" groups="uom.group_uom"/>
+                        <field name="date_start"/>
+                        <field name="bom_id"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_confirm" type="object" string="Use the Revision in Use" class="btn-primary" invisible="not production_ids" data-hotkey="q"/>
+                    <button string="Discard" special="cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>
