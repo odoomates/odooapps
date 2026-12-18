@@ -22,7 +22,7 @@ class AccountAssetAsset(models.Model):
         help="Compare the accounting depreciation with a fiscal plan every fiscal year and book the fiscal "
              "depreciation above it as derogatory depreciation (amortissement dérogatoire).")
     fiscal_method = fields.Selection(
-        FISCAL_METHODS, default='degressive', tracking=True, help=FISCAL_METHOD_HELP)
+        FISCAL_METHODS, default='linear', tracking=True, help=FISCAL_METHOD_HELP)
     fiscal_duration = fields.Integer(default=5, tracking=True,
                                      help="Duration of the fiscal depreciation, in years.")
     fiscal_coefficient = fields.Float(

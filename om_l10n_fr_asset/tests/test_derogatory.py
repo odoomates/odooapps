@@ -183,6 +183,12 @@ class TestDerogatoryDepreciation(AccountTestInvoicingCommon):
             70000.0,
         )
 
+    def test_default_fiscal_method_is_linear(self):
+        for model in ('account.asset.category', 'account.asset.asset'):
+            with self.subTest(model=model):
+                defaults = self.env[model].default_get(['fiscal_method'])
+                self.assertEqual(defaults['fiscal_method'], 'linear')
+
     def test_category_defaults(self):
         """ The PCG accounts are found once created, the coefficient follows the French duration brackets. """
         self.assertEqual(self.category.derogatory_account_id, self.derogatory_account)
@@ -399,6 +405,7 @@ class TestDerogatoryDepreciation(AccountTestInvoicingCommon):
             'prorata': True,
             'date_first_depreciation': 'last_day_period',
             'derogatory': True,
+            'fiscal_method': 'degressive',
             'fiscal_duration': 5,
         })
         self.assertEqual(category.derogatory_account_id, company._get_derogatory_account('derogatory'))
