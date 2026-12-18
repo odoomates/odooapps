@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_maintenance_plan_line_view_search" model="ir.ui.view">
+        <field name="name">om.maintenance.plan.line.search</field>
+        <field name="model">om.maintenance.plan.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="equipment_id"/>
+                <field name="plan_id"/>
+                <field name="category_id"/>
+                <field name="user_id"/>
+                <filter string="Overdue" name="overdue" domain="[('paused', '=', False), ('due_date', '&lt;', 'today')]"/>
+                <filter string="Due Soon" name="soon"
+                    domain="[('paused', '=', False), ('due_date', '&gt;=', 'today'), ('warn_date', '&lt;=', 'today')]"/>
+                <filter string="No Date Yet" name="unknown" domain="[('paused', '=', False), ('due_date', '=', False)]"/>
+                <separator/>
+                <filter string="With an Open Request" name="with_request" domain="[('open_request_id', '!=', False)]"/>
+                <filter string="Without Request" name="without_request" domain="[('open_request_id', '=', False)]"/>
+                <separator/>
+                <filter string="My Plans" name="my_plans" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter string="Due Date" name="due_date" date="due_date"/>
+                <separator/>
+                <filter string="Paused" name="paused" domain="[('paused', '=', True)]"/>
+                <filter string="No Longer in the Plan" name="inactive" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Plan" name="group_plan" context="{'group_by': 'plan_id'}"/>
+                    <filter string="Equipment" name="group_equipment" context="{'group_by': 'equipment_id'}"/>
+                    <filter string="Equipment Category" name="group_category" context="{'group_by': 'category_id'}"/>
+                    <filter string="Due Month" name="group_due" context="{'group_by': 'due_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_maintenance_plan_line_view_list" model="ir.ui.view">
+        <field name="name">om.maintenance.plan.line.list</field>
+        <field name="model">om.maintenance.plan.line</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" decoration-muted="paused or not active">
+                <field name="active" column_invisible="1"/>
+                <field name="paused" column_invisible="1"/>
+                <field name="equipment_id"/>
+                <field name="plan_id"/>
+                <field name="category_id" optional="hide"/>
+                <field name="last_date" optional="show"/>
+                <field name="due_date" decoration-danger="status == 'overdue'" decoration-warning="status == 'soon'"/>
+                <field name="due_trigger" optional="show"/>
+                <field name="due_is_estimate" optional="show" width="85px"/>
+                <field name="counter_total" optional="show" invisible="not counter_id"/>
+                <field name="next_counter" optional="show" invisible="not counter_id"/>
+                <field name="counter_unit" nolabel="1" optional="show"/>
+                <field name="counter_id" column_invisible="1"/>
+                <field name="status" widget="badge" width="120px" decoration-danger="status == 'overdue'" decoration-warning="status == 'soon'"
+                    decoration-success="status == 'ok'"/>
+                <field name="open_request_id"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <button name="action_create_request" type="object" string="Create Request" icon="add"
+                    groups="maintenance.group_equipment_manager" invisible="open_request_id or paused or not active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_maintenance_plan_line_view_form" model="ir.ui.view">
+        <field name="name">om.maintenance.plan.line.form</field>
+        <field name="model">om.maintenance.plan.line</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0">
+                <header>
+                    <button name="action_create_request" type="object" string="Create Request" class="btn-primary"
+                        groups="maintenance.group_equipment_manager" invisible="open_request_id or paused or not active"/>
+                    <button name="action_create_request" type="object" string="Open Request" class="btn-primary"
+                        groups="maintenance.group_equipment_manager" invisible="not open_request_id"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_requests" type="object" class="oe_stat_button" icon="build">
+                            <field name="request_count" widget="statinfo" string="History"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Not in the Plan" bg_color="text-bg-warning" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="trigger_mode" invisible="1"/>
+                    <field name="counter_id" invisible="1"/>
+                    <group>
+                        <group string="Schedule" name="schedule">
+                            <field name="equipment_id"/>
+                            <field name="plan_id"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="paused"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Next Maintenance" name="next">
+                            <field name="status" widget="badge" decoration-danger="status == 'overdue'"
+                                decoration-warning="status == 'soon'" decoration-success="status == 'ok'"/>
+                            <label for="due_date"/>
+                            <div class="o_row">
+                                <field name="due_date" class="oe_inline"/>
+                                <span class="text-muted ms-2" invisible="not due_is_estimate">estimated from the average use</span>
+                            </div>
+                            <field name="due_trigger" invisible="trigger_mode != 'first'"/>
+                            <field name="next_date" invisible="trigger_mode != 'first'"/>
+                            <label for="next_counter" invisible="trigger_mode == 'date'"/>
+                            <div class="o_row" invisible="trigger_mode == 'date'">
+                                <field name="next_counter" class="oe_inline"/> <field name="counter_unit" class="oe_inline"/>
+                            </div>
+                            <label for="counter_total" invisible="trigger_mode == 'date'"/>
+                            <div class="o_row" invisible="trigger_mode == 'date'">
+                                <field name="counter_total" class="oe_inline"/> <field name="counter_unit" class="oe_inline"/>
+                            </div>
+                            <field name="open_request_id"/>
+                        </group>
+                        <group string="Last Maintenance" name="last">
+                            <field name="last_date"/>
+                            <field name="last_counter" invisible="trigger_mode == 'date' or not last_date"/>
+                        </group>
+                        <group string="Before This Plan" name="before">
+                            <field name="init_date"/>
+                            <field name="init_counter" invisible="trigger_mode == 'date'"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_maintenance_plan_line_view_calendar" model="ir.ui.view">
+        <field name="name">om.maintenance.plan.line.calendar</field>
+        <field name="model">om.maintenance.plan.line</field>
+        <field name="arch" type="xml">
+            <calendar date_start="due_date" color="plan_id" mode="month" create="0" delete="0" event_limit="5">
+                <field name="equipment_id"/>
+                <field name="plan_id" filters="1"/>
+                <field name="status"/>
+                <field name="open_request_id"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="om_maintenance_plan_line_action" model="ir.actions.act_window">
+        <field name="name">Maintenance Schedule</field>
+        <field name="res_model">om.maintenance.plan.line</field>
+        <field name="path">maintenance-schedule</field>
+        <field name="view_mode">list,calendar,form,activity</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing is planned yet</p>
+            <p>Create a preventive maintenance plan: every equipment of the plan appears here with its next due date.</p>
+        </field>
+    </record>
+
+    <record id="om_maintenance_plan_line_action_overdue" model="ir.actions.act_window">
+        <field name="name">Overdue Maintenance</field>
+        <field name="res_model">om.maintenance.plan.line</field>
+        <field name="path">maintenance-overdue</field>
+        <field name="view_mode">list,calendar,form</field>
+        <field name="context">{'search_default_overdue': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No maintenance is overdue</p>
+        </field>
+    </record>
+
+</odoo>

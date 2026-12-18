@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="hr_equipment_request_view_form" model="ir.ui.view">
+        <field name="name">maintenance.request.form.om_maintenance_plan</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_request_view_form"/>
+        <field name="arch" type="xml">
+            <button name="reset_equipment_request" position="after">
+                <button name="action_add_reading" type="object" string="Add Reading" invisible="not plan_counter_id or state == 'cancelled'"/>
+                <button name="%(action_report_maintenance_work_sheet)d" type="action" string="Print Work Sheet" invisible="not id"/>
+            </button>
+            <field name="maintenance_type" position="after">
+                <field name="plan_line_id" invisible="1"/>
+                <field name="plan_counter_id" invisible="1"/>
+                <field name="plan_id" invisible="not plan_line_id"/>
+                <field name="plan_due_date" invisible="not plan_line_id"/>
+                <field name="plan_next_counter" invisible="not plan_counter_id"/>
+                <field name="plan_closed_counter" invisible="not plan_counter_id or state not in ['done', 'cancelled']"
+                    readonly="state != 'done'"/>
+            </field>
+            <xpath expr="//label[@for='recurring_maintenance']" position="attributes">
+                <attribute name="invisible">maintenance_type == 'corrective' or plan_line_id</attribute>
+            </xpath>
+            <xpath expr="//field[@name='recurring_maintenance']/.." position="attributes">
+                <attribute name="invisible">maintenance_type == 'corrective' or plan_line_id</attribute>
+            </xpath>
+            <notebook position="inside">
+                <page string="Checklist" name="checklist">
+                    <div class="alert alert-warning" role="alert" invisible="not check_out_count">
+                        <field name="check_out_count" class="oe_inline"/> value(s) out of limits.
+                    </div>
+                    <field name="check_ids" readonly="state in ['done', 'cancelled']">
+                        <list editable="bottom" decoration-danger="result == 'out'">
+                            <field name="sequence" widget="handle"/>
+                            <field name="is_done" width="55px"/>
+                            <field name="name"/>
+                            <field name="kind" optional="hide" width="70px"/>
+                            <field name="value" invisible="kind != 'value'" width="75px"/>
+                            <field name="limits" optional="show" width="125px"/>
+                            <field name="value_min" invisible="kind != 'value'" optional="hide" width="80px"/>
+                            <field name="value_max" invisible="kind != 'value'" optional="hide" width="80px"/>
+                            <field name="unit" invisible="kind != 'value'" optional="hide" width="50px"/>
+                            <field name="photo" widget="image" options="{'size': [60, 60]}" invisible="kind != 'photo'" width="75px"/>
+                            <field name="required" optional="show" width="75px"/>
+                            <field name="result" widget="badge" decoration-danger="result == 'out'"
+                                decoration-success="result == 'ok'" width="105px"/>
+                            <field name="note" optional="show"/>
+                            <field name="done_user_id" widget="many2one_avatar_user" optional="hide"/>
+                            <field name="done_date" optional="hide"/>
+                        </list>
+                    </field>
+                </page>
+                <page string="Spare Parts" name="parts">
+                    <field name="part_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="name"/>
+                            <field name="quantity"/>
+                            <field name="unit"/>
+                        </list>
+                    </field>
+                </page>
+            </notebook>
+        </field>
+    </record>
+
+    <record id="hr_equipment_request_view_tree" model="ir.ui.view">
+        <field name="name">maintenance.request.list.om_maintenance_plan</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_request_view_tree"/>
+        <field name="arch" type="xml">
+            <field name="stage_id" position="after">
+                <field name="plan_id" readonly="1" optional="hide"/>
+                <field name="plan_due_date" optional="hide"/>
+                <field name="check_progress" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="hr_equipment_request_view_search" model="ir.ui.view">
+        <field name="name">maintenance.request.search.om_maintenance_plan</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_request_view_search"/>
+        <field name="arch" type="xml">
+            <field name="maintenance_team_id" position="after">
+                <field name="plan_id"/>
+            </field>
+            <filter name="unscheduled" position="after">
+                <separator/>
+                <filter string="From a Plan" name="from_plan" domain="[('plan_line_id', '!=', False)]"/>
+                <filter string="Past the Due Date" name="plan_overdue"
+                    domain="[('state', 'not in', ['done', 'cancelled']), ('plan_due_date', '&lt;', 'today')]"/>
+            </filter>
+            <filter name="stages" position="after">
+                <filter string="Maintenance Plan" name="group_plan" context="{'group_by': 'plan_id'}"/>
+            </filter>
+        </field>
+    </record>
+
+</odoo>

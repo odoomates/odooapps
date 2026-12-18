@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_maintenance_part_return_view_form" model="ir.ui.view">
+        <field name="name">om.maintenance.part.return.form</field>
+        <field name="model">om.maintenance.part.return</field>
+        <field name="arch" type="xml">
+            <form string="Return Parts">
+                <p>Enter what was not used: it goes back to where it was taken from.</p>
+                <field name="line_ids">
+                    <list editable="bottom" create="0" delete="0">
+                        <field name="move_id" column_invisible="1"/>
+                        <field name="product_id"/>
+                        <field name="lot_id" groups="stock.group_production_lot"/>
+                        <field name="used_qty"/>
+                        <field name="quantity"/>
+                        <field name="uom_id" groups="uom.group_uom"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_return" type="object" string="Return" class="btn-primary" data-hotkey="q"/>
+                    <button special="cancel" string="Cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>
