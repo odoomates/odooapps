@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="mrp_workorder_view_gantt" model="ir.ui.view">
+        <field name="name">mrp.workorder.gantt.planning</field>
+        <field name="model">mrp.workorder</field>
+        <field name="inherit_id" ref="om_mrp_schedule.mrp_workorder_view_gantt"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[field[@name='duration_expected']]" position="before">
+                <div class="d-flex gap-2" t-if="record.planning_operator_ids.raw_value.length"><span class="fw-bold">Operators</span><field name="planning_operator_ids" widget="many2many_tags"/></div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="mrp_workorder_view_search_schedule" model="ir.ui.view">
+        <field name="name">mrp.workorder.search.schedule.planning</field>
+        <field name="model">mrp.workorder</field>
+        <field name="inherit_id" ref="om_mrp_schedule.mrp_workorder_view_search_schedule"/>
+        <field name="arch" type="xml">
+            <field name="product_id" position="after">
+                <field name="planning_operator_ids" string="Operator"/>
+            </field>
+            <filter name="late_orders" position="after">
+                <filter string="Operator Conflicts" name="operator_conflicts" domain="[('planning_has_conflict', '=', True)]"/>
+                <filter string="Without Operator" name="no_operator" domain="[('planning_operator_ids', '=', False)]"/>
+            </filter>
+        </field>
+    </record>
+
+    <record id="mrp_production_workorder_form_view_inherit" model="ir.ui.view">
+        <field name="name">mrp.workorder.form.planning</field>
+        <field name="model">mrp.workorder</field>
+        <field name="inherit_id" ref="mrp.mrp_production_workorder_form_view_inherit"/>
+        <field name="arch" type="xml">
+            <field name="workcenter_id" position="after">
+                <field name="planning_operator_ids" widget="many2many_tags" options="{'no_create': True}"
+                    readonly="state in ('done', 'cancel')"/>
+                <field name="planning_conflict_info" class="text-danger" invisible="not planning_conflict_info"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="mrp_production_workorder_tree_view" model="ir.ui.view">
+        <field name="name">mrp.workorder.list.planning</field>
+        <field name="model">mrp.workorder</field>
+        <field name="inherit_id" ref="mrp.mrp_production_workorder_tree_editable_view"/>
+        <field name="arch" type="xml">
+            <field name="workcenter_id" position="after">
+                <field name="planning_operator_ids" widget="many2many_tags" options="{'no_create': True}" optional="show"
+                    readonly="state in ('done', 'cancel')"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>
