@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_whatsapp_bot_try_view_form" model="ir.ui.view">
+        <field name="name">om.whatsapp.bot.try.form</field>
+        <field name="model">om.whatsapp.bot.try</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <field name="bot_id" invisible="1"/>
+                    <field name="state" invisible="1"/>
+                    <group>
+                        <group><field name="partner_id" placeholder="A customer Odoo does not know"/></group>
+                        <group><field name="time"/></group>
+                    </group>
+                    <p class="text-muted" invisible="transcript">Write as a customer would. Nothing is sent on WhatsApp,
+                        and nobody is told.</p>
+                    <field name="transcript" readonly="1" invisible="not transcript"/>
+                    <field name="choice_ids" readonly="1" nolabel="1" invisible="not choice_ids">
+                        <kanban class="o_kanban_mobile">
+                            <field name="key"/>
+                            <templates>
+                                <t t-name="card">
+                                    <button name="action_choose" type="object" class="btn btn-secondary">
+                                        <field name="name"/>
+                                    </button>
+                                </t>
+                            </templates>
+                        </kanban>
+                    </field>
+                    <div class="d-flex gap-2">
+                        <field name="message" placeholder="Hello" class="flex-grow-1" nolabel="1"/>
+                        <button name="action_send" type="object" string="Send" class="btn-primary" data-hotkey="q"/>
+                    </div>
+                </sheet>
+                <footer>
+                    <button name="action_restart" type="object" string="Start Again" class="btn-secondary"/>
+                    <button special="cancel" string="Close" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

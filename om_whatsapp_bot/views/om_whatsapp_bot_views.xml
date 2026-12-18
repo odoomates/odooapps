@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_whatsapp_bot_view_list" model="ir.ui.view">
+        <field name="name">om.whatsapp.bot.list</field>
+        <field name="model">om.whatsapp.bot</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="account_ids" widget="many2many_tags"/>
+                <field name="start_mode"/>
+                <field name="conversation_count"/>
+                <field name="enabled" widget="boolean_toggle" readonly="1"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_bot_view_form" model="ir.ui.view">
+        <field name="name">om.whatsapp.bot.form</field>
+        <field name="model">om.whatsapp.bot</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_enable" type="object" string="Start Answering" class="btn-primary"
+                            invisible="enabled or not active"/>
+                    <button name="action_disable" type="object" string="Stop Answering" invisible="not enabled"/>
+                    <button name="action_try" type="object" string="Try It" class="btn-secondary"/>
+                </header>
+                <div class="alert alert-danger mb-0" role="alert" invisible="not problems or not id">
+                    <strong>To correct:</strong>
+                    <field name="problems" class="mb-0"/>
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not warnings or not id">
+                    <strong>Worth a look:</strong>
+                    <field name="warnings" class="mb-0"/>
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_conversations" type="object" class="oe_stat_button" icon="forum">
+                            <field name="conversation_count" widget="statinfo" string="Conversations"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <widget name="web_ribbon" title="Answering" invisible="not enabled"/>
+                    <field name="active" invisible="1"/>
+                    <field name="enabled" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Customer Service"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="account_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="start_mode"/>
+                            <field name="start_words" placeholder="menu, hello"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Steps" name="steps">
+                            <field name="step_ids"
+                                   context="{'list_view_ref': 'om_whatsapp_bot.om_whatsapp_bot_step_view_list', 'form_view_ref': 'om_whatsapp_bot.om_whatsapp_bot_step_view_form'}"/>
+                            <group>
+                                <field name="start_step_id" options="{'no_create': True}"
+                                       placeholder="The first of the list"/>
+                            </group>
+                        </page>
+                        <page string="Opening Hours" name="hours">
+                            <group>
+                                <group>
+                                    <field name="calendar_id" placeholder="Always open"/>
+                                    <field name="tz" invisible="not calendar_id and start_mode != 'day'"/>
+                                    <field name="closed_continue" invisible="not calendar_id"/>
+                                </group>
+                                <group>
+                                    <field name="restart_hours"/>
+                                </group>
+                            </group>
+                            <group invisible="not calendar_id">
+                                <field name="closed_text"
+                                       placeholder="We are closed now. We answer from Monday to Friday, 9:00 to 17:00."/>
+                            </group>
+                        </page>
+                        <page string="Hand Over" name="handover">
+                            <group>
+                                <group>
+                                    <field name="handover_user_ids" widget="many2many_tags_avatar"
+                                           options="{'no_create': True}" placeholder="All the users of the account"/>
+                                    <field name="handover_words"/>
+                                </group>
+                                <group>
+                                    <field name="handover_hours"/>
+                                    <field name="wrong_limit"/>
+                                    <field name="hourly_limit"/>
+                                </group>
+                            </group>
+                            <group>
+                                <field name="handover_text"/>
+                                <field name="fallback_text"/>
+                            </group>
+                        </page>
+                        <page string="Customers" name="customers">
+                            <group>
+                                <field name="identity_check" widget="radio"/>
+                            </group>
+                            <p class="text-muted">The bot shows orders, invoices and deliveries only to the contact it
+                                recognises for certain. A code goes to the email address on the contact, never to another
+                                one.</p>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_bot_view_search" model="ir.ui.view">
+        <field name="name">om.whatsapp.bot.search</field>
+        <field name="model">om.whatsapp.bot</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="account_ids"/>
+                <filter name="enabled" string="Answering" domain="[('enabled', '=', True)]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_bot_action" model="ir.actions.act_window">
+        <field name="name">Bots</field>
+        <field name="res_model">om.whatsapp.bot</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Make your first WhatsApp bot</p>
+            <p>A bot answers your customers with the steps you draw: menus, questions, their orders and invoices, and a
+                person when they want one.</p>
+        </field>
+    </record>
+</odoo>

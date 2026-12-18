@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_whatsapp_bot_conversation_view_list" model="ir.ui.view">
+        <field name="name">om.whatsapp.bot.conversation.list</field>
+        <field name="model">om.whatsapp.bot.conversation</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="create_date"/>
+                <field name="channel_id"/>
+                <field name="partner_id" optional="show"/>
+                <field name="bot_id"/>
+                <field name="step_id"/>
+                <field name="state" widget="badge" decoration-info="state == 'running'"
+                       decoration-success="state == 'done'" decoration-warning="state == 'person'"
+                       decoration-muted="state in ('left', 'stopped', 'closed')"/>
+                <field name="handover_reason" optional="show"/>
+                <field name="in_count" optional="hide"/>
+                <field name="account_id" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_bot_conversation_view_form" model="ir.ui.view">
+        <field name="name">om.whatsapp.bot.conversation.form</field>
+        <field name="model">om.whatsapp.bot.conversation</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <header>
+                    <button name="action_open_channel" type="object" string="Open the Chat" class="btn-primary"/>
+                    <button name="action_take_over" type="object" string="Take Over" invisible="state != 'running'"/>
+                    <button name="action_give_back" type="object" string="Give Back to the Bot"
+                            invisible="state != 'person'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="running,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="channel_id" options="{'no_open': True}"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="account_id"/>
+                            <field name="create_date"/>
+                            <field name="last_date"/>
+                            <field name="in_count"/>
+                        </group>
+                        <group>
+                            <field name="bot_id"/>
+                            <field name="step_id"/>
+                            <field name="handover_reason" invisible="not handover_reason"/>
+                            <field name="handover_user_ids" widget="many2many_tags_avatar"
+                                   invisible="not handover_user_ids"/>
+                        </group>
+                    </group>
+                    <field name="answer_ids" invisible="not answer_ids">
+                        <list>
+                            <field name="name"/>
+                            <field name="value"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_bot_conversation_view_graph" model="ir.ui.view">
+        <field name="name">om.whatsapp.bot.conversation.graph</field>
+        <field name="model">om.whatsapp.bot.conversation</field>
+        <field name="arch" type="xml">
+            <graph>
+                <field name="create_date" interval="day"/>
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_bot_conversation_view_pivot" model="ir.ui.view">
+        <field name="name">om.whatsapp.bot.conversation.pivot</field>
+        <field name="model">om.whatsapp.bot.conversation</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="bot_id" type="row"/>
+                <field name="step_id" type="row"/>
+                <field name="state" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_bot_conversation_view_search" model="ir.ui.view">
+        <field name="name">om.whatsapp.bot.conversation.search</field>
+        <field name="model">om.whatsapp.bot.conversation</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="channel_id"/>
+                <field name="partner_id"/>
+                <field name="bot_id"/>
+                <field name="step_id"/>
+                <filter name="running" string="With the Bot" domain="[('state', '=', 'running')]"/>
+                <filter name="person" string="Handed Over" domain="[('state', '=', 'person')]"/>
+                <filter name="left" string="Customer Left" domain="[('state', '=', 'left')]"/>
+                <separator/>
+                <filter name="create_date" string="Started On" date="create_date"/>
+                <filter name="group_bot" string="Bot" context="{'group_by': 'bot_id'}"/>
+                <filter name="group_step" string="Step" context="{'group_by': 'step_id'}"/>
+                <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                <filter name="group_reason" string="Reason" context="{'group_by': 'handover_reason'}"/>
+                <filter name="group_date" string="Started On" context="{'group_by': 'create_date'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_bot_conversation_action" model="ir.actions.act_window">
+        <field name="name">Bot Conversations</field>
+        <field name="res_model">om.whatsapp.bot.conversation</field>
+        <field name="view_mode">list,form,graph,pivot</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No conversation yet</p>
+            <p>Where the customers of your bots are, where they stop, and which ones a person took over.</p>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_bot_answer_view_list" model="ir.ui.view">
+        <field name="name">om.whatsapp.bot.answer.list</field>
+        <field name="model">om.whatsapp.bot.answer</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="create_date"/>
+                <field name="bot_id"/>
+                <field name="conversation_id"/>
+                <field name="name"/>
+                <field name="value"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_bot_answer_view_search" model="ir.ui.view">
+        <field name="name">om.whatsapp.bot.answer.search</field>
+        <field name="model">om.whatsapp.bot.answer</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="value"/>
+                <field name="name"/>
+                <field name="conversation_id"/>
+                <filter name="group_conversation" string="Conversation" context="{'group_by': 'conversation_id'}"/>
+                <filter name="group_step" string="Step" context="{'group_by': 'step_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_bot_answer_action" model="ir.actions.act_window">
+        <field name="name">Answers of the Customers</field>
+        <field name="res_model">om.whatsapp.bot.answer</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No answer yet</p>
+            <p>What the customers answer to the questions of your bots.</p>
+        </field>
+    </record>
+</odoo>
