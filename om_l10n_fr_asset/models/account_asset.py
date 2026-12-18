@@ -91,10 +91,14 @@ class AccountAssetAsset(models.Model):
             asset.derogatory_balance = asset.derogatory_opening_balance + sum(posted.mapped('derogatory_amount'))
             asset.derogatory_entry_count = len(asset.derogatory_move_ids.filtered(lambda m: m.state != 'cancel'))
 
-    @api.constrains('derogatory', 'category_id', 'currency_id', 'company_id', 'value', 'fiscal_value', 'fiscal_method',
-                    'fiscal_duration', 'fiscal_coefficient', 'fiscal_start_date')
+    @api.constrains('derogatory', 'method', 'category_id', 'currency_id', 'company_id',
+                    'value', 'fiscal_value', 'fiscal_method', 'fiscal_duration',
+                    'fiscal_coefficient', 'fiscal_start_date')
     def _check_derogatory(self):
         for asset in self.filtered('derogatory'):
+            if asset.method == 'none':
+                raise ValidationError(self.env._(
+                    'Non-depreciable assets cannot have derogatory depreciation.'))
             if asset.type != 'purchase':
                 raise ValidationError(self.env._(
                     'Only assets can have a derogatory depreciation, not deferred revenues.'))
@@ -341,6 +345,8 @@ class AccountAssetAsset(models.Model):
         """ Compute again the fiscal plan of the years not booked yet and replace the draft derogatory entries.
         The entries of past years are posted now, the others on their date. """
         moves = self.env['account.move']
+        if self.env.context.get('om_l10n_fr_defer_derogatory_sync'):
+            return moves
         for asset in self:
             if asset.state == 'cancelled' or asset.disposal_date:
                 continue
@@ -422,11 +428,26 @@ class AccountAssetAsset(models.Model):
         return res
 
     def activate_depreciation(self, on_date, category, note=None):
-        transfer = super().activate_depreciation(on_date, category, note=note)
-        if self.derogatory:
-            # the fiscal depreciation starts when the asset is put into service
-            self.fiscal_start_date = on_date
-            self._sync_derogatory()
+        self.ensure_one()
+        increases = self.children_ids.filtered(
+            lambda a: a.state == 'open' and a.method == 'none')
+        assets = self | increases
+
+        # Defer fiscal synchronization until all accounting boards
+        # and fiscal start dates have been initialized.
+        deferred = self.with_context(
+            om_l10n_fr_defer_derogatory_sync=True)
+        transfer = super(AccountAssetAsset, deferred).activate_depreciation(
+            on_date, category, note=note)
+
+        for asset in assets.filtered('derogatory'):
+            asset.with_context(
+                om_l10n_fr_defer_derogatory_sync=True
+            ).fiscal_start_date = (
+                on_date if asset == self else max(on_date, asset.date)
+            )
+
+        assets._sync_derogatory()
         return transfer
 
     def _get_derogatory_booked_at(self, at_date):
