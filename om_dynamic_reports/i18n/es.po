@@ -4,40 +4,22 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 20.0\n"
+"Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-15 17:39+0000\n"
-"PO-Revision-Date: 2026-11-15 17:39+0000\n"
+"POT-Creation-Date: 2026-12-14 03:44+0000\n"
+"PO-Revision-Date: 2026-12-14 03:44+0000\n"
 "Last-Translator: \n"
-"Language-Team: Spanish\n"
-"Language: es\n"
+"Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n != 0 && n % 1000000 == 0) ? 1 : 2);\n"
+"Plural-Forms: \n"
 
 #. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/report_statement.py:0
 msgid "%(company)s: statement of account at %(date)s"
 msgstr "%(company)s: estado de cuenta al %(date)s"
-
-#. module: om_dynamic_reports
-#. odoo-python
-#: code:addons/om_dynamic_reports/models/dynamic_report.py:0
-msgid "%(currency)s, at the rates of %(date)s"
-msgstr "%(currency)s, a los tipos de cambio del %(date)s"
-
-#. module: om_dynamic_reports
-#. odoo-python
-#: code:addons/om_dynamic_reports/models/report_executive_summary.py:0
-#: code:addons/om_dynamic_reports/models/report_financial.py:0
-msgid ""
-"%(currency)s: balances at the rates of %(date)s, income, expenses and cash "
-"flows at the average rates of their months"
-msgstr ""
-"%(currency)s: saldos a los tipos de cambio del %(date)s; ingresos, gastos y "
-"flujos de efectivo a los tipos de cambio medios de sus meses"
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -57,6 +39,12 @@ msgstr ""
 
 #. module: om_dynamic_reports
 #. odoo-python
+#: code:addons/om_dynamic_reports/models/report_custom.py:0
+msgid "A financial report set up in Accounting."
+msgstr "Un informe financiero configurado en Contabilidad."
+
+#. module: om_dynamic_reports
+#. odoo-python
 #: code:addons/om_dynamic_reports/models/report_aged.py:0
 #: code:addons/om_dynamic_reports/models/report_analytic.py:0
 #: code:addons/om_dynamic_reports/models/report_day_book.py:0
@@ -66,6 +54,11 @@ msgstr ""
 #: code:addons/om_dynamic_reports/models/report_trial_balance.py:0
 msgid "Account"
 msgstr "Cuenta"
+
+#. module: om_dynamic_reports
+#: model:ir.model,name:om_dynamic_reports.model_account_financial_report
+msgid "Account Report"
+msgstr "Reporte de Cuenta"
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -86,6 +79,11 @@ msgid "Account type"
 msgstr "Tipo de cuenta"
 
 #. module: om_dynamic_reports
+#: model_terms:ir.ui.view,arch_db:om_dynamic_reports.res_config_settings_view_form
+msgid "Accounting Reports"
+msgstr "Informes contables"
+
+#. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/dynamic_report.py:0
 #: code:addons/om_dynamic_reports/models/report_general_ledger.py:0
@@ -93,6 +91,17 @@ msgstr "Tipo de cuenta"
 #: code:addons/om_dynamic_reports/models/report_trial_balance.py:0
 msgid "Accounts"
 msgstr "Cuentas"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group__active
+msgid "Active"
+msgstr "Activo"
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/report_tax.py:0
+msgid "Active company only"
+msgstr "Solo empresa activa"
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -146,6 +155,26 @@ msgstr "Todos los asientos"
 #: code:addons/om_dynamic_reports/models/report_partner_ledger.py:0
 msgid "All partners with entries"
 msgstr "Todos los contactos con asientos"
+
+#. module: om_dynamic_reports
+#: model_terms:ir.ui.view,arch_db:om_dynamic_reports.view_om_report_horizontal_group_form
+msgid "All reports"
+msgstr "Todos los informes"
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/report_tax.py:0
+msgid "All selected companies"
+msgstr "Todas las empresas seleccionadas"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,help:om_dynamic_reports.field_res_config_settings__om_show_pdf_reports
+msgid ""
+"Also show the classic PDF report menus under Reporting next to the Dynamic "
+"Reports. The dynamic reports print to PDF too."
+msgstr ""
+"También muestra los menús clásicos de informes PDF en Informes junto a los "
+"Informes Dinámicos. Los informes dinámicos también se imprimen en PDF."
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -211,10 +240,21 @@ msgid "Analytic Report"
 msgstr "Informe analítico"
 
 #. module: om_dynamic_reports
+#: model_terms:ir.ui.view,arch_db:om_dynamic_reports.view_om_report_horizontal_group_form
+#: model_terms:ir.ui.view,arch_db:om_dynamic_reports.view_om_report_horizontal_group_search
+msgid "Archived"
+msgstr "Archivado"
+
+#. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/report_financial.py:0
 msgid "Assets, liabilities and equity at a date."
 msgstr "Activos, pasivos y capital neto a una fecha."
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields.selection,name:om_dynamic_reports.selection__account_financial_report__dynamic_date_mode__as_of
+msgid "At a date"
+msgstr "En una fecha"
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -223,6 +263,7 @@ msgstr "Activos, pasivos y capital neto a una fecha."
 #: code:addons/om_dynamic_reports/models/report_general_ledger.py:0
 #: code:addons/om_dynamic_reports/models/report_partner_ledger.py:0
 #: code:addons/om_dynamic_reports/models/report_statement.py:0
+#: code:addons/om_dynamic_reports/models/report_tax_grid.py:0
 #: code:addons/om_dynamic_reports/models/report_trial_balance.py:0
 msgid "Balance"
 msgstr "Saldo"
@@ -322,6 +363,11 @@ msgid "Borrowings"
 msgstr "Préstamos recibidos"
 
 #. module: om_dynamic_reports
+#: model:om.report.horizontal.group,name:om_dynamic_reports.horizontal_group_company
+msgid "By company"
+msgstr "Por empresa"
+
+#. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/report_executive_summary.py:0
 msgid "Cash"
@@ -409,6 +455,7 @@ msgstr "Variación del periodo comparado a este, para los importes."
 #. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/report_financial.py:0
+#: code:addons/om_dynamic_reports/models/report_tax_grid.py:0
 msgid "Change from the compared period to this one."
 msgstr "Variación del periodo comparado a este."
 
@@ -427,14 +474,48 @@ msgstr "Saldo final de banco y efectivo"
 #. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/dynamic_report.py:0
+#: code:addons/om_dynamic_reports/models/report_tax.py:0
 msgid "Companies"
 msgstr "Compañías"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group__company_id
+msgid "Company"
+msgstr "Empresa"
+
+#. module: om_dynamic_reports
+#: model:ir.model,name:om_dynamic_reports.model_res_config_settings
+msgid "Config Settings"
+msgstr "Ajustes de configuración"
 
 #. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/report_executive_summary.py:0
 msgid "Cost of Revenue"
 msgstr "Coste de ingresos"
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/report_ec_sales.py:0
+msgid "Country"
+msgstr "País"
+
+#. module: om_dynamic_reports
+#: model_terms:ir.actions.act_window,help:om_dynamic_reports.action_om_report_horizontal_group
+msgid "Create a horizontal group"
+msgstr "Crear un grupo horizontal"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group__create_uid
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group_rule__create_uid
+msgid "Created by"
+msgstr "Creado por"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group__create_date
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group_rule__create_date
+msgid "Created on"
+msgstr "Creado en"
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -493,6 +574,12 @@ msgstr "Activos corrientes menos pasivos corrientes."
 
 #. module: om_dynamic_reports
 #. odoo-python
+#: code:addons/om_dynamic_reports/models/report_ec_sales.py:0
+msgid "Customer"
+msgstr "Cliente"
+
+#. module: om_dynamic_reports
+#. odoo-python
 #: code:addons/om_dynamic_reports/models/report_statement.py:0
 #: model:ir.actions.client,name:om_dynamic_reports.action_customer_statement
 #: model:ir.ui.menu,name:om_dynamic_reports.menu_customer_statement
@@ -509,6 +596,11 @@ msgstr "Estado de cuenta del cliente"
 #: code:addons/om_dynamic_reports/models/report_statement.py:0
 msgid "Date"
 msgstr "Fecha"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_account_financial_report__dynamic_date_mode
+msgid "Dates"
+msgstr "Fechas"
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -584,29 +676,8 @@ msgid "Direct method"
 msgstr "Método directo"
 
 #. module: om_dynamic_reports
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_aged__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_aged_payable__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_aged_receivable__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_analytic__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_balance_sheet__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_bank_book__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_bank_reconciliation__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_book__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_cash_book__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_cash_flow__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_customer_statement__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_day_book__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_executive_summary__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_financial__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_general_ledger__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_journal_audit__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_partner_ledger__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_profit_loss__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_statement__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_tax__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_trial_balance__display_name
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_vendor_statement__display_name
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group__display_name
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group_rule__display_name
 msgid "Display Name"
 msgstr "Nombre para mostrar"
 
@@ -634,11 +705,6 @@ msgstr "Fecha de vencimiento"
 #: model:ir.model,name:om_dynamic_reports.model_om_dynamic_report
 msgid "Dynamic Accounting Report"
 msgstr "Informe contable dinámico"
-
-#. module: om_dynamic_reports
-#: model:ir.module.module,shortdesc:base.module_om_dynamic_reports
-msgid "Dynamic Accounting Reports"
-msgstr "Informes contables dinámicos"
 
 #. module: om_dynamic_reports
 #: model:ir.model,name:om_dynamic_reports.model_om_dynamic_report_aged
@@ -691,6 +757,16 @@ msgid "Dynamic Cash Flow Statement"
 msgstr "Estado de flujos de efectivo dinámico"
 
 #. module: om_dynamic_reports
+#: model:ir.model,name:om_dynamic_reports.model_om_dynamic_report_custom
+msgid "Dynamic Custom Financial Report"
+msgstr "Informe Financiero Personalizado Dinámico"
+
+#. module: om_dynamic_reports
+#: model:ir.model,name:om_dynamic_reports.model_om_dynamic_report_custom_as_of
+msgid "Dynamic Custom Financial Report at a Date"
+msgstr "Informe financiero personalizado dinámico en una fecha"
+
+#. module: om_dynamic_reports
 #: model:ir.model,name:om_dynamic_reports.model_om_dynamic_report_customer_statement
 msgid "Dynamic Customer Statement"
 msgstr "Estado de cuenta del cliente dinámico"
@@ -699,6 +775,11 @@ msgstr "Estado de cuenta del cliente dinámico"
 #: model:ir.model,name:om_dynamic_reports.model_om_dynamic_report_day_book
 msgid "Dynamic Day Book"
 msgstr "Libro diario dinámico"
+
+#. module: om_dynamic_reports
+#: model:ir.model,name:om_dynamic_reports.model_om_dynamic_report_ec_sales
+msgid "Dynamic EC Sales List"
+msgstr "Lista dinámica de ventas intracomunitarias"
 
 #. module: om_dynamic_reports
 #: model:ir.model,name:om_dynamic_reports.model_om_dynamic_report_executive_summary
@@ -736,6 +817,11 @@ msgid "Dynamic Profit and Loss"
 msgstr "Pérdidas y ganancias dinámico"
 
 #. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_account_financial_report__dynamic_action_id
+msgid "Dynamic Report Action"
+msgstr "Acción de Informe Dinámico"
+
+#. module: om_dynamic_reports
 #: model:ir.ui.menu,name:om_dynamic_reports.menu_dynamic_reports
 msgid "Dynamic Reports"
 msgstr "Informes dinámicos"
@@ -744,6 +830,11 @@ msgstr "Informes dinámicos"
 #: model:ir.model,name:om_dynamic_reports.model_om_dynamic_report_tax
 msgid "Dynamic Tax Report"
 msgstr "Informe de impuestos dinámico"
+
+#. module: om_dynamic_reports
+#: model:ir.model,name:om_dynamic_reports.model_om_dynamic_report_tax_grid
+msgid "Dynamic Tax Return"
+msgstr "Declaración de Impuestos Dinámica"
 
 #. module: om_dynamic_reports
 #: model:ir.model,name:om_dynamic_reports.model_om_dynamic_report_trial_balance
@@ -756,34 +847,12 @@ msgid "Dynamic Vendor Statement"
 msgstr "Estado de cuenta del proveedor dinámico"
 
 #. module: om_dynamic_reports
-#: model:ir.module.module,summary:base.module_om_dynamic_reports
-msgid ""
-"Dynamic accounting reports on screen for Odoo 20 Community: Executive "
-"Summary, Balance Sheet, Profit and Loss, Cash Flow, Tax Report, Trial "
-"Balance, General Ledger, Day Book, Bank Book, Cash Book, Journals Audit, "
-"Partner Ledger, Aged Receivable, Aged Payable, Analytic Report, with "
-"comparison, filters, drill-down to journal items, saved views and export to "
-"PDF and Excel"
-msgstr ""
-"Informes contables dinámicos en pantalla para Odoo 20 Community: resumen "
-"ejecutivo, balance, pérdidas y ganancias, flujos de efectivo, informe de "
-"impuestos, balance de sumas y saldos, libro mayor, libro diario, libro de "
-"bancos, libro de caja, auditoría de diarios, libro mayor del contacto, "
-"cuentas por cobrar vencidas, cuentas por pagar vencidas e informe analítico,"
-" con comparación, filtros, desglose hasta los apuntes contables, vistas "
-"guardadas y exportación a PDF y Excel"
-
-#. module: om_dynamic_reports
-#: model:ir.module.module,description:base.module_om_dynamic_reports
-msgid ""
-"Dynamic financial reports: the report on screen with its filters at the top,"
-" accounts and partners that unfold into their journal items, drill-down, "
-"saved views, and export to PDF, Excel and CSV as shown."
-msgstr ""
-"Informes financieros dinámicos: el informe en pantalla con sus filtros en la"
-" parte superior, cuentas y contactos que se despliegan en sus apuntes "
-"contables, desglose, vistas guardadas y exportación a PDF, Excel y CSV tal "
-"como se muestra."
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/report_ec_sales.py:0
+#: model:ir.actions.client,name:om_dynamic_reports.action_ec_sales
+#: model:ir.ui.menu,name:om_dynamic_reports.menu_ec_sales
+msgid "EC Sales List"
+msgstr "Listado de Ventas de la UE"
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -802,6 +871,15 @@ msgstr "Final del ejercicio fiscal anterior"
 #: code:addons/om_dynamic_reports/models/dynamic_report.py:0
 msgid "End of this financial year"
 msgstr "Final de este ejercicio fiscal"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,help:om_dynamic_reports.field_account_financial_report__dynamic_total
+msgid ""
+"End the report with the amount of the report itself, as the net profit ends "
+"a profit and loss."
+msgstr ""
+"Termina el informe con la cantidad del propio informe, así como el beneficio"
+" neto termina una cuenta de pérdidas y ganancias."
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -841,7 +919,13 @@ msgstr "Cada cuenta con sus apuntes contables y su saldo acumulado."
 
 #. module: om_dynamic_reports
 #. odoo-python
-#: code:addons/om_dynamic_reports/models/report_financial.py:0
+#: code:addons/om_dynamic_reports/models/dynamic_report.py:0
+msgid "Every entry of the period, whatever its column."
+msgstr "Cada entrada del período, cualquiera que sea su columna."
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/dynamic_report.py:0
 msgid "Every entry of the period, with or without analytic."
 msgstr "Cada asiento del periodo, con o sin analítica."
 
@@ -891,10 +975,26 @@ msgid "Expenses and depreciation."
 msgstr "Gastos y amortizaciones."
 
 #. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group_rule__field_id
+msgid "Field"
+msgstr "Campo"
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/report_custom.py:0
+msgid "Financial Report"
+msgstr "Informe financiero"
+
+#. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/report_cash_flow.py:0
 msgid "Fixed and non-current assets"
 msgstr "Activos fijos y no corrientes"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,help:om_dynamic_reports.field_om_report_horizontal_group_rule__relation
+msgid "For relationship fields, the technical name of the target model"
+msgstr "Para los campos de relación, el nombre técnico del modelo objetivo"
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -903,6 +1003,12 @@ msgstr "Activos fijos y no corrientes"
 #: model:ir.ui.menu,name:om_dynamic_reports.menu_general_ledger
 msgid "General Ledger"
 msgstr "Libro mayor"
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/report_ec_sales.py:0
+msgid "Goods"
+msgstr "Bienes"
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -921,6 +1027,11 @@ msgstr "Beneficio bruto"
 #: code:addons/om_dynamic_reports/models/report_executive_summary.py:0
 msgid "Gross profit / revenue."
 msgstr "Beneficio bruto / ingresos."
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group_rule__group_id
+msgid "Group"
+msgstr "Grupo"
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -942,29 +1053,22 @@ msgid "Hide zero lines"
 msgstr "Ocultar líneas a cero"
 
 #. module: om_dynamic_reports
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_aged__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_aged_payable__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_aged_receivable__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_analytic__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_balance_sheet__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_bank_book__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_bank_reconciliation__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_book__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_cash_book__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_cash_flow__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_customer_statement__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_day_book__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_executive_summary__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_financial__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_general_ledger__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_journal_audit__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_partner_ledger__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_profit_loss__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_statement__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_tax__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_trial_balance__id
-#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_dynamic_report_vendor_statement__id
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/dynamic_report.py:0
+#: model_terms:ir.ui.view,arch_db:om_dynamic_reports.view_om_report_horizontal_group_form
+msgid "Horizontal Group"
+msgstr "Grupo horizontal"
+
+#. module: om_dynamic_reports
+#: model:ir.actions.act_window,name:om_dynamic_reports.action_om_report_horizontal_group
+#: model:ir.ui.menu,name:om_dynamic_reports.menu_om_report_horizontal_group
+#: model_terms:ir.ui.view,arch_db:om_dynamic_reports.view_om_report_horizontal_group_list
+msgid "Horizontal Groups"
+msgstr "Grupos Horizontales"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group__id
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group_rule__id
 msgid "ID"
 msgstr "ID"
 
@@ -1113,6 +1217,18 @@ msgid "Label"
 msgstr "Etiqueta"
 
 #. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group__write_uid
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group_rule__write_uid
+msgid "Last Updated by"
+msgstr "Última actualización por"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group__write_date
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group_rule__write_date
+msgid "Last Updated on"
+msgstr "Última actualización en"
+
+#. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/dynamic_report.py:0
 msgid "Last financial year"
@@ -1123,6 +1239,11 @@ msgstr "Ejercicio fiscal anterior"
 #: code:addons/om_dynamic_reports/models/report_bank_reconciliation.py:0
 msgid "Last statement: %(name)s, %(date)s"
 msgstr "Último extracto: %(name)s, %(date)s"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,help:om_dynamic_reports.field_om_report_horizontal_group__company_id
+msgid "Leave empty to offer the group in every company."
+msgstr "Déjelo vacío para ofrecer el grupo en cada empresa."
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -1144,10 +1265,20 @@ msgid "Matching"
 msgstr "Conciliación"
 
 #. module: om_dynamic_reports
+#: model:ir.model,name:om_dynamic_reports.model_ir_ui_menu
+msgid "Menu"
+msgstr "Menú"
+
+#. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/report_cash_flow.py:0
 msgid "Method"
 msgstr "Método"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group__name
+msgid "Name"
+msgstr "Nombre"
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -1206,6 +1337,12 @@ msgstr "Impuesto neto a pagar (ventas menos compras)"
 
 #. module: om_dynamic_reports
 #. odoo-python
+#: code:addons/om_dynamic_reports/models/dynamic_report.py:0
+msgid "No %s"
+msgstr "No %s"
+
+#. module: om_dynamic_reports
+#. odoo-python
 #: code:addons/om_dynamic_reports/models/report_analytic.py:0
 msgid "No account"
 msgstr "Sin cuenta"
@@ -1221,6 +1358,12 @@ msgstr "Aún no hay extractos bancarios"
 #: code:addons/om_dynamic_reports/models/dynamic_report.py:0
 msgid "No grouping"
 msgstr "Sin agrupar"
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/dynamic_report.py:0
+msgid "No horizontal group"
+msgstr "Sin grupo horizontal"
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -1269,6 +1412,11 @@ msgstr "Número de periodos"
 #: code:addons/om_dynamic_reports/models/report_aged.py:0
 msgid "Older"
 msgstr "Más antiguo"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,help:om_dynamic_reports.field_om_report_horizontal_group_rule__domain
+msgid "Only the values matching this domain get a column."
+msgstr "Solo los valores que coinciden con este dominio obtienen una columna."
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -1357,6 +1505,20 @@ msgid "Outstanding receipts"
 msgstr "Recibos pendientes"
 
 #. module: om_dynamic_reports
+#: model:ir.model.fields.selection,name:om_dynamic_reports.selection__account_financial_report__dynamic_date_mode__range
+msgid "Over a period"
+msgstr "Durante un período"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,help:om_dynamic_reports.field_account_financial_report__dynamic_date_mode
+msgid ""
+"Over a period, as a profit and loss is; at a date, from the beginning up to "
+"it, as a balance sheet is."
+msgstr ""
+"Durante un período, como lo es una cuenta de pérdidas y ganancias; en una "
+"fecha, desde el principio hasta esa fecha, como lo es un balance general."
+
+#. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/report_aged.py:0
 msgid "Overdue"
@@ -1379,7 +1541,6 @@ msgstr "Vencido más de %s días"
 #: code:addons/om_dynamic_reports/models/report_statement.py:0
 msgid "Paid"
 msgstr "Pagado"
-
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -1466,6 +1627,7 @@ msgstr "Asientos registrados"
 
 #. module: om_dynamic_reports
 #. odoo-python
+#: code:addons/om_dynamic_reports/models/report_custom.py:0
 #: code:addons/om_dynamic_reports/models/report_financial.py:0
 msgid "Previous month end"
 msgstr "Final del mes anterior"
@@ -1483,6 +1645,12 @@ msgstr "Producto"
 #: model:ir.ui.menu,name:om_dynamic_reports.menu_profit_loss
 msgid "Profit and Loss"
 msgstr "Pérdidas y ganancias"
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/report_analytic.py:0
+msgid "Profit and loss accounts only"
+msgstr "Solo cuentas de pérdidas y ganancias"
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -1518,7 +1686,7 @@ msgstr "Prueba ácida"
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/report_executive_summary.py:0
 msgid "Ratios"
-msgstr "Ratios"
+msgstr "Proporciones"
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -1558,6 +1726,26 @@ msgid "Reference"
 msgstr "Referencia"
 
 #. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group_rule__relation
+msgid "Related Model"
+msgstr "Modelo relacionado"
+
+#. module: om_dynamic_reports
+#: model:ir.model,name:om_dynamic_reports.model_om_report_horizontal_group
+msgid "Report Horizontal Group"
+msgstr "Informe de Grupo Horizontal"
+
+#. module: om_dynamic_reports
+#: model:ir.model,name:om_dynamic_reports.model_om_report_horizontal_group_rule
+msgid "Report Horizontal Group Rule"
+msgstr "Regla de Grupo Horizontal del Informe"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group__report_model_ids
+msgid "Reports"
+msgstr "Informes"
+
+#. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/report_executive_summary.py:0
 msgid "Return on Assets"
@@ -1576,6 +1764,11 @@ msgid "Revenue less the cost of revenue."
 msgstr "Ingresos menos el coste de ingresos."
 
 #. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group__rule_ids
+msgid "Rules"
+msgstr "Reglas"
+
+#. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/report_tax.py:0
 msgid "Sales"
@@ -1583,9 +1776,22 @@ msgstr "Ventas"
 
 #. module: om_dynamic_reports
 #. odoo-python
+#: code:addons/om_dynamic_reports/models/report_ec_sales.py:0
+msgid "Sales to the customers of the other countries of the European Union."
+msgstr "Ventas a los clientes de los demás países de la Unión Europea."
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/report_custom.py:0
 #: code:addons/om_dynamic_reports/models/report_financial.py:0
 msgid "Same date last year"
 msgstr "Misma fecha del año anterior"
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/dynamic_report.py:0
+msgid "Saved Filters"
+msgstr "Filtros guardados"
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -1600,10 +1806,62 @@ msgid "Send the statement by email"
 msgstr "Enviar el estado de cuenta por correo electrónico"
 
 #. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group__sequence
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group_rule__sequence
+msgid "Sequence"
+msgstr "Secuencia"
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/report_ec_sales.py:0
+msgid "Services"
+msgstr "Servicios"
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/report_tax.py:0
+msgid ""
+"Several companies are selected: this report adds up their taxes, converted "
+"to the currency of %(company)s. A tax return is filed per company: choose "
+"Active company only in Companies to see the return of %(company)s and its "
+"branches."
+msgstr ""
+"Se seleccionan varias empresas: este informe suma sus impuestos, convertidos"
+" a la moneda de %(company)s. Se presenta una declaración de impuestos por "
+"empresa: elija solo la empresa Activa en Empresas para ver la declaración de"
+" %(company)s y sus sucursales."
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/report_tax.py:0
+msgid ""
+"Several companies are selected: this report shows the taxes of %(company)s, "
+"the active company, and its branches. Choose All selected companies in "
+"Companies to add up the taxes of all of them."
+msgstr ""
+"Se seleccionan varias empresas: este informe muestra los impuestos de "
+"%(company)s, la empresa activa, y sus sucursales. Elija Todas las empresas "
+"seleccionadas en Empresas para sumar los impuestos de todas ellas."
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_res_config_settings__om_show_pdf_reports
+msgid "Show Classic PDF Reports"
+msgstr "Mostrar informes PDF clásicos"
+
+#. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/report_financial.py:0
 msgid "Show debit and credit"
 msgstr "Mostrar debe y haber"
+
+#. module: om_dynamic_reports
+#: model_terms:ir.ui.view,arch_db:om_dynamic_reports.res_config_settings_view_form
+msgid ""
+"Show the classic PDF report menus under Reporting next to the Dynamic "
+"Reports, which print to PDF too."
+msgstr ""
+"Muestre los menús clásicos de informes PDF en Informes junto a los Informes "
+"Dinámicos, que también se imprimen en PDF."
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -1616,6 +1874,16 @@ msgstr "Ordenar asientos por"
 #: code:addons/om_dynamic_reports/models/report_general_ledger.py:0
 msgid "Sort journal items by"
 msgstr "Ordenar apuntes contables por"
+
+#. module: om_dynamic_reports
+#: model_terms:ir.actions.act_window,help:om_dynamic_reports.action_om_report_horizontal_group
+msgid ""
+"Split the Balance Sheet, the Profit and Loss and the Trial Balance in columns by journal,\n"
+"                partner, product or any other field of the journal items."
+msgstr ""
+"Divide el Balance General, la Cuenta de Pérdidas y Ganancias y la Balance de"
+" Comprobación en columnas por diario, socio, producto o cualquier otro campo"
+" de los elementos del diario."
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -1663,6 +1931,14 @@ msgstr "Informe de impuestos"
 
 #. module: om_dynamic_reports
 #. odoo-python
+#: code:addons/om_dynamic_reports/models/report_tax_grid.py:0
+#: model:ir.actions.client,name:om_dynamic_reports.action_tax_grid
+#: model:ir.ui.menu,name:om_dynamic_reports.menu_tax_grid
+msgid "Tax Return"
+msgstr "Declaración de impuestos"
+
+#. module: om_dynamic_reports
+#. odoo-python
 #: code:addons/om_dynamic_reports/models/report_journal_audit.py:0
 msgid "Taxes"
 msgstr "Impuestos"
@@ -1696,6 +1972,32 @@ msgid "The income and expense of the previous fiscal years."
 msgstr "Los ingresos y gastos de los ejercicios fiscales anteriores."
 
 #. module: om_dynamic_reports
+#: model:ir.model.fields,help:om_dynamic_reports.field_om_report_horizontal_group_rule__field_id
+msgid "The journal items are split by the values of this field."
+msgstr "Los elementos del diario se dividen según los valores de este campo."
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,help:om_dynamic_reports.field_om_report_horizontal_group__report_model_ids
+msgid "The reports offering the group; leave empty for all of them."
+msgstr "Los informes que se ofrecen al grupo; dejar vacío para todos ellos."
+
+#. module: om_dynamic_reports
+#: model_terms:ir.ui.view,arch_db:om_dynamic_reports.view_om_report_horizontal_group_form
+msgid ""
+"The reports split their amounts in a column per value of each field found in their\n"
+"                        journal items; with several rules, a column per combination of values."
+msgstr ""
+"Los informes dividen sus cantidades en una columna por el valor de cada "
+"campo encontrado en sus partidas de diario; con varias reglas, una columna "
+"por combinación de valores."
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/report_tax_grid.py:0
+msgid "The tax return of your country, grid by grid."
+msgstr "La declaración de impuestos de tu país, casilla por casilla."
+
+#. module: om_dynamic_reports
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/dynamic_report.py:0
 msgid "This financial year"
@@ -1705,6 +2007,7 @@ msgstr "Este ejercicio fiscal"
 #. odoo-python
 #: code:addons/om_dynamic_reports/models/dynamic_report.py:0
 #: code:addons/om_dynamic_reports/models/report_aged.py:0
+#: code:addons/om_dynamic_reports/models/report_ec_sales.py:0
 #: code:addons/om_dynamic_reports/models/report_financial.py:0
 msgid "Total"
 msgstr "Total"
@@ -1720,6 +2023,11 @@ msgstr "Total de activos"
 #: code:addons/om_dynamic_reports/models/report_executive_summary.py:0
 msgid "Total Liabilities"
 msgstr "Total de pasivos"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_account_financial_report__dynamic_total
+msgid "Total Line"
+msgstr "Total de la línea"
 
 #. module: om_dynamic_reports
 #. odoo-python
@@ -1756,8 +2064,20 @@ msgstr "Contacto desconocido"
 
 #. module: om_dynamic_reports
 #. odoo-python
+#: code:addons/om_dynamic_reports/models/report_ec_sales.py:0
+msgid "VAT Number"
+msgstr "Número de IVA"
+
+#. module: om_dynamic_reports
+#: model:ir.model.fields,field_description:om_dynamic_reports.field_om_report_horizontal_group_rule__domain
+msgid "Values"
+msgstr "Valores"
+
+#. module: om_dynamic_reports
+#. odoo-python
 #: code:addons/om_dynamic_reports/models/report_executive_summary.py:0
 #: code:addons/om_dynamic_reports/models/report_financial.py:0
+#: code:addons/om_dynamic_reports/models/report_tax_grid.py:0
 msgid "Variation %"
 msgstr "Variación %"
 
@@ -1849,3 +2169,14 @@ msgstr "Retenciones"
 #: code:addons/om_dynamic_reports/models/report_partner_ledger.py:0
 msgid "Without it, only the entries still open are shown."
 msgstr "Sin esta opción, solo se muestran los asientos aún abiertos."
+
+#. module: om_dynamic_reports
+#: model_terms:ir.ui.view,arch_db:om_dynamic_reports.view_om_report_horizontal_group_form
+msgid "e.g. By journal"
+msgstr "p. ej. Por diario"
+
+#. module: om_dynamic_reports
+#. odoo-python
+#: code:addons/om_dynamic_reports/models/dynamic_report.py:0
+msgid "first %s columns of the horizontal group"
+msgstr "primeros %s columnas del grupo horizontal"
