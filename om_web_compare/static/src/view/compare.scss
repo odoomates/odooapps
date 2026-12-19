@@ -1,0 +1,124 @@
+$o-compare-tint: rgba(113, 75, 103, 0.08);
+$o-compare-diff: rgba(233, 162, 59, 0.18);
+$o-compare-accent: #715782;
+$o-compare-best: #059669;
+
+.o_compare_view {
+    height: 100%;
+
+    // the table scrolls in both directions under the control panel, also on phones
+    > .o_content.o_compare_layout {
+        height: 100%;
+        overflow: auto;
+    }
+}
+
+.o_compare_renderer {
+    min-height: 0;
+
+    .o_compare_table {
+        width: max-content;
+        min-width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+
+        th,
+        td {
+            background-color: var(--body-bg, #fff);
+            vertical-align: top;
+        }
+
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+    }
+
+    .o_compare_label {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        min-width: 160px;
+        max-width: 240px;
+        white-space: normal;
+        font-weight: 600;
+    }
+
+    .o_compare_table thead th.o_compare_corner {
+        z-index: 3;
+    }
+
+    .o_compare_column,
+    .o_compare_cell {
+        min-width: 180px;
+        max-width: 320px;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
+    .o_compare_image {
+        width: 48px;
+        height: 48px;
+        object-fit: contain;
+    }
+
+    .o_compare_section > * {
+        background-image: linear-gradient($o-compare-tint, $o-compare-tint);
+        color: $o-compare-accent;
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        letter-spacing: 0.03em;
+    }
+
+    .o_compare_matrix_header > * {
+        font-style: italic;
+        color: $o-compare-accent;
+    }
+
+    .o_compare_matrix_row .o_compare_label {
+        padding-left: 1.25rem;
+        font-weight: 400;
+    }
+
+    .o_compare_diff > td {
+        background-image: linear-gradient($o-compare-diff, $o-compare-diff);
+    }
+
+    .o_compare_diff > .o_compare_label {
+        box-shadow: inset 3px 0 0 #E9A23B;
+    }
+
+    td.o_compare_reference,
+    th.o_compare_reference {
+        background-image: linear-gradient($o-compare-tint, $o-compare-tint);
+    }
+
+    td.o_compare_changed {
+        background-image: linear-gradient($o-compare-diff, $o-compare-diff);
+    }
+
+    td.o_compare_best {
+        color: $o-compare-best;
+        font-weight: 700;
+    }
+
+    .o_compare_best_icon {
+        color: $o-compare-best;
+    }
+}
+
+@include media-breakpoint-down(md) {
+    .o_compare_renderer {
+        .o_compare_label {
+            min-width: 110px;
+            max-width: 130px;
+        }
+
+        .o_compare_column,
+        .o_compare_cell {
+            min-width: 140px;
+        }
+    }
+}
