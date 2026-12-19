@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_web_review.ReviewController">
+        <div t-att-class="'o_review_view o_action_delegate_scroll ' + (this.props.className or '')"
+            t-ref="this.rootRef">
+            <Layout className="'o_review_layout'" display="this.props.display">
+                <t t-set-slot="control-panel-additional-actions">
+                    <CogMenu/>
+                </t>
+                <t t-set-slot="control-panel-actions">
+                    <SearchBar toggler="this.searchBarToggler" autofocus="false"/>
+                </t>
+                <t t-set-slot="control-panel-navigation-additional">
+                    <t t-component="this.searchBarToggler.component" t-props="this.searchBarToggler.props"/>
+                    <button type="button" class="btn btn-secondary o_review_help_button" title="Keyboard shortcuts (?)"
+                        aria-label="Keyboard shortcuts" t-on-click="() => this.toggleHelp()">
+                        <i class="oi" data-icon="keyboard"/>
+                    </button>
+                </t>
+                <div class="o_review_renderer h-100 d-flex flex-column bg-view">
+                    <div class="o_review_progress px-3 pt-2">
+                        <div class="d-flex justify-content-between small text-muted mb-1">
+                            <span class="o_review_position" t-if="!this.model.finished" t-out="this.position"/>
+                            <span t-else=""/>
+                            <span class="o_review_counters">
+                                <span class="me-3"><i class="oi me-1 text-success" data-icon="check_circle"/>Done <b class="o_review_done" t-out="this.model.done.length"/></span>
+                                <span><i class="oi me-1" data-icon="skip_next"/>Skipped <b class="o_review_skipped" t-out="this.model.skipped.length"/></span>
+                            </span>
+                        </div>
+                        <div class="progress o_review_bar" role="progressbar" t-att-aria-valuenow="this.model.progress"
+                            aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar" t-att-style="'width: ' + this.model.progress + '%'"/>
+                        </div>
+                    </div>
+
+                    <div t-if="this.state.help" class="o_review_help card m-3 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <h5 class="mb-0">Keyboard shortcuts</h5>
+                                <button type="button" class="btn-close" aria-label="Close" t-on-click="() => this.toggleHelp()"/>
+                            </div>
+                            <table class="table table-sm mb-0">
+                                <tr t-foreach="this.keys" t-as="item" t-key="item_index">
+                                    <td class="o_review_key"><kbd t-out="item.key"/></td>
+                                    <td t-out="item.label"/>
+                                </tr>
+                            </table>
+                            <div class="small text-muted mt-2">On a phone: swipe left to skip, right to go back.</div>
+                        </div>
+                    </div>
+
+                    <div t-if="this.model.finished" class="o_review_summary flex-grow-1 d-flex flex-column align-items-center justify-content-center text-center p-4">
+                        <i class="oi o_review_summary_icon mb-3 text-success" data-icon="task"/>
+                        <h2 t-if="this.model.ids.length or this.model.done.length">All reviewed</h2>
+                        <h2 t-else="">Nothing to review</h2>
+                        <p class="fs-5 o_review_summary_text" t-out="this.summary"/>
+                        <div class="d-flex flex-wrap gap-2 justify-content-center">
+                            <button t-if="this.model.skipped.length" type="button" class="btn btn-primary o_review_again"
+                                t-on-click="() => this.reviewSkipped()">
+                                <i class="oi me-1" data-icon="undo"/>Review skipped
+                            </button>
+                            <button t-if="this.model.history.length" type="button" class="btn btn-secondary o_review_undo"
+                                t-on-click="() => this.undo()">
+                                Undo skip
+                            </button>
+                            <button type="button" class="btn btn-secondary o_review_back"
+                                t-on-click="() => this.backToList()">
+                                <i class="oi me-1" data-icon="format_list_bulleted"/>Back to list
+                            </button>
+                        </div>
+                    </div>
+
+                    <div t-else="" class="o_review_main flex-grow-1 d-flex flex-column flex-lg-row gap-3 p-3"
+                        t-att-class="{ 'justify-content-lg-center': !this.archInfo.attachment }"
+                        t-on-touchstart="this.onTouchStart" t-on-touchend="this.onTouchEnd">
+                        <Record t-key="this.model.currentId" resModel="this.props.resModel" fields="this.fields" activeFields="this.activeFields"
+                            resId="this.model.currentId" mode="this.recordMode" context="this.props.context"
+                            hooks="this.recordHooks" t-slot-scope="slot">
+                            <t t-set="record" t-value="slot.record"/>
+                            <div class="o_review_card card flex-grow-1 d-flex flex-column o_form_view" t-att-data-id="record.resId">
+                                <div class="card-body flex-grow-1 overflow-auto">
+                                    <h1 class="o_review_title mb-1">
+                                        <Field t-if="this.archInfo.titleId" name="this.archInfo.fieldNodes[this.archInfo.titleId].name"
+                                            record="record" fieldInfo="this.archInfo.fieldNodes[this.archInfo.titleId]"/>
+                                        <span t-else="" t-out="record.data.display_name"/>
+                                    </h1>
+                                    <div t-if="this.archInfo.subtitleId" class="o_review_subtitle fs-4 text-muted mb-3">
+                                        <Field name="this.archInfo.fieldNodes[this.archInfo.subtitleId].name"
+                                            record="record" fieldInfo="this.archInfo.fieldNodes[this.archInfo.subtitleId]"/>
+                                    </div>
+                                    <div class="o_review_fields row g-3 mt-1">
+                                        <t t-foreach="this.archInfo.items" t-as="item" t-key="item.id">
+                                            <div t-if="this.isFieldVisible(item, record)"
+                                                class="o_review_field col-sm-6" t-att-data-name="item.name">
+                                                <div class="o_review_label small text-muted text-uppercase" t-out="item.string"/>
+                                                <div class="o_review_value fs-5" t-att-class="{ o_review_editable: item.editable and this.canEdit }">
+                                                    <Field name="item.name" record="record" fieldInfo="this.archInfo.fieldNodes[item.id]"/>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                                <div class="o_review_actions card-footer d-flex flex-wrap align-items-center gap-2">
+                                    <t t-foreach="this.archInfo.buttons" t-as="button" t-key="button.id">
+                                        <ViewButton t-if="this.isVisible(button, record)" record="record"
+                                            className="'btn-lg o_review_button ' + (button.className or '')"
+                                            clickParams="button.clickParams" string="button.string" title="button.title"
+                                            icon="button.icon" disabled="button.disabled or this.state.busy"
+                                            attrs="this.buttonAttrs(button)" defaultRank="'btn-secondary'">
+                                            <t t-set-slot="contents">
+                                                <span t-out="button.string"/>
+                                                <kbd t-if="button.hotkey" class="o_review_hotkey ms-2 d-none d-md-inline" t-out="button.hotkey.toUpperCase()"/>
+                                            </t>
+                                        </ViewButton>
+                                    </t>
+                                    <div class="o_review_nav d-flex gap-2 ms-auto">
+                                        <button type="button" class="btn btn-lg btn-light o_review_previous" title="Previous (K)"
+                                            aria-label="Previous" t-att-disabled="!this.model.index" t-on-click="() => this.previous()">
+                                            <i class="oi" data-icon="chevron_left"/>
+                                        </button>
+                                        <button type="button" class="btn btn-lg btn-light o_review_edit" title="Open the form (E)"
+                                            t-on-click="() => this.edit()">
+                                            <i class="oi me-1" data-icon="edit"/><span class="d-none d-md-inline">Edit</span><kbd class="o_review_hotkey ms-2 d-none d-md-inline">E</kbd>
+                                        </button>
+                                        <button type="button" class="btn btn-lg btn-light o_review_skip" title="Skip (J)"
+                                            t-on-click="() => this.skip()">
+                                            <span class="d-none d-md-inline">Skip</span><i class="oi ms-1" data-icon="chevron_right"/><kbd class="o_review_hotkey ms-2 d-none d-md-inline">J</kbd>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </Record>
+                        <div t-if="this.archInfo.attachment" class="o_review_attachment card">
+                            <iframe t-if="this.state.attachment and this.state.attachment.mimetype === 'application/pdf'"
+                                class="o_review_pdf w-100 h-100 border-0" t-att-src="this.attachmentUrl()"
+                                t-att-title="this.state.attachment.name"/>
+                            <div t-elif="this.state.attachment" class="o_review_image h-100 overflow-auto text-center p-2">
+                                <img class="img-fluid" t-att-src="this.attachmentUrl()" t-att-alt="this.state.attachment.name"/>
+                            </div>
+                            <div t-else="" class="o_review_no_attachment h-100 d-flex flex-column align-items-center justify-content-center text-muted p-4 text-center">
+                                <i class="oi fs-1 mb-2" data-icon="attach_file"/>
+                                <span>No document attached</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </Layout>
+        </div>
+    </t>
+
+</templates>
