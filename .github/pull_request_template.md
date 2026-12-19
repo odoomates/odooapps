@@ -23,6 +23,7 @@ Fixes #<!-- issue number, if any -->
 ## Checklist
 
 - [ ] The pull request targets the right version branch (`20.0`, `19.0` or `18.0`).
+- [ ] **Allow edits by maintainers** is ticked (right side of the pull request), so we can rebase it before the merge.
 - [ ] One commit per module, named `[TAG] module: summary` (50 characters at most).
 - [ ] The tests of the module pass, and new tests cover the change.
 - [ ] The module installs and upgrades on a fresh database without error or warning.
