@@ -76,9 +76,8 @@ class OmQueue(models.Model):
 
     @api.depends('access_token')
     def _compute_display_url(self):
-        base_url = self.get_base_url()
         for queue in self:
-            queue.display_url = queue.id and f"{base_url}/queue/{queue.id}/display/{queue.access_token}"
+            queue.display_url = queue.id and f"{queue.get_base_url()}/queue/{queue.id}/display/{queue.access_token}"
 
     def _compute_counts(self):
         Token = self.env['om.queue.token']
