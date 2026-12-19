@@ -146,6 +146,11 @@ class TestHealthCheckScreen(HttpCase):
                 }
                 throw new Error('not found: ' + selector);
             };
+            // a server action opened from the URL may ask to be confirmed first
+            const first = await until('.o_group_header, .modal-footer .btn-primary');
+            if (first.matches('.modal-footer .btn-primary')) {
+                first.click();
+            }
             (await until('.o_group_header')).click();
             const row = await until('.o_data_row');
             if (!row.innerText.includes('om_no_such_page')) {
