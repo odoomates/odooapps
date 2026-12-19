@@ -12,16 +12,108 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: om_fiscal_year
-#: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_fiscal_year_form
-msgid "<span class=\"o_stat_text\">Closing Entry</span>"
-msgstr "<span class=\"o_stat_text\">Asiento de cierre</span>"
+#. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/wizard/change_lock_date.py:0
+#: code:addons/om_fiscal_year/wizard/change_lock_date.py:0
+msgid "%(dates)s and %(last)s"
+msgstr "%(dates)s y %(last)s"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/wizard/change_lock_date.py:0
+#: code:addons/om_fiscal_year/wizard/change_lock_date.py:0
+msgid "%(lock)s opened to %(date)s, %(until)s: %(reason)s"
+msgstr "%(lock)s abierto a %(date)s, %(until)s: %(reason)s"
+
+#. module: om_fiscal_year
+#. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/wizard/change_lock_date.py:0
+#: code:addons/om_fiscal_year/wizard/change_lock_date.py:0
+msgid ""
+"%s draft entries are dated in the period being locked: they cannot be posted"
+" once it is locked."
+msgstr ""
+"Las entradas de borrador de %s están fechadas en el período que se va a "
+"bloquear: no se pueden publicar una vez que esté bloqueado."
+
+#. module: om_fiscal_year
+#: model:ir.model.fields.selection,name:om_fiscal_year.selection__change_lock_date__exception_duration__1h
+msgid "1 Hour"
+msgstr "1 Hora"
+
+#. module: om_fiscal_year
+#: model:ir.model.fields.selection,name:om_fiscal_year.selection__change_lock_date__exception_duration__15min
+msgid "15 Minutes"
+msgstr "15 minutos"
+
+#. module: om_fiscal_year
+#: model:ir.model.fields.selection,name:om_fiscal_year.selection__change_lock_date__exception_duration__24h
+msgid "24 Hours"
+msgstr "24 Horas"
+
+#. module: om_fiscal_year
+#: model:ir.model.fields.selection,name:om_fiscal_year.selection__change_lock_date__exception_duration__5min
+msgid "5 Minutes"
+msgstr "5 Minutos"
+
+#. module: om_fiscal_year
+#: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_change_lock_date
+msgid ""
+":\n"
+"                                opened, not changed. The company keeps its lock date; an exception lets the\n"
+"                                entries of the period be changed, for the time and the people chosen below. The\n"
+"                                reason is logged in the chatter of the company."
+msgstr ""
+"abierto, no cambiado. La empresa mantiene su fecha de bloqueo; una excepción"
+" permite que se cambien las entradas del período, para el tiempo y las "
+"personas elegidas a continuación. La razón se registra en el chatter de la "
+"empresa."
+
+#. module: om_fiscal_year
+#: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_fiscal_year_form
+msgid "<span class=\"o_stat_text\">Closing Entry</span>"
+msgstr "<span class=\"o_stat_text\">Asiento de Cierre</span>"
+
+#. module: om_fiscal_year
+#: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_change_lock_date
+msgid "<strong>Periods already opened by exceptions</strong>"
+msgstr "<strong>Períodos ya abiertos por excepciones</strong>"
+
+#. module: om_fiscal_year
+#. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
+#: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
+msgid "A branch closes with its parent company: close the fiscal year of %s."
+msgstr ""
+"Una sucursal cierra con su empresa matriz: cierre el ejercicio fiscal de %s."
+
+#. module: om_fiscal_year
+#. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
 #: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
 msgid "A closed fiscal year cannot be deleted. Reopen it first."
+msgstr "Un año fiscal cerrado no se puede eliminar. Ábralo primero."
+
+#. module: om_fiscal_year
+#: model:ir.model.fields,help:om_fiscal_year.field_change_lock_date__exception_needed
+msgid ""
+"A lock date is removed or moved back: an exception to it is created, the "
+"company keeps its date."
 msgstr ""
-"No se puede eliminar un ejercicio fiscal cerrado. Vuelva a abrirlo primero."
+"Se elimina o se retrasa una fecha de bloqueo: se crea una excepción a la "
+"misma, la empresa conserva su fecha."
+
+#. module: om_fiscal_year
+#. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/wizard/change_lock_date.py:0
+#: code:addons/om_fiscal_year/wizard/change_lock_date.py:0
+msgid ""
+"A tax closing is posted on %(date)s, after the tax lock date: set the tax "
+"lock date to %(date)s so that the periods closed cannot change any more."
+msgstr ""
+"Un cierre de impuestos se registra el %(date)s, después de la fecha de "
+"bloqueo de impuestos: configure la fecha de bloqueo de impuestos en %(date)s"
+" para que los períodos cerrados no puedan cambiar más."
 
 #. module: om_fiscal_year
 #: model:ir.model,name:om_fiscal_year.model_account_chart_template
@@ -31,7 +123,7 @@ msgstr "Plantilla de plan contable"
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_change_lock_date
 msgid "Account Period Closing"
-msgstr "Cierre del periodo contable"
+msgstr "Cierre del período contable"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_account_fiscal_year_closing__unaffected_earnings_account_id
@@ -39,21 +131,20 @@ msgid ""
 "Account of type Current Year Earnings debited (or credited for a loss) by "
 "the closing entry."
 msgstr ""
-"Cuenta de tipo Ganancias del año actual cargada (o abonada en caso de "
-"pérdida) por el asiento de cierre."
+"Cuenta del tipo Ganancias del Año Actual debitada (o acreditada por una "
+"pérdida) por la entrada de cierre."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_res_company__retained_earnings_account_id
 msgid ""
 "Account receiving the earnings of the fiscal years when they are closed."
 msgstr ""
-"Cuenta que recibe las ganancias de los ejercicios fiscales cuando se "
-"cierran."
+"Cuenta que recibe las ganancias de los años fiscales cuando se cierran."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__message_needaction
 msgid "Action Needed"
-msgstr "Acción requerida"
+msgstr "Se requiere acción"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing_task__active
@@ -63,17 +154,19 @@ msgstr "Activo"
 #. module: om_fiscal_year
 #: model_terms:ir.actions.act_window,help:om_fiscal_year.action_account_period_closing_task
 msgid "Add the tasks of each closing"
-msgstr "Añada las tareas de cada cierre"
+msgstr "Agrega las tareas de cada cierre"
 
 #. module: om_fiscal_year
 #: model:account.period.closing.task,name:om_fiscal_year.closing_task_prepayments
 msgid "Adjust the prepaid expenses and the revenue received in advance"
-msgstr "Ajustar los gastos anticipados y los ingresos cobrados por adelantado"
+msgstr ""
+"Ajuste los gastos pagados por adelantado y los ingresos recibidos por "
+"adelantado"
 
 #. module: om_fiscal_year
 #: model:res.groups,name:om_fiscal_year.group_fiscal_year
 msgid "Allow to define fiscal years of more or less than a year"
-msgstr "Permitir definir ejercicios fiscales de más o menos de un año"
+msgstr "Permitir definir años fiscales de más o menos de un año."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_res_config_settings__hard_lock_date
@@ -82,9 +175,9 @@ msgid ""
 "in accordance with its journal sequence. This lock date is irreversible and "
 "does not allow any exception."
 msgstr ""
-"Cualquier asiento hasta esa fecha inclusive se aplazará a una fecha "
-"posterior, según la secuencia de su diario. Esta fecha de bloqueo es "
-"irreversible y no admite ninguna excepción."
+"Cualquier asiento contable registrado hasta esa fecha, inclusive, se "
+"pospondrá a una fecha posterior, de acuerdo con su secuencia en el libro "
+"diario. Esta fecha de bloqueo es irreversible y no admite excepciones."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_res_config_settings__fiscalyear_lock_date
@@ -92,8 +185,8 @@ msgid ""
 "Any entry up to and including that date will be postponed to a later time, "
 "in accordance with its journal's sequence."
 msgstr ""
-"Cualquier asiento hasta esa fecha inclusive se aplazará a una fecha "
-"posterior, según la secuencia de su diario."
+"Cualquier anotación realizada hasta esa fecha inclusive se pospondrá a una "
+"fecha posterior, de acuerdo con el orden en que aparece en su diario."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_res_config_settings__tax_lock_date
@@ -102,10 +195,10 @@ msgid ""
 "later time, in accordance with its journal's sequence. The tax lock date is "
 "automatically set when the tax closing entry is posted."
 msgstr ""
-"Cualquier asiento con impuestos hasta esa fecha inclusive se aplazará a una "
-"fecha posterior, según la secuencia de su diario. La fecha de bloqueo de "
-"impuestos se establece automáticamente al publicar el asiento de cierre de "
-"impuestos."
+"Cualquier registro con impuestos hasta e incluyendo esa fecha se pospondrá "
+"para un momento posterior, de acuerdo con la secuencia de su libro diario. "
+"La fecha de bloqueo de impuestos se establece automáticamente cuando se "
+"registra la entrada de cierre de impuestos."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_res_config_settings__purchase_lock_date
@@ -113,8 +206,8 @@ msgid ""
 "Any purchase entry prior to and including this date will be postponed to a "
 "later date, in accordance with its journal's sequence."
 msgstr ""
-"Cualquier asiento de compra anterior a esta fecha, inclusive, se aplazará a "
-"una fecha posterior, según la secuencia de su diario."
+"Cualquier registro de compra anterior e inclusive a esta fecha se pospondrá "
+"para una fecha posterior, de acuerdo con la secuencia de su diario."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_res_config_settings__sale_lock_date
@@ -122,48 +215,51 @@ msgid ""
 "Any sales entry prior to and including this date will be postponed to a "
 "later date, in accordance with its journal's sequence."
 msgstr ""
-"Cualquier asiento de venta anterior a esta fecha, inclusive, se aplazará a "
-"una fecha posterior, según la secuencia de su diario."
+"Cualquier registro de ventas anterior e inclusive a esta fecha se pospondrá "
+"para una fecha posterior, de acuerdo con la secuencia de su diario."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__message_attachment_count
 msgid "Attachment Count"
-msgstr "Número de archivos adjuntos"
+msgstr "Cantidad de archivos adjuntos"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "Bank and cash accounts with a negative balance"
-msgstr "Cuentas de banco y efectivo con saldo negativo"
+msgstr "Cuentas bancarias y de efectivo con saldo negativo"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "Bank transactions not reconciled"
 msgstr "Transacciones bancarias no conciliadas"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "Bills that might be duplicates"
-msgstr "Facturas que podrían estar duplicadas"
+msgstr "Facturas que podrían ser duplicadas"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields.selection,name:om_fiscal_year.selection__account_period_closing_check__level__blocking
 #: model:ir.model.fields.selection,name:om_fiscal_year.selection__account_period_closing_check__status__blocking
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_period_closing_list
 msgid "Blocking"
-msgstr "Bloqueante"
+msgstr "Bloqueo"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__blocking_count
 msgid "Blocking Count"
-msgstr "Número de bloqueos"
+msgstr "Conteo de bloqueos"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year_closing__blocking_issues
 msgid "Blocking Issues"
-msgstr "Problemas bloqueantes"
+msgstr "Problemas de bloqueo"
 
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_period_closing_form
@@ -171,17 +267,19 @@ msgid ""
 "Blocking points prevent the closing. The tasks come from the closing tasks set in the\n"
 "                                configuration; add yours there."
 msgstr ""
-"Los puntos bloqueantes impiden el cierre. Las tareas proceden de las tareas de cierre definidas en la\n"
-"                                configuración; añada las suyas allí."
+"Los puntos de bloqueo evitan el cierre. Las tareas provienen del conjunto de"
+" tareas de cierre en la configuración; agrega las tuyas allí."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_account_fiscal_year_closing__date
 msgid ""
-"By default the first day after the fiscal year, so that the balance sheet at"
-" the end of the year still shows its earnings."
+"By default the last day of the fiscal year, so that the next fiscal year "
+"starts without its earnings; the day after when the fiscal year is already "
+"locked."
 msgstr ""
-"Por defecto, el primer día después del ejercicio fiscal, para que el balance"
-" al final del año siga mostrando sus ganancias."
+"Por defecto, el último día del año fiscal, de modo que el próximo año fiscal"
+" comience sin sus ganancias; el día siguiente cuando el año fiscal ya está "
+"cerrado."
 
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_fiscal_year_closing_form
@@ -197,17 +295,17 @@ msgstr "Cambiar fecha de bloqueo"
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_period_closing_form
 msgid "Check Again"
-msgstr "Revisar de nuevo"
+msgstr "Verificar de nuevo"
 
 #. module: om_fiscal_year
 #: model:account.period.closing.task,name:om_fiscal_year.closing_task_currencies
 msgid "Check the exchange rates and the balances in foreign currencies"
-msgstr "Revisar los tipos de cambio y los saldos en moneda extranjera"
+msgstr "Verifica los tipos de cambio y los saldos en monedas extranjeras"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__last_check_date
 msgid "Checked On"
-msgstr "Revisado el"
+msgstr "Marcado"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__check_ids
@@ -219,21 +317,22 @@ msgstr "Lista de verificación"
 #. module: om_fiscal_year
 #: model_terms:ir.actions.act_window,help:om_fiscal_year.actions_account_fiscal_year
 msgid "Click here to create a new fiscal year."
-msgstr "Haga clic aquí para crear un nuevo ejercicio fiscal."
+msgstr "Haga clic aquí para crear un nuevo año fiscal."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
 #: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
 #: model:ir.model,name:om_fiscal_year.model_account_fiscal_year_closing
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_fiscal_year_closing_form
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_fiscal_year_form
 msgid "Close Fiscal Year"
-msgstr "Cerrar ejercicio fiscal"
+msgstr "Cerrar el año fiscal"
 
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_period_closing_form
 msgid "Close Period"
-msgstr "Cerrar periodo"
+msgstr "Cerrar período"
 
 #. module: om_fiscal_year
 #: model_terms:ir.actions.act_window,help:om_fiscal_year.action_account_period_closing
@@ -265,16 +364,29 @@ msgstr "Cierre"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
+#: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
+msgid "Closing Entries"
+msgstr "Asientos de cierre"
+
+#. module: om_fiscal_year
+#: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year__closing_move_ids
+msgid "Closing Entries of the Branches"
+msgstr "Asientos de cierre de las sucursales"
+
+#. module: om_fiscal_year
+#. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
 #: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year__closing_move_id
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_fiscal_year_closing_form
 msgid "Closing Entry"
-msgstr "Asiento de cierre"
+msgstr "Asiento de Cierre"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year_closing__date
 msgid "Closing Entry Date"
-msgstr "Fecha del asiento de cierre"
+msgstr "Fecha de asiento de cierre"
 
 #. module: om_fiscal_year
 #: model:ir.actions.act_window,name:om_fiscal_year.action_account_period_closing_task
@@ -298,9 +410,14 @@ msgid "Company"
 msgstr "Compañía"
 
 #. module: om_fiscal_year
+#: model:ir.model,name:om_fiscal_year.model_res_config_settings
+msgid "Config Settings"
+msgstr "Ajustes de configuración"
+
+#. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing_check__count
 msgid "Count"
-msgstr "Número"
+msgstr "Contar"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year__create_uid
@@ -329,26 +446,32 @@ msgstr "Moneda"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid ""
 "Deal with these points before closing %(period)s:\n"
 "%(points)s"
 msgstr ""
-"Resuelva estos puntos antes de cerrar %(period)s:\n"
+"Trata estos puntos antes de cerrar %(period)s:\n"
 "%(points)s"
 
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.res_config_settings_view_form
 msgid "Define fiscal years of more or less than one year"
-msgstr "Definir ejercicios fiscales de más o menos de un año"
+msgstr "Definir años fiscales de más o menos de un año"
 
 #. module: om_fiscal_year
+#: model:ir.model.fields,field_description:om_fiscal_year.field_account_chart_template__display_name
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year__display_name
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year_closing__display_name
+#: model:ir.model.fields,field_description:om_fiscal_year.field_account_move__display_name
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__display_name
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing_check__display_name
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing_task__display_name
 #: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__display_name
+#: model:ir.model.fields,field_description:om_fiscal_year.field_ir_module_module__display_name
+#: model:ir.model.fields,field_description:om_fiscal_year.field_res_company__display_name
+#: model:ir.model.fields,field_description:om_fiscal_year.field_res_config_settings__display_name
 msgid "Display Name"
 msgstr "Nombre para mostrar"
 
@@ -367,34 +490,58 @@ msgstr "Hecho"
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing_check__done_by_id
 msgid "Done By"
-msgstr "Realizado por"
+msgstr "Hecho por"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing_check__done_on
 msgid "Done On"
-msgstr "Realizado el"
+msgstr "Hecho en"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/wizard/fiscal_year_closing.py:0
 #: code:addons/om_fiscal_year/wizard/fiscal_year_closing.py:0
 msgid "Draft Entries"
-msgstr "Asientos en borrador"
+msgstr "Borradores de entradas"
+
+#. module: om_fiscal_year
+#. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/wizard/change_lock_date.py:0
+#: code:addons/om_fiscal_year/wizard/change_lock_date.py:0
+msgid "Draft Entries to Post or Delete"
+msgstr "Borradores para publicar o eliminar"
+
+#. module: om_fiscal_year
+#: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__draft_move_ids
+msgid "Draft Move"
+msgstr "Borrador de mudanza"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year_closing__draft_move_count
 msgid "Draft Move Count"
-msgstr "Número de asientos en borrador"
+msgstr "Borrador de conteo de movimientos"
+
+#. module: om_fiscal_year
+#: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__draft_warning
+msgid "Draft Warning"
+msgstr "Borrador de advertencia"
 
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_fiscal_year_closing_form
 msgid "Draft entries"
-msgstr "Asientos en borrador"
+msgstr "Borradores de entradas"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "Draft entries dated up to the end of the period"
-msgstr "Asientos en borrador con fecha hasta el final del periodo"
+msgstr "Borradores de asientos fechados hasta el final del período"
+
+#. module: om_fiscal_year
+#: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__exception_duration
+msgid "During"
+msgstr "Durante"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year_closing__earnings
@@ -410,7 +557,16 @@ msgstr "Fecha de finalización"
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_account_fiscal_year__date_to
 msgid "Ending Date, included in the fiscal year."
-msgstr "Fecha de finalización, incluida en el ejercicio fiscal."
+msgstr "Fecha de finalización, incluida en el año fiscal."
+
+#. module: om_fiscal_year
+#: model:ir.model.fields,help:om_fiscal_year.field_account_fiscal_year__closing_move_ids
+msgid ""
+"Entries transferring the earnings of each branch to the retained earnings, "
+"in the branch."
+msgstr ""
+"Asientos que transfieren las ganancias de cada sucursal a las ganancias "
+"retenidas, en la sucursal."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_account_fiscal_year__closing_move_id
@@ -418,7 +574,7 @@ msgid ""
 "Entry transferring the earnings of the fiscal year to the retained earnings."
 msgstr ""
 "Asiento que transfiere las ganancias del ejercicio fiscal a las ganancias "
-"acumuladas."
+"retenidas."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_account_fiscal_year_closing__retained_earnings_account_id
@@ -427,21 +583,58 @@ msgid ""
 "Earnings cannot be used: their balance is not carried forward to the next "
 "fiscal years."
 msgstr ""
-"Cuenta de patrimonio neto que recibe las ganancias. No se pueden utilizar "
-"cuentas de tipo Ganancias del año actual: su saldo no se traslada a los "
-"ejercicios fiscales siguientes."
+"Cuenta de patrimonio que recibe las ganancias. No se pueden usar cuentas del"
+" tipo Ganancias del Año Actual: su saldo no se traslada a los próximos años "
+"fiscales."
+
+#. module: om_fiscal_year
+#: model:ir.model.fields.selection,name:om_fiscal_year.selection__change_lock_date__exception_applies_to__everyone
+#: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_lock_exception_list
+msgid "Everyone"
+msgstr "Todos"
+
+#. module: om_fiscal_year
+#: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__exception_applies_to
+msgid "Exception For"
+msgstr "Excepción para"
+
+#. module: om_fiscal_year
+#: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__exception_needed
+msgid "Exception Needed"
+msgstr "Se necesita excepción"
+
+#. module: om_fiscal_year
+#: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__exceptions_for_everyone
+msgid "Exceptions For Everyone"
+msgstr "Excepciones para todos"
+
+#. module: om_fiscal_year
+#: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__exceptions_for_me
+msgid "Exceptions For Me"
+msgstr "Excepciones para mí"
+
+#. module: om_fiscal_year
+#. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/wizard/change_lock_date.py:0
+#: code:addons/om_fiscal_year/wizard/change_lock_date.py:0
+msgid ""
+"Fill in the Reason field to reopen the %s. It says why the period is "
+"reopened and is logged with the exception."
+msgstr ""
+"Rellene el campo Razón para reabrir el %s. Indica por qué se reabre el "
+"periodo y se registra con la excepción."
 
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.res_config_settings_view_form
 msgid "Fiscal Period Closing"
-msgstr "Cierre del periodo fiscal"
+msgstr "Cierre del período fiscal"
 
 #. module: om_fiscal_year
 #: model:ir.model,name:om_fiscal_year.model_account_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year_closing__fiscal_year_id
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.res_config_settings_view_form
 msgid "Fiscal Year"
-msgstr "Ejercicio fiscal"
+msgstr "Año fiscal"
 
 #. module: om_fiscal_year
 #: model:ir.actions.act_window,name:om_fiscal_year.actions_account_fiscal_year
@@ -449,17 +642,17 @@ msgstr "Ejercicio fiscal"
 #: model:ir.ui.menu,name:om_fiscal_year.menu_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.res_config_settings_view_form
 msgid "Fiscal Years"
-msgstr "Ejercicios fiscales"
+msgstr "Años fiscales"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_res_config_settings__fiscalyear_last_day
 msgid "Fiscalyear Last Day"
-msgstr "Último día del ejercicio fiscal"
+msgstr "Último día del año fiscal"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_res_config_settings__fiscalyear_last_month
 msgid "Fiscalyear Last Month"
-msgstr "Último mes del ejercicio fiscal"
+msgstr "Último mes del año fiscal"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__message_follower_ids
@@ -469,9 +662,26 @@ msgstr "Seguidores"
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__message_partner_ids
 msgid "Followers (Partners)"
-msgstr "Seguidores (Contactos)"
+msgstr "Seguidores (Socios)"
 
 #. module: om_fiscal_year
+#: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_change_lock_date
+msgid "For everyone:"
+msgstr "Para todos:"
+
+#. module: om_fiscal_year
+#: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_change_lock_date
+msgid "For you:"
+msgstr "Para ti:"
+
+#. module: om_fiscal_year
+#: model:ir.model.fields.selection,name:om_fiscal_year.selection__change_lock_date__exception_duration__forever
+#: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_lock_exception_list
+msgid "Forever"
+msgstr "Para siempre"
+
+#. module: om_fiscal_year
+#: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__fiscalyear_lock_date
 #: model:ir.model.fields,field_description:om_fiscal_year.field_res_config_settings__fiscalyear_lock_date
 msgid "Global Lock Date"
 msgstr "Fecha de bloqueo global"
@@ -480,49 +690,58 @@ msgstr "Fecha de bloqueo global"
 #: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__hard_lock_date
 #: model:ir.model.fields,field_description:om_fiscal_year.field_res_config_settings__hard_lock_date
 msgid "Hard Lock Date"
-msgstr "Fecha de bloqueo permanente"
+msgstr "Fecha de bloqueo (irrevocable)"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__has_message
 msgid "Has Message"
-msgstr "Tiene un mensaje"
+msgstr "Tiene mensaje"
 
 #. module: om_fiscal_year
+#: model:ir.model.fields,field_description:om_fiscal_year.field_account_chart_template__id
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year__id
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year_closing__id
+#: model:ir.model.fields,field_description:om_fiscal_year.field_account_move__id
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__id
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing_check__id
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing_task__id
 #: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__id
+#: model:ir.model.fields,field_description:om_fiscal_year.field_ir_module_module__id
+#: model:ir.model.fields,field_description:om_fiscal_year.field_res_company__id
+#: model:ir.model.fields,field_description:om_fiscal_year.field_res_config_settings__id
 msgid "ID"
 msgstr "ID"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_account_period_closing__message_needaction
 msgid "If checked, new messages require your attention."
-msgstr "Si está marcada, hay nuevos mensajes que requieren su atención."
+msgstr "Si está marcado, los mensajes nuevos requieren su atención."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_account_period_closing__message_has_error
 #: model:ir.model.fields,help:om_fiscal_year.field_account_period_closing__message_has_sms_error
 msgid "If checked, some messages have a delivery error."
-msgstr "Si está marcada, algunos mensajes tienen error de envío."
+msgstr "Si está marcado, algunos mensajes tienen un error de entrega."
 
 #. module: om_fiscal_year
 #: model:account.period.closing.task,name:om_fiscal_year.closing_task_customer_invoices
 msgid "Invoice the goods delivered and the services provided in the period"
-msgstr ""
-"Facturar los bienes entregados y los servicios prestados en el periodo"
+msgstr "Facture los bienes entregados y los servicios prestados en el período"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__message_is_follower
 msgid "Is Follower"
-msgstr "Es un seguidor"
+msgstr "Es seguidor"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year_closing__journal_id
 msgid "Journal"
 msgstr "Diario"
+
+#. module: om_fiscal_year
+#: model:ir.model,name:om_fiscal_year.model_account_move
+msgid "Journal Entry"
+msgstr "Asiento contable"
 
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.res_config_settings_view_form
@@ -537,7 +756,7 @@ msgstr "Último día"
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing_task__write_uid
 #: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__write_uid
 msgid "Last Updated by"
-msgstr "Última actualización por"
+msgstr "Actualizado por"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year__write_date
@@ -547,7 +766,7 @@ msgstr "Última actualización por"
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing_task__write_date
 #: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__write_date
 msgid "Last Updated on"
-msgstr "Última actualización el"
+msgstr "Actualizado el"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing_check__level
@@ -557,12 +776,14 @@ msgstr "Nivel"
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_change_lock_date__hard_lock_date
 msgid "Like the \"Global Lock Date\", but no exceptions are possible."
-msgstr "Como la \"Fecha de bloqueo global\", pero no se admite ninguna excepción."
+msgstr ""
+"Como la 'Fecha de bloqueo global', pero no es posible ninguna excepción."
 
 #. module: om_fiscal_year
-#: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__fiscalyear_lock_date
-msgid "Lock Date for All Users"
-msgstr "Fecha de bloqueo para todos los usuarios"
+#: model:ir.actions.act_window,name:om_fiscal_year.action_account_lock_exception
+#: model:ir.ui.menu,name:om_fiscal_year.menu_account_lock_exception
+msgid "Lock Date Exceptions"
+msgstr "Excepciones de Fecha de Cierre"
 
 #. module: om_fiscal_year
 #: model:ir.ui.menu,name:om_fiscal_year.menu_action_change_lock_date
@@ -570,34 +791,39 @@ msgid "Lock Dates"
 msgstr "Fechas de bloqueo"
 
 #. module: om_fiscal_year
+#: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__exception_fields
+msgid "Lock Dates Opened"
+msgstr "Fechas de bloqueo abiertas"
+
+#. module: om_fiscal_year
 #: model:ir.model.fields.selection,name:om_fiscal_year.selection__account_period_closing__lock_type__fiscal
 msgid "Lock everything (except for the administrators)"
-msgstr "Bloquear todo (excepto para los administradores)"
+msgstr "Bloquea todo (excepto a los administradores)"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year_closing__lock
 msgid "Lock the Fiscal Year"
-msgstr "Bloquear el ejercicio fiscal"
+msgstr "Bloquear el Año Fiscal"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields.selection,name:om_fiscal_year.selection__account_period_closing__lock_type__sale_purchase
 msgid "Lock the sales and purchases"
-msgstr "Bloquear las ventas y compras"
+msgstr "Bloquea las ventas y compras"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields.selection,name:om_fiscal_year.selection__account_period_closing__lock_type__tax
 msgid "Lock the taxes"
-msgstr "Bloquear los impuestos"
+msgstr "Bloquea los impuestos"
 
 #. module: om_fiscal_year
 #: model:ir.actions.act_window,name:om_fiscal_year.action_view_change_lock_date
 msgid "Lock your Fiscal Period"
-msgstr "Bloquee su periodo fiscal"
+msgstr "Bloquee su período fiscal"
 
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.res_config_settings_view_form
 msgid "Lock your fiscal period"
-msgstr "Bloquee su periodo fiscal"
+msgstr "Bloquee su período fiscal"
 
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_change_lock_date
@@ -606,12 +832,13 @@ msgstr "Cierre de gestión"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid ""
 "Mark these tasks as done before closing %(period)s:\n"
 "%(tasks)s"
 msgstr ""
-"Marque estas tareas como realizadas antes de cerrar %(period)s:\n"
+"Marca estas tareas como completadas antes de cerrar %(period)s:\n"
 "%(tasks)s"
 
 #. module: om_fiscal_year
@@ -620,18 +847,23 @@ msgid ""
 "Match the payments with their invoices and review the aged receivables and "
 "payables"
 msgstr ""
-"Conciliar los pagos con sus facturas y revisar la antigüedad de las cuentas "
-"por cobrar y por pagar"
+"Coincide los pagos con sus facturas y revisa las cuentas por cobrar y pagar "
+"vencidas"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__message_has_error
 msgid "Message Delivery error"
-msgstr "Error de envío de mensaje"
+msgstr "Error de entrega de mensaje"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__message_ids
 msgid "Messages"
 msgstr "Mensajes"
+
+#. module: om_fiscal_year
+#: model:ir.model,name:om_fiscal_year.model_ir_module_module
+msgid "Module"
+msgstr ""
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year__name
@@ -643,9 +875,15 @@ msgstr "Nombre"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "New Closing"
 msgstr "Nuevo cierre"
+
+#. module: om_fiscal_year
+#: model_terms:ir.actions.act_window,help:om_fiscal_year.action_account_lock_exception
+msgid "No lock date exception"
+msgstr "Excepción de fecha de bloqueo"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_change_lock_date__tax_lock_date
@@ -654,7 +892,7 @@ msgid ""
 "this date."
 msgstr ""
 "Ningún usuario puede editar asientos contables relacionados con un impuesto "
-"con fecha anterior o igual a esta fecha."
+"anteriores e inclusive a esta fecha."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_change_lock_date__fiscalyear_lock_date
@@ -662,8 +900,8 @@ msgid ""
 "No users, including Advisers, can edit accounts prior to and inclusive of "
 "this date. Use it for fiscal year locking."
 msgstr ""
-"Ningún usuario, incluidos los asesores, puede editar cuentas con fecha "
-"anterior o igual a esta fecha. Utilícela para bloquear el ejercicio fiscal."
+"Ningún usuario, incluidos los asesores, puede editar cuentas anteriores e "
+"inclusive a esta fecha. Úselo para el bloqueo del año fiscal."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing_check__note
@@ -684,17 +922,17 @@ msgstr "Número de errores"
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_account_period_closing__message_needaction_counter
 msgid "Number of messages requiring action"
-msgstr "Número de mensajes que requieren una acción"
+msgstr "Número de mensajes que requieren acción"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_account_period_closing__message_has_error_counter
 msgid "Number of messages with delivery error"
-msgstr "Número de mensajes con error de envío"
+msgstr "Número de mensajes con error de entrega"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields.selection,name:om_fiscal_year.selection__account_period_closing_check__status__ok
 msgid "OK"
-msgstr "Aceptar"
+msgstr "OK"
 
 #. module: om_fiscal_year
 #: model:ir.module.module,shortdesc:base.module_om_fiscal_year
@@ -714,20 +952,36 @@ msgstr ""
 "en Odoo 20"
 
 #. module: om_fiscal_year
-#. odoo-python
-#: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
-msgid "Only accounting administrators can close or reopen a fiscal year."
-msgstr ""
-"Solo los administradores de contabilidad pueden cerrar o volver a abrir un "
-"ejercicio fiscal."
+#: model:ir.model.fields.selection,name:om_fiscal_year.selection__change_lock_date__exception_applies_to__me
+msgid "Only Me"
+msgstr "Solo yo"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
+#: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
+msgid "Only accounting administrators can close or reopen a fiscal year."
+msgstr ""
+"Solo los administradores contables pueden cerrar o reabrir un año fiscal."
+
+#. module: om_fiscal_year
+#. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "Only accounting administrators can close or reopen a period."
 msgstr ""
-"Solo los administradores de contabilidad pueden cerrar o volver a abrir un "
-"periodo."
+"Solo los administradores de contabilidad pueden cerrar o reabrir un período."
+
+#. module: om_fiscal_year
+#. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/wizard/change_lock_date.py:0
+#: code:addons/om_fiscal_year/wizard/change_lock_date.py:0
+msgid ""
+"Only the soft lock dates can be removed: the hard lock date cannot be "
+"undone."
+msgstr ""
+"Solo se pueden eliminar las fechas de bloqueo suave: la fecha de bloqueo "
+"duro no se puede deshacer."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields.selection,name:om_fiscal_year.selection__account_fiscal_year__state__open
@@ -741,13 +995,24 @@ msgstr "Abrir"
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year_closing__open_previous_year_count
 msgid "Open Previous Year Count"
-msgstr "Número de años anteriores abiertos"
+msgstr "Abrir conteo del año anterior"
+
+#. module: om_fiscal_year
+#: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_lock_exception_list
+msgid "Opened By"
+msgstr "Abierto Por"
+
+#. module: om_fiscal_year
+#: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_lock_exception_list
+msgid "Opened On"
+msgstr "Abierto el"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "Payments and suspense items not matched"
-msgstr "Pagos y apuntes transitorios no conciliados"
+msgstr "Pagos y partidas en suspenso no conciliadas"
 
 #. module: om_fiscal_year
 #: model:ir.actions.act_window,name:om_fiscal_year.action_account_period_closing
@@ -759,43 +1024,47 @@ msgstr "Cierre de periodo"
 #. module: om_fiscal_year
 #: model:ir.model,name:om_fiscal_year.model_account_period_closing_check
 msgid "Period Closing Check"
-msgstr "Control de cierre de periodo"
+msgstr "Verificación de Cierre de Período"
 
 #. module: om_fiscal_year
 #: model:ir.model,name:om_fiscal_year.model_account_period_closing_task
 msgid "Period Closing Task"
-msgstr "Tarea de cierre de periodo"
+msgstr "Tarea de Cierre de Período"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "Period closed, locked until %s."
-msgstr "Periodo cerrado, bloqueado hasta %s."
+msgstr "Período cerrado, bloqueado hasta %s."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "Period closed."
-msgstr "Periodo cerrado."
+msgstr "Período cerrado."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "Period reopened."
-msgstr "Periodo reabierto."
+msgstr "Período reabierto."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
 #: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
 msgid "Post or delete the draft journal entries of the fiscal year first."
 msgstr ""
-"Publique o elimine primero los asientos contables en borrador del ejercicio "
+"Publique o elimine primero los borradores de los asientos contables del año "
 "fiscal."
 
 #. module: om_fiscal_year
 #: model:account.period.closing.task,name:om_fiscal_year.closing_task_depreciation
 msgid "Post the depreciation of the fixed assets"
-msgstr "Publicar la amortización del inmovilizado"
+msgstr "Publicar la depreciación de los activos fijos"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_change_lock_date__purchase_lock_date
@@ -803,8 +1072,8 @@ msgid ""
 "Prevents creation and modification of entries in purchase journals up to the"
 " defined date inclusive."
 msgstr ""
-"Impide la creación y modificación de asientos en los diarios de compras "
-"hasta la fecha definida inclusive."
+"Evita la creación y modificación de asientos en los diarios de compras hasta"
+" la fecha definida inclusive."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_change_lock_date__sale_lock_date
@@ -812,8 +1081,8 @@ msgid ""
 "Prevents creation and modification of entries in sales journals up to the "
 "defined date inclusive."
 msgstr ""
-"Impide la creación y modificación de asientos en los diarios de ventas hasta"
-" la fecha definida inclusive."
+"Evita la creación y modificación de asientos en los diarios de ventas hasta "
+"la fecha definida inclusive."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__previous_lock_dates
@@ -827,7 +1096,7 @@ msgid ""
 " ones not transferred to the retained earnings yet."
 msgstr ""
 "Ganancia (positiva) o pérdida (negativa) de este ejercicio fiscal y de los "
-"anteriores que aún no se ha transferido a las ganancias acumuladas."
+"anteriores que aún no se han transferido a las ganancias retenidas."
 
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.res_config_settings_view_form
@@ -841,35 +1110,60 @@ msgid "Purchase Lock date"
 msgstr "Fecha de bloqueo de compras"
 
 #. module: om_fiscal_year
+#: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__rating_ids
+msgid "Ratings"
+msgstr ""
+
+#. module: om_fiscal_year
+#: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__exception_reason
+msgid "Reason"
+msgstr "Razón"
+
+#. module: om_fiscal_year
 #: model:account.period.closing.task,name:om_fiscal_year.closing_task_bank
 msgid "Reconcile the bank and cash accounts with their statements"
-msgstr "Conciliar las cuentas de banco y efectivo con sus extractos"
+msgstr "Conciliar las cuentas bancarias y de efectivo con sus estados"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
 #: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
 msgid ""
 "Reconcile the bank statement lines of the fiscal year before locking it."
 msgstr ""
-"Concilie las líneas de extracto bancario del ejercicio fiscal antes de "
-"bloquearlo."
+"Conciliar las líneas del estado de cuenta bancario del año fiscal antes de "
+"cerrarlo."
 
 #. module: om_fiscal_year
 #: model:account.period.closing.task,name:om_fiscal_year.closing_task_accruals
 msgid "Record the accruals of the expenses not billed yet"
-msgstr "Registrar los devengos de los gastos aún no facturados"
+msgstr "Registre las acumulaciones de los gastos que aún no se han facturado"
 
 #. module: om_fiscal_year
 #: model:account.period.closing.task,name:om_fiscal_year.closing_task_payroll
 msgid "Record the payroll with the salaries, social charges and taxes payable"
 msgstr ""
-"Registrar la nómina con los salarios, las cargas sociales y los impuestos "
-"por pagar"
+"Registrar la nómina con los salarios, cargas sociales e impuestos a pagar"
 
 #. module: om_fiscal_year
 #: model:account.period.closing.task,name:om_fiscal_year.closing_task_vendor_bills
 msgid "Record the vendor bills received for the period"
-msgstr "Registrar las facturas de proveedor recibidas en el periodo"
+msgstr "Registrar las facturas de proveedores recibidas durante el período"
+
+#. module: om_fiscal_year
+#: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_change_lock_date
+msgid "Remove date"
+msgstr "Eliminar fecha"
+
+#. module: om_fiscal_year
+#: model_terms:ir.actions.act_window,help:om_fiscal_year.action_account_lock_exception
+msgid ""
+"Removing or moving back a lock date in Lock Dates opens the period through an exception, for a\n"
+"                   time and for some people, with its reason."
+msgstr ""
+"Eliminar o mover hacia atrás una fecha de bloqueo en Fechas de Bloqueo abre "
+"el período mediante una excepción, por un tiempo y para algunas personas, "
+"con su razón."
 
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_fiscal_year_form
@@ -879,21 +1173,29 @@ msgstr "Reabrir"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "Reopen a closed period before deleting it."
-msgstr "Vuelva a abrir un periodo cerrado antes de eliminarlo."
+msgstr "Reabre un período cerrado antes de eliminarlo."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "Reopen the later closed periods first."
-msgstr "Vuelva a abrir primero los periodos cerrados posteriores."
+msgstr "Vuelva a abrir primero los períodos cerrados más tarde."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
 #: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
 msgid "Reopening of %s"
 msgstr "Reapertura de %s"
+
+#. module: om_fiscal_year
+#: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_change_lock_date
+msgid "Required, e.g. Late vendor bill of December"
+msgstr "Requerido, por ejemplo, factura tardía del proveedor de diciembre"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing_check__responsible_id
@@ -905,7 +1207,7 @@ msgstr "Responsable"
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year_closing__retained_earnings_account_id
 #: model:ir.model.fields,field_description:om_fiscal_year.field_res_company__retained_earnings_account_id
 msgid "Retained Earnings Account"
-msgstr "Cuenta de ganancias acumuladas"
+msgstr "Cuenta de Ganancias Retenidas"
 
 #. module: om_fiscal_year
 #: model:account.period.closing.task,name:om_fiscal_year.closing_task_review
@@ -913,31 +1215,40 @@ msgid ""
 "Review the Profit and Loss and the Balance Sheet against the previous period"
 " and the budget"
 msgstr ""
-"Revisar la cuenta de pérdidas y ganancias y el balance frente al periodo "
-"anterior y el presupuesto"
+"Revise la Cuenta de Pérdidas y Ganancias y el Balance General en comparación"
+" con el periodo anterior y el presupuesto"
 
 #. module: om_fiscal_year
 #: model:account.period.closing.task,name:om_fiscal_year.closing_task_taxes
 msgid "Review the tax accounts and prepare the tax return"
-msgstr ""
-"Revisar las cuentas de impuestos y preparar la declaración de impuestos"
+msgstr "Revise las cuentas fiscales y prepare la declaración de impuestos"
+
+#. module: om_fiscal_year
+#: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_lock_exception_list
+msgid "Revoke"
+msgstr "Revocar"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__message_has_sms_error
 msgid "SMS Delivery error"
-msgstr "Error de envío del SMS"
+msgstr "Error de entrega de SMS"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__sale_lock_date
 #: model:ir.model.fields,field_description:om_fiscal_year.field_res_config_settings__sale_lock_date
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.res_config_settings_view_form
 msgid "Sales Lock Date"
-msgstr "Fecha de bloqueo de las ventas"
+msgstr "Fecha de bloqueo de ventas"
 
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_change_lock_date
 msgid "Save"
 msgstr "Guardar"
+
+#. module: om_fiscal_year
+#: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_change_lock_date
+msgid "See them"
+msgstr "Vélos"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing_check__sequence
@@ -950,8 +1261,8 @@ msgstr "Secuencia"
 msgid ""
 "Set the global lock date to the end of the fiscal year once it is closed."
 msgstr ""
-"Establecer la fecha de bloqueo global al final del ejercicio fiscal una vez "
-"cerrado."
+"Establezca la fecha de bloqueo global al final del año fiscal una vez que "
+"esté cerrado."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year__date_from
@@ -962,7 +1273,7 @@ msgstr "Fecha de inicio"
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_account_fiscal_year__date_from
 msgid "Start Date, included in the fiscal year."
-msgstr "Fecha de inicio, incluida en el ejercicio fiscal."
+msgstr "Fecha de inicio, incluida en el año fiscal."
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__state
@@ -983,12 +1294,17 @@ msgstr "Tarea"
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__task_todo_count
 msgid "Task Todo Count"
-msgstr "Número de tareas pendientes"
+msgstr "Cuenta de tareas pendientes"
 
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_period_closing_list
 msgid "Tasks To Do"
-msgstr "Tareas pendientes"
+msgstr "Tareas por hacer"
+
+#. module: om_fiscal_year
+#: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__tax_closing_warning
+msgid "Tax Closing Warning"
+msgstr "Advertencia de Cierre de Impuestos"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_change_lock_date__tax_lock_date
@@ -1003,8 +1319,8 @@ msgid ""
 "The balance of each bank account in the books matches its statement at the "
 "end of the period."
 msgstr ""
-"El saldo de cada cuenta bancaria en los libros coincide con su extracto al "
-"final del periodo."
+"El saldo de cada cuenta bancaria en los libros coincide con su estado de "
+"cuenta al final del período."
 
 #. module: om_fiscal_year
 #: model_terms:ir.actions.act_window,help:om_fiscal_year.action_account_period_closing
@@ -1012,16 +1328,26 @@ msgid ""
 "The checklist shows what is left to do in the period, then the period is "
 "closed and locked."
 msgstr ""
-"La lista de verificación muestra lo que queda por hacer en el periodo y, a "
-"continuación, el periodo se cierra y se bloquea."
+"La lista de verificación muestra lo que queda por hacer en el período, luego"
+" el período se cierra y se bloquea."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
 #: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
 msgid "The closing entry cannot be dated before the end of the fiscal year."
 msgstr ""
-"El asiento de cierre no puede tener una fecha anterior al final del "
-"ejercicio fiscal."
+"El asiento de cierre no puede tener fecha anterior al final del año fiscal."
+
+#. module: om_fiscal_year
+#. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
+#: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
+msgid ""
+"The closing entry of %s is in a locked period: lower the lock date first."
+msgstr ""
+"La entrada de cierre de %s está en un período bloqueado: primero reduzca la "
+"fecha de bloqueo."
 
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_fiscal_year_form
@@ -1029,39 +1355,49 @@ msgid ""
 "The closing entry will be reversed. Lower the lock dates first if its date "
 "is locked. Do you want to reopen this fiscal year?"
 msgstr ""
-"El asiento de cierre se revertirá. Si su fecha está bloqueada, retrase "
-"primero las fechas de bloqueo. ¿Desea volver a abrir este ejercicio fiscal?"
+"El asiento de cierre será revertido. Primero baje las fechas de bloqueo si "
+"su fecha está bloqueada. ¿Desea reabrir este año fiscal?"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
 #: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
 msgid ""
 "The dates and the company of a closed fiscal year cannot be changed. Reopen "
 "it first."
 msgstr ""
-"No se pueden cambiar las fechas ni la compañía de un ejercicio fiscal "
-"cerrado. Vuelva a abrirlo primero."
+"Las fechas y la empresa de un año fiscal cerrado no se pueden cambiar. "
+"Ábrelo primero."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
 #: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
 msgid ""
 "The earnings are transferred from an account of type Current Year Earnings."
 msgstr ""
-"Las ganancias se transfieren desde una cuenta de tipo Ganancias del año "
-"actual."
+"Las ganancias se transfieren desde una cuenta de tipo Ganancias del Año "
+"Actual."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
 #: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
 msgid "The ending date must not be prior to the starting date."
 msgstr "La fecha de finalización no debe ser anterior a la fecha de inicio."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
 #: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
 msgid "The fiscal year %s is already closed."
-msgstr "El ejercicio fiscal %s ya está cerrado."
+msgstr "El año fiscal %s ya está cerrado."
+
+#. module: om_fiscal_year
+#: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_lock_exception_list
+msgid "The lock date applies again at once. Revoke the exception?"
+msgstr ""
+"La fecha de bloqueo vuelve a aplicarse de inmediato. ¿Revertir la excepción?"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,help:om_fiscal_year.field_account_period_closing__lock_type
@@ -1069,8 +1405,9 @@ msgid ""
 "The lock date set on the company when the period is closed. The permanent "
 "lock is set from the lock dates of the company."
 msgstr ""
-"La fecha de bloqueo establecida en la compañía al cerrar el periodo. El "
-"bloqueo permanente se establece desde las fechas de bloqueo de la compañía."
+"La fecha de bloqueo se establece en la empresa cuando el período está "
+"cerrado. El bloqueo permanente se establece a partir de las fechas de "
+"bloqueo de la empresa."
 
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_period_closing_form
@@ -1079,36 +1416,42 @@ msgid ""
 "the period?"
 msgstr ""
 "Las fechas de bloqueo establecidas por este cierre vuelven a su valor "
-"anterior. ¿Desea volver a abrir el periodo?"
+"anterior. ¿Reabrir el período?"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "The period %s is closed."
-msgstr "El periodo %s está cerrado."
+msgstr "El período %s está cerrado."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "The period %s overlaps another closing."
-msgstr "El periodo %s se solapa con otro cierre."
+msgstr "El período %s se superpone con otro cierre."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "The period stays locked: it is before the permanent lock date."
 msgstr ""
-"El periodo sigue bloqueado: es anterior a la fecha de bloqueo permanente."
+"El período permanece bloqueado: está antes de la fecha de bloqueo "
+"permanente."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
 #: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
 msgid "The retained earnings account %s must be an Equity account."
 msgstr ""
-"La cuenta de ganancias acumuladas %s debe ser una cuenta de patrimonio neto."
+"La cuenta de utilidades retenidas %s debe ser una cuenta de Patrimonio."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "The start date of the closing must be before its end date."
 msgstr ""
@@ -1116,19 +1459,21 @@ msgstr ""
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "This check no longer exists, refresh the checklist."
-msgstr "Este control ya no existe, actualice la lista de verificación."
+msgstr "Esta verificación ya no existe, actualiza la lista de verificación."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_move.py:0
 #: code:addons/om_fiscal_year/models/account_move.py:0
 msgid ""
 "This entry closes the fiscal year %s. Reopen the fiscal year instead of "
 "changing it."
 msgstr ""
-"Este asiento cierra el ejercicio fiscal %s. Vuelva a abrir el ejercicio "
-"fiscal en lugar de modificarlo."
+"Esta entrada cierra el año fiscal %s. Reabra el año fiscal en lugar de "
+"cambiarlo."
 
 #. module: om_fiscal_year
 #: model:ir.model.constraint,message:om_fiscal_year.constraint_account_period_closing_company_period_uniq
@@ -1138,7 +1483,7 @@ msgstr "Este periodo ya se está cerrando."
 #. module: om_fiscal_year
 #: model:ir.model.fields.selection,name:om_fiscal_year.selection__account_period_closing_check__status__todo
 msgid "To Do"
-msgstr "Pendiente"
+msgstr "Hacer"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year_closing__unaffected_earnings_account_id
@@ -1152,9 +1497,10 @@ msgstr "Deshacer"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/wizard/fiscal_year_closing.py:0
 #: code:addons/om_fiscal_year/wizard/fiscal_year_closing.py:0
 msgid "Unreconciled Bank Transactions"
-msgstr "Transacciones bancarias no conciliadas"
+msgstr "Transacciones Bancarias No Conciliadas"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_fiscal_year_closing__unreconciled_statement_line_count
@@ -1169,7 +1515,7 @@ msgstr "Transacciones bancarias no conciliadas"
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_fiscal_year_closing_form
 msgid "View"
-msgstr "Vista"
+msgstr "Ver"
 
 #. module: om_fiscal_year
 #: model:ir.model.fields.selection,name:om_fiscal_year.selection__account_period_closing_check__level__warning
@@ -1180,7 +1526,7 @@ msgstr "Advertencia"
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__warning_count
 msgid "Warning Count"
-msgstr "Número de advertencias"
+msgstr "Conteo de advertencias"
 
 #. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_period_closing_list
@@ -1190,43 +1536,53 @@ msgstr "Advertencias"
 #. module: om_fiscal_year
 #: model:ir.model.fields,field_description:om_fiscal_year.field_account_period_closing__lock_type
 msgid "When Closed"
-msgstr "Al cerrar"
+msgstr "Cuando está cerrado"
+
+#. module: om_fiscal_year
+#: model:ir.model.fields,help:om_fiscal_year.field_change_lock_date__exception_reason
+msgid "Why the period is opened: logged in the chatter of the company."
+msgstr "Por qué se abrió el período: registrado en el chat de la empresa."
 
 #. module: om_fiscal_year
 #: model:ir.ui.menu,name:om_fiscal_year.menu_fiscal_year_closing
 msgid "Year-End Closing"
-msgstr "Cierre de fin de ejercicio"
+msgstr "Cierre de fin de año"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
 #: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
 msgid "Year-end closing %s"
-msgstr "Cierre de fin de ejercicio %s"
+msgstr "Cierre de fin de año %s"
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/wizard/change_lock_date.py:0
 #: code:addons/om_fiscal_year/wizard/change_lock_date.py:0
 msgid "You Are Not Allowed To Perform This Operation"
-msgstr "No tiene permiso para realizar esta operación"
+msgstr "No tienes permiso para realizar esta operación."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
 #: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
 msgid ""
 "You can not have an overlap between two fiscal years, please correct the "
 "start and/or end dates of your fiscal years."
 msgstr ""
-"No puede haber solapamiento entre dos ejercicios fiscales, corrija las "
-"fechas de inicio y/o de finalización de sus ejercicios fiscales."
+"No puede haber solapamiento entre dos ejercicios fiscales; por favor, "
+"corrija las fechas de inicio y/o finalización de sus ejercicios fiscales."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/wizard/change_lock_date.py:0
 #: code:addons/om_fiscal_year/wizard/change_lock_date.py:0
 msgid "You cannot change the lock dates of another company."
-msgstr "No puede cambiar las fechas de bloqueo de otra compañía."
+msgstr "No puedes cambiar las fechas de bloqueo de otra empresa."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
 msgid "company_id"
 msgstr "company_id"
@@ -1237,15 +1593,15 @@ msgid ""
 "e.g. accrue the electricity, review the payroll: they are added to the "
 "checklist of each new closing."
 msgstr ""
-"p. ej., devengar la electricidad, revisar la nómina: se añaden a la lista de"
-" verificación de cada nuevo cierre."
+"por ejemplo, acumular la electricidad, revisar la nómina: se agregan a la "
+"lista de verificación de cada nuevo cierre."
 
 #. module: om_fiscal_year
 #: model:account.period.closing.task,note:om_fiscal_year.closing_task_accruals
 msgid ""
 "e.g. the electricity, rent and services of the period not billed at its end."
 msgstr ""
-"p. ej., la electricidad, el alquiler y los servicios del periodo no "
+"por ejemplo, la electricidad, el alquiler y los servicios del período no "
 "facturados al final del mismo."
 
 #. module: om_fiscal_year
@@ -1254,16 +1610,42 @@ msgid ""
 "earlier fiscal year(s) are still open:\n"
 "                    their earnings not transferred yet are included in this closing."
 msgstr ""
-"ejercicio(s) fiscal(es) anterior(es) siguen abiertos:\n"
-"                    sus ganancias aún no transferidas se incluyen en este cierre."
+"Los ejercicios fiscales anteriores aún están abiertos: sus ganancias que aún"
+" no se han transferido están incluidas en este cierre."
 
 #. module: om_fiscal_year
 #. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/wizard/change_lock_date.py:0
+#: code:addons/om_fiscal_year/wizard/change_lock_date.py:0
+msgid "for good"
+msgstr "para siempre"
+
+#. module: om_fiscal_year
+#. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_fiscal_year.py:0
+#: code:addons/odooapps-20.0/om_fiscal_year/models/account_period_closing.py:0
+#: code:addons/odooapps-20.0/om_fiscal_year/wizard/change_lock_date.py:0
+#: code:addons/om_fiscal_year/models/account_fiscal_year.py:0
 #: code:addons/om_fiscal_year/models/account_period_closing.py:0
+#: code:addons/om_fiscal_year/wizard/change_lock_date.py:0
 msgid "id"
 msgstr "ID"
 
 #. module: om_fiscal_year
+#. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/wizard/change_lock_date.py:0
+#: code:addons/om_fiscal_year/wizard/change_lock_date.py:0
+msgid "no date"
+msgstr "sin fecha"
+
+#. module: om_fiscal_year
 #: model_terms:ir.ui.view,arch_db:om_fiscal_year.view_account_period_closing_form
 msgid "point(s) must be dealt with before closing."
-msgstr "punto(s) deben resolverse antes del cierre."
+msgstr "Los puntos deben ser tratados antes de cerrar."
+
+#. module: om_fiscal_year
+#. odoo-python
+#: code:addons/odooapps-20.0/om_fiscal_year/wizard/change_lock_date.py:0
+#: code:addons/om_fiscal_year/wizard/change_lock_date.py:0
+msgid "until %s"
+msgstr "hasta %s"
