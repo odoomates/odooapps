@@ -154,14 +154,13 @@ class PosOrder(models.Model):
             qty_text = ('%.3f' % qty).rstrip('0').rstrip('.') if isinstance(qty, float) else str(qty)
             qty_text = qty_text.replace('.', decimal_point)
             uom = line_data.get('product_uom_name') or ''
-            show_uom = bool(uom) and uom != omr['unit_uom']
             price = line_data['unit_price']
             total = line_data['price_subtotal_incl']
             if strip:
                 price = price.replace(symbol, '').strip()
                 total = total.replace(symbol, '').strip()
-            line_data['om_qty'] = f"{qty_text} {uom}" if show_uom else qty_text
-            line_data['om_price'] = f"{price}/{uom}" if show_uom else price
+            line_data['om_qty'] = f"{qty_text} {uom}" if uom else qty_text
+            line_data['om_price'] = f"{price} / {uom}" if uom else price
             line_data['om_total'] = total
         # payments
         paid = 0.0

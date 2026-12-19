@@ -168,7 +168,6 @@ export function omApplyReceiptDesign(data, omr, order, config) {
         let qtyText = Number.isInteger(qty) ? String(qty) : qty.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
         qtyText = qtyText.replace(".", decimalPoint);
         const uom = lineData.product_uom_name || "";
-        const showUom = Boolean(uom) && uom !== omr.unit_uom;
         let price = lineData.unit_price || "";
         let total = lineData.price_subtotal_incl || "";
         if (strip) {
@@ -177,8 +176,8 @@ export function omApplyReceiptDesign(data, omr, order, config) {
         }
         return {
             ...lineData,
-            om_qty: showUom ? `${qtyText} ${uom}` : qtyText,
-            om_price: showUom ? `${price}/${uom}` : price,
+            om_qty: uom ? `${qtyText} ${uom}` : qtyText,
+            om_price: uom ? `${price} / ${uom}` : price,
             om_total: total,
         };
     });
