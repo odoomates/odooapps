@@ -33,7 +33,7 @@ class AccountAssetCategory(models.Model):
         help="The assets of this category get a fiscal depreciation plan: every fiscal year, the fiscal depreciation "
              "above the accounting depreciation is booked as derogatory depreciation (amortissement dérogatoire).")
     fiscal_method = fields.Selection(
-        FISCAL_METHODS, default='degressive', tracking=True, help=FISCAL_METHOD_HELP)
+        FISCAL_METHODS, default='linear', tracking=True, help=FISCAL_METHOD_HELP)
     fiscal_duration = fields.Integer(default=5, tracking=True,
                                      help="Duration of the fiscal depreciation, in years.")
     fiscal_coefficient = fields.Float(
@@ -53,6 +53,11 @@ class AccountAssetCategory(models.Model):
         compute='_compute_derogatory_accounts', store=True, readonly=False,
         help="Income of the reversals (PCG 7872).")
 
+    @api.onchange('method')
+    def _onchange_method_derogatory(self):
+        if self.method == 'none':
+            self.derogatory = False
+
     @api.depends('fiscal_method', 'fiscal_duration')
     def _compute_fiscal_coefficient(self):
         for category in self:
@@ -71,10 +76,13 @@ class AccountAssetCategory(models.Model):
                 if not category[field_name] or company not in category[field_name].company_ids:
                     category[field_name] = company._get_derogatory_account(key)
 
-    @api.constrains('derogatory', 'type', 'fiscal_method', 'fiscal_duration', 'fiscal_coefficient',
+    @api.constrains('derogatory', 'type', 'method', 'fiscal_method', 'fiscal_duration', 'fiscal_coefficient',
                     'derogatory_account_id', 'derogatory_expense_account_id', 'derogatory_income_account_id')
     def _check_derogatory(self):
         for category in self.filtered('derogatory'):
+            if category.method == 'none':
+                raise ValidationError(self.env._(
+                    'Non-depreciable asset categories cannot have derogatory depreciation.'))
             if category.type != 'purchase':
                 raise ValidationError(self.env._('Only asset categories can have a derogatory depreciation.'))
             _check_fiscal_plan(category, category.name)

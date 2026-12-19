@@ -80,6 +80,115 @@ class TestDerogatoryDepreciation(AccountTestInvoicingCommon):
     def _changes(self, asset):
         return [(line.date, line.amount) for line in asset.derogatory_line_ids if line.amount]
 
+    def test_non_depreciable_category_refuses_derogatory(self):
+        category = self.category.copy({
+            'name': 'Refundable Deposit',
+            'method': 'none',
+            'derogatory': False,
+            'account_depreciation_id': False,
+            'account_depreciation_expense_id': False,
+        })
+        self.assertFalse(category.derogatory)
+
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            category.derogatory = True
+
+    def _create_construction_asset(self, validate_on='2025-10-01'):
+        category = self.category.copy({
+            'name': 'Under Construction',
+            'method': 'none',
+            'derogatory': False,
+            'account_depreciation_id': False,
+            'account_depreciation_expense_id': False,
+        })
+        vals = self.env['account.asset.asset'].onchange_category_id_values(
+            category.id)['value']
+        vals.update({
+            'name': 'Building Under Construction',
+            'category_id': category.id,
+            'value': 50000.0,
+            'date': date(2025, 10, 1),
+        })
+        return self._create_asset(validate_on=validate_on, **vals)
+
+    def test_non_depreciable_asset_refuses_derogatory(self):
+        asset = self._create_construction_asset(validate_on=False)
+        self.assertEqual(asset.method, 'none')
+        self.assertFalse(asset.derogatory)
+
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            asset.derogatory = True
+
+    def test_activation_starts_fiscal_plan_on_service_date(self):
+        asset = self._create_construction_asset()
+        service_date = date(2026, 6, 1)
+
+        with freeze_time('2026-06-01'):
+            asset.activate_depreciation(service_date, self.category)
+
+        self.assertTrue(asset.derogatory)
+        self.assertEqual(asset.fiscal_start_date, service_date)
+
+        self.assertFalse(asset.derogatory_move_ids.filtered(
+            lambda m: m.date < service_date
+            and m.state != 'cancel'))
+
+        self.assertAlmostEqual(
+            sum(amount for start, end, amount
+                in asset._get_fiscal_plan()),
+            50000.0,
+        )
+
+    def test_activation_of_increase_fiscal_plan(self):
+        asset = self._create_construction_asset()
+        service_date = date(2026, 6, 1)
+
+        with freeze_time('2026-03-01'):
+            asset._create_value_increase(
+                date(2026, 3, 1),
+                20000.0,
+                self.loss_account,
+            )
+
+        increase = asset.children_ids
+        self.assertEqual(len(increase), 1)
+        self.assertEqual(increase.method, 'none')
+        self.assertFalse(increase.derogatory)
+
+        with freeze_time('2026-06-01'):
+            asset.activate_depreciation(service_date, self.category)
+
+        assets = asset | increase
+        self.assertEqual(increase.category_id, self.category)
+
+        self.assertTrue(all(
+            record.method != 'none' for record in assets
+        ))
+
+        self.assertFalse(assets.mapped('derogatory_move_ids').filtered(
+            lambda m: m.date < service_date
+            and m.state != 'cancel'))
+
+        fiscal_assets = assets.filtered('derogatory')
+
+        for record in fiscal_assets:
+            self.assertEqual(record.fiscal_start_date, service_date)
+
+        self.assertAlmostEqual(
+            sum(
+                amount
+                for record in fiscal_assets
+                for start, end, amount in record._get_fiscal_plan()
+            ),
+            70000.0,
+        )
+
+    def test_default_fiscal_method_is_linear(self):
+        for model in ('account.asset.category', 'account.asset.asset'):
+            with self.subTest(model=model):
+                defaults = self.env[model].default_get(['fiscal_method'])
+                self.assertEqual(defaults['fiscal_method'], 'linear')
+
     def test_category_defaults(self):
         """ The PCG accounts are found once created, the coefficient follows the French duration brackets. """
         self.assertEqual(self.category.derogatory_account_id, self.derogatory_account)
@@ -296,6 +405,7 @@ class TestDerogatoryDepreciation(AccountTestInvoicingCommon):
             'prorata': True,
             'date_first_depreciation': 'last_day_period',
             'derogatory': True,
+            'fiscal_method': 'degressive',
             'fiscal_duration': 5,
         })
         self.assertEqual(category.derogatory_account_id, company._get_derogatory_account('derogatory'))
