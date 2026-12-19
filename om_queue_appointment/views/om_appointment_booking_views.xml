@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_appointment_booking_view_form" model="ir.ui.view">
+        <field name="name">om.appointment.booking.form.queue</field>
+        <field name="model">om.appointment.booking</field>
+        <field name="inherit_id" ref="om_appointment.om_appointment_booking_view_form"/>
+        <field name="arch" type="xml">
+            <button name="action_done" position="before">
+                <button name="action_queue_check_in" type="object" string="Check In" class="btn-primary"
+                        invisible="not queue_service_id or state != 'confirmed' or queue_token_state in ('waiting', 'called', 'serving') or not id"/>
+            </button>
+            <field name="phone" position="after">
+                <field name="queue_service_id" invisible="1"/>
+                <field name="queue_token_name" invisible="not queue_token_name"/>
+                <field name="queue_token_state" invisible="not queue_token_name"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="om_appointment_booking_view_list" model="ir.ui.view">
+        <field name="name">om.appointment.booking.list.queue</field>
+        <field name="model">om.appointment.booking</field>
+        <field name="inherit_id" ref="om_appointment.om_appointment_booking_view_list"/>
+        <field name="arch" type="xml">
+            <field name="resource_id" position="after">
+                <field name="queue_token_name" optional="hide"/>
+            </field>
+        </field>
+    </record>
+</odoo>
