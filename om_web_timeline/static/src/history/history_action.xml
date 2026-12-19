@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_web_timeline.TimelineHistory">
+        <div class="o_action o_timeline_history h-100 d-flex flex-column" t-ref="this.rootRef">
+            <ControlPanel>
+                <t t-set-slot="control-panel-navigation-additional">
+                    <TimelineScales current="this.state.scale" onScale="(scale) => this.setScale(scale)"/>
+                </t>
+            </ControlPanel>
+            <div class="o_content flex-grow-1 overflow-auto bg-view px-3 px-md-4 py-3">
+                <div t-if="!this.partnerId" class="o_timeline_no_partner text-muted p-4 text-center">
+                    Open the history from a contact.
+                </div>
+                <t t-else="">
+                    <div class="o_timeline_header d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <a href="#" class="o_timeline_partner h4 mb-0" t-if="this.state.partner"
+                            t-on-click.prevent="() => this.openPartner()" t-out="this.state.partner.display_name"/>
+                        <span class="text-muted o_timeline_total">
+                            <t t-out="this.totalCount"/> events
+                        </span>
+                    </div>
+                    <div class="o_timeline_filters d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <div class="input-group flex-nowrap" style="max-width: 22rem;">
+                            <span class="input-group-text"><i class="oi" data-icon="search"/></span>
+                            <input type="search" class="form-control o_timeline_search" placeholder="Search..."
+                                aria-label="Search" t-att-value="this.state.search"
+                                t-on-input="(ev) => this.onSearchInput(ev)"/>
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                            <label class="text-muted small" for="o_timeline_date_from">From</label>
+                            <input type="date" id="o_timeline_date_from" class="form-control o_timeline_date_from"
+                                t-att-value="this.state.dateFrom"
+                                t-on-change="(ev) => this.onDateChange('dateFrom', ev)"/>
+                            <label class="text-muted small" for="o_timeline_date_to">To</label>
+                            <input type="date" id="o_timeline_date_to" class="form-control o_timeline_date_to"
+                                t-att-value="this.state.dateTo" t-on-change="(ev) => this.onDateChange('dateTo', ev)"/>
+                        </div>
+                        <button t-if="this.hasFilters" type="button" class="btn btn-link o_timeline_clear"
+                            t-on-click="() => this.clearFilters()">Clear filters</button>
+                    </div>
+                    <div class="o_timeline_chips d-flex flex-wrap gap-1 mb-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill o_timeline_chip"
+                            t-att-class="{ active: !this.state.selected.length }" data-source="all"
+                            t-on-click="() => this.showAllSources()">All</button>
+                        <button t-foreach="this.visibleSources" t-as="source" t-key="source.id" type="button"
+                            class="btn btn-sm btn-outline-secondary rounded-pill o_timeline_chip"
+                            t-att-class="{ active: this.isSelected(source) }" t-att-data-source="source.id"
+                            t-on-click="() => this.toggleSource(source)">
+                            <i class="oi me-1" t-att-data-icon="source.icon"/>
+                            <t t-out="source.name"/>
+                            <span class="ms-1 opacity-75" t-out="source.count"/>
+                        </button>
+                    </div>
+                    <TimelineFeed periods="this.periods" showSource="true" hasMore="this.state.hasMore"
+                        loading="this.state.loading" onOpen="(entry) => this.openEvent(entry)"
+                        onLoadMore="() => this.loadMore()"/>
+                    <div t-if="!this.state.events.length and !this.state.loading"
+                        class="o_timeline_empty text-muted p-4 text-center">
+                        <i class="oi fs-1 d-block mb-2" data-icon="history"/>
+                        <t t-if="this.hasFilters">No event matches these filters.</t>
+                        <t t-else="">Nothing yet: quotations, invoices, messages and the other documents of this
+                            contact will show up here.</t>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+
+</templates>

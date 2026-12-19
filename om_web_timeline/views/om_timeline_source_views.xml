@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_timeline_source_view_list" model="ir.ui.view">
+        <field name="name">om.timeline.source.list</field>
+        <field name="model">om.timeline.source</field>
+        <field name="arch" type="xml">
+            <list string="Timeline Sources">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="source_type"/>
+                <field name="model_id"/>
+                <field name="partner_field" optional="show"/>
+                <field name="date_field" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_timeline_source_view_form" model="ir.ui.view">
+        <field name="name">om.timeline.source.form</field>
+        <field name="model">om.timeline.source</field>
+        <field name="arch" type="xml">
+            <form string="Timeline Source">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Sales Orders"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="source_type"/>
+                            <field name="model_id" options="{'no_create': True}"
+                                readonly="source_type != 'records'"/>
+                            <field name="model_name" invisible="1"/>
+                            <field name="icon"/>
+                            <field name="sequence"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Fields" invisible="source_type != 'records'">
+                        <group>
+                            <field name="partner_field" widget="field_selector" options="{'model': 'model_name'}"
+                                required="source_type == 'records'" invisible="not model_name"/>
+                            <field name="date_field" widget="field_selector"
+                                options="{'model': 'model_name', 'follow_relations': False}"
+                                required="source_type == 'records'" invisible="not model_name"/>
+                            <field name="title_field" widget="field_selector"
+                                options="{'model': 'model_name', 'follow_relations': False}"
+                                invisible="not model_name"/>
+                        </group>
+                        <group>
+                            <field name="amount_field" widget="field_selector"
+                                options="{'model': 'model_name', 'follow_relations': False}"
+                                invisible="not model_name"/>
+                            <field name="currency_field" widget="field_selector"
+                                options="{'model': 'model_name', 'follow_relations': False}"
+                                invisible="not model_name or not amount_field"/>
+                            <field name="state_field" widget="field_selector"
+                                options="{'model': 'model_name', 'follow_relations': False}"
+                                invisible="not model_name"/>
+                        </group>
+                    </group>
+                    <group string="Only the documents matching" invisible="source_type != 'records' or not model_name">
+                        <field name="domain" widget="domain" options="{'model': 'model_name'}" nolabel="1" colspan="2"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_timeline_source_view_search" model="ir.ui.view">
+        <field name="name">om.timeline.source.search</field>
+        <field name="model">om.timeline.source</field>
+        <field name="arch" type="xml">
+            <search string="Timeline Sources">
+                <field name="name"/>
+                <field name="model_id"/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_timeline_source_action" model="ir.actions.act_window">
+        <field name="name">Timeline Sources</field>
+        <field name="res_model">om.timeline.source</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a source to the history of contacts</p>
+            <p>Each source brings the documents of a model, such as quotations or invoices, to the History of
+                the contacts.</p>
+        </field>
+    </record>
+
+    <menuitem id="om_timeline_source_menu" name="Timeline Sources" parent="base.next_id_2"
+        action="om_timeline_source_action" sequence="50"/>
+</odoo>

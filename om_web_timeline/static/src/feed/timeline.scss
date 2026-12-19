@@ -1,0 +1,106 @@
+.o_timeline_feed {
+    --TimelineDot-size: 2rem;
+    position: relative;
+    max-width: 60rem;
+
+    .o_timeline_period {
+        position: relative;
+        padding-bottom: map-get($spacers, 2);
+
+        // the line of the feed, behind the dots
+        &::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: calc(var(--TimelineDot-size) / 2 - 1px);
+            width: 2px;
+            background-color: $border-color;
+        }
+    }
+
+    .o_timeline_period_label {
+        position: relative;
+        display: inline-block;
+        margin: map-get($spacers, 2) 0;
+        padding: map-get($spacers, 1) map-get($spacers, 3);
+        border-radius: $border-radius-pill;
+        background-color: $o-view-background-color;
+        border: 1px solid $border-color;
+    }
+
+    .o_timeline_event {
+        position: relative;
+        gap: map-get($spacers, 3);
+        margin-bottom: map-get($spacers, 2);
+    }
+
+    .o_timeline_dot {
+        position: relative;
+        width: var(--TimelineDot-size);
+        height: var(--TimelineDot-size);
+        margin-top: map-get($spacers, 2);
+        color: $o-action;
+        background-color: $o-view-background-color;
+        border: 2px solid $o-action;
+    }
+
+    .o_timeline_card {
+        .card-body {
+            padding-right: 2.5rem !important;
+        }
+
+        &:hover {
+            border-color: $o-action;
+        }
+    }
+
+    .o_timeline_summary {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        white-space: pre-line;
+    }
+}
+
+.o_timeline_history {
+    .o_timeline_chip {
+        &.active {
+            color: $white;
+            background-color: $o-action;
+            border-color: $o-action;
+        }
+    }
+
+    .o_timeline_filters input[type="date"] {
+        max-width: 11rem;
+    }
+}
+
+.o_timeline_view {
+    .o_timeline_group_header {
+        cursor: pointer;
+    }
+}
+
+@include media-breakpoint-down(md) {
+    // the filter chips scroll sideways on phones
+    .o_timeline_history .o_timeline_chips {
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        padding-bottom: map-get($spacers, 1);
+
+        .o_timeline_chip {
+            white-space: nowrap;
+        }
+    }
+
+    .o_timeline_feed {
+        --TimelineDot-size: 1.6rem;
+
+        .o_timeline_event {
+            gap: map-get($spacers, 2);
+        }
+    }
+}
