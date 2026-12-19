@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_web_compare.CompareRenderer">
+        <div class="o_compare_renderer h-100 bg-view">
+            <div t-if="!this.records.length"
+                class="o_compare_empty d-flex flex-column align-items-center justify-content-center h-100 text-muted p-4 text-center">
+                <i class="oi fs-1 mb-2" data-icon="view_column"/>
+                <div class="fw-bold">Nothing to compare.</div>
+                <div t-out="this.emptyText"/>
+            </div>
+            <t t-else="">
+                <t t-set="sections" t-value="this.model.getTable()"/>
+                <table class="o_compare_table table table-sm table-bordered mb-0">
+                    <thead>
+                        <tr>
+                            <th class="o_compare_label o_compare_corner align-bottom">
+                                <span class="small text-muted fw-normal" t-if="this.model.meta.referenceId">
+                                    Differences with the pinned record
+                                </span>
+                            </th>
+                            <th t-foreach="this.records" t-as="record" t-key="record.id"
+                                class="o_compare_column align-top" t-att-data-id="record.id"
+                                t-att-class="{ o_compare_reference: this.isReference(record) }">
+                                <div class="d-flex align-items-start gap-2">
+                                    <img t-if="this.props.archInfo.imageField" class="o_compare_image rounded border"
+                                        t-att-src="this.imageSrc(record)" alt=""/>
+                                    <a href="#" class="o_compare_name fw-bold flex-grow-1 text-break"
+                                        t-on-click.prevent="() => this.props.openRecord(record.id)"
+                                        t-out="record.display_name"/>
+                                </div>
+                                <div class="o_compare_column_buttons d-flex gap-1 mt-1">
+                                    <button type="button" class="btn btn-sm o_compare_pin"
+                                        t-att-class="this.isReference(record) ? 'btn-primary' : 'btn-light'"
+                                        t-att-title="this.referenceTitle(record)"
+                                        t-att-aria-label="this.referenceTitle(record)"
+                                        t-on-click="() => this.model.setReference(record.id)">
+                                        <i class="oi" data-icon="push_pin"/>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-light o_compare_open"
+                                        title="Open" aria-label="Open"
+                                        t-on-click="() => this.props.openRecord(record.id)">
+                                        <i class="oi" data-icon="open_in_new"/>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-light o_compare_remove"
+                                        title="Remove from the comparison" aria-label="Remove from the comparison"
+                                        t-att-disabled="!this.canRemove"
+                                        t-on-click="() => this.model.removeRecord(record.id)">
+                                        <i class="oi" data-icon="close"/>
+                                    </button>
+                                </div>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody t-foreach="sections" t-as="section" t-key="section.id">
+                        <tr t-if="section.title" class="o_compare_section">
+                            <th class="o_compare_label" t-out="section.title"/>
+                            <td t-att-colspan="this.records.length"/>
+                        </tr>
+                        <tr t-foreach="section.rows" t-as="row" t-key="row.id" t-att-class="this.rowClass(row)"
+                            t-att-data-name="row.id">
+                            <th class="o_compare_label" t-out="row.label"/>
+                            <t t-if="row.kind === 'header'">
+                                <td t-att-colspan="this.records.length"/>
+                            </t>
+                            <t t-else="">
+                                <td t-foreach="row.cells" t-as="cell" t-key="cell_index"
+                                    class="o_compare_cell" t-att-class="this.cellClass(cell)">
+                                    <i t-if="cell.best" class="oi me-1 o_compare_best_icon" data-icon="trophy"
+                                        title="Best value" aria-label="Best value"/>
+                                    <span t-out="cell.text"/>
+                                </td>
+                            </t>
+                        </tr>
+                    </tbody>
+                </table>
+                <div t-if="!sections.length" class="o_compare_no_difference text-muted p-4 text-center">
+                    These records have the same values.
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>

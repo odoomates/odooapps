@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="purchase_order_view_compare" model="ir.ui.view">
+        <field name="name">purchase.order.view.compare</field>
+        <field name="model">purchase.order</field>
+        <field name="arch" type="xml">
+            <compare string="Compare Purchase Orders">
+                <group string="Vendor" name="vendor">
+                    <field name="partner_id"/>
+                    <field name="partner_ref"/>
+                    <field name="state"/>
+                    <field name="user_id"/>
+                    <field name="currency_id" groups="base.group_multi_currency"/>
+                    <field name="company_id" groups="base.group_multi_company"/>
+                </group>
+                <group string="Dates" name="dates">
+                    <field name="date_order"/>
+                    <field name="date_planned" best="min"/>
+                    <field name="om_compare_lead_days" best="min"/>
+                </group>
+                <group string="Terms" name="terms">
+                    <field name="payment_term_id"/>
+                    <field name="incoterm_id"/>
+                    <field name="fiscal_position_id"/>
+                    <field name="origin"/>
+                </group>
+                <group string="Totals" name="totals">
+                    <field name="amount_untaxed" best="min"/>
+                    <field name="amount_tax"/>
+                    <field name="amount_total" best="min"/>
+                </group>
+                <group string="Products" name="products">
+                    <matrix string="Unit price (after discount)" field="order_line" row="product_id"
+                        value="price_unit_discounted" aggregator="min" best="min" currency="currency_id"/>
+                    <matrix string="Quantity" field="order_line" row="product_id" value="product_qty"/>
+                </group>
+            </compare>
+        </field>
+    </record>
+
+</odoo>
