@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_web_timeline.TimelineRenderer">
+        <div class="o_timeline_renderer bg-view px-3 px-md-4 py-3 min-h-100">
+            <div t-if="!this.model.hasData()"
+                class="o_timeline_empty d-flex flex-column align-items-center justify-content-center
+                       text-muted p-4 text-center">
+                <i class="oi fs-1 mb-2" data-icon="history"/>
+                <div class="fw-bold">No record to show.</div>
+            </div>
+            <t t-elif="!this.model.data.grouped">
+                <t t-set="group" t-value="this.groups[0]"/>
+                <TimelineFeed periods="this.model.periodsOf(group)" hasMore="this.model.hasMore(group)"
+                    loading="group.loading" onOpen="(entry) => this.props.openRecord(entry.resId)"
+                    onLoadMore="() => this.model.loadMore(group)"/>
+            </t>
+            <t t-else="">
+                <div t-foreach="this.groups" t-as="group" t-key="group.key" class="o_timeline_group mb-3"
+                    t-att-data-group="group.key">
+                    <div class="o_timeline_group_header d-flex align-items-center gap-2 border-bottom py-2 mb-2"
+                        role="button" t-on-click="() => this.model.toggleGroup(group)">
+                        <i class="oi" t-att-data-icon="group.folded ? 'chevron_right' : 'expand_more'"/>
+                        <span class="fw-bold" t-out="group.label"/>
+                        <span class="badge rounded-pill text-bg-light" t-out="group.count"/>
+                    </div>
+                    <TimelineFeed t-if="!group.folded" periods="this.model.periodsOf(group)"
+                        hasMore="this.model.hasMore(group)" loading="group.loading"
+                        onOpen="(entry) => this.props.openRecord(entry.resId)"
+                        onLoadMore="() => this.model.loadMore(group)"/>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>

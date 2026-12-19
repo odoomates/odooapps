@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_web_timeline.TimelineEvent">
+        <div class="o_timeline_event d-flex" t-att-data-id="entry.id">
+            <div class="o_timeline_dot flex-shrink-0 d-flex align-items-center justify-content-center rounded-circle">
+                <i class="oi" t-att-data-icon="entry.icon or 'history'"/>
+            </div>
+            <div class="o_timeline_card card flex-grow-1 min-w-0">
+                <div class="card-body p-2 px-3">
+                    <div class="d-flex flex-wrap align-items-center gap-2 small text-muted">
+                        <span class="o_timeline_source fw-bold" t-if="this.props.showSource and entry.source"
+                            t-out="entry.source"/>
+                        <span class="o_timeline_date" t-out="entry.dateText"/>
+                        <span t-if="entry.author" class="o_timeline_author text-truncate" t-out="entry.author"/>
+                        <span t-if="entry.badge" class="o_timeline_badge badge rounded-pill ms-auto"
+                            t-att-class="entry.badge.cls" t-out="entry.badge.label"/>
+                    </div>
+                    <div class="d-flex align-items-start gap-2 mt-1">
+                        <a t-if="entry.canOpen" href="#" class="o_timeline_title fw-bold text-break flex-grow-1"
+                            t-on-click.prevent="() => this.props.onOpen(entry)" t-out="entry.title"/>
+                        <span t-else="" class="o_timeline_title fw-bold text-break flex-grow-1" t-out="entry.title"/>
+                        <span t-if="entry.amountText" class="o_timeline_amount fw-bold text-nowrap"
+                            t-out="entry.amountText"/>
+                    </div>
+                    <div t-if="entry.summary" class="o_timeline_summary text-muted small mt-1 text-break"
+                        t-out="entry.summary"/>
+                    <div t-if="entry.fields and entry.fields.length" class="o_timeline_fields small mt-1">
+                        <span t-foreach="entry.fields" t-as="item" t-key="item.name" class="o_timeline_field me-3"
+                            t-att-data-name="item.name">
+                            <span class="text-muted" t-out="item.label"/>:
+                            <span t-out="item.text"/>
+                        </span>
+                    </div>
+                </div>
+                <button t-if="entry.canOpen" type="button"
+                    class="o_timeline_open btn btn-link btn-sm position-absolute bottom-0 end-0"
+                    title="Open" aria-label="Open" t-on-click="() => this.props.onOpen(entry)">
+                    <i class="oi" data-icon="open_in_new"/>
+                </button>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="om_web_timeline.TimelineFeed">
+        <div class="o_timeline_feed">
+            <div t-foreach="this.props.periods" t-as="period" t-key="period.key" class="o_timeline_period"
+                t-att-data-period="period.key">
+                <div class="o_timeline_period_label fw-bold" t-out="period.label"/>
+                <t t-foreach="period.events" t-as="entry" t-key="entry.id">
+                    <t t-call="om_web_timeline.TimelineEvent"/>
+                </t>
+            </div>
+            <div t-if="this.props.hasMore" class="o_timeline_more text-center py-3" t-ref="this.sentinelRef">
+                <button type="button" class="btn btn-secondary o_timeline_load_more"
+                    t-att-disabled="this.props.loading" t-on-click="() => this.loadMore()">
+                    <i t-if="this.props.loading" class="oi oi-spin me-1" data-icon="autorenew"/>
+                    Load more
+                </button>
+            </div>
+        </div>
+    </t>
+
+</templates>

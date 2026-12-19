@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_partner_view_form_timeline" model="ir.ui.view">
+        <field name="name">res.partner.form.timeline</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <!-- first of the smart buttons -->
+        <field name="priority" eval="1"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button class="oe_stat_button" type="object" name="action_om_timeline_history"
+                    groups="base.group_user" icon="history">
+                    <field string="History" name="om_timeline_count" widget="statinfo"/>
+                </button>
+            </div>
+        </field>
+    </record>
+</odoo>
