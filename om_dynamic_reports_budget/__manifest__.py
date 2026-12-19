@@ -1,6 +1,6 @@
 {
     'name': 'Dynamic Accounting Reports - Budgets',
-    'version': '20.0.1.1.3',
+    'version': '20.0.1.1.4',
     'category': 'Accounting/Accounting',
     'summary': 'Budget report on screen and budget columns in the dynamic Profit and Loss, from Budget '
                'Management',

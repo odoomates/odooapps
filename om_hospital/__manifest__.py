@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 20 Development Tutorials',
-    'version': '20.0.3.0.0',
+    'version': '20.0.3.0.1',
     'summary': 'Learn Odoo 20 development: eLearning courses with the Odoo Mates videos, and a hospital app to build',
     'description': """
 Learn Odoo 20 development inside your own Odoo: six eLearning courses with the

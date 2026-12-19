@@ -1,6 +1,6 @@
 {
     'name': 'Leases: Right-of-use Assets',
-    'version': '1.0.1',
+    'version': '1.0.2',
     'category': 'Accounting',
     'summary': 'The right-of-use asset of a lease, created at the lease liability and depreciated over the '
                'lease term',
