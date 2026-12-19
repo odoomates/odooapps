@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_queue.Counter">
+        <div class="o_om_queue o_om_queue_counter h-100 overflow-auto">
+            <t t-if="this.state.view === 'home'" t-call="om_queue.CounterHome"/>
+            <t t-else="" t-call="om_queue.CounterBoard"/>
+        </div>
+    </t>
+
+    <t t-name="om_queue.CounterHome">
+        <div class="container py-4">
+            <h2 class="mb-3">Choose your counter</h2>
+            <div t-if="!this.state.queues.length" class="o_om_queue_empty">
+                <i class="oi" data-icon="confirmation_number"/>
+                <p>There is no queue yet. A queue manager adds them in Queue, Configuration, Queues.</p>
+            </div>
+            <div t-foreach="this.state.queues" t-as="queue" t-key="queue.id" class="mb-4">
+                <h4><t t-out="queue.name"/> <small class="text-muted">(<t t-out="queue.waiting"/> waiting)</small></h4>
+                <div class="o_om_queue_tiles">
+                    <button t-foreach="queue.counters" t-as="counter" t-key="counter.id" class="btn o_om_queue_tile"
+                            t-on-click="() => this.openCounter(counter.id)">
+                        <span class="fw-bold fs-4" t-out="counter.name"/>
+                        <span t-if="counter.user" class="text-muted" t-out="counter.user"/>
+                    </button>
+                    <span t-if="!queue.counters.length" class="text-muted">No counter in this queue.</span>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="om_queue.CounterBoard">
+        <t t-set="data" t-value="this.state.data"/>
+        <div class="o_om_queue_counter_layout">
+            <header class="o_om_queue_bar">
+                <button class="btn btn-light d-flex align-items-center gap-1" t-on-click="() => this.chooseCounter()" title="Change counter">
+                    <span class="fw-bold" t-out="data.counter.name"/>
+                    <i class="oi" data-icon="arrow_drop_down"/>
+                </button>
+                <span class="text-muted text-truncate" t-out="data.queue.name"/>
+                <span class="ms-auto text-muted text-nowrap"><t t-out="data.done_today"/> done today</span>
+            </header>
+
+            <section class="o_om_queue_current">
+                <t t-if="data.token">
+                    <div class="o_om_queue_current_number" t-att-class="this.colorClass(data.token)" t-out="data.token.number"/>
+                    <div class="o_om_queue_current_info">
+                        <span class="badge text-bg-info" t-out="this.stateLabel(data.token.state)"/>
+                        <span t-if="data.token.priority" class="badge text-bg-warning">Priority</span>
+                        <span class="fw-bold" t-out="data.token.service"/>
+                        <span t-if="data.token.partner" t-out="data.token.partner"/>
+                        <span t-if="data.token.phone" class="text-muted" t-out="data.token.phone"/>
+                        <span t-if="data.token.origin" class="text-muted" t-out="data.token.origin"/>
+                        <span t-if="data.token.note" class="fst-italic" t-out="data.token.note"/>
+                        <span t-if="data.token.calls > 1" class="text-muted">Called <t t-out="data.token.calls"/> times</span>
+                    </div>
+                </t>
+                <div t-else="" class="o_om_queue_current_none">No token at this counter</div>
+                <div class="o_om_queue_actions">
+                    <button class="btn btn-primary o_om_queue_next" t-att-disabled="this.state.busy" t-on-click="() => this.callNext()">
+                        <i class="oi" data-icon="skip_next"/> Call Next <kbd>N</kbd>
+                    </button>
+                    <button class="btn btn-secondary" t-att-disabled="!this.can('recall') or this.state.busy" t-on-click="() => this.tokenAction('recall')">
+                        <i class="oi" data-icon="campaign"/> Recall <kbd>R</kbd>
+                    </button>
+                    <button class="btn btn-secondary" t-att-disabled="!this.can('start') or this.state.busy" t-on-click="() => this.tokenAction('start')">
+                        <i class="oi" data-icon="play_arrow"/> Start <kbd>S</kbd>
+                    </button>
+                    <button class="btn btn-success" t-att-disabled="!this.can('done') or this.state.busy" t-on-click="() => this.tokenAction('done')">
+                        <i class="oi" data-icon="check"/> Done <kbd>D</kbd>
+                    </button>
+                    <button class="btn btn-secondary" t-att-disabled="!this.can('no_show') or this.state.busy" t-on-click="() => this.tokenAction('no_show')">
+                        <i class="oi" data-icon="person_remove"/> No-Show <kbd>X</kbd>
+                    </button>
+                    <button class="btn btn-secondary" t-att-disabled="!this.can('transfer') or this.state.busy" t-on-click="() => this.openTransfer()">
+                        <i class="oi" data-icon="swap_horiz"/> Transfer <kbd>T</kbd>
+                    </button>
+                </div>
+                <div t-if="this.state.transfer" class="o_om_queue_transfer">
+                    <label class="form-label mb-0">Service
+                        <select class="form-select" t-on-change="(ev) => this.state.transfer.serviceId = ev.target.value">
+                            <option t-foreach="data.services" t-as="service" t-key="service.id" t-att-value="service.id" t-att-selected="service.id === this.state.transfer.serviceId" t-out="service.name"/>
+                        </select>
+                    </label>
+                    <label class="form-label mb-0">Counter
+                        <select class="form-select" t-on-change="(ev) => this.state.transfer.counterId = ev.target.value">
+                            <option value="">Any counter</option>
+                            <option t-foreach="data.counters" t-as="counter" t-key="counter.id" t-att-value="counter.id" t-out="counter.name"/>
+                        </select>
+                    </label>
+                    <button class="btn btn-primary" t-on-click="() => this.confirmTransfer()">Transfer</button>
+                    <button class="btn btn-link" t-on-click="() => this.state.transfer = null">Cancel</button>
+                </div>
+            </section>
+
+            <section class="o_om_queue_waiting">
+                <h4>Waiting <span class="badge rounded-pill text-bg-secondary" t-out="data.waiting.length"/></h4>
+                <div t-if="!data.waiting.length" class="text-muted">Nobody is waiting.</div>
+                <div t-foreach="data.waiting" t-as="token" t-key="token.id" class="o_om_queue_waiting_row">
+                    <span class="o_om_queue_waiting_number" t-att-class="this.colorClass(token)" t-out="token.number"/>
+                    <span class="flex-grow-1 text-truncate">
+                        <span t-out="token.service"/>
+                        <span t-if="token.partner" class="text-muted"> - <t t-out="token.partner"/></span>
+                    </span>
+                    <span t-if="token.priority" class="badge text-bg-warning">Priority</span>
+                    <span t-if="token.counter" class="badge text-bg-light" t-out="token.counter"/>
+                    <span class="text-muted text-nowrap" t-out="this.minutesSince(token.issued_at)"/>
+                    <button class="btn btn-sm btn-light" title="Call this token" t-att-disabled="this.state.busy"
+                            t-on-click="() => this.tokenAction('call', token)">Call</button>
+                </div>
+            </section>
+            <footer class="o_om_queue_hint text-muted d-none d-md-block">
+                Keys: N call next, R recall, S start, D done, X no-show, T transfer.
+            </footer>
+        </div>
+    </t>
+
+</templates>

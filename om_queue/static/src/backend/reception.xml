@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_queue.Reception">
+        <div class="o_om_queue o_om_queue_reception h-100 overflow-auto">
+            <div class="container-fluid py-3">
+                <div t-if="!this.state.queues.length" class="o_om_queue_empty">
+                    <i class="oi" data-icon="confirmation_number"/>
+                    <p>There is no queue yet. A queue manager adds them in Queue, Configuration, Queues.</p>
+                </div>
+                <t t-if="this.state.data">
+                    <t t-set="data" t-value="this.state.data"/>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <h2 class="mb-0 me-2">Issue a token</h2>
+                        <select t-if="this.state.queues.length > 1" class="form-select w-auto"
+                                t-on-change="(ev) => this.openQueue(ev.target.value)">
+                            <option t-foreach="this.state.queues" t-as="queue" t-key="queue.id" t-att-value="queue.id"
+                                    t-att-selected="queue.id === data.queue.id" t-out="queue.name"/>
+                        </select>
+                        <span t-else="" class="fs-4 text-muted" t-out="data.queue.name"/>
+                        <span t-if="!data.queue.is_open" class="badge text-bg-danger">Closed now</span>
+                        <label class="ms-auto form-check form-switch mb-0">
+                            <input type="checkbox" class="form-check-input" t-att-checked="this.state.autoPrint"
+                                   t-on-change="() => this.toggleAutoPrint()"/>
+                            <span class="form-check-label">Print the ticket</span>
+                        </label>
+                    </div>
+
+                    <div class="o_om_queue_reception_form row g-2 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Customer (optional)</label>
+                            <RecordSelector resModel="'res.partner'" resId="this.state.partnerId"
+                                            update="(id) => this.state.partnerId = id" placeholder.translate="Search a contact"/>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Phone (optional)</label>
+                            <input type="tel" class="form-control" t-att-value="this.state.phone" t-on-input="(ev) => this.state.phone = ev.target.value"/>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Note</label>
+                            <input type="text" class="form-control" t-att-value="this.state.note" t-on-input="(ev) => this.state.note = ev.target.value"/>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <label class="form-check mb-2">
+                                <input type="checkbox" class="form-check-input" t-att-checked="this.state.priority" t-on-change="(ev) => this.state.priority = ev.target.checked"/>
+                                <span class="form-check-label">Priority</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="o_om_queue_tiles mb-4">
+                        <button t-foreach="data.services" t-as="service" t-key="service.id" class="btn o_om_queue_tile o_om_queue_service_tile"
+                                t-att-disabled="this.state.busy" t-on-click="() => this.issue(service)">
+                            <span class="o_om_queue_tile_prefix" t-att-class="this.colorClass(service)" t-out="service.prefix"/>
+                            <span class="fw-bold fs-4" t-out="service.name"/>
+                            <span class="text-muted">
+                                <t t-out="service.waiting"/> waiting<t t-if="service.wait_minutes">, about <t t-out="service.wait_minutes"/> min</t>
+                            </span>
+                        </button>
+                        <span t-if="!data.services.length" class="text-muted">No service in this queue.</span>
+                    </div>
+
+                    <div t-if="this.state.issued" class="alert alert-success d-flex align-items-center gap-3">
+                        <span class="fs-2 fw-bold" t-out="this.state.issued.number"/>
+                        <span t-out="this.state.issued.service"/>
+                        <button class="btn btn-secondary ms-auto" t-on-click="() => this.print(this.state.issued)">
+                            <i class="oi" data-icon="print"/> Print
+                        </button>
+                    </div>
+
+                    <h4>Last tokens</h4>
+                    <table class="table table-sm align-middle">
+                        <tbody>
+                            <tr t-foreach="data.last" t-as="token" t-key="token.id">
+                                <td class="fw-bold" t-out="token.number"/>
+                                <td t-out="token.service"/>
+                                <td t-out="token.partner"/>
+                                <td><span class="badge text-bg-light" t-out="this.stateLabel(token.state)"/></td>
+                                <td t-out="token.counter"/>
+                                <td class="text-end">
+                                    <button class="btn btn-sm btn-link" title="Print again" t-on-click="() => this.print(token)">
+                                        <i class="oi" data-icon="print"/>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </t>
+            </div>
+        </div>
+    </t>
+
+</templates>

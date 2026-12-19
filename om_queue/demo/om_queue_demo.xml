@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="demo_queue_reception" model="om.queue">
+        <field name="name">Reception</field>
+        <field name="message">Welcome. Please keep your ticket with you and watch the screen for your number.</field>
+    </record>
+
+    <record id="demo_service_general" model="om.queue.service">
+        <field name="name">General Enquiries</field>
+        <field name="queue_id" ref="demo_queue_reception"/>
+        <field name="prefix">A</field>
+        <field name="sequence">1</field>
+        <field name="service_minutes">4</field>
+        <field name="color">4</field>
+    </record>
+
+    <record id="demo_service_payments" model="om.queue.service">
+        <field name="name">Payments</field>
+        <field name="queue_id" ref="demo_queue_reception"/>
+        <field name="prefix">B</field>
+        <field name="sequence">2</field>
+        <field name="service_minutes">6</field>
+        <field name="color">10</field>
+    </record>
+
+    <record id="demo_counter_1" model="om.queue.counter">
+        <field name="name">Counter 1</field>
+        <field name="queue_id" ref="demo_queue_reception"/>
+        <field name="sequence">1</field>
+    </record>
+
+    <record id="demo_counter_2" model="om.queue.counter">
+        <field name="name">Counter 2</field>
+        <field name="queue_id" ref="demo_queue_reception"/>
+        <field name="sequence">2</field>
+        <field name="service_ids" eval="[Command.set([ref('demo_service_payments')])]"/>
+    </record>
+
+    <function model="om.queue" name="_create_demo_tokens">
+        <value eval="[ref('demo_queue_reception')]"/>
+    </function>
+</odoo>

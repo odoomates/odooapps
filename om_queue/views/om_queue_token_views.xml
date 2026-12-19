@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_queue_token_view_list" model="ir.ui.view">
+        <field name="name">om.queue.token.list</field>
+        <field name="model">om.queue.token</field>
+        <field name="arch" type="xml">
+            <list string="Tokens" create="false" decoration-muted="state in ('done', 'cancelled')"
+                  decoration-danger="state == 'no_show'" decoration-info="state in ('called', 'serving')">
+                <field name="name"/>
+                <field name="service_id"/>
+                <field name="queue_id" optional="hide"/>
+                <field name="partner_id" optional="show"/>
+                <field name="priority" widget="boolean_toggle" optional="show" readonly="1"/>
+                <field name="issued_at"/>
+                <field name="called_at" optional="show"/>
+                <field name="counter_id" optional="show"/>
+                <field name="wait_minutes" optional="show"/>
+                <field name="service_minutes" optional="show"/>
+                <field name="origin" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state in ('called', 'serving')"
+                       decoration-warning="state == 'waiting'" decoration-success="state == 'done'"
+                       decoration-danger="state == 'no_show'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_queue_token_view_form" model="ir.ui.view">
+        <field name="name">om.queue.token.form</field>
+        <field name="model">om.queue.token</field>
+        <field name="arch" type="xml">
+            <form string="Token" create="false">
+                <header>
+                    <button name="action_print" type="object" string="Print Ticket"/>
+                    <button name="action_requeue" type="object" string="Back to Queue" invisible="state != 'no_show'"/>
+                    <button name="action_cancel" type="object" string="Cancel Token" invisible="state not in ('waiting', 'called')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="waiting,called,serving,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="service_id" readonly="1"/>
+                            <field name="queue_id"/>
+                            <field name="partner_id"/>
+                            <field name="phone" widget="phone"/>
+                            <field name="priority"/>
+                            <field name="origin"/>
+                            <field name="note"/>
+                        </group>
+                        <group>
+                            <field name="issued_at"/>
+                            <field name="called_at"/>
+                            <field name="served_at"/>
+                            <field name="done_at"/>
+                            <field name="counter_id"/>
+                            <field name="called_by"/>
+                            <field name="call_count"/>
+                            <field name="wait_minutes"/>
+                            <field name="service_minutes"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_queue_token_view_search" model="ir.ui.view">
+        <field name="name">om.queue.token.search</field>
+        <field name="model">om.queue.token</field>
+        <field name="arch" type="xml">
+            <search string="Tokens">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="service_id"/>
+                <field name="counter_id"/>
+                <field name="queue_id"/>
+                <field name="origin"/>
+                <filter name="filter_today" string="Today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="filter_date" string="Day" date="date"/>
+                <separator/>
+                <filter name="filter_waiting" string="Waiting" domain="[('state', '=', 'waiting')]"/>
+                <filter name="filter_at_counter" string="At a Counter" domain="[('state', 'in', ('called', 'serving'))]"/>
+                <filter name="filter_done" string="Done" domain="[('state', '=', 'done')]"/>
+                <filter name="filter_no_show" string="No-Show" domain="[('state', '=', 'no_show')]"/>
+                <separator/>
+                <filter name="filter_priority" string="Priority" domain="[('priority', '=', True)]"/>
+                <group>
+                    <filter name="group_queue" string="Queue" context="{'group_by': 'queue_id'}"/>
+                    <filter name="group_service" string="Service" context="{'group_by': 'service_id'}"/>
+                    <filter name="group_counter" string="Counter" context="{'group_by': 'counter_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_day" string="Day" context="{'group_by': 'date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_queue_token_view_pivot" model="ir.ui.view">
+        <field name="name">om.queue.token.pivot</field>
+        <field name="model">om.queue.token</field>
+        <field name="arch" type="xml">
+            <pivot string="Queue Analysis" sample="1">
+                <field name="service_id" type="row"/>
+                <field name="date" interval="day" type="col"/>
+                <field name="wait_minutes" type="measure"/>
+                <field name="service_minutes" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="om_queue_token_view_graph" model="ir.ui.view">
+        <field name="name">om.queue.token.graph</field>
+        <field name="model">om.queue.token</field>
+        <field name="arch" type="xml">
+            <graph string="Queue Analysis" type="bar" sample="1">
+                <field name="date" interval="day"/>
+                <field name="service_id"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_om_queue_token" model="ir.actions.act_window">
+        <field name="name">Tokens</field>
+        <field name="res_model">om.queue.token</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="context">{'search_default_filter_today': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No token yet today</p>
+            <p>The reception issues the tokens; the counters call them.</p>
+        </field>
+    </record>
+
+    <record id="action_om_queue_token_analysis" model="ir.actions.act_window">
+        <field name="name">Queue Analysis</field>
+        <field name="res_model">om.queue.token</field>
+        <field name="view_mode">graph,pivot,list,form</field>
+        <field name="context">{'search_default_filter_date': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No token yet</p>
+            <p>Tokens per day, average waiting and service time per service and counter.</p>
+        </field>
+    </record>
+</odoo>
