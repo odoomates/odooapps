@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_web_compare.CompareController.Buttons">
+        <div class="d-flex gap-1">
+            <button type="button" class="btn o_compare_only_diff"
+                t-att-class="this.model.meta.onlyDifferences ? 'btn-primary' : 'btn-secondary'"
+                t-att-aria-pressed="this.model.meta.onlyDifferences ? 'true' : 'false'"
+                t-on-click="() => this.model.toggleOnlyDifferences()">
+                <i class="oi me-1" t-att-data-icon="this.model.meta.onlyDifferences ? 'toggle_on' : 'toggle_off'"/>
+                Only differences
+            </button>
+            <button type="button" class="btn btn-secondary o_compare_export" title="Export to Excel"
+                aria-label="Export to Excel" t-att-disabled="!this.model.records.length"
+                t-on-click="() => this.onExport()">
+                <i class="oi" data-icon="download"/>
+                <span class="d-none d-md-inline ms-1">Export</span>
+            </button>
+        </div>
+    </t>
+
+    <t t-name="om_web_compare.CompareController">
+        <div t-att-class="'o_compare_view o_action_delegate_scroll ' + (this.props.className or '')"
+            t-ref="this.rootRef">
+            <Layout className="'o_compare_layout'" display="this.props.display">
+                <t t-set-slot="control-panel-additional-actions">
+                    <CogMenu/>
+                </t>
+                <t t-set-slot="control-panel-buttons">
+                    <t t-call="{{ this.props.buttonTemplate }}"/>
+                </t>
+                <t t-component="this.props.Renderer" t-props="this.rendererProps"/>
+            </Layout>
+        </div>
+    </t>
+
+</templates>
