@@ -334,6 +334,29 @@ export class OmBankReconciliation extends Component {
         return formatMonetary(Math.abs(amount || 0), { currencyId });
     }
 
+    get modeOptions() {
+        return [
+            ["bank", _t("Bank")],
+            ["open_items", _t("Open Items")],
+        ];
+    }
+
+    get accountTypeOptions() {
+        return [
+            ["receivable", _t("Customers")],
+            ["payable", _t("Vendors")],
+        ];
+    }
+
+    get filterOptions() {
+        return [
+            ["to_reconcile", _t("To Reconcile")],
+            ["to_review", _t("To Check")],
+            ["reconciled", _t("Reconciled")],
+            ["all", _t("All")],
+        ];
+    }
+
     // ------------------------------------------------------------------
     // Loading
     // ------------------------------------------------------------------
