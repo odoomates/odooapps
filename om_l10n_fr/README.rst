@@ -14,6 +14,9 @@ Included modules
 * **om_l10n_fr_reports** - France - Financial Statements: the Bilan and the Compte de
   résultat in the layout of the Plan Comptable Général, and the lines of the
   3310-CA3 VAT return, on screen with drill-down and in PDF.
+* **om_l10n_fr_tax_return** - France - CA3 Return Checks: the CA3 in the tax
+  return workflow, with the checks of the VAT credit allocation (boxes 25, 26,
+  AA and 27) before filing.
 * **om_l10n_fr_fec** - FEC France - Import, Export and Validation: import the
   journal entries of a FEC file, export the FEC of a company and check a FEC
   file before sending it to the tax administration (DGFiP).
@@ -50,5 +53,5 @@ Uninstalling this module leaves the included modules installed.
 Credits
 =======
 
-Odoo Mates (odoomates@gmail.com). The FEC module is contributed by Joachim
-Buron Pilâtre.
+Odoo Mates (odoomates@gmail.com). The FEC and CA3 return checks modules are
+contributed by Joachim Buron Pilâtre.
