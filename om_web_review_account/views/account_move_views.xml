@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="account_move_view_review_bill" model="ir.ui.view">
+        <field name="name">account.move.view.review.bill</field>
+        <field name="model">account.move</field>
+        <field name="arch" type="xml">
+            <review string="Bills to Check" title="partner_id" subtitle="ref" attachment="1"
+                done_domain="[('state', '!=', 'draft')]">
+                <field name="invoice_date" editable="1"/>
+                <field name="invoice_date_due" editable="1"/>
+                <field name="ref" editable="1"/>
+                <field name="journal_id"/>
+                <field name="amount_untaxed"/>
+                <field name="amount_tax"/>
+                <field name="amount_total"/>
+                <field name="currency_id"/>
+                <field name="invoice_origin"/>
+                <field name="invoice_user_id"/>
+                <button name="action_post" type="object" string="Post" hotkey="a" class="btn-primary"/>
+                <button name="button_cancel" type="object" string="Cancel" hotkey="x"
+                    confirm="Cancel this bill? It stays in the list, cancelled."/>
+            </review>
+        </field>
+    </record>
+
+    <!-- the list and the kanban stay the first views of the bills, the review comes after them -->
+    <record id="action_move_in_invoice_view_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="account.view_in_invoice_bill_tree"/>
+        <field name="act_window_id" ref="account.action_move_in_invoice"/>
+    </record>
+    <record id="action_move_in_invoice_view_kanban" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">kanban</field>
+        <field name="act_window_id" ref="account.action_move_in_invoice"/>
+    </record>
+    <record id="action_move_in_invoice_view_review" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/>
+        <field name="view_mode">review</field>
+        <field name="view_id" ref="account_move_view_review_bill"/>
+        <field name="act_window_id" ref="account.action_move_in_invoice"/>
+    </record>
+
+    <record id="action_move_in_invoice_type_view_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="account.view_in_invoice_bill_tree"/>
+        <field name="act_window_id" ref="account.action_move_in_invoice_type"/>
+    </record>
+    <record id="action_move_in_invoice_type_view_kanban" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">kanban</field>
+        <field name="act_window_id" ref="account.action_move_in_invoice_type"/>
+    </record>
+    <record id="action_move_in_invoice_type_view_review" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/>
+        <field name="view_mode">review</field>
+        <field name="view_id" ref="account_move_view_review_bill"/>
+        <field name="act_window_id" ref="account.action_move_in_invoice_type"/>
+    </record>
+</odoo>
