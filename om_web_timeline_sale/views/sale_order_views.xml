@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_order_view_timeline" model="ir.ui.view">
+        <field name="name">sale.order.view.timeline</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <timeline string="Sales Orders" date="date_order" title="name" color="state" amount="amount_total"
+                icon="shopping_cart">
+                <field name="partner_id"/>
+                <field name="user_id"/>
+                <field name="invoice_status"/>
+            </timeline>
+        </field>
+    </record>
+
+    <record id="sale_order_action_view_order_timeline" model="ir.actions.act_window.view">
+        <field name="sequence" eval="7"/>
+        <field name="view_mode">timeline</field>
+        <field name="view_id" ref="sale_order_view_timeline"/>
+        <field name="act_window_id" ref="sale.action_orders"/>
+    </record>
+
+    <record id="sale_order_action_view_quotation_timeline" model="ir.actions.act_window.view">
+        <field name="sequence" eval="7"/>
+        <field name="view_mode">timeline</field>
+        <field name="view_id" ref="sale_order_view_timeline"/>
+        <field name="act_window_id" ref="sale.action_quotations_with_onboarding"/>
+    </record>
+
+    <record id="sale_order_action_view_quotations_timeline" model="ir.actions.act_window.view">
+        <field name="sequence" eval="7"/>
+        <field name="view_mode">timeline</field>
+        <field name="view_id" ref="sale_order_view_timeline"/>
+        <field name="act_window_id" ref="sale.action_quotations"/>
+    </record>
+</odoo>
