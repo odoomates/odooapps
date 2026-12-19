@@ -1,0 +1,268 @@
+// Read from across a waiting room: very large numbers, strong contrast, no scroll bars.
+$om-queue-bg: #2A1F36;
+$om-queue-panel: #3E2D4F;
+$om-queue-accent: #F5C04A;
+$om-queue-text: #FFFFFF;
+$om-queue-muted: #C9B8D6;
+$om-queue-colors: (
+    0: #FFFFFF, 1: #F87171, 2: #FB923C, 3: #FACC15, 4: #7DD3FC, 5: #C084FC,
+    6: #FDA4AF, 7: #5EEAD4, 8: #93C5FD, 9: #F472B6, 10: #86EFAC, 11: #A78BFA,
+);
+
+body.o_om_queue_display_body {
+    background-color: $om-queue-bg;
+    overflow: hidden;
+    #wrapwrap, main {
+        height: 100vh;
+    }
+}
+
+.o_om_queue_display {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: $om-queue-bg;
+    color: $om-queue-text;
+    font-size: 1.6vw;
+    cursor: default;
+    user-select: none;
+
+    @each $index, $color in $om-queue-colors {
+        .o_om_queue_color_#{$index} {
+            color: $color;
+            &.o_om_queue_display_dot {
+                background-color: $color;
+            }
+        }
+    }
+
+    h2, h3 {
+        color: $om-queue-muted;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-weight: 600;
+    }
+    h2 {
+        font-size: 1.6em;
+    }
+    h3 {
+        font-size: 1.1em;
+    }
+}
+
+.o_om_queue_display_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1vw 2vw;
+    background-color: $om-queue-panel;
+    font-size: 1.8em;
+    font-weight: 700;
+}
+
+.o_om_queue_display_title {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+
+.o_om_queue_display_company, .o_om_queue_display_date {
+    font-size: 0.55em;
+    font-weight: 400;
+    color: $om-queue-muted;
+}
+
+.o_om_queue_display_clock {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.2;
+}
+
+.o_om_queue_display_main {
+    flex: 1 1 auto;
+    display: flex;
+    gap: 2vw;
+    padding: 2vw;
+    min-height: 0;
+}
+
+.o_om_queue_display_now {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.o_om_queue_display_hero {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3vw;
+    padding: 2vw;
+    border-radius: 1.5vw;
+    background-color: $om-queue-panel;
+    font-weight: 800;
+}
+
+.o_om_queue_display_hero_number {
+    font-size: 6.5em;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.o_om_queue_display_arrow {
+    font-size: 3.5em;
+    color: $om-queue-muted;
+}
+
+.o_om_queue_display_hero_counter {
+    font-size: 3.5em;
+    color: $om-queue-accent;
+    white-space: nowrap;
+}
+
+.o_om_queue_display_others {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(30vw, 1fr));
+    gap: 1vw;
+    margin-top: 1.5vw;
+}
+
+.o_om_queue_display_row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1vw 1.5vw;
+    border-radius: 1vw;
+    background-color: $om-queue-panel;
+    gap: 1vw;
+    font-size: 2em;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.o_om_queue_display_counter {
+    color: $om-queue-accent;
+}
+
+.o_om_queue_display_side {
+    flex: 0 0 26vw;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5vw;
+    min-height: 0;
+}
+
+.o_om_queue_display_box + .o_om_queue_display_box {
+    flex: 0 1 auto;
+    min-height: 0;
+}
+
+.o_om_queue_display_box {
+    flex: 0 0 auto;
+    padding: 1.2vw 1.5vw;
+    border-radius: 1vw;
+    background-color: $om-queue-panel;
+    overflow: hidden;
+}
+
+.o_om_queue_display_total {
+    font-size: 4em;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 0.5vw;
+}
+
+.o_om_queue_display_service {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.3vw 0;
+    font-size: 1.2em;
+}
+
+.o_om_queue_display_dot {
+    display: inline-block;
+    width: 0.7em;
+    height: 0.7em;
+    margin-right: 0.5em;
+    border-radius: 50%;
+}
+
+.o_om_queue_display_muted {
+    color: $om-queue-muted;
+}
+
+.o_om_queue_display_idle {
+    padding: 4vw;
+    font-size: 2.5em;
+    text-align: center;
+    color: $om-queue-muted;
+}
+
+.o_om_queue_display_message {
+    flex: 0 0 auto;
+    overflow: hidden;
+    padding: 0.8vw 0;
+    background-color: $om-queue-accent;
+    color: $om-queue-bg;
+    font-size: 1.5em;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.o_om_queue_display_marquee {
+    display: inline-block;
+    padding-left: 100%;
+    animation: o_om_queue_marquee 25s linear infinite;
+}
+
+@keyframes o_om_queue_marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-100%); }
+}
+
+.o_om_queue_flash {
+    animation: o_om_queue_flash 1s ease-in-out 6;
+}
+
+@keyframes o_om_queue_flash {
+    0%, 100% { background-color: $om-queue-panel; }
+    50% { background-color: #8A5A7E; }
+}
+
+.o_om_queue_display_sound {
+    position: fixed;
+    right: 1.5vw;
+    bottom: 5vw;
+    padding: 0.6vw 1.2vw;
+    border: 0;
+    border-radius: 2vw;
+    background-color: $om-queue-accent;
+    color: $om-queue-bg;
+    font-size: 1em;
+    font-weight: 600;
+}
+
+.o_om_queue_display_offline {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 0.5vw;
+    background-color: #B91C1C;
+    text-align: center;
+}
+
+// a display in portrait, or a phone checking the screen
+@media (max-aspect-ratio: 1/1) {
+    .o_om_queue_display {
+        font-size: 2.6vw;
+    }
+    .o_om_queue_display_main {
+        flex-direction: column;
+    }
+    .o_om_queue_display_side {
+        flex: 0 0 auto;
+    }
+}

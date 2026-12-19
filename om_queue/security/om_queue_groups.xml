@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="privilege_om_queue" model="res.groups.privilege">
+        <field name="name">Queue</field>
+        <field name="sequence">40</field>
+        <field name="category_id" ref="base.module_category_services"/>
+    </record>
+
+    <record id="group_om_queue_user" model="res.groups">
+        <field name="name">User</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="privilege_om_queue"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Issues tokens at the reception and calls them from a counter.</field>
+    </record>
+
+    <record id="group_om_queue_manager" model="res.groups">
+        <field name="name">Manager</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="privilege_om_queue"/>
+        <field name="implied_ids" eval="[(4, ref('group_om_queue_user'))]"/>
+        <field name="comment">Sets up the queues, services, counters and displays, and sees the analysis.</field>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+</odoo>

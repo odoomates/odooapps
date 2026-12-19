@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_queue_service_view_list" model="ir.ui.view">
+        <field name="name">om.queue.service.list</field>
+        <field name="model">om.queue.service</field>
+        <field name="arch" type="xml">
+            <list string="Services">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="prefix"/>
+                <field name="queue_id"/>
+                <field name="priority" widget="priority"/>
+                <field name="service_minutes"/>
+                <field name="counter_ids" widget="many2many_tags" optional="show"/>
+                <field name="waiting_count"/>
+                <field name="color" widget="color_picker" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_queue_service_view_form" model="ir.ui.view">
+        <field name="name">om.queue.service.form</field>
+        <field name="model">om.queue.service</field>
+        <field name="arch" type="xml">
+            <form string="Service">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. Payments"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="active" invisible="1"/>
+                            <field name="queue_id"/>
+                            <field name="prefix" placeholder="e.g. A"/>
+                            <field name="priority" widget="priority"/>
+                            <field name="service_minutes"/>
+                        </group>
+                        <group>
+                            <field name="counter_ids" widget="many2many_tags" readonly="1"/>
+                            <field name="color" widget="color_picker"/>
+                            <field name="last_number"/>
+                            <field name="last_date"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_om_queue_service" model="ir.actions.act_window">
+        <field name="name">Services</field>
+        <field name="res_model">om.queue.service</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a service</p>
+            <p>A service has its own numbers: A-001 for consultations, B-001 for payments...</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,163 @@
+// Counter and reception screens: large targets, usable on a phone at the counter.
+$om-queue-colors: (
+    0: #3E2D4F, 1: #DC2626, 2: #EA580C, 3: #CA8A04, 4: #0284C7, 5: #7C3AED,
+    6: #DB2777, 7: #0D9488, 8: #2563EB, 9: #BE185D, 10: #16A34A, 11: #6D28D9,
+);
+
+.o_om_queue {
+    background-color: #F6F1F7;
+
+    @each $index, $color in $om-queue-colors {
+        .o_om_queue_color_#{$index} {
+            color: $color;
+        }
+    }
+
+    .oi {
+        vertical-align: middle;
+    }
+}
+
+.o_om_queue_tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+}
+
+.o_om_queue_tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-height: 110px;
+    padding: 16px;
+    border: 1px solid #E8DFEC;
+    border-radius: 12px;
+    background-color: #FFFFFF;
+    text-align: left;
+    &:hover {
+        border-color: #714B67;
+    }
+}
+
+.o_om_queue_tile_prefix {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.o_om_queue_empty {
+    padding: 48px 16px;
+    text-align: center;
+    color: #6B7280;
+    .oi {
+        font-size: 4rem;
+    }
+}
+
+.o_om_queue_counter_layout {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 12px;
+}
+
+.o_om_queue_bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.o_om_queue_current, .o_om_queue_waiting {
+    padding: 16px;
+    border: 1px solid #E8DFEC;
+    border-radius: 12px;
+    background-color: #FFFFFF;
+}
+
+.o_om_queue_current {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+}
+
+.o_om_queue_current_number {
+    font-size: 4.5rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.o_om_queue_current_info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1 1 200px;
+    .badge {
+        align-self: flex-start;
+    }
+}
+
+.o_om_queue_current_none {
+    flex: 1 1 auto;
+    font-size: 1.4rem;
+    color: #6B7280;
+}
+
+.o_om_queue_actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    flex: 1 1 100%;
+    .btn {
+        min-height: 52px;
+        font-size: 1.05rem;
+    }
+    .o_om_queue_next {
+        grid-column: 1 / -1;
+        min-height: 64px;
+        font-size: 1.3rem;
+    }
+    kbd {
+        margin-left: 4px;
+        font-size: 0.75rem;
+        opacity: 0.7;
+    }
+}
+
+.o_om_queue_transfer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+    flex: 1 1 100%;
+}
+
+.o_om_queue_waiting_row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px solid #F0E9F2;
+}
+
+.o_om_queue_waiting_number {
+    min-width: 72px;
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+@media (max-width: 576px) {
+    .o_om_queue_actions {
+        grid-template-columns: repeat(2, 1fr);
+        kbd {
+            display: none;
+        }
+    }
+    .o_om_queue_current_number {
+        font-size: 3.5rem;
+    }
+}

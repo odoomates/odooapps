@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_om_queue_ticket" model="report.paperformat">
+        <field name="name">Queue Ticket 80 mm</field>
+        <field name="default" eval="False"/>
+        <field name="format">custom</field>
+        <field name="page_height">90</field>
+        <field name="page_width">80</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">3</field>
+        <field name="margin_bottom">3</field>
+        <field name="margin_left">3</field>
+        <field name="margin_right">3</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="disable_shrinking" eval="True"/>
+        <field name="dpi">96</field>
+    </record>
+
+    <record id="action_report_om_queue_token" model="ir.actions.report">
+        <field name="name">Queue Ticket</field>
+        <field name="model">om.queue.token</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_queue.report_om_queue_token</field>
+        <field name="print_report_name">'Ticket %s' % object.name</field>
+        <field name="paperformat_id" ref="paperformat_om_queue_ticket"/>
+        <field name="binding_model_id" ref="model_om_queue_token"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_om_queue_token">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="token">
+                <div class="page" t-attf-style="font-family: sans-serif; text-align: center; {{ '' if token_last else 'page-break-after: always;' }}">
+                    <div style="font-size: 14px; font-weight: bold;" t-out="token.company_id.name"/>
+                    <div style="font-size: 13px;" t-out="token.queue_id.name"/>
+                    <div style="border-top: 1px dashed #000; margin: 6px 0;"/>
+                    <div style="font-size: 12px;">Your number</div>
+                    <div style="font-size: 54px; font-weight: bold; line-height: 1.1;" t-out="token.name"/>
+                    <div style="font-size: 15px;" t-out="token.service_id.name"/>
+                    <div t-if="token.priority" style="font-size: 12px; font-weight: bold;">Priority</div>
+                    <div style="border-top: 1px dashed #000; margin: 6px 0;"/>
+                    <t t-set="ahead" t-value="token._waiting_ahead()"/>
+                    <div t-if="token.state == 'waiting'" style="font-size: 12px;">
+                        <t t-if="ahead">
+                            <span t-out="ahead"/> before you,
+                            about <span t-out="token.service_id._estimated_wait(ahead)"/> min
+                        </t>
+                        <t t-else="">You are next</t>
+                    </div>
+                    <div style="font-size: 11px;" t-out="token.issued_at" t-options="{'widget': 'datetime', 'tz_name': token.queue_id.tz}"/>
+                    <div style="font-size: 11px; margin-top: 4px;">Please wait for your number on the screen.</div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

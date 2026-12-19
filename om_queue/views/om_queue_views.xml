@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_queue_view_list" model="ir.ui.view">
+        <field name="name">om.queue.list</field>
+        <field name="model">om.queue</field>
+        <field name="arch" type="xml">
+            <list string="Queues">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="service_ids" widget="many2many_tags"/>
+                <field name="counter_ids" widget="many2many_tags"/>
+                <field name="waiting_count"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_queue_view_form" model="ir.ui.view">
+        <field name="name">om.queue.form</field>
+        <field name="model">om.queue</field>
+        <field name="arch" type="xml">
+            <form string="Queue">
+                <header>
+                    <button name="action_open_display" type="object" string="Open Display" class="btn-primary" invisible="not id"/>
+                    <button name="action_close_day" type="object" string="Close the Day" invisible="not id"
+                            confirm="Cancel the tokens still waiting or called, and close those being served?"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_tokens" type="object" class="oe_stat_button" icon="confirmation_number">
+                            <field name="today_count" widget="statinfo" string="Tokens Today"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. Reception"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="active" invisible="1"/>
+                            <field name="reset_daily"/>
+                            <field name="leftover_policy" invisible="not reset_daily"/>
+                            <label for="hour_from" string="Opening Hours"/>
+                            <div class="o_row">
+                                <field name="hour_from" widget="float_time" class="oe_inline"/>
+                                <span>to</span>
+                                <field name="hour_to" widget="float_time" class="oe_inline"/>
+                            </div>
+                            <field name="tz"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="waiting_count"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Services" name="services">
+                            <field name="service_ids" context="{'default_queue_id': id}">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="prefix"/>
+                                    <field name="priority" widget="priority"/>
+                                    <field name="service_minutes"/>
+                                    <field name="color" widget="color_picker"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Counters" name="counters">
+                            <field name="counter_ids" context="{'default_queue_id': id}">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="service_ids" widget="many2many_tags" options="{'no_create': True}"
+                                           placeholder="All services"/>
+                                    <field name="user_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Display" name="display">
+                            <group>
+                                <group>
+                                    <field name="display_url" widget="CopyClipboardChar" invisible="not id"/>
+                                    <field name="recent_count"/>
+                                    <field name="show_clock"/>
+                                    <field name="message"/>
+                                </group>
+                                <group>
+                                    <field name="chime"/>
+                                    <field name="voice"/>
+                                    <field name="voice_lang" invisible="not voice and not chime"/>
+                                </group>
+                            </group>
+                            <div class="text-muted" invisible="not id">
+                                Open the link on the TV, in full screen: it needs no login. Anyone with the link
+                                sees the numbers and the counters, never a name.
+                                <button name="action_new_display_link" type="object" string="New Link" class="btn-link"
+                                        confirm="The displays with the current link stop showing the queue. Continue?"/>
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_queue_view_kanban" model="ir.ui.view">
+        <field name="name">om.queue.kanban</field>
+        <field name="model">om.queue</field>
+        <field name="arch" type="xml">
+            <kanban string="Queues" class="o_kanban_dashboard">
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold fs-4"/>
+                        <div class="d-flex gap-3 mt-2">
+                            <span><field name="waiting_count"/> waiting</span>
+                            <span><field name="today_count"/> today</span>
+                        </div>
+                        <div class="mt-2">
+                            <button name="action_view_tokens" type="object" class="btn btn-sm btn-secondary">Tokens</button>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="action_om_queue" model="ir.actions.act_window">
+        <field name="name">Queues</field>
+        <field name="res_model">om.queue</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a queue</p>
+            <p>A queue has its services, its counters and one display for the waiting room.</p>
+        </field>
+    </record>
+
+    <record id="action_om_queue_counter_screen" model="ir.actions.client">
+        <field name="name">Counter</field>
+        <field name="tag">om_queue.counter</field>
+        <field name="path">queue-counter</field>
+    </record>
+
+    <record id="action_om_queue_reception" model="ir.actions.client">
+        <field name="name">Reception</field>
+        <field name="tag">om_queue.reception</field>
+        <field name="path">queue-reception</field>
+    </record>
+</odoo>
