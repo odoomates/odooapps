@@ -158,7 +158,6 @@ export function omReceiptValues(receipt, pos) {
     const strip = options.amount_symbol === "totals";
     const symbol = source.currency_symbol;
     const unstrip = (text) => (strip && symbol && text ? text.replace(symbol, "").trim() : text || "");
-    const unitUom = omr.unit_uom;
     omr.lines = (receipt.orderlines || []).map((line, index) => {
         const extra = source.lines[index] || {};
         let name = extra.full_name || line.product_name || "";
@@ -172,7 +171,7 @@ export function omReceiptValues(receipt, pos) {
         }
         const qtyText = String(omRoundQty(line.quantity, pos));
         const uom = line.is_in_unit ? "" : line.unit_name || "";
-        const showUom = Boolean(uom) && uom !== unitUom;
+        const showUom = Boolean(uom);
         const unitPrice = unstrip(fmt(line.price_display_one));
         return {
             key: index,
@@ -183,7 +182,7 @@ export function omReceiptValues(receipt, pos) {
             note: (options.show_line_note && line.customer_note) || false,
             qty_text: qtyText,
             om_qty: showUom ? `${qtyText} ${uom}` : qtyText,
-            om_price: showUom ? `${unitPrice}/${uom}` : unitPrice,
+            om_price: showUom ? `${unitPrice} / ${uom}` : unitPrice,
             om_total: unstrip(fmt(line.price_display)),
         };
     });
