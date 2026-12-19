@@ -13,7 +13,7 @@
                 <t t-set-slot="control-panel-actions">
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <div class="btn-group" role="group">
-                            <button t-foreach="[['bank', 'Bank'], ['open_items', 'Open Items']]"
+                            <button t-foreach="this.modeOptions"
                                     t-as="mode" t-key="mode[0]"
                                     t-att-class="'btn btn-secondary' + (this.state.mode === mode[0] ? ' active' : '')"
                                     t-att-data-mode="mode[0]"
@@ -21,7 +21,7 @@
                         </div>
                         <t t-if="this.state.mode === 'open_items'">
                             <div class="btn-group" role="group">
-                                <button t-foreach="[['receivable', 'Customers'], ['payable', 'Vendors']]"
+                                <button t-foreach="this.accountTypeOptions"
                                         t-as="kind" t-key="kind[0]"
                                         t-att-class="'btn btn-secondary' + (this.state.accountType === kind[0] ? ' active' : '')"
                                         t-on-click="() => this.setAccountType(kind[0])" t-out="kind[1]"/>
@@ -38,7 +38,7 @@
                                     t-out="journal.display_name"/>
                         </select>
                         <div class="btn-group" role="group">
-                            <button t-foreach="[['to_reconcile', 'To Reconcile'], ['to_review', 'To Check'], ['reconciled', 'Reconciled'], ['all', 'All']]"
+                            <button t-foreach="this.filterOptions"
                                     t-as="filter" t-key="filter[0]"
                                     t-att-class="'btn btn-secondary' + (this.state.filter === filter[0] ? ' active' : '')"
                                     t-att-data-filter="filter[0]"
