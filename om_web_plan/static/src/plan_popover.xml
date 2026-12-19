@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_web_plan.PlanPopover">
+        <div class="o_plan_popover p-2">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="o_plan_dot" t-att-style="'background-color: ' + this.props.record.color"/>
+                <span class="fw-bold text-truncate" t-out="this.props.record.displayName"/>
+            </div>
+            <div t-foreach="this.lines" t-as="line" t-key="line.name" class="small">
+                <span class="text-muted"><t t-out="line.label"/>: </span>
+                <span class="o_plan_value" t-out="line.value"/>
+            </div>
+            <div class="d-flex flex-wrap gap-1 mt-2">
+                <button type="button" class="btn btn-sm btn-primary o_plan_popover_open" t-on-click="() => this.open()">
+                    Open
+                </button>
+                <t t-if="this.props.editMode">
+                    <button type="button" class="btn btn-sm btn-secondary o_plan_popover_shape"
+                        t-on-click="() => this.toggleShape()">
+                        <t t-if="this.props.record.shape === 'circle'">Make Rectangle</t>
+                        <t t-else="">Make Circle</t>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-secondary o_plan_popover_remove"
+                        t-on-click="() => this.remove()">
+                        Remove from Plan
+                    </button>
+                </t>
+            </div>
+        </div>
+    </t>
+
+</templates>

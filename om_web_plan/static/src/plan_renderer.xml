@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_web_plan.PlanRenderer">
+        <div class="o_plan_renderer d-flex flex-column flex-md-row h-100 bg-view"
+            t-att-class="{ o_plan_edit: this.props.editMode }">
+            <div class="o_plan_main d-flex flex-column flex-grow-1 position-relative">
+                <ul t-if="this.data.plans.length" class="o_plan_tabs nav nav-tabs flex-nowrap px-2 pt-1">
+                    <li t-foreach="this.data.plans" t-as="plan" t-key="plan.id" class="nav-item">
+                        <a href="#" class="nav-link text-nowrap" role="tab"
+                            t-att-class="{ active: plan.id === this.data.plan?.id }"
+                            t-att-data-plan-id="plan.id"
+                            t-on-click.prevent="() => this.selectPlan(plan)" t-out="plan.name"/>
+                    </li>
+                </ul>
+                <div t-if="!this.data.plan" class="o_plan_empty d-flex flex-column align-items-center justify-content-center flex-grow-1 text-muted p-4 text-center">
+                    <i class="oi fs-1 mb-2" data-icon="grid_view"/>
+                    <div class="fw-bold">No floor plan for these records yet.</div>
+                    <div>Add one in the configuration of the app: upload a drawing, then place the records on it.</div>
+                </div>
+                <div t-else="" class="o_plan_viewport position-relative flex-grow-1" t-ref="this.viewportRef"
+                    t-att-class="{ o_plan_placing: this.state.placingId }"
+                    t-on-pointerdown="(ev) => this.onViewportPointerDown(ev)">
+                    <div class="o_plan_sheet" t-att-class="{ o_plan_no_image: !this.data.image }"
+                        t-att-style="this.sheetStyle" t-ref="this.sheetRef">
+                        <img t-if="this.data.image" class="o_plan_image" t-att-src="this.data.image"
+                            draggable="false" alt="" t-on-load="(ev) => this.onImageLoad(ev)"/>
+                        <div t-foreach="this.shapes" t-as="shape" t-key="shape.record.id"
+                            class="o_plan_shape" t-att-class="this.shapeClass(shape)"
+                            t-att-style="this.shapeStyle(shape)" t-att-data-id="shape.record.id"
+                            t-att-title="shape.record.displayName"
+                            t-on-pointerdown="(ev) => this.onShapePointerDown(shape.record, ev)">
+                            <span class="o_plan_label" t-out="shape.record.label"/>
+                            <t t-if="this.props.editMode">
+                                <span class="o_plan_handle o_plan_handle_e"
+                                    t-on-pointerdown="(ev) => this.onShapePointerDown(shape.record, ev, 'e')"/>
+                                <span class="o_plan_handle o_plan_handle_s"
+                                    t-on-pointerdown="(ev) => this.onShapePointerDown(shape.record, ev, 's')"/>
+                                <span class="o_plan_handle o_plan_handle_se"
+                                    t-on-pointerdown="(ev) => this.onShapePointerDown(shape.record, ev, 'se')"/>
+                            </t>
+                        </div>
+                    </div>
+                    <div class="o_plan_toolbar position-absolute top-0 end-0 m-2 btn-group-vertical"
+                        t-on-pointerdown.stop="() => {}">
+                        <button type="button" class="btn btn-light border o_plan_zoom_in" title="Zoom in"
+                            aria-label="Zoom in" t-on-click="() => this.zoomBy(1.25)">
+                            <i class="oi" data-icon="zoom_in"/>
+                        </button>
+                        <button type="button" class="btn btn-light border o_plan_zoom_out" title="Zoom out"
+                            aria-label="Zoom out" t-on-click="() => this.zoomBy(0.8)">
+                            <i class="oi" data-icon="zoom_out"/>
+                        </button>
+                        <button type="button" class="btn btn-light border o_plan_fit" title="Fit to screen"
+                            aria-label="Fit to screen" t-on-click="() => this.fit()">
+                            <i class="oi" data-icon="center_focus_weak"/>
+                        </button>
+                        <button t-if="this.unmatchedCount" type="button" class="btn btn-light border o_plan_toggle_unmatched"
+                            t-att-title="this.unmatchedTitle"
+                            aria-label="Hide or show the records not matching the search"
+                            t-on-click="() => this.toggleHideUnmatched()">
+                            <i class="oi" t-att-data-icon="this.state.hideUnmatched ? 'visibility_off' : 'visibility'"/>
+                        </button>
+                    </div>
+                    <div t-if="!this.data.records.length and !this.props.editMode"
+                        class="o_plan_hint position-absolute top-0 start-0 m-2 p-2 rounded bg-view border small">
+                        Nothing is placed on this plan yet.
+                        <t t-if="this.model.canWrite">Use Edit Plan to drag records onto it.</t>
+                    </div>
+                    <div t-if="this.placingRecord" class="o_plan_hint position-absolute top-0 start-0 m-2 p-2 rounded bg-view border small d-flex align-items-center gap-2"
+                        t-on-pointerdown.stop="() => {}">
+                        <span>Tap the plan where <b t-out="this.placingRecord.displayName"/> goes.</span>
+                        <button type="button" class="btn btn-sm btn-link p-0" t-on-click="() => this.state.placingId = null">Cancel</button>
+                    </div>
+                    <div t-if="this.data.legend.length" class="o_plan_legend position-absolute bottom-0 start-0 m-2 p-2 rounded bg-view border small"
+                        t-on-pointerdown.stop="() => {}">
+                        <select t-if="this.props.archInfo.colorFields.length > 1"
+                            class="form-select form-select-sm mb-1 o_plan_color_by" aria-label="Colour by"
+                            t-on-change="(ev) => this.model.selectColorField(ev.target.value)">
+                            <option t-foreach="this.props.archInfo.colorFields" t-as="field" t-key="field.name"
+                                t-att-value="field.name" t-att-selected="field.name === this.model.meta.colorField"
+                                t-out="field.string"/>
+                        </select>
+                        <div t-foreach="this.data.legend" t-as="item" t-key="item.key" class="d-flex align-items-center gap-2">
+                            <span class="o_plan_dot" t-att-style="'background-color: ' + item.color"/>
+                            <span class="text-truncate" t-out="item.label"/>
+                            <span class="text-muted ms-auto ps-2" t-out="item.count"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <aside t-if="this.props.editMode and this.data.plan" class="o_plan_panel d-flex flex-column border-start bg-view">
+                <div class="o_plan_panel_header px-3 py-2 border-bottom">
+                    <h6 class="mb-0" t-out="this.unplacedTitle"/>
+                    <div class="small text-muted">Drag a record onto the plan, or tap it then tap the plan.</div>
+                </div>
+                <div class="o_plan_panel_list flex-grow-1">
+                    <div t-if="!this.data.unplaced.length" class="text-muted p-3">
+                        All the records of the search are placed.
+                    </div>
+                    <div t-foreach="this.data.unplaced" t-as="record" t-key="record.id"
+                        class="o_plan_unplaced d-flex align-items-center gap-2 px-3 py-2 border-bottom"
+                        t-att-class="{ o_plan_selected: this.state.placingId === record.id }"
+                        t-att-data-id="record.id"
+                        t-on-pointerdown="(ev) => this.onUnplacedPointerDown(record, ev)">
+                        <i class="oi text-muted o_plan_grip" data-icon="drag_indicator"/>
+                        <span class="o_plan_dot" t-att-style="'background-color: ' + record.color"/>
+                        <span class="text-truncate" t-out="record.displayName"/>
+                    </div>
+                    <div t-if="this.data.unplacedLength > this.data.unplaced.length" class="small text-muted p-3">
+                        Search to find the other records.
+                    </div>
+                </div>
+            </aside>
+            <div t-if="this.state.ghost" class="o_plan_ghost" t-att-style="this.ghostStyle" t-out="this.state.ghost.label"/>
+        </div>
+    </t>
+
+</templates>

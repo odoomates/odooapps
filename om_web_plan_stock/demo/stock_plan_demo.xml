@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_web_plan_warehouse" model="om.web.plan">
+        <field name="name">Main Warehouse</field>
+        <field name="res_model">stock.location</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="image" type="bytes" file="om_web_plan_stock/demo/warehouse_plan.svg"/>
+        <field name="image_filename">warehouse_plan.svg</field>
+    </record>
+
+    <record id="stock_location_plan_a01" model="stock.location">
+        <field name="name">A-01</field>
+        <field name="location_id" model="stock.location" eval="obj().env.ref('stock.warehouse0').lot_stock_id.id"/>
+        <field name="plan_id" ref="om_web_plan_warehouse"/>
+        <field name="plan_x" eval="10.83"/>
+        <field name="plan_y" eval="16"/>
+        <field name="plan_width" eval="11.67"/>
+        <field name="plan_height" eval="6.67"/>
+        <field name="plan_shape">rectangle</field>
+        <field name="om_plan_capacity" eval="20"/>
+    </record>
+    <record id="stock_location_plan_a02" model="stock.location">
+        <field name="name">A-02</field>
+        <field name="location_id" model="stock.location" eval="obj().env.ref('stock.warehouse0').lot_stock_id.id"/>
+        <field name="plan_id" ref="om_web_plan_warehouse"/>
+        <field name="plan_x" eval="23.33"/>
+        <field name="plan_y" eval="16"/>
+        <field name="plan_width" eval="11.67"/>
+        <field name="plan_height" eval="6.67"/>
+        <field name="plan_shape">rectangle</field>
+        <field name="om_plan_capacity" eval="50"/>
+    </record>
+    <record id="stock_location_plan_a03" model="stock.location">
+        <field name="name">A-03</field>
+        <field name="location_id" model="stock.location" eval="obj().env.ref('stock.warehouse0').lot_stock_id.id"/>
+        <field name="plan_id" ref="om_web_plan_warehouse"/>
+        <field name="plan_x" eval="35.83"/>
+        <field name="plan_y" eval="16"/>
+        <field name="plan_width" eval="11.67"/>
+        <field name="plan_height" eval="6.67"/>
+        <field name="plan_shape">rectangle</field>
+    </record>
+    <record id="stock_location_plan_a04" model="stock.location">
+        <field name="name">A-04</field>
+        <field name="location_id" model="stock.location" eval="obj().env.ref('stock.warehouse0').lot_stock_id.id"/>
+        <field name="plan_id" ref="om_web_plan_warehouse"/>
+        <field name="plan_x" eval="48.33"/>
+        <field name="plan_y" eval="16"/>
+        <field name="plan_width" eval="11.67"/>
+        <field name="plan_height" eval="6.67"/>
+        <field name="plan_shape">rectangle</field>
+    </record>
+    <record id="stock_location_plan_b01" model="stock.location">
+        <field name="name">B-01</field>
+        <field name="location_id" model="stock.location" eval="obj().env.ref('stock.warehouse0').lot_stock_id.id"/>
+        <field name="plan_id" ref="om_web_plan_warehouse"/>
+        <field name="plan_x" eval="10.83"/>
+        <field name="plan_y" eval="34.67"/>
+        <field name="plan_width" eval="11.67"/>
+        <field name="plan_height" eval="6.67"/>
+        <field name="plan_shape">rectangle</field>
+    </record>
+    <record id="stock_location_plan_b02" model="stock.location">
+        <field name="name">B-02</field>
+        <field name="location_id" model="stock.location" eval="obj().env.ref('stock.warehouse0').lot_stock_id.id"/>
+        <field name="plan_id" ref="om_web_plan_warehouse"/>
+        <field name="plan_x" eval="23.33"/>
+        <field name="plan_y" eval="34.67"/>
+        <field name="plan_width" eval="11.67"/>
+        <field name="plan_height" eval="6.67"/>
+        <field name="plan_shape">rectangle</field>
+        <field name="om_plan_capacity" eval="30"/>
+    </record>
+    <record id="stock_location_plan_b03" model="stock.location">
+        <field name="name">B-03</field>
+        <field name="location_id" model="stock.location" eval="obj().env.ref('stock.warehouse0').lot_stock_id.id"/>
+        <field name="plan_id" ref="om_web_plan_warehouse"/>
+        <field name="plan_x" eval="35.83"/>
+        <field name="plan_y" eval="34.67"/>
+        <field name="plan_width" eval="11.67"/>
+        <field name="plan_height" eval="6.67"/>
+        <field name="plan_shape">rectangle</field>
+    </record>
+    <record id="stock_location_plan_b04" model="stock.location">
+        <field name="name">B-04</field>
+        <field name="location_id" model="stock.location" eval="obj().env.ref('stock.warehouse0').lot_stock_id.id"/>
+    </record>
+    <record id="stock_location_plan_c03" model="stock.location">
+        <field name="name">C-03</field>
+        <field name="location_id" model="stock.location" eval="obj().env.ref('stock.warehouse0').lot_stock_id.id"/>
+    </record>
+    <record id="stock_location_plan_receiving" model="stock.location">
+        <field name="name">Receiving Area</field>
+        <field name="location_id" model="stock.location" eval="obj().env.ref('stock.warehouse0').lot_stock_id.id"/>
+        <field name="plan_id" ref="om_web_plan_warehouse"/>
+        <field name="plan_x" eval="71.67"/>
+        <field name="plan_y" eval="10.67"/>
+        <field name="plan_width" eval="23.33"/>
+        <field name="plan_height" eval="29.33"/>
+        <field name="plan_shape">rectangle</field>
+    </record>
+    <record id="stock_location_plan_packing" model="stock.location">
+        <field name="name">Packing Zone</field>
+        <field name="location_id" model="stock.location" eval="obj().env.ref('stock.warehouse0').lot_stock_id.id"/>
+        <field name="plan_id" ref="om_web_plan_warehouse"/>
+        <field name="plan_x" eval="71.67"/>
+        <field name="plan_y" eval="50.67"/>
+        <field name="plan_width" eval="23.33"/>
+        <field name="plan_height" eval="29.33"/>
+        <field name="plan_shape">rectangle</field>
+    </record>
+    <record id="stock_location_plan_quality" model="stock.location">
+        <field name="name">Quality Check</field>
+        <field name="location_id" model="stock.location" eval="obj().env.ref('stock.warehouse0').lot_stock_id.id"/>
+        <field name="plan_id" ref="om_web_plan_warehouse"/>
+        <field name="plan_x" eval="40"/>
+        <field name="plan_y" eval="74.67"/>
+        <field name="plan_width" eval="6.67"/>
+        <field name="plan_height" eval="10.67"/>
+        <field name="plan_shape">circle</field>
+    </record>
+    <record id="stock.stock_location_components" model="stock.location">
+        <field name="plan_id" ref="om_web_plan_warehouse"/>
+        <field name="plan_x" eval="10.83"/>
+        <field name="plan_y" eval="53.33"/>
+        <field name="plan_width" eval="11.67"/>
+        <field name="plan_height" eval="6.67"/>
+        <field name="plan_shape">rectangle</field>
+    </record>
+    <record id="stock.stock_location_14" model="stock.location">
+        <field name="plan_id" ref="om_web_plan_warehouse"/>
+        <field name="plan_x" eval="23.33"/>
+        <field name="plan_y" eval="53.33"/>
+        <field name="plan_width" eval="11.67"/>
+        <field name="plan_height" eval="6.67"/>
+        <field name="plan_shape">rectangle</field>
+    </record>
+
+    <record id="stock_quant_plan_1" model="stock.quant">
+        <field name="product_id" ref="product.product_product_24"/>
+        <field name="inventory_quantity" eval="24"/>
+        <field name="location_id" ref="stock_location_plan_a01"/>
+    </record>
+    <record id="stock_quant_plan_2" model="stock.quant">
+        <field name="product_id" ref="product.product_product_7"/>
+        <field name="inventory_quantity" eval="12"/>
+        <field name="location_id" ref="stock_location_plan_a02"/>
+    </record>
+    <record id="stock_quant_plan_3" model="stock.quant">
+        <field name="product_id" ref="product.product_product_6"/>
+        <field name="inventory_quantity" eval="8"/>
+        <field name="location_id" ref="stock_location_plan_a02"/>
+    </record>
+    <record id="stock_quant_plan_4" model="stock.quant">
+        <field name="product_id" ref="product.product_product_9"/>
+        <field name="inventory_quantity" eval="30"/>
+        <field name="location_id" ref="stock_location_plan_b02"/>
+    </record>
+    <record id="stock_quant_plan_5" model="stock.quant">
+        <field name="product_id" ref="product.product_product_10"/>
+        <field name="inventory_quantity" eval="5"/>
+        <field name="location_id" ref="stock_location_plan_b01"/>
+    </record>
+    <record id="stock_quant_plan_6" model="stock.quant">
+        <field name="product_id" ref="product.product_product_12"/>
+        <field name="inventory_quantity" eval="14"/>
+        <field name="location_id" ref="stock_location_plan_receiving"/>
+    </record>
+    <record id="stock_quant_plan_7" model="stock.quant">
+        <field name="product_id" ref="product.product_product_13"/>
+        <field name="inventory_quantity" eval="3"/>
+        <field name="location_id" ref="stock_location_plan_a04"/>
+    </record>
+    <function model="stock.quant" name="action_apply_inventory">
+        <function model="stock.quant" name="search" eval="[[('id', 'in', [
+            ref('stock_quant_plan_1'), ref('stock_quant_plan_2'), ref('stock_quant_plan_3'),
+            ref('stock_quant_plan_4'), ref('stock_quant_plan_5'), ref('stock_quant_plan_6'),
+            ref('stock_quant_plan_7')])]]"/>
+    </function>
+</odoo>

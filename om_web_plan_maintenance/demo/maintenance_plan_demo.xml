@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_web_plan_factory" model="om.web.plan">
+        <field name="name">Factory Site</field>
+        <field name="res_model">maintenance.equipment</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="image" type="bytes" file="om_web_plan_maintenance/demo/factory_plan.svg"/>
+        <field name="image_filename">factory_plan.svg</field>
+    </record>
+
+    <record id="equipment_category_machine" model="maintenance.equipment.category">
+        <field name="name">Production Machines</field>
+    </record>
+
+    <record id="equipment_plan_cnc1" model="maintenance.equipment">
+        <field name="name">CNC Machine 1</field>
+        <field name="category_id" ref="equipment_category_machine"/>
+        <field name="maintenance_team_id" ref="maintenance.equipment_team_maintenance"/>
+        <field name="plan_id" ref="om_web_plan_factory"/>
+        <field name="plan_x" eval="10"/>
+        <field name="plan_y" eval="16"/>
+        <field name="plan_width" eval="10"/>
+        <field name="plan_height" eval="13.33"/>
+        <field name="plan_shape">rectangle</field>
+    </record>
+    <record id="equipment_plan_cnc2" model="maintenance.equipment">
+        <field name="name">CNC Machine 2</field>
+        <field name="category_id" ref="equipment_category_machine"/>
+        <field name="maintenance_team_id" ref="maintenance.equipment_team_maintenance"/>
+        <field name="plan_id" ref="om_web_plan_factory"/>
+        <field name="plan_x" eval="25"/>
+        <field name="plan_y" eval="16"/>
+        <field name="plan_width" eval="10"/>
+        <field name="plan_height" eval="13.33"/>
+        <field name="plan_shape">rectangle</field>
+    </record>
+    <record id="equipment_plan_robot" model="maintenance.equipment">
+        <field name="name">Packaging Robot</field>
+        <field name="category_id" ref="equipment_category_machine"/>
+        <field name="maintenance_team_id" ref="maintenance.equipment_team_maintenance"/>
+        <field name="plan_id" ref="om_web_plan_factory"/>
+        <field name="plan_x" eval="46.67"/>
+        <field name="plan_y" eval="16"/>
+        <field name="plan_width" eval="6.67"/>
+        <field name="plan_height" eval="10.67"/>
+        <field name="plan_shape">circle</field>
+    </record>
+    <record id="equipment_plan_conveyor" model="maintenance.equipment">
+        <field name="name">Conveyor Belt</field>
+        <field name="category_id" ref="equipment_category_machine"/>
+        <field name="maintenance_team_id" ref="maintenance.equipment_team_maintenance"/>
+        <field name="plan_id" ref="om_web_plan_factory"/>
+        <field name="plan_x" eval="10"/>
+        <field name="plan_y" eval="40"/>
+        <field name="plan_width" eval="45"/>
+        <field name="plan_height" eval="5.33"/>
+        <field name="plan_shape">rectangle</field>
+    </record>
+    <record id="equipment_plan_compressor" model="maintenance.equipment">
+        <field name="name">Air Compressor</field>
+        <field name="category_id" ref="equipment_category_machine"/>
+        <field name="maintenance_team_id" ref="maintenance.equipment_team_maintenance"/>
+        <field name="plan_id" ref="om_web_plan_factory"/>
+        <field name="plan_x" eval="71.67"/>
+        <field name="plan_y" eval="16"/>
+        <field name="plan_width" eval="6.67"/>
+        <field name="plan_height" eval="10.67"/>
+        <field name="plan_shape">circle</field>
+    </record>
+    <record id="equipment_plan_boiler" model="maintenance.equipment">
+        <field name="name">Boiler</field>
+        <field name="category_id" ref="equipment_category_machine"/>
+        <field name="maintenance_team_id" ref="maintenance.equipment_team_maintenance"/>
+        <field name="plan_id" ref="om_web_plan_factory"/>
+        <field name="plan_x" eval="82.5"/>
+        <field name="plan_y" eval="16"/>
+        <field name="plan_width" eval="8.33"/>
+        <field name="plan_height" eval="16"/>
+        <field name="plan_shape">rectangle</field>
+    </record>
+    <record id="equipment_plan_forklift" model="maintenance.equipment">
+        <field name="name">Forklift</field>
+        <field name="category_id" ref="equipment_category_machine"/>
+        <field name="maintenance_team_id" ref="maintenance.equipment_team_maintenance"/>
+        <field name="plan_id" ref="om_web_plan_factory"/>
+        <field name="plan_x" eval="16.67"/>
+        <field name="plan_y" eval="77.33"/>
+        <field name="plan_width" eval="6.67"/>
+        <field name="plan_height" eval="8"/>
+        <field name="plan_shape">rectangle</field>
+    </record>
+    <record id="equipment_plan_wrapper" model="maintenance.equipment">
+        <field name="name">Pallet Wrapper</field>
+        <field name="category_id" ref="equipment_category_machine"/>
+        <field name="maintenance_team_id" ref="maintenance.equipment_team_maintenance"/>
+    </record>
+    <record id="maintenance.equipment_printer1" model="maintenance.equipment">
+        <field name="plan_id" ref="om_web_plan_factory"/>
+        <field name="plan_x" eval="71.67"/>
+        <field name="plan_y" eval="53.33"/>
+        <field name="plan_width" eval="5"/>
+        <field name="plan_height" eval="6.67"/>
+        <field name="plan_shape">rectangle</field>
+    </record>
+
+    <record id="maintenance_request_plan_cnc1_done" model="maintenance.request">
+        <field name="name">Spindle bearing replaced</field>
+        <field name="equipment_id" ref="equipment_plan_cnc1"/>
+        <field name="maintenance_type">corrective</field>
+        <field name="state">done</field>
+        <field name="stage_id" ref="maintenance.stage_3"/>
+        <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=-30)).strftime('%Y-%m-%d 09:00:00')"/>
+        <field name="close_date" eval="(DateTime.today() + relativedelta(days=-29)).strftime('%Y-%m-%d')"/>
+    </record>
+    <record id="maintenance_request_plan_cnc1_next" model="maintenance.request">
+        <field name="name">Quarterly lubrication</field>
+        <field name="equipment_id" ref="equipment_plan_cnc1"/>
+        <field name="maintenance_type">preventive</field>
+        <field name="state">normal</field>
+        <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=7)).strftime('%Y-%m-%d 09:00:00')"/>
+    </record>
+    <record id="maintenance_request_plan_compressor_leak" model="maintenance.request">
+        <field name="name">Air leak on outlet valve</field>
+        <field name="equipment_id" ref="equipment_plan_compressor"/>
+        <field name="maintenance_type">corrective</field>
+        <field name="state">changes_requested</field>
+        <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=-2)).strftime('%Y-%m-%d 09:00:00')"/>
+    </record>
+    <record id="maintenance_request_plan_boiler_done" model="maintenance.request">
+        <field name="name">Annual inspection</field>
+        <field name="equipment_id" ref="equipment_plan_boiler"/>
+        <field name="maintenance_type">preventive</field>
+        <field name="state">done</field>
+        <field name="stage_id" ref="maintenance.stage_3"/>
+        <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=-60)).strftime('%Y-%m-%d 09:00:00')"/>
+        <field name="close_date" eval="(DateTime.today() + relativedelta(days=-59)).strftime('%Y-%m-%d')"/>
+    </record>
+    <record id="maintenance_request_plan_conveyor_belt" model="maintenance.request">
+        <field name="name">Belt slipping</field>
+        <field name="equipment_id" ref="equipment_plan_conveyor"/>
+        <field name="maintenance_type">corrective</field>
+        <field name="state">normal</field>
+        <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=1)).strftime('%Y-%m-%d 09:00:00')"/>
+    </record>
+</odoo>
