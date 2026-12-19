@@ -756,7 +756,6 @@ class OmPosReceiptLayout(models.Model):
             'deco_image': image,
             'ty_class': ('om-thank-you om-script' if self.thank_you_style == 'script'
                          else 'om-thank-you om-large fw-bolder'),
-            'unit_uom': self.env.ref('uom.product_uom_unit', raise_if_not_found=False).name or 'Units',
         })
         return values
 
