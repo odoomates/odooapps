@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="stock_location_view_plan" model="ir.ui.view">
+        <field name="name">stock.location.view.plan</field>
+        <field name="model">stock.location</field>
+        <field name="arch" type="xml">
+            <plan string="Locations" color="om_plan_fill,usage" color_map="empty:muted,stock:success,full:danger"
+                label="name" default_width="6" default_height="6">
+                <field name="complete_name"/>
+                <field name="om_plan_products"/>
+                <field name="om_plan_quantity"/>
+                <field name="usage"/>
+            </plan>
+        </field>
+    </record>
+
+    <record id="stock_location_view_form" model="ir.ui.view">
+        <field name="name">stock.location.form.om.web.plan</field>
+        <field name="model">stock.location</field>
+        <field name="inherit_id" ref="stock.view_location_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/group" position="inside">
+                <group string="Floor Plan" name="om_web_plan"
+                    invisible="usage not in ('view', 'internal', 'transit')">
+                    <field name="plan_id" options="{'no_create': True}"/>
+                    <field name="om_plan_capacity"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- the list stays the first view of the locations, the plan comes after it -->
+    <record id="action_location_form_view_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="stock.view_location_tree2"/>
+        <field name="act_window_id" ref="stock.action_location_form"/>
+    </record>
+    <record id="action_location_form_view_plan" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/>
+        <field name="view_mode">plan</field>
+        <field name="view_id" ref="stock_location_view_plan"/>
+        <field name="act_window_id" ref="stock.action_location_form"/>
+    </record>
+
+    <record id="om_web_plan_action_stock" model="ir.actions.act_window">
+        <field name="name">Floor Plans</field>
+        <field name="res_model">om.web.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('res_model', '=', 'stock.location')]</field>
+        <field name="context">{'default_res_model': 'stock.location'}</field>
+        <field name="search_view_id" ref="om_web_plan.om_web_plan_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a warehouse floor plan</p>
+            <p>Upload a drawing of the warehouse, then place its locations on it to see what each bin holds
+                and which ones are empty or full.</p>
+        </field>
+    </record>
+
+    <menuitem id="om_web_plan_menu_stock" action="om_web_plan_action_stock" parent="stock.menu_warehouse_config"
+        sequence="4" groups="stock.group_stock_manager"/>
+</odoo>

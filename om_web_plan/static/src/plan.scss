@@ -1,0 +1,253 @@
+.o_plan_view {
+    height: 100%;
+
+    .o_plan_layout .o_content {
+        height: 100%;
+        overflow: hidden;
+    }
+}
+
+.o_plan_renderer {
+    min-height: 0;
+
+    .o_plan_main {
+        min-width: 0;
+        min-height: 320px;
+    }
+
+    .o_plan_tabs {
+        overflow-x: auto;
+        overflow-y: hidden;
+        flex: 0 0 auto;
+    }
+
+    .o_plan_viewport {
+        overflow: hidden;
+        touch-action: none;
+        user-select: none;
+        cursor: grab;
+        background-color: var(--gray-200, #E9ECEF);
+
+        &.o_plan_placing {
+            cursor: crosshair;
+        }
+    }
+
+    .o_plan_sheet {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+        background-color: #fff;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2);
+
+        &.o_plan_no_image {
+            background-image:
+                linear-gradient(rgba(113, 75, 103, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(113, 75, 103, 0.08) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+    }
+
+    .o_plan_image {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+    }
+
+    .o_plan_shape {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        container-type: size;
+        border: 2px solid var(--o-plan-color);
+        border-radius: 4px;
+        background-color: color-mix(in srgb, var(--o-plan-color) 30%, transparent);
+        color: #1F1F1F;
+        cursor: pointer;
+        transition: opacity 0.2s;
+
+        &.o_plan_circle {
+            border-radius: 50%;
+        }
+
+        &.o_plan_dimmed {
+            opacity: 0.25;
+        }
+
+        &.o_plan_selected {
+            outline: 3px solid #3E2D4F;
+            outline-offset: 2px;
+        }
+
+        &.o_plan_dragging {
+            opacity: 0.8;
+            z-index: 2;
+        }
+
+        &:hover {
+            background-color: color-mix(in srgb, var(--o-plan-color) 45%, transparent);
+        }
+    }
+
+    .o_plan_label {
+        display: -webkit-box;
+        max-width: 100%;
+        max-height: 100%;
+        padding: 0 2px;
+        overflow: hidden;
+        font-size: #{"clamp(7px, min(38cqh, 17cqw), 18px)"};
+        font-weight: 600;
+        line-height: 1.1;
+        text-align: center;
+        overflow-wrap: anywhere;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        pointer-events: none;
+    }
+
+    .o_plan_handle {
+        position: absolute;
+        display: none;
+        background-color: #fff;
+        border: 2px solid #3E2D4F;
+        border-radius: 2px;
+        width: 12px;
+        height: 12px;
+
+        &.o_plan_handle_e {
+            right: -7px;
+            top: calc(50% - 6px);
+            cursor: ew-resize;
+        }
+
+        &.o_plan_handle_s {
+            bottom: -7px;
+            left: calc(50% - 6px);
+            cursor: ns-resize;
+        }
+
+        &.o_plan_handle_se {
+            right: -7px;
+            bottom: -7px;
+            cursor: nwse-resize;
+        }
+    }
+
+    &.o_plan_edit {
+        .o_plan_shape {
+            cursor: move;
+            border-style: dashed;
+
+            &:hover .o_plan_handle,
+            &.o_plan_selected .o_plan_handle,
+            &.o_plan_dragging .o_plan_handle {
+                display: block;
+            }
+        }
+    }
+
+    .o_plan_toolbar,
+    .o_plan_legend,
+    .o_plan_hint {
+        z-index: 3;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    }
+
+    .o_plan_toolbar .btn {
+        padding: 4px 8px;
+    }
+
+    .o_plan_legend {
+        max-height: 40%;
+        max-width: 260px;
+        min-width: 150px;
+        overflow-y: auto;
+        cursor: default;
+    }
+
+    .o_plan_hint {
+        max-width: 70%;
+        cursor: default;
+    }
+
+    .o_plan_panel {
+        flex: 0 0 280px;
+        width: 280px;
+        min-height: 0;
+
+        .o_plan_panel_list {
+            overflow-y: auto;
+        }
+
+        .o_plan_unplaced {
+            cursor: grab;
+            user-select: none;
+
+            &:hover {
+                background-color: var(--table-hover-bg, rgba(0, 0, 0, 0.04));
+            }
+
+            &.o_plan_selected {
+                background-color: var(--table-active-bg, rgba(113, 75, 103, 0.12));
+            }
+
+            .o_plan_grip {
+                touch-action: none;
+            }
+        }
+    }
+
+    .o_plan_ghost {
+        position: fixed;
+        z-index: 1000;
+        transform: translate(-50%, -50%);
+        padding: 4px 10px;
+        border: 2px dashed var(--o-plan-color);
+        border-radius: 4px;
+        background-color: color-mix(in srgb, var(--o-plan-color) 25%, #fff);
+        font-weight: 600;
+        pointer-events: none;
+        white-space: nowrap;
+    }
+}
+
+.o_plan_dot {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+
+.o_plan_popover {
+    min-width: 200px;
+    max-width: 320px;
+
+    .o_plan_value {
+        white-space: pre-line;
+    }
+}
+
+@include media-breakpoint-down(md) {
+    .o_plan_renderer {
+        .o_plan_main {
+            flex: 1 0 60vh;
+        }
+
+        .o_plan_panel {
+            flex: 0 0 auto;
+            width: 100%;
+            max-height: 35vh;
+            border-left: 0 !important;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .o_plan_legend {
+            max-width: 50%;
+        }
+    }
+}
