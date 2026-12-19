@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="approval_request_view_review" model="ir.ui.view">
+        <field name="name">approval.request.view.review</field>
+        <field name="model">approval.request</field>
+        <field name="arch" type="xml">
+            <review string="Requests to Approve" title="document_name" subtitle="name"
+                done_domain="[('state', '!=', 'to_approve')]">
+                <field name="model_name"/>
+                <field name="button_name"/>
+                <field name="requester_id" widget="many2one_avatar_user"/>
+                <field name="create_date" string="Asked On"/>
+                <field name="approval_step"/>
+                <field name="flow_id"/>
+                <field name="request_note"/>
+                <field name="can_approve" invisible="1"/>
+                <!-- approvers only read the requests: the decision is checked and written by the request itself -->
+                <button name="action_open_approve" type="object" string="Approve" hotkey="a" class="btn-primary"
+                    access="read" invisible="not can_approve"/>
+                <button name="action_open_refuse" type="object" string="Refuse" hotkey="r" access="read"
+                    invisible="not can_approve"/>
+                <button name="action_open_record" type="object" string="Open Record" hotkey="o" access="read"/>
+            </review>
+        </field>
+    </record>
+
+    <!-- the list stays the first view of the requests to approve, the review comes after it -->
+    <record id="approval_request_action_to_approve_view_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">list</field>
+        <field name="act_window_id" ref="om_approval.om_approval_request_action_to_approve"/>
+    </record>
+    <record id="approval_request_action_to_approve_view_review" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">review</field>
+        <field name="view_id" ref="approval_request_view_review"/>
+        <field name="act_window_id" ref="om_approval.om_approval_request_action_to_approve"/>
+    </record>
+</odoo>
