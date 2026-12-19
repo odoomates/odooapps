@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-inherit="om_stock_barcode.App" t-inherit-mode="extension">
+        <xpath expr="//t[@t-call='om_stock_barcode.Lookup']" position="after">
+            <t t-elif="this.state.screen === 'batch_list'" t-call="om_stock_barcode_batch.List"/>
+            <t t-elif="this.state.screen === 'batch'" t-call="om_stock_barcode_batch.Batch"/>
+        </xpath>
+    </t>
+
+    <t t-inherit="om_stock_barcode.Home" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_om_barcode_tiles')]" position="inside">
+            <button t-if="this.state.home and this.state.home.batches !== undefined"
+                    class="o_om_barcode_tile o_om_barcode_tile_tool o_om_barcode_tile_batch" t-on-click="() => this.openBatchList()">
+                <i class="oi" data-icon="stacks"/>
+                <span class="o_om_barcode_tile_name">Batch Picking</span>
+                <span class="o_om_barcode_tile_counts">
+                    <span t-if="this.state.home.batches" class="badge rounded-pill text-bg-primary" t-out="this.state.home.batches"/>
+                </span>
+            </button>
+        </xpath>
+    </t>
+
+    <t t-name="om_stock_barcode_batch.List">
+        <t t-call="om_stock_barcode.Header" back="true" title.translate="Batch Picking"/>
+        <div t-if="this.state.done" class="o_om_barcode_done mx-2 mt-2 p-3">
+            <i class="oi me-2" data-icon="check_circle"/>
+            <span t-out="this.state.done"/>
+        </div>
+        <t t-call="om_stock_barcode.Feedback" prompt.translate="Scan a batch, or tap one"/>
+        <t t-call="om_stock_barcode.Camera"/>
+        <div class="p-2">
+            <input type="search" class="form-control o_om_barcode_search" placeholder="Search batches, pickers, transfers"
+                   t-att-value="this.state.batchSearch" t-on-input="this.onBatchSearchInput"/>
+        </div>
+        <main class="o_om_barcode_body flex-grow-1 overflow-auto px-2 pb-2">
+            <div t-if="!this.state.batches.length" class="text-center text-muted p-4">No batch to pick.</div>
+            <button t-foreach="this.state.batches" t-as="batch" t-key="batch.id"
+                    class="o_om_barcode_card o_om_barcode_batch_card w-100 text-start" t-att-data-batch-id="batch.id"
+                    t-on-click="() => this.openBatch(batch.id)">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <strong class="o_om_barcode_card_title" t-out="batch.name"/>
+                    <span class="d-flex gap-1">
+                        <span t-if="batch.wave" class="badge rounded-pill text-bg-light">Wave</span>
+                        <span t-if="batch.cluster" class="badge rounded-pill text-bg-light">Cluster</span>
+                        <span t-if="batch.late" class="badge rounded-pill text-bg-danger">Late</span>
+                    </span>
+                </div>
+                <div class="text-muted small text-truncate">
+                    <t t-out="batch.type"/><t t-if="batch.description"> - <t t-out="batch.description"/></t>
+                </div>
+                <div class="small text-muted d-flex justify-content-between">
+                    <span><t t-out="batch.orders"/> order(s), <t t-out="batch.lines"/> line(s)</span>
+                    <span t-if="batch.user"><i class="oi" data-icon="person"/> <t t-out="batch.user"/></span>
+                </div>
+            </button>
+        </main>
+        <t t-call="om_stock_barcode.Footer" placeholder.translate="Type a barcode or a reference"/>
+    </t>
+
+    <t t-name="om_stock_barcode_batch.Batch">
+        <t t-set="batch" t-value="this.state.batch"/>
+        <t t-set="bstate" t-value="this.state.batchState"/>
+        <t t-set="order" t-value="this.batchOrderData"/>
+        <t t-call="om_stock_barcode.Header" back="true" title="this.batchTitle" subtitle="this.batchSubtitle" progress="batch.progress.done + ' / ' + batch.progress.total"/>
+        <t t-call="om_stock_barcode.Feedback" prompt="this.batchPrompt"/>
+        <div t-if="bstate.source_location_id or bstate.pending_product_id or bstate.pending_box" class="o_om_barcode_chips d-flex flex-wrap gap-2 px-2 pt-2">
+            <span t-if="bstate.source_location_id" class="o_om_barcode_chip o_om_barcode_chip_source">
+                <i class="oi" data-icon="location_on"/>
+                <t t-out="bstate.source_location_name"/>
+                <button class="btn btn-link p-0 ms-1" t-on-click="() => this.clearBatchState('source_location_id', 'source_location_name')" aria-label="Clear" title="Clear"><i class="oi" data-icon="close"/></button>
+            </span>
+            <span t-if="bstate.pending_product_id" class="o_om_barcode_chip o_om_barcode_chip_pending">
+                <i class="oi" data-icon="label"/>
+                <t t-out="bstate.pending_product_name"/>
+                <button class="btn btn-link p-0 ms-1" t-on-click="() => this.clearBatchState('pending_product_id', 'pending_product_name', 'pending_qty')" aria-label="Cancel" title="Cancel"><i class="oi" data-icon="close"/></button>
+            </span>
+            <span t-if="bstate.pending_box" class="o_om_barcode_chip o_om_barcode_chip_pending o_om_barcode_chip_box">
+                <i class="oi" data-icon="archive"/>
+                <t t-out="this.fmt(bstate.pending_box.qty)"/> x <t t-out="bstate.pending_box.product_name"/>
+                <i class="oi" data-icon="east"/> <t t-out="bstate.pending_box.box or bstate.pending_box.order"/>
+                <button class="btn btn-link p-0 ms-1" t-on-click="() => this.clearBatchState('pending_box')" aria-label="Cancel" title="Cancel"><i class="oi" data-icon="close"/></button>
+            </span>
+        </div>
+        <t t-call="om_stock_barcode.Camera"/>
+        <div class="o_om_barcode_orders d-flex gap-2 px-2 pt-2">
+            <button t-foreach="batch.orders" t-as="item" t-key="item.id"
+                    class="o_om_barcode_order" t-att-class="{'o_om_barcode_order_on': this.state.batchOrder === item.id, 'o_om_barcode_order_ready': item.ready}"
+                    t-att-data-order-id="item.id" t-on-click="() => this.toggleBatchOrder(item.id)">
+                <span class="o_om_barcode_order_number" t-att-class="this.orderColor(item.number)" t-out="item.number"/>
+                <span class="o_om_barcode_order_text">
+                    <strong t-out="item.name"/>
+                    <span t-if="batch.cluster" class="small text-muted"><i class="oi" data-icon="archive"/> <t t-out="item.box or '-'"/></span>
+                    <span t-else="" class="small text-muted text-truncate" t-out="item.partner or item.origin"/>
+                </span>
+                <span class="o_om_barcode_order_progress"><t t-out="item.complete"/>/<t t-out="item.lines"/></span>
+            </button>
+        </div>
+        <main class="o_om_barcode_body flex-grow-1 overflow-auto p-2">
+            <div class="d-flex flex-wrap justify-content-end gap-2 mb-1">
+                <button t-if="order and batch.cluster and order.box" class="btn btn-light o_om_barcode_new_box" t-on-click="() => this.newBox(order)">Box full</button>
+                <button t-if="order" class="btn btn-light o_om_barcode_open_order" t-on-click="() => this.openPicking(order.id)">Open this order</button>
+                <button class="btn" t-att-class="this.state.batchLeftOnly ? 'btn-primary' : 'btn-light'" t-on-click="() => this.state.batchLeftOnly = !this.state.batchLeftOnly">Only what is left</button>
+            </div>
+            <t t-foreach="this.batchGroups" t-as="group" t-key="group.key">
+                <h6 t-if="group.name and batch.settings.multi_location" class="o_om_barcode_group mt-2 mb-1 px-1">
+                    <i class="oi me-1" data-icon="location_on"/><t t-out="group.name"/>
+                </h6>
+                <div t-foreach="group.lines" t-as="line" t-key="line.id"
+                     class="o_om_barcode_card o_om_barcode_line" t-att-class="this.lineClass(line)" t-att-data-line-id="line.id">
+                    <div class="d-flex gap-2 align-items-center">
+                        <span class="o_om_barcode_order_number" t-att-class="this.orderColor(line.number)" t-out="line.number"/>
+                        <div class="flex-grow-1 o_om_barcode_line_info">
+                            <div class="o_om_barcode_card_title" t-out="line.product.name"/>
+                            <div class="o_om_barcode_line_tags">
+                                <span t-if="line.lot" class="o_om_barcode_tag o_om_barcode_tag_lot"><i class="oi" data-icon="label"/> <t t-out="line.lot"/></span>
+                                <span t-elif="line.product.tracking !== 'none' and batch.rules.lots" class="o_om_barcode_tag o_om_barcode_tag_missing">
+                                    <t t-if="line.product.tracking === 'serial'">Serial number needed</t>
+                                    <t t-else="">Lot needed</t>
+                                </span>
+                                <span t-if="line.package" class="o_om_barcode_tag"><i class="oi" data-icon="archive"/> <t t-out="line.package"/></span>
+                                <span t-if="line.result_package and line.result_package !== line.package" class="o_om_barcode_tag o_om_barcode_tag_pack"><i class="oi" data-icon="east"/> <i class="oi" data-icon="archive"/> <t t-out="line.result_package"/></span>
+                                <span t-if="line.dest_scanned" class="o_om_barcode_tag o_om_barcode_tag_ok"><i class="oi" data-icon="east"/> <t t-out="line.location_dest.name"/></span>
+                            </div>
+                        </div>
+                        <div class="o_om_barcode_qty text-end">
+                            <input t-if="this.state.editLine === line.id" type="number" inputmode="decimal" step="any" min="0" class="form-control o_om_barcode_qty_input"
+                                   t-ref="this.qtyRef" t-att-value="this.state.editValue"
+                                   t-on-input="this.onQtyInput" t-on-keydown="this.onQtyKeydown" t-on-blur="() => this.saveQty()"/>
+                            <button t-else="" class="btn btn-link p-0 o_om_barcode_qty_value" t-on-click="() => this.editBatchQty(line)" title="Enter the quantity">
+                                <span class="o_om_barcode_qty_done" t-out="this.fmt(line.done)"/>
+                                <span class="o_om_barcode_qty_demand"> / <t t-out="this.fmt(line.demand)"/></span>
+                            </button>
+                            <div class="small text-muted" t-out="line.uom"/>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 mt-2 o_om_barcode_line_buttons">
+                        <button class="btn btn-light flex-grow-1 o_om_barcode_minus" t-on-click="() => this.setBatchQty(line, 0, { delta: -1 })" t-att-disabled="!line.done" aria-label="Minus one" title="Minus one">
+                            <i class="oi" data-icon="remove"/>
+                        </button>
+                        <button class="btn btn-light flex-grow-1 o_om_barcode_plus" t-on-click="() => this.setBatchQty(line, 0, { delta: 1 })" t-att-disabled="line.complete" aria-label="Plus one" title="Plus one">
+                            <i class="oi" data-icon="add"/>
+                        </button>
+                        <button t-if="line.product.tracking !== 'serial' and !line.complete and (line.lot or line.product.tracking === 'none' or !batch.rules.lots)" class="btn btn-light flex-grow-1 o_om_barcode_fill" t-on-click="() => this.setBatchQty(line, line.demand, { seen: line.done })" title="All of it">
+                            <i class="oi" data-icon="check"/> <t t-out="this.fmt(line.demand)"/>
+                        </button>
+                    </div>
+                </div>
+            </t>
+            <div t-if="!this.batchGroups.length and !this.batchMissing.length" class="text-center text-muted p-4">Nothing left to pick here.</div>
+            <t t-if="this.batchMissing.length">
+                <h6 class="o_om_barcode_group mt-3 mb-1 px-1">Not reserved</h6>
+                <div t-foreach="this.batchMissing" t-as="move" t-key="move.move_id" class="o_om_barcode_card o_om_barcode_missing d-flex align-items-center gap-2">
+                    <span class="o_om_barcode_order_number" t-att-class="this.orderColor(move.number)" t-out="move.number"/>
+                    <div class="flex-grow-1">
+                        <div class="o_om_barcode_card_title" t-out="move.product.name"/>
+                        <div class="small text-muted"><t t-out="this.fmt(move.demand)"/> <t t-out="move.uom"/> to scan</div>
+                    </div>
+                </div>
+            </t>
+        </main>
+        <div t-if="this.state.batchQuestion" class="o_om_barcode_question">
+            <div class="o_om_barcode_question_box">
+                <h5>Some orders are not complete</h5>
+                <div t-foreach="this.state.batchQuestion" t-as="short" t-key="short.id" class="o_om_barcode_card o_om_barcode_question_order" t-att-data-order-id="short.id">
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <strong t-out="short.name"/>
+                            <div class="small text-muted" t-out="short.partner"/>
+                        </div>
+                        <div t-if="short.ask" class="btn-group">
+                            <button class="btn" t-att-class="short.backorder ? 'btn-primary' : 'btn-light'" t-on-click="() => short.backorder = true">Backorder</button>
+                            <button class="btn" t-att-class="!short.backorder ? 'btn-primary' : 'btn-light'" t-on-click="() => short.backorder = false">No backorder</button>
+                        </div>
+                        <span t-elif="!short.started" class="small text-muted">Nothing scanned: leaves the batch, stays to do</span>
+                        <span t-elif="short.backorder" class="small text-muted">Backorder</span>
+                        <span t-else="" class="small text-muted">No backorder</span>
+                    </div>
+                    <t t-if="short.started">
+                        <div t-foreach="short.lines" t-as="line" t-key="line_index" class="small d-flex justify-content-between gap-2">
+                            <span class="text-truncate" t-out="line.product"/>
+                            <span class="text-nowrap"><t t-out="this.fmt(line.done)"/> / <t t-out="this.fmt(line.demand)"/> <t t-out="line.uom"/></span>
+                        </div>
+                    </t>
+                </div>
+                <div class="d-flex gap-2 mt-3">
+                    <button class="btn btn-light flex-grow-1" t-on-click="() => this.state.batchQuestion = null">Go on picking</button>
+                    <button class="btn btn-primary flex-grow-1 o_om_barcode_question_ok" t-on-click="() => this.validateBatch(true)">Validate</button>
+                </div>
+            </div>
+        </div>
+        <t t-call="om_stock_barcode.Footer" placeholder.translate="Barcode, lot or product">
+            <button class="btn btn-primary o_om_barcode_validate" t-on-click="() => this.validateBatch()">
+                Validate
+            </button></t>
+    </t>
+
+</templates>

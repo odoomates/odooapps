@@ -353,6 +353,7 @@ class OmStockBarcode(models.AbstractModel):
                 'title': lot.name,
                 'product': self._product_data(lot.product_id),
                 'lot': {
+                    'id': lot.id,
                     'name': lot.name,
                     'expiry': fields.Datetime.to_string(expiry) if expiry else '',
                     'quantity': self._qty(lot.product_qty, lot.product_id.uom_id),
@@ -383,6 +384,7 @@ class OmStockBarcode(models.AbstractModel):
                 'kind': 'package',
                 'title': package.name,
                 'package': {
+                    'id': package.id,
                     'name': package.name,
                     'location': package.location_id.complete_name or '',
                     'type': package.package_type_id.name or '',
