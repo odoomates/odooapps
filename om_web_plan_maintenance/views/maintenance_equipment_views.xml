@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="maintenance_equipment_view_plan" model="ir.ui.view">
+        <field name="name">maintenance.equipment.view.plan</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="arch" type="xml">
+            <plan string="Equipment" color="om_plan_status,category_id,maintenance_team_id"
+                color_map="ok:success,open:warning,blocked:danger" label="name" default_width="6"
+                default_height="8">
+                <field name="category_id"/>
+                <field name="serial_no"/>
+                <field name="technician_user_id"/>
+                <field name="om_plan_status"/>
+                <field name="maintenance_open_count"/>
+                <field name="om_plan_last_maintenance"/>
+                <field name="om_plan_next_maintenance"/>
+            </plan>
+        </field>
+    </record>
+
+    <record id="maintenance_equipment_view_form" model="ir.ui.view">
+        <field name="name">maintenance.equipment.form.om.web.plan</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_view_form"/>
+        <field name="arch" type="xml">
+            <field name="technician_user_id" position="after">
+                <field name="plan_id" options="{'no_create': True}"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- the kanban and the list stay the first views of the equipment, the plan comes after them -->
+    <record id="hr_equipment_action_view_kanban" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="maintenance.hr_equipment_view_kanban"/>
+        <field name="act_window_id" ref="maintenance.hr_equipment_action"/>
+    </record>
+    <record id="hr_equipment_action_view_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">list</field>
+        <field name="act_window_id" ref="maintenance.hr_equipment_action"/>
+    </record>
+    <record id="hr_equipment_action_view_plan" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/>
+        <field name="view_mode">plan</field>
+        <field name="view_id" ref="maintenance_equipment_view_plan"/>
+        <field name="act_window_id" ref="maintenance.hr_equipment_action"/>
+    </record>
+
+    <record id="om_web_plan_action_maintenance" model="ir.actions.act_window">
+        <field name="name">Floor Plans</field>
+        <field name="res_model">om.web.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('res_model', '=', 'maintenance.equipment')]</field>
+        <field name="context">{'default_res_model': 'maintenance.equipment'}</field>
+        <field name="search_view_id" ref="om_web_plan.om_web_plan_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a site plan</p>
+            <p>Upload a drawing of the site or the floor, then place the equipment on it to see where
+                maintenance is open or blocked.</p>
+        </field>
+    </record>
+
+    <menuitem id="om_web_plan_menu_maintenance" action="om_web_plan_action_maintenance"
+        parent="maintenance.menu_maintenance_configuration" sequence="5"
+        groups="maintenance.group_equipment_manager"/>
+</odoo>
