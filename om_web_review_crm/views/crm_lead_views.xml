@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="crm_lead_view_review_leads" model="ir.ui.view">
+        <field name="name">crm.lead.view.review.leads</field>
+        <field name="model">crm.lead</field>
+        <field name="arch" type="xml">
+            <review string="Lead Triage" title="name" subtitle="partner_name"
+                done_domain="[('type', '=', 'opportunity')]">
+                <field name="contact_name"/>
+                <field name="email_from"/>
+                <field name="phone"/>
+                <field name="user_id"/>
+                <field name="team_id"/>
+                <field name="priority" widget="priority" editable="1"/>
+                <field name="tag_ids" options="{'color_field': 'color'}"/>
+                <field name="source_id"/>
+                <field name="create_date" string="Received On"/>
+                <field name="type" invisible="1"/>
+                <button name="action_om_review_assign_me" type="object" string="Assign to Me" hotkey="m"
+                    invisible="user_id == uid"/>
+                <button name="action_convert_to_opportunity" type="object" string="Convert to Opportunity" hotkey="c"
+                    class="btn-primary" invisible="type == 'opportunity'"/>
+                <button name="%(crm.crm_lead_lost_action)d" type="action" string="Mark Lost" hotkey="l"/>
+            </review>
+        </field>
+    </record>
+
+    <!-- the list and the kanban stay the first views of the leads, the review comes after them -->
+    <record id="crm_lead_all_leads_view_review" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/>
+        <field name="view_mode">review</field>
+        <field name="view_id" ref="crm_lead_view_review_leads"/>
+        <field name="act_window_id" ref="crm.crm_lead_all_leads"/>
+    </record>
+</odoo>
