@@ -138,7 +138,7 @@ export function omReceiptValues(data) {
         const comboChild = Boolean(line.comboParent);
         const qtyText = line.qty || "";
         const uom = line.unit || "";
-        const showUom = Boolean(uom) && uom !== omr.unit_uom;
+        const showUom = Boolean(uom);
         const hasDiscount = Boolean(line.discount) && line.discount !== "0";
         const info = {
             key: index,
@@ -150,7 +150,7 @@ export function omReceiptValues(data) {
             qty_text: qtyText,
             om_qty: showUom ? `${qtyText} ${uom}` : qtyText,
             // a combo is priced on its items
-            om_price: !line.price ? "" : showUom ? `${unstrip(line.unitPrice)}/${uom}` : unstrip(line.unitPrice),
+            om_price: !line.price ? "" : showUom ? `${unstrip(line.unitPrice)} / ${uom}` : unstrip(line.unitPrice),
             om_total: unstrip(line.price),
         };
         // the printed lines may reach the components through reactive proxies: keyed by the line itself
