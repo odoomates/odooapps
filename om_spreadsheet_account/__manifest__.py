@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 19 Accounting Dashboards',
-    'version': '1.0.8',
+    'version': '1.0.9',
     'category': 'Accounting',
     'summary': 'Accounting dashboards in the Dashboards app of Odoo 19 Community: overview, profit and loss, '
                'balance sheet, receivables and payables, bank and cash',

@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 19 Reconciliation',
-    'version': '1.2.6',
+    'version': '1.2.7',
     'category': 'Accounting',
     'summary': 'Bank Reconciliation, Match Journal Items, Reconciliation Models, Auto Reconciliation',
     'description': 'Reconcile bank and cash transactions with invoices, bills, payments and write-offs, '

@@ -1,6 +1,6 @@
 {
     'name': 'Login as User - Audit Log',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'author': 'Odoo Mates',
     'category': 'Hidden',
     'description': 'Installed by itself with Login as User and User Audit & Sessions: the logins as and what '
