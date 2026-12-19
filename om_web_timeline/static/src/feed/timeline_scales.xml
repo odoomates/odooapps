@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_web_timeline.TimelineScales">
+        <div class="btn-group o_timeline_scales" role="group" aria-label="Headers by">
+            <button t-foreach="this.scales" t-as="item" t-key="item.scale" type="button"
+                class="btn btn-secondary" t-att-class="{ active: item.scale === this.props.current }"
+                t-att-data-scale="item.scale" t-on-click="() => this.props.onScale(item.scale)" t-out="item.label"/>
+        </div>
+    </t>
+
+</templates>
