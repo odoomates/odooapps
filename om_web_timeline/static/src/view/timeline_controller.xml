@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_web_timeline.TimelineController.Buttons">
+        <TimelineScales current="this.model.meta.scale" onScale="(scale) => this.model.setScale(scale)"/>
+    </t>
+
+    <t t-name="om_web_timeline.TimelineController">
+        <div t-att-class="'o_timeline_view ' + (this.props.className or '')" t-ref="this.rootRef">
+            <Layout className="'o_timeline_layout'" display="this.props.display">
+                <t t-set-slot="control-panel-additional-actions">
+                    <CogMenu/>
+                </t>
+                <t t-set-slot="control-panel-buttons">
+                    <t t-call="{{ this.props.buttonTemplate }}"/>
+                </t>
+                <t t-set-slot="control-panel-actions">
+                    <SearchBar toggler="this.searchBarToggler"/>
+                </t>
+                <t t-set-slot="control-panel-navigation-additional">
+                    <t t-component="this.searchBarToggler.component" t-props="this.searchBarToggler.props"/>
+                </t>
+                <t t-component="this.props.Renderer" t-props="this.rendererProps"/>
+            </Layout>
+        </div>
+    </t>
+
+</templates>
