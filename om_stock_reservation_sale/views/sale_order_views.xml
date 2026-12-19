@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_om_stock_reservation" model="ir.ui.view">
+        <field name="name">sale.order.form.om.stock.reservation</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_cancel']" position="before">
+                <field name="om_reservation_can_hold" invisible="1"/>
+                <button name="action_om_reservation_hold" type="object" string="Hold Stock" groups="sales_team.group_sale_salesman"
+                    invisible="not om_reservation_can_hold or om_reservation_hold_until"/>
+                <button name="action_om_reservation_hold" type="object" string="Change Hold" groups="sales_team.group_sale_salesman"
+                    invisible="not om_reservation_can_hold or not om_reservation_hold_until"/>
+            </xpath>
+            <div name="button_box" position="inside">
+                <button name="action_om_reservation_view_holds" type="object" class="oe_stat_button" icon="lock"
+                    invisible="not om_reservation_hold_until" groups="sales_team.group_sale_salesman">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Stock Held Until</span>
+                        <span class="o_stat_value"><field name="om_reservation_hold_until" options="{'show_time': false}"/></span>
+                    </div>
+                </button>
+            </div>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_stock_reservation_check_form" model="ir.ui.view">
+        <field name="name">om.stock.reservation.check.form</field>
+        <field name="model">om.stock.reservation.check</field>
+        <field name="arch" type="xml">
+            <form string="Promised Stock">
+                <field name="is_allowed" invisible="1"/>
+                <div class="alert alert-warning" role="alert" invisible="not is_allowed">
+                    This transfer takes stock that is promised to others. If you continue, the holds are lowered to what is left.
+                </div>
+                <div class="alert alert-danger" role="alert" invisible="is_allowed">
+                    This transfer takes stock that is promised to others. Leave it, or ask an inventory administrator to validate the transfer.
+                </div>
+                <field name="line_ids" nolabel="1">
+                    <list create="0" edit="0" delete="0">
+                        <field name="product_id"/>
+                        <field name="quantity_held"/>
+                        <field name="quantity_kept"/>
+                        <field name="uom_id" groups="uom.group_uom"/>
+                        <field name="promised_to"/>
+                    </list>
+                </field>
+                <group invisible="not is_allowed">
+                    <field name="reason" placeholder="Optional, kept in the reservation log"/>
+                </group>
+                <footer>
+                    <button name="action_leave_promised" type="object" string="Leave the Promised Stock" class="btn-primary"
+                        data-hotkey="q"/>
+                    <button name="action_continue" type="object" string="Take It Anyway" class="btn-secondary"
+                        invisible="not is_allowed" data-hotkey="v"/>
+                    <button string="Discard" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

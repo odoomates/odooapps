@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_om_stock_reservation_website" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.stock.reservation.website</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="website_sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='product_availability_setting']" position="after">
+                <setting id="om_reservation_hide_kept" string="Hide Kept-back Stock" info="This setting is per website."
+                         help="Do not offer the stock kept back for other sales teams or operations.">
+                    <field name="website_om_reservation_hide_kept"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

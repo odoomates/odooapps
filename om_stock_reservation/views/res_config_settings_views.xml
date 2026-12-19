@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_om_stock_reservation" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.om.stock.reservation</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="stock.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='operations_setting_container']" position="inside">
+                <setting id="om_reservation_hold_days" string="Stock Holds" company_dependent="1"
+                         help="How long stock is held for a customer. Who may move reservations can hold it longer.">
+                    <div class="mt8">
+                        Propose <field name="om_reservation_hold_days" class="oe_inline"/> days,
+                        at most <field name="om_reservation_hold_days_max" class="oe_inline"/> days (0: no limit)
+                    </div>
+                </setting>
+                <setting id="om_reservation_hold_policy" company_dependent="1"
+                         help="When a transfer takes, by hand, stock that is held for somebody else. Kept-back quantities always need the right to use them.">
+                    <field name="om_reservation_hold_policy" class="o_light_label" widget="radio"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>
