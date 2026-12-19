@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_web_map.MapController.Buttons">
+        <button type="button" class="btn btn-secondary o_map_button_panel"
+            t-att-class="{ active: this.panelOpen() }"
+            title="Show or hide the list" aria-label="Show or hide the list"
+            t-on-click="() => this.togglePanel()">
+            <i class="oi" t-att-data-icon="this.panelOpen() ? 'left_panel_close' : 'left_panel_open'"/>
+        </button>
+    </t>
+
+    <t t-name="om_web_map.MapController">
+        <div t-att-class="'o_map_view ' + (this.props.className or '')" t-ref="this.rootRef">
+            <Layout className="'o_map_layout'" display="this.props.display">
+                <t t-set-slot="control-panel-additional-actions">
+                    <CogMenu/>
+                </t>
+                <t t-set-slot="control-panel-buttons">
+                    <t t-call="{{ this.props.buttonTemplate }}"/>
+                </t>
+                <t t-set-slot="control-panel-actions">
+                    <SearchBar toggler="this.searchBarToggler"/>
+                </t>
+                <t t-set-slot="control-panel-navigation-additional">
+                    <t t-component="this.searchBarToggler.component" t-props="this.searchBarToggler.props"/>
+                </t>
+                <t t-component="this.props.Renderer" t-props="this.rendererProps"/>
+            </Layout>
+        </div>
+    </t>
+
+</templates>
