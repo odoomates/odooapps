@@ -80,7 +80,10 @@ approach. This avoids work that cannot be merged.
    ```
 
 4. Open the pull request against the same version branch, and fill in the
-   template.
+   template. Leave **Allow edits by maintainers** ticked (on the right side of
+   the pull request): we rebase your branch before the merge, and fix small
+   things for you, and this box lets us push to it. GitHub does not offer it on
+   a fork owned by an organization: then rebase the branch yourself when we ask.
 
 ### Code
 
@@ -152,7 +155,8 @@ first line is the command (with its slash):
 - `/mergebot r+ nobump` does the same without raising the version;
 - `/mergebot r+ skipci` merges it now, without waiting for CI: only for an admin of
   the repository, when a failing check has nothing to do with the change;
-- `/mergebot rebase` rebases your branch on the version branch;
+- `/mergebot rebase` rebases your branch on the version branch (only with
+  *Allow edits by maintainers* ticked: otherwise, please rebase it yourself);
 - `/mergebot squash` makes your commits one commit, with the message of the first one;
 - `/mergebot r+ fw+` merges it, then forward-ports it: the mergebot
   cherry-picks its commits on every higher version branch (for 15.0: 16.0 to
