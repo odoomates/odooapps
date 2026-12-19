@@ -1,0 +1,867 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* om_user_audit
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 04:35+0000\n"
+"PO-Revision-Date: 2026-12-16 04:35+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: om_user_audit
+#. odoo-python
+#: code:addons/om_user_audit/models/om_user_audit_log.py:0
+msgid "%s lines in the last 24 hours"
+msgstr "%s líneas en las últimas 24 horas"
+
+#. module: om_user_audit
+#: model:ir.actions.report,print_report_name:om_user_audit.action_report_user_activity
+msgid "'User Activity'"
+msgstr "'Actividad del usuario'"
+
+#. module: om_user_audit
+#: model:mail.template,body_html:om_user_audit.mail_template_sign_in
+msgid ""
+"<div style=\"margin: 0px; padding: 0px; font-size: 13px;\">\n"
+"<p><t t-out=\"object.name or ''\"/> (<t t-out=\"object.login or ''\"/>) signed in to <t t-out=\"object.company_id.name or ''\"/>.</p>\n"
+"<ul>\n"
+"    <t t-set=\"not_available\">N/A</t>\n"
+"    <li>When: <t t-out=\"ctx.get('om_date') and format_datetime(ctx.get('om_date'), tz=object.tz, dt_format='medium') or not_available\"/></li>\n"
+"    <li>Where: <t t-out=\"ctx.get('om_place') or not_available\"/></li>\n"
+"    <li>Address: <t t-out=\"ctx.get('om_ip') or not_available\"/></li>\n"
+"    <li>Browser: <t t-out=\"ctx.get('om_agent') or not_available\"/></li>\n"
+"</ul>\n"
+"<p style=\"margin: 16px 0px 16px 0px;\">\n"
+"    If this sign-in was not expected, change the password of this account and end its\n"
+"    sessions from Settings.\n"
+"</p>\n"
+"</div>\n"
+"        "
+msgstr ""
+"<div style=\"margin: 0px; padding: 0px; font-size: 13px;\"> <p><t "
+"t-out=\"object.name or ''\"/> (<t t-out=\"object.login or ''\"/>) inició "
+"sesión en <t t-out=\"object.company_id.name or ''\"/>.</p> <ul>     <t "
+"t-set=\"not_available\">N/A</t>     <li>Cuándo: <t "
+"t-out=\"ctx.get('om_date') and format_datetime(ctx.get('om_date'), "
+"tz=object.tz, dt_format='medium') or not_available\"/></li>     <li>Dónde: "
+"<t t-out=\"ctx.get('om_place') or not_available\"/></li>     <li>Dirección: "
+"<t t-out=\"ctx.get('om_ip') or not_available\"/></li>     <li>Navegador: <t "
+"t-out=\"ctx.get('om_agent') or not_available\"/></li> </ul> <p "
+"style=\"margin: 16px 0px 16px 0px;\">     Si este inicio de sesión no se "
+"esperaba, cambie la contraseña de esta cuenta y termine sus     sesiones "
+"desde Configuración. </p> </div>"
+
+#. module: om_user_audit
+#: model:ir.model.fields,help:om_user_audit.field_res_config_settings__om_audit_idle_minutes
+msgid "A session without a request for this long is ended. 0 never ends one."
+msgstr ""
+"Una sesión sin una solicitud por tanto tiempo ha terminado. 0 nunca termina "
+"una."
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__active
+msgid "Active"
+msgstr "Activo"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.view_users_form_om_user_audit
+msgid "Activity"
+msgstr "Actividad"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__ip
+#: model_terms:ir.ui.view,arch_db:om_user_audit.report_user_activity
+msgid "Address"
+msgstr "Dirección"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_rule_view_list
+msgid "All data"
+msgstr "Todos los datos"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_rule_view_form
+msgid "All data but the technical"
+msgstr "Todos los datos excepto los técnicos"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.res_config_settings_view_form
+msgid "An email on every sign-in in the browser."
+msgstr "Un correo electrónico en cada inicio de sesión en el navegador."
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_rule_view_form
+msgid "Archived"
+msgstr "Archivado"
+
+#. module: om_user_audit
+#: model:ir.model,name:om_user_audit.model_base
+msgid "Base"
+msgstr "Base"
+
+#. module: om_user_audit
+#: model:ir.model.fields.selection,name:om_user_audit.selection__res_config_settings__om_audit_sign_in_mail__both
+msgid "Both"
+msgstr "Ambas"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__user_agent
+msgid "Browser"
+msgstr "Navegador"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_report_wizard_view_form
+msgid "Cancel"
+msgstr "Cancelar"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__changes
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_form
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_search
+msgid "Changes"
+msgstr "Cambios"
+
+#. module: om_user_audit
+#: model:ir.model.fields.selection,name:om_user_audit.selection__om_user_audit_report_wizard__events__changes
+msgid "Changes, exports, imports and prints"
+msgstr "Cambios, exportaciones, importaciones e impresiones"
+
+#. module: om_user_audit
+#: model:ir.model,name:om_user_audit.model_res_config_settings
+msgid "Config Settings"
+msgstr "Ajustes de configuración"
+
+#. module: om_user_audit
+#: model:ir.ui.menu,name:om_user_audit.menu_om_user_audit_config
+msgid "Configuration"
+msgstr "Configuración"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_session_view_search
+msgid "Country"
+msgstr "País"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__log_create
+#: model:ir.model.fields.selection,name:om_user_audit.selection__om_user_audit_log__event__create
+msgid "Create"
+msgstr "Crear"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_report_wizard__create_uid
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__create_uid
+msgid "Created by"
+msgstr "Creado por"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_report_wizard__create_date
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__create_date
+msgid "Created on"
+msgstr "Creado en"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__model_name
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__model_ids
+#: model_terms:ir.ui.view,arch_db:om_user_audit.report_user_activity
+msgid "Data"
+msgstr "Datos"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__date
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_search
+#: model_terms:ir.ui.view,arch_db:om_user_audit.report_user_activity
+msgid "Date"
+msgstr "Fecha"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_search
+msgid "Day"
+msgstr "Día"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__log_unlink
+#: model:ir.model.fields.selection,name:om_user_audit.selection__om_user_audit_log__event__unlink
+msgid "Delete"
+msgstr "Eliminar"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_search
+msgid "Deletions"
+msgstr "Eliminaciones"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__detail
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_form
+#: model_terms:ir.ui.view,arch_db:om_user_audit.report_user_activity
+msgid "Detail"
+msgstr "Detalle"
+
+#. module: om_user_audit
+#: model:ir.model,name:om_user_audit.model_res_device
+msgid "Devices"
+msgstr "Dispositivos"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__display_name
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_report_wizard__display_name
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__display_name
+msgid "Display Name"
+msgstr "Nombre para mostrar"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__log_write
+#: model:ir.model.fields.selection,name:om_user_audit.selection__om_user_audit_log__event__write
+msgid "Edit"
+msgstr "Editar"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_session_view_list
+msgid "End"
+msgstr "Fin"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.view_users_form_om_user_audit
+msgid "End All Sessions"
+msgstr "Finalizar todas las sesiones"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_res_config_settings__om_audit_idle_minutes
+msgid "End Idle Sessions After (minutes)"
+msgstr "Finalizar sesiones inactivas después de (minutos)"
+
+#. module: om_user_audit
+#: model:ir.actions.server,name:om_user_audit.om_user_audit_session_end_action
+msgid "End Sessions"
+msgstr "Finalizar sesiones"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_session_view_list
+msgid "End this session? Its user is signed out."
+msgstr "¿Terminar esta sesión? Su usuario ha cerrado sesión."
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__event
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_search
+#: model_terms:ir.ui.view,arch_db:om_user_audit.report_user_activity
+msgid "Event"
+msgstr "Evento"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_report_wizard__events
+msgid "Events"
+msgstr "Eventos"
+
+#. module: om_user_audit
+#: model_terms:ir.actions.act_window,help:om_user_audit.om_user_audit_session_action
+msgid ""
+"Every signed-in browser and device shows up here, with where it signs in "
+"from."
+msgstr ""
+"Cada navegador y dispositivo conectado aparece aquí, con el lugar desde "
+"donde se conecta."
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_report_wizard_view_form
+msgid "Every user"
+msgstr "Cada usuario"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_rule_view_form
+msgid "Everyone"
+msgstr "Todos"
+
+#. module: om_user_audit
+#: model:ir.model.fields.selection,name:om_user_audit.selection__om_user_audit_report_wizard__events__all
+msgid "Everything"
+msgstr "Todo"
+
+#. module: om_user_audit
+#: model_terms:ir.actions.act_window,help:om_user_audit.om_user_audit_rule_action
+msgid "Everything is logged"
+msgstr "Todo está registrado"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__log_export
+#: model:ir.model.fields.selection,name:om_user_audit.selection__om_user_audit_log__event__export
+msgid "Export"
+msgstr "Exportar"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_search
+msgid "Exports, Imports and Prints"
+msgstr "Exportaciones, Importaciones e Impresiones"
+
+#. module: om_user_audit
+#: model:ir.model.fields.selection,name:om_user_audit.selection__om_user_audit_log__event__login_failed
+msgid "Failed Sign-in"
+msgstr "Inicio de sesión fallido"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_search
+msgid "Failed Sign-ins"
+msgstr "Inicio de sesión fallido"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_report_wizard__date_from
+#: model_terms:ir.ui.view,arch_db:om_user_audit.report_user_activity
+msgid "From"
+msgstr "De"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__group_ids
+msgid "Groups"
+msgstr "Grupos"
+
+#. module: om_user_audit
+#: model:ir.model,name:om_user_audit.model_ir_http
+msgid "HTTP Routing"
+msgstr "Enrutamiento HTTP "
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__id
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_report_wizard__id
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__id
+msgid "ID"
+msgstr "ID"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_res_device__om_idle
+msgid "Idle"
+msgstr "Inactivo"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.res_config_settings_view_form
+msgid "Idle Sessions"
+msgstr "Sesiones Inactivas"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__log_import
+#: model:ir.model.fields.selection,name:om_user_audit.selection__om_user_audit_log__event__import
+msgid "Import"
+msgstr "Importar"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_res_config_settings__om_audit_keep_days
+msgid "Keep the Logs (days)"
+msgstr "Conservar los registros (días)"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_res_config_settings__om_audit_keep_sign_in_days
+msgid "Keep the Sign-ins (days)"
+msgstr "Mantener los inicios de sesión (días)"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_report_wizard__write_uid
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__write_uid
+msgid "Last Updated by"
+msgstr "Última actualización por"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_report_wizard__write_date
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__write_date
+msgid "Last Updated on"
+msgstr "Última actualización en"
+
+#. module: om_user_audit
+#: model:ir.model.fields,help:om_user_audit.field_om_user_audit_report_wizard__user_ids
+msgid "Left empty, every user."
+msgstr "Dejado vacío, cada usuario."
+
+#. module: om_user_audit
+#: model:ir.model.fields,help:om_user_audit.field_om_user_audit_rule__model_ids
+msgid "Left empty, the rule covers every kind of data but the technical ones."
+msgstr ""
+"Si se deja vacío, la regla cubre todo tipo de datos, excepto los técnicos."
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_res_config_settings__om_audit_lines_today
+msgid "Lines in the Last 24 Hours"
+msgstr "Líneas en las últimas 24 horas"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_form
+msgid "Log"
+msgstr "Registro"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_res_config_settings__om_audit_log_reads
+msgid "Log Reads"
+msgstr "Lecturas del registro"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__login
+msgid "Login"
+msgstr "Iniciar sesión"
+
+#. module: om_user_audit
+#: model:ir.actions.act_window,name:om_user_audit.om_user_audit_log_action
+#: model:ir.ui.menu,name:om_user_audit.menu_om_user_audit_logs
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_graph
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_list
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_pivot
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_search
+#: model_terms:ir.ui.view,arch_db:om_user_audit.res_config_settings_view_form
+msgid "Logs"
+msgstr "Registros"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__method
+msgid "Method"
+msgstr "Método"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__model
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_search
+msgid "Model"
+msgstr "Modelo"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__name
+msgid "Name"
+msgstr "Nombre"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_res_config_settings__om_audit_excluded_models
+msgid "Never Logged"
+msgstr "Nunca registrado"
+
+#. module: om_user_audit
+#: model:mail.template,subject:om_user_audit.mail_template_sign_in
+msgid "New sign-in: {{ object.name }}"
+msgstr "Nuevo inicio de sesión: {{ object.name }}"
+
+#. module: om_user_audit
+#: model_terms:ir.actions.act_window,help:om_user_audit.om_user_audit_session_action
+msgid "No open session"
+msgstr "No hay sesión abierta"
+
+#. module: om_user_audit
+#: model:ir.model.fields.selection,name:om_user_audit.selection__res_config_settings__om_audit_sign_in_mail__none
+msgid "Nobody"
+msgstr "Nadie"
+
+#. module: om_user_audit
+#: model_terms:ir.actions.act_window,help:om_user_audit.om_user_audit_log_action
+msgid "Nothing logged yet"
+msgstr "Nada registrado aún"
+
+#. module: om_user_audit
+#. odoo-python
+#: code:addons/om_user_audit/wizard/om_user_audit_report_wizard.py:0
+msgid "Nothing was logged for these users over this period."
+msgstr "No se registró nada para estos usuarios durante este período."
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.res_config_settings_view_form
+msgid "Older lines are deleted every night (0 keeps them)."
+msgstr "Las líneas más antiguas se eliminan cada noche (0 las conserva)."
+
+#. module: om_user_audit
+#: model:ir.model.fields,help:om_user_audit.field_res_config_settings__om_audit_keep_days
+msgid "Older lines are deleted every night. 0 keeps them forever."
+msgstr ""
+"Las líneas más antiguas se eliminan cada noche. 0 las conserva para siempre."
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_res_users__om_audit_log_count
+msgid "Om Audit Log Count"
+msgstr "Contar registros del historial de auditoría"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_res_users__om_session_count
+msgid "Om Session Count"
+msgstr "Recuento de sesiones OM"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_res_config_settings__om_audit_sign_in_mail_new_only
+msgid "Only From a New Device"
+msgstr "Solo desde un dispositivo nuevo"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.report_user_activity
+msgid "Only the first"
+msgstr "Solo el primero"
+
+#. module: om_user_audit
+#: model:ir.model.fields,help:om_user_audit.field_res_config_settings__om_audit_sign_in_mail_new_only
+msgid ""
+"Only when the user signs in from an address and a browser not seen for 90 "
+"days."
+msgstr ""
+"Solo cuando el usuario inicie sesión desde una dirección y un navegador que "
+"no se hayan visto en 90 días."
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_form
+msgid "Open the Record"
+msgstr "Abrir el registro"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_rule_view_form
+msgid "Operations"
+msgstr "Operaciones"
+
+#. module: om_user_audit
+#: model:ir.model.fields.selection,name:om_user_audit.selection__om_user_audit_log__event__other
+msgid "Other"
+msgstr "Otro"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__log_print
+#: model:ir.model.fields.selection,name:om_user_audit.selection__om_user_audit_log__event__print
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_report_wizard_view_form
+msgid "Print"
+msgstr "Imprimir"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__log_read
+#: model:ir.model.fields.selection,name:om_user_audit.selection__om_user_audit_log__event__read
+msgid "Read"
+msgstr "Leer"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_search
+msgid "Reads"
+msgstr "Lee"
+
+#. module: om_user_audit
+#: model:ir.model.fields,help:om_user_audit.field_res_config_settings__om_audit_log_reads
+msgid ""
+"Reads are the most frequent event: turn them off everywhere at once when the"
+" logs grow too fast."
+msgstr ""
+"Las lecturas son el evento más frecuente: apáguelas en todas partes al mismo"
+" tiempo cuando los registros crezcan demasiado rápido."
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__res_id
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_list
+#: model_terms:ir.ui.view,arch_db:om_user_audit.report_user_activity
+msgid "Record"
+msgstr "Registro"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__record_ids
+msgid "Record Ids"
+msgstr "Identificadores de registro"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__res_name
+msgid "Record Name"
+msgstr "Nombre del registro"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__record_count
+msgid "Records"
+msgstr "Registros"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_search
+msgid "Refusals"
+msgstr "Rechazos"
+
+#. module: om_user_audit
+#: model:ir.model.fields.selection,name:om_user_audit.selection__om_user_audit_log__event__refused
+msgid "Refused"
+msgstr "Rechazado"
+
+#. module: om_user_audit
+#: model:ir.ui.menu,name:om_user_audit.menu_om_user_audit_reporting
+msgid "Reporting"
+msgstr "Informando"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.res_config_settings_view_form
+msgid "Retention"
+msgstr "Retención"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.res_config_settings_view_form
+msgid "Rules"
+msgstr "Reglas"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__sequence
+msgid "Sequence"
+msgstr "Secuencia"
+
+#. module: om_user_audit
+#: model:ir.model.fields.selection,name:om_user_audit.selection__om_user_audit_log__event__session_end
+msgid "Session Ended"
+msgstr "Sesión Terminada"
+
+#. module: om_user_audit
+#: model:ir.actions.act_window,name:om_user_audit.om_user_audit_session_action
+#: model:ir.ui.menu,name:om_user_audit.menu_om_user_audit_sessions
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_session_view_list
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_session_view_search
+#: model_terms:ir.ui.view,arch_db:om_user_audit.res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:om_user_audit.view_users_form_om_user_audit
+msgid "Sessions"
+msgstr "Sesiones"
+
+#. module: om_user_audit
+#: model:ir.actions.act_window,name:om_user_audit.om_user_audit_settings_action
+#: model:ir.ui.menu,name:om_user_audit.menu_om_user_audit_settings
+msgid "Settings"
+msgstr "Configuración"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.res_config_settings_view_form
+msgid "Sign out a user who has done nothing for this long (0: never)."
+msgstr ""
+"Cerrar sesión de un usuario que no ha hecho nada durante tanto tiempo (0: "
+"nunca)."
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.view_users_form_om_user_audit
+msgid "Sign this user out of every browser and device?"
+msgstr ""
+"¿Cerrar sesión de este usuario en todos los navegadores y dispositivos?"
+
+#. module: om_user_audit
+#: model:ir.model.fields.selection,name:om_user_audit.selection__om_user_audit_log__event__login
+msgid "Sign-in"
+msgstr "Iniciar sesión"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.res_config_settings_view_form
+msgid "Sign-in Emails"
+msgstr "Correos electrónicos de inicio de sesión"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_res_config_settings__om_audit_sign_in_mail
+msgid "Sign-in Emails To"
+msgstr "Correos de inicio de sesión a"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_search
+msgid "Sign-ins"
+msgstr "Inicios de sesión"
+
+#. module: om_user_audit
+#: model:ir.model.fields.selection,name:om_user_audit.selection__om_user_audit_report_wizard__events__sign_in
+msgid "Sign-ins and sessions"
+msgstr "Inicios de sesión y sesiones"
+
+#. module: om_user_audit
+#: model_terms:ir.actions.act_window,help:om_user_audit.om_user_audit_log_action
+msgid ""
+"Sign-ins, reads, changes, exports, imports and prints land here as they happen.\n"
+"               With no rule, everything is logged; add rules to log only what matters."
+msgstr ""
+"Los inicios de sesión, lecturas, cambios, exportaciones, importaciones e impresiones se registran aquí a medida que ocurren.  \n"
+"Sin ninguna regla, todo se registra; agrega reglas para registrar solo lo que importa."
+
+#. module: om_user_audit
+#: model:ir.model.fields,help:om_user_audit.field_res_config_settings__om_audit_keep_sign_in_days
+msgid ""
+"Sign-ins, sign-outs and ended sessions. Left at 0, they follow the logs."
+msgstr ""
+"Inicios de sesión, cierres de sesión y sesiones terminadas. Dejados en 0, "
+"siguen los registros."
+
+#. module: om_user_audit
+#: model:ir.model.fields.selection,name:om_user_audit.selection__om_user_audit_log__event__logout
+msgid "Sign-out"
+msgstr "Cerrar sesión"
+
+#. module: om_user_audit
+#: model:ir.model,name:om_user_audit.model_ir_config_parameter
+msgid "System Parameter"
+msgstr "Parámetro del sistema"
+
+#. module: om_user_audit
+#: model:ir.model.fields,help:om_user_audit.field_res_config_settings__om_audit_excluded_models
+msgid ""
+"Technical data never logged when no rule names it: technical names separated"
+" by commas, * for any part (ir.*, bus.*). Left empty, the default list "
+"applies."
+msgstr ""
+"Los datos técnicos nunca se registran cuando ninguna regla los nombra: "
+"nombres técnicos separados por comas, * para cualquier parte (ir.*, bus.*). "
+"Si se deja vacío, se aplica la lista predeterminada."
+
+#. module: om_user_audit
+#: model:ir.model.fields.selection,name:om_user_audit.selection__res_config_settings__om_audit_sign_in_mail__admins
+msgid "The administrators"
+msgstr "Los administradores"
+
+#. module: om_user_audit
+#: model:ir.model.fields,help:om_user_audit.field_om_user_audit_log__record_ids
+msgid "The first ids of the records read, printed or exported."
+msgstr "Los primeros IDs de los registros leídos, impresos o exportados."
+
+#. module: om_user_audit
+#: model:ir.model.fields,help:om_user_audit.field_om_user_audit_log__login
+msgid "The login typed, for a failed sign-in."
+msgstr "El inicio de sesión escrito, para un intento de acceso fallido."
+
+#. module: om_user_audit
+#. odoo-python
+#: code:addons/om_user_audit/wizard/om_user_audit_report_wizard.py:0
+msgid "The period ends before it starts."
+msgstr "El período termina antes de que empiece."
+
+#. module: om_user_audit
+#: model:ir.model.fields.selection,name:om_user_audit.selection__res_config_settings__om_audit_sign_in_mail__user
+msgid "The user"
+msgstr "El usuario"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_report_wizard__date_to
+msgid "To"
+msgstr "A"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_search
+msgid "Today"
+msgstr "Hoy"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.res_config_settings_view_form
+msgid "Turn the most frequent event off everywhere at once."
+msgstr "Apaga el evento más frecuente en todas partes al mismo tiempo."
+
+#. module: om_user_audit
+#: model:ir.model,name:om_user_audit.model_res_users
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_log__user_id
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_log_view_search
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_session_view_search
+msgid "User"
+msgstr "Usuario"
+
+#. module: om_user_audit
+#: model:ir.actions.report,name:om_user_audit.action_report_user_activity
+#: model:ir.ui.menu,name:om_user_audit.menu_om_user_audit_report
+#: model_terms:ir.ui.view,arch_db:om_user_audit.report_user_activity
+msgid "User Activity"
+msgstr "Actividad del usuario"
+
+#. module: om_user_audit
+#: model:ir.actions.act_window,name:om_user_audit.om_user_audit_report_wizard_action
+#: model:ir.model,name:om_user_audit.model_om_user_audit_report_wizard
+#: model:ir.model,name:om_user_audit.model_report_om_user_audit_report_user_activity
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_report_wizard_view_form
+msgid "User Activity Report"
+msgstr "Informe de actividad del usuario"
+
+#. module: om_user_audit
+#: model:ir.ui.menu,name:om_user_audit.menu_om_user_audit_root
+#: model_terms:ir.ui.view,arch_db:om_user_audit.res_config_settings_view_form
+msgid "User Audit"
+msgstr "Auditoría de usuario"
+
+#. module: om_user_audit
+#: model:ir.model,name:om_user_audit.model_om_user_audit_log
+msgid "User Audit Log"
+msgstr "Registro de auditoría de usuario"
+
+#. module: om_user_audit
+#: model:ir.model,name:om_user_audit.model_om_user_audit_rule
+msgid "User Audit Rule"
+msgstr "Regla de auditoría de usuario"
+
+#. module: om_user_audit
+#: model:ir.actions.server,name:om_user_audit.ir_cron_clean_logs_ir_actions_server
+msgid "User Audit: Delete Old Logs"
+msgstr "Auditoría de Usuario: Eliminar Registros Antiguos"
+
+#. module: om_user_audit
+#: model:ir.actions.server,name:om_user_audit.ir_cron_end_idle_sessions_ir_actions_server
+msgid "User Audit: End Idle Sessions"
+msgstr "Auditoría de Usuario: Finalizar Sesiones Inactivas"
+
+#. module: om_user_audit
+#: model:mail.template,name:om_user_audit.mail_template_sign_in
+msgid "User Audit: Sign-in"
+msgstr "Auditoría de usuario: Inicio de sesión"
+
+#. module: om_user_audit
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_report_wizard__user_ids
+#: model:ir.model.fields,field_description:om_user_audit.field_om_user_audit_rule__user_ids
+msgid "Users"
+msgstr "Usuarios"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_rule_view_form
+msgid "What"
+msgstr "Qué"
+
+#. module: om_user_audit
+#: model:ir.actions.act_window,name:om_user_audit.om_user_audit_rule_action
+#: model:ir.ui.menu,name:om_user_audit.menu_om_user_audit_rules
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_rule_view_form
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_rule_view_list
+#: model_terms:ir.ui.view,arch_db:om_user_audit.res_config_settings_view_form
+msgid "What to Log"
+msgstr "Qué registrar"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_rule_view_form
+msgid "Who"
+msgstr "Quién"
+
+#. module: om_user_audit
+#: model:ir.model.fields,help:om_user_audit.field_om_user_audit_rule__group_ids
+msgid "With neither users nor groups, the rule covers everyone."
+msgstr "Sin usuarios ni grupos, la regla cubre a todos."
+
+#. module: om_user_audit
+#: model_terms:ir.actions.act_window,help:om_user_audit.om_user_audit_rule_action
+msgid ""
+"With no rule, every read, change, export, import and print of every business data\n"
+"               is logged. Add a rule to log only what it names: some data, some users, some\n"
+"               operations."
+msgstr ""
+"Sin ninguna regla, cada lectura, cambio, exportación, importación e "
+"impresión de todos los datos comerciales se registra. Agrega una regla para "
+"registrar solo lo que nombra: algunos datos, algunos usuarios, algunas "
+"operaciones."
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.res_config_settings_view_form
+msgid "With no rule, everything but the technical data below."
+msgstr "Sin regla, todo excepto los datos técnicos a continuación."
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_rule_view_form
+msgid ""
+"With no rule, everything is logged but the technical data listed in the\n"
+"                        settings. As soon as one rule exists, only what the rules name is logged.\n"
+"                        Sign-ins are always logged."
+msgstr ""
+"Sin ninguna regla, todo se registra excepto los datos técnicos enumerados en"
+" la configuración. Tan pronto como existe una regla, solo se registra lo que"
+" el nombre de la regla indica. Los inicios de sesión siempre se registran."
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.om_user_audit_rule_view_form
+msgid "e.g. Invoices, every change"
+msgstr "p. ej. Facturas, cada cambio"
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.report_user_activity
+msgid ""
+"lines are printed: narrow the period or\n"
+"                        the users."
+msgstr "las líneas se imprimen: estreche el período o los usuarios."
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.res_config_settings_view_form
+msgid ""
+"lines in the\n"
+"                                last 24 hours."
+msgstr "líneas en las últimas 24 horas."
+
+#. module: om_user_audit
+#: model_terms:ir.ui.view,arch_db:om_user_audit.report_user_activity
+msgid "to"
+msgstr "a"
