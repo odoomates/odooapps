@@ -129,7 +129,7 @@
                             <tbody>
                                 <tr t-foreach="lines" t-as="om_line" t-att-class="om_line['combo_parent_id'] and 'om-combo-child' or 'om-line'">
                                     <td class="text-start om-name">
-                                        <t t-if="om_receipt['lines_style'] == 'minimal' and om_line['om_qty'] != '1'"><t t-out="om_line['om_qty']"/> x </t><t t-out="om_line['product_data']['display_name']"/>
+                                        <t t-if="om_receipt['lines_style'] == 'minimal' and om_line['qty'] != 1"><t t-out="om_line['om_qty']"/> x </t><t t-out="om_line['product_data']['display_name']"/>
                                         <div t-if="om_line.get('om_attributes')" class="om-sub" t-out="om_line['om_attributes']"/>
                                         <div t-if="om_line['discount'] and om_prices and not om_line['combo_parent_id']" class="om-sub">-<t t-out="om_line['discount']"/>%</div>
                                         <div t-if="om_line['customer_note']" class="om-sub" t-out="om_line['customer_note']"/>
@@ -371,7 +371,7 @@
         <xpath expr="//span[@name='standard-unit-price']" position="attributes">
             <attribute name="t-if">not conditions['basic_receipt'] and not len(line['combo_line_ids']) and not line['is_service_fee_line'] and (not om_receipt or (om_receipt['show_unit_price'] and om_receipt['unit_price_format'] == 'standard'))</attribute>
         </xpath>
-        <xpath expr="//span[@name='standard-unit-price']" position="after"><span t-if="om_receipt and om_receipt['show_unit_price'] and om_receipt['unit_price_format'] == 'qty_x_price' and not conditions['basic_receipt'] and not len(line['combo_line_ids']) and not line['is_service_fee_line']" class="text-normal price-unit font-monospace om-qty-price"><t t-out="line['qty']"/> x <t t-out="line['unit_price']"/></span></xpath>
+        <xpath expr="//span[@name='standard-unit-price']" position="after"><span t-if="om_receipt and om_receipt['show_unit_price'] and om_receipt['unit_price_format'] == 'qty_x_price' and not conditions['basic_receipt'] and not len(line['combo_line_ids']) and not line['is_service_fee_line']" class="text-normal price-unit font-monospace om-qty-price"><t t-out="line['qty']"/> x <t t-out="line['unit_price']"/><t t-if="line['product_uom_name']"> / <t t-out="line['product_uom_name']"/></t></span></xpath>
     </template>
 
     <template id="pos_order_receipt_footer" inherit_id="point_of_sale.pos_order_receipt_footer">
