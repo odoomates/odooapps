@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_web_map.MapRenderer">
+        <div class="o_map_renderer d-flex flex-column flex-md-row h-100 bg-view">
+            <div class="o_map_main position-relative flex-grow-1">
+                <div class="o_map_canvas h-100 w-100" t-ref="this.mapRef"/>
+                <div t-if="this.data.unlocated.count" class="o_map_unlocated position-absolute top-0 end-0 m-2 p-2 rounded bg-view border small">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <i class="oi text-warning" data-icon="warning"/>
+                        <span class="o_map_unlocated_count" t-out="this.unlocatedMessage"/>
+                        <button t-if="this.canLocate" type="button"
+                            class="btn btn-sm btn-primary o_map_locate"
+                            t-att-disabled="this.state.locating"
+                            t-on-click="() => this.locate()">
+                            Locate them
+                        </button>
+                    </div>
+                    <div t-if="this.data.unlocated.queued" class="text-muted mt-1 d-flex align-items-center gap-1">
+                        <span><t t-out="this.data.unlocated.queued"/> being located in the background.</span>
+                        <button type="button" class="btn btn-sm btn-link p-0 o_map_refresh" title="Refresh"
+                            aria-label="Refresh" t-on-click="() => this.model.load()">
+                            <i class="oi" data-icon="refresh"/>
+                        </button>
+                    </div>
+                    <div t-if="this.data.unlocated.failed" class="text-danger mt-1 o_map_failed">
+                        <t t-out="this.data.unlocated.failed"/> not found: check their address.
+                    </div>
+                </div>
+                <div t-if="this.data.groups.length" class="o_map_legend position-absolute bottom-0 start-0 m-2 p-2 rounded bg-view border small">
+                    <div t-foreach="this.data.groups" t-as="group" t-key="group_index" class="d-flex align-items-center gap-2">
+                        <span class="o_map_dot" t-att-style="'background-color: ' + group.color"/>
+                        <span class="text-truncate" t-out="group.label"/>
+                        <span class="text-muted ms-auto" t-out="group.ids.length"/>
+                    </div>
+                </div>
+            </div>
+            <aside t-if="this.props.panelOpen" class="o_map_panel d-flex flex-column border-start bg-view">
+                <div class="o_map_panel_header d-flex align-items-center gap-2 px-3 py-2 border-bottom">
+                    <h6 class="mb-0 text-truncate" t-out="this.panelTitle"/>
+                    <button type="button" class="btn btn-sm btn-link ms-auto o_map_fit" title="Show all pins"
+                        aria-label="Show all pins" t-on-click="() => this.fitAll()">
+                        <i class="oi" data-icon="my_location"/>
+                    </button>
+                </div>
+                <div class="o_map_panel_list flex-grow-1">
+                    <div t-if="!this.data.records.length" class="text-muted p-3">No record to show.</div>
+                    <t t-foreach="this.data.records" t-as="record" t-key="record.id">
+                        <div class="o_map_panel_item d-flex align-items-start gap-2 px-3 py-2 border-bottom"
+                            t-att-class="{ 'o_map_selected': this.state.selectedId === record.id, 'o_map_no_place': !record.place.located }"
+                            t-att-data-id="record.id"
+                            t-on-click="() => this.focusRecord(record)">
+                            <span t-if="this.props.archInfo.routing and record.sequence" class="o_map_number"
+                                t-att-style="'background-color: ' + record.color" t-out="record.sequence"/>
+                            <span t-elif="record.place.located" class="o_map_dot mt-1"
+                                t-att-style="'background-color: ' + record.color"/>
+                            <i t-else="" class="oi text-muted mt-1" data-icon="location_on" title="No location"/>
+                            <div class="flex-grow-1 overflow-hidden">
+                                <div class="fw-bold text-truncate" t-out="record.displayName"/>
+                                <div t-if="record.place.located and !this.props.archInfo.hideAddress"
+                                    class="small text-muted text-truncate" t-out="record.place.address"/>
+                                <div t-elif="!record.place.located" class="small text-muted">No location</div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-link p-0 o_map_open" title="Open"
+                                aria-label="Open" t-on-click.stop="() => this.props.openRecord(record)">
+                                <i class="oi" data-icon="chevron_right"/>
+                            </button>
+                        </div>
+                    </t>
+                </div>
+            </aside>
+        </div>
+    </t>
+
+</templates>
