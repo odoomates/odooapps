@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="stock_picking_view_map" model="ir.ui.view">
+        <field name="name">stock.picking.view.map</field>
+        <field name="model">stock.picking</field>
+        <field name="arch" type="xml">
+            <map res_partner="partner_id" routing="1" default_order="scheduled_date asc, id asc"
+                panel_title="Transfers">
+                <field name="partner_id" string="Contact"/>
+                <field name="scheduled_date"/>
+                <field name="origin"/>
+                <field name="user_id"/>
+                <field name="state"/>
+            </map>
+        </field>
+    </record>
+
+    <!-- the list and the kanban stay the first views of the deliveries, the map comes after them -->
+    <record id="action_picking_tree_outgoing_view_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">list</field>
+        <field name="act_window_id" ref="stock.action_picking_tree_outgoing"/>
+    </record>
+    <record id="action_picking_tree_outgoing_view_kanban" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">kanban</field>
+        <field name="act_window_id" ref="stock.action_picking_tree_outgoing"/>
+    </record>
+    <record id="action_picking_tree_outgoing_view_map" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/>
+        <field name="view_mode">map</field>
+        <field name="view_id" ref="stock_picking_view_map"/>
+        <field name="act_window_id" ref="stock.action_picking_tree_outgoing"/>
+    </record>
+</odoo>

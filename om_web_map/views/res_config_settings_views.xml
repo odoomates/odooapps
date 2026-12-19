@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.om.web.map</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base_setup.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='base_geolocalize']" position="after">
+                <setting id="om_web_map" string="Map View"
+                         help="Map images, routes and the locating of addresses for map views">
+                    <div class="content-group">
+                        <div class="row mt-2">
+                            <label for="om_map_tile_url" class="col-lg-4 o_light_label"/>
+                            <field name="om_map_tile_url" placeholder="https://tile.openstreetmap.org/{z}/{x}/{y}.png"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_map_tile_attribution" class="col-lg-4 o_light_label"/>
+                            <field name="om_map_tile_attribution" placeholder="OpenStreetMap contributors"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_map_osrm_url" class="col-lg-4 o_light_label"/>
+                            <field name="om_map_osrm_url" placeholder="Empty: straight lines"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_map_geocode_batch_size" class="col-lg-4 o_light_label"/>
+                            <field name="om_map_geocode_batch_size"/>
+                        </div>
+                        <div class="text-muted small mt-2">
+                            "Locate them" sends the addresses of the contacts to the geocoding service of the
+                            Geolocation setting. Routes send the coordinates of the stops to the routing server
+                            above only when one is set.
+                        </div>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>
