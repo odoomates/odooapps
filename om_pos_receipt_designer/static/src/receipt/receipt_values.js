@@ -135,7 +135,7 @@ export function omReceiptValues(order, basic = false) {
         }
         const qtyText = line.getQuantityStr().qtyStr;
         const uom = line.product_id?.uom_id?.name || "";
-        const showUom = Boolean(uom) && uom !== omr.unit_uom;
+        const showUom = Boolean(uom);
         const info = {
             uuid: line.uuid,
             name,
@@ -148,10 +148,10 @@ export function omReceiptValues(order, basic = false) {
             qty_text: qtyText,
             om_qty: showUom ? `${qtyText} ${uom}` : qtyText,
             om_price: showUom
-                ? `${unstrip(line.currencyDisplayPriceUnit)}/${uom}`
+                ? `${unstrip(line.currencyDisplayPriceUnit)} / ${uom}`
                 : unstrip(line.currencyDisplayPriceUnit),
             om_total: unstrip(line.currencyDisplayPrice || ""),
-            qty_price: `${qtyText} x ${line.currencyDisplayPriceUnit}`,
+            qty_price: showUom ? `${qtyText} x ${line.currencyDisplayPriceUnit} / ${uom}` : `${qtyText} x ${line.currencyDisplayPriceUnit}`,
         };
         omr.line_info[line.uuid] = info;
         return info;
