@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_report_layout_view_list" model="ir.ui.view">
+        <field name="name">om.report.layout.list</field>
+        <field name="model">om.report.layout</field>
+        <field name="arch" type="xml">
+            <list string="Report Layouts" js_class="om_report_layout_list">
+                <header>
+                    <button name="%(om_report_layout.action_om_report_layout_import)d" type="action" string="Import" display="always"/>
+                </header>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="header_mode"/>
+                <field name="footer_mode"/>
+                <field name="page_number" optional="show"/>
+                <field name="is_company_default" string="Default"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_report_layout_view_search" model="ir.ui.view">
+        <field name="name">om.report.layout.search</field>
+        <field name="model">om.report.layout</field>
+        <field name="arch" type="xml">
+            <search string="Report Layouts">
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_report_layout_view_form" model="ir.ui.view">
+        <field name="name">om.report.layout.form</field>
+        <field name="model">om.report.layout</field>
+        <field name="arch" type="xml">
+            <form string="Report Layout" js_class="om_report_layout_form">
+                <header>
+                    <button name="action_print_test_pdf" type="object" string="Print test PDF" class="btn-primary" invisible="not id"/>
+                    <button name="action_set_company_default" type="object" string="Use for the company documents"
+                            invisible="not id or is_company_default"
+                            help="Makes this layout the company default and prints the company documents with the designed layout."/>
+                    <button name="action_export" type="object" string="Export" invisible="not id"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_reports" type="object" class="oe_stat_button" icon="fa-file-text-o" invisible="not id">
+                            <field name="report_count" widget="statinfo" string="Reports"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="row">
+                        <div class="col-xl-7">
+                            <div class="oe_title">
+                                <label for="name"/>
+                                <h1><field name="name" placeholder="e.g. Letterhead"/></h1>
+                            </div>
+                            <group>
+                                <group>
+                                    <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                                    <field name="is_company_default"/>
+                                </group>
+                                <group string="Preview">
+                                    <field name="preview_report_id" options="{'no_create': True, 'no_open': True}" placeholder="Last invoice, quotation or delivery slip"/>
+                                    <field name="preview_record" options="{'no_create': True, 'no_open': True}"/>
+                                </group>
+                            </group>
+                            <div class="alert alert-info mb-2" role="status" invisible="is_company_default">
+                                A document prints with this layout when one of its conditions matches the document,
+                                when its report is in the Reports of this layout, or when it is the default layout of
+                                the company ("Use for the company documents").
+                            </div>
+                            <notebook>
+                                <page string="Header" name="header">
+                                    <group>
+                                        <group>
+                                            <field name="header_mode" widget="radio"/>
+                                            <field name="header_height"/>
+                                            <field name="header_border" invisible="header_mode == 'blank'"/>
+                                            <field name="odoo_style_view_id" invisible="header_mode != 'odoo'" options="{'no_create': True, 'no_open': True}" placeholder="Light"/>
+                                        </group>
+                                        <group invisible="header_mode != 'image'">
+                                            <field name="header_image" widget="image" options="{'size': [0, 90]}"/>
+                                            <field name="header_image_fit"/>
+                                            <field name="header_image_align"/>
+                                        </group>
+                                    </group>
+                                    <div invisible="header_mode != 'designed'">
+                                        <div class="row">
+                                            <div class="col-md-4"><label for="header_html_left"/><field name="header_html_left" class="border" options="{'height': 120}"/></div>
+                                            <div class="col-md-4"><label for="header_html_center"/><field name="header_html_center" class="border" options="{'height': 120}"/></div>
+                                            <div class="col-md-4"><label for="header_html_right"/><field name="header_html_right" class="border" options="{'height': 120}"/></div>
+                                        </div>
+                                    </div>
+                                    <div class="text-muted" invisible="header_mode != 'blank'">The band stays blank: print on paper that already carries your letterhead.</div>
+                                </page>
+                                <page string="Footer" name="footer">
+                                    <group>
+                                        <group>
+                                            <field name="footer_mode" widget="radio"/>
+                                            <field name="footer_height"/>
+                                            <field name="footer_border" invisible="footer_mode == 'blank'"/>
+                                            <field name="odoo_style_view_id" invisible="footer_mode != 'odoo'" options="{'no_create': True, 'no_open': True}" placeholder="Light"/>
+                                        </group>
+                                        <group invisible="footer_mode != 'image'">
+                                            <field name="footer_image" widget="image" options="{'size': [0, 90]}"/>
+                                            <field name="footer_image_fit"/>
+                                            <field name="footer_image_align"/>
+                                        </group>
+                                    </group>
+                                    <div invisible="footer_mode != 'designed'">
+                                        <div class="row">
+                                            <div class="col-md-4"><label for="footer_html_left"/><field name="footer_html_left" class="border" options="{'height': 120}"/></div>
+                                            <div class="col-md-4"><label for="footer_html_center"/><field name="footer_html_center" class="border" options="{'height': 120}"/></div>
+                                            <div class="col-md-4"><label for="footer_html_right"/><field name="footer_html_right" class="border" options="{'height': 120}"/></div>
+                                        </div>
+                                    </div>
+                                </page>
+                                <page string="First &amp; Last Page" name="first_last">
+                                    <group>
+                                        <group string="First page">
+                                            <field name="first_page_header"/>
+                                            <field name="first_header_image" widget="image" options="{'size': [0, 90]}" invisible="first_page_header != 'image'"/>
+                                            <field name="first_page_footer"/>
+                                            <field name="first_footer_image" widget="image" options="{'size': [0, 90]}" invisible="first_page_footer != 'image'"/>
+                                        </group>
+                                    </group>
+                                    <div invisible="first_page_header != 'html'">
+                                        <label for="first_header_html"/>
+                                        <field name="first_header_html" class="border" options="{'height': 120}"/>
+                                    </div>
+                                    <div invisible="first_page_footer != 'html'">
+                                        <label for="first_footer_html"/>
+                                        <field name="first_footer_html" class="border" options="{'height': 120}"/>
+                                    </div>
+                                    <div class="text-muted mb-2">The first page uses the same band heights as the other pages.</div>
+                                    <label for="last_page_html"/>
+                                    <field name="last_page_html" class="border" options="{'height': 140}" placeholder="Terms, bank details, signature..."/>
+                                </page>
+                                <page string="Page Numbers" name="page_numbers">
+                                    <group>
+                                        <group>
+                                            <field name="page_number"/>
+                                            <field name="page_number_format" invisible="not page_number"/>
+                                            <field name="page_number_text" invisible="not page_number or page_number_format != 'custom'"/>
+                                            <field name="page_number_position" invisible="not page_number"/>
+                                            <field name="page_number_first" invisible="not page_number"/>
+                                        </group>
+                                    </group>
+                                    <div class="text-muted">Numbers count the pages of each document, also when several documents are printed together.</div>
+                                </page>
+                                <page string="Background" name="background">
+                                    <group>
+                                        <group string="Background">
+                                            <field name="background_type" widget="radio"/>
+                                            <field name="background_image" widget="image" options="{'size': [0, 120]}" invisible="background_type != 'image'"/>
+                                            <field name="background_pdf" filename="background_pdf_name" invisible="background_type != 'pdf'"/>
+                                            <field name="background_pdf_name" invisible="1"/>
+                                            <field name="background_pages" invisible="background_type == 'none'"/>
+                                        </group>
+                                    </group>
+                                    <div class="text-muted mb-3" invisible="background_type == 'none'">The background prints in the PDF, under every page (or the first one): use Print test PDF to see it.</div>
+                                    <label for="watermark_ids"/>
+                                    <field name="watermark_ids">
+                                        <list editable="bottom">
+                                            <field name="sequence" widget="handle"/>
+                                            <field name="text"/>
+                                            <field name="model_id" options="{'no_create': True}"/>
+                                            <field name="model_name" column_invisible="1"/>
+                                            <field name="domain" widget="domain" options="{'model': 'model_name', 'in_dialog': True}"/>
+                                            <field name="color" widget="color"/>
+                                            <field name="opacity"/>
+                                            <field name="angle"/>
+                                            <field name="size"/>
+                                        </list>
+                                    </field>
+                                </page>
+                                <page string="Page &amp; Style" name="page">
+                                    <group>
+                                        <group string="Paper">
+                                            <field name="paper_format"/>
+                                            <field name="orientation"/>
+                                            <field name="paperformat_id" groups="base.group_no_one"/>
+                                        </group>
+                                        <group string="Margins (mm)">
+                                            <field name="margin_left"/>
+                                            <field name="margin_right"/>
+                                            <field name="header_gap"/>
+                                            <field name="footer_gap"/>
+                                        </group>
+                                        <group string="Text">
+                                            <field name="font_family"/>
+                                            <field name="font_size"/>
+                                            <field name="text_color" widget="color"/>
+                                            <field name="header_text_color" widget="color"/>
+                                            <field name="footer_text_color" widget="color"/>
+                                        </group>
+                                        <group string="Colours and lines">
+                                            <field name="header_bg_color" widget="color"/>
+                                            <field name="footer_bg_color" widget="color"/>
+                                            <field name="line_color" widget="color"/>
+                                            <field name="line_width"/>
+                                            <field name="accent_bar"/>
+                                            <field name="accent_color" widget="color" invisible="accent_bar == 'none'"/>
+                                            <field name="accent_width" invisible="accent_bar == 'none'"/>
+                                        </group>
+                                        <group string="Document body">
+                                            <field name="body_font"/>
+                                            <field name="body_primary_color" widget="color" placeholder="Company colour"/>
+                                            <field name="body_secondary_color" widget="color" placeholder="Company colour"/>
+                                            <div colspan="2">
+                                                <button name="action_use_logo_colors" type="object" string="Use the logo colours"
+                                                        class="btn-link p-0" invisible="not id"/>
+                                            </div>
+                                        </group>
+                                        <group string="Other reports">
+                                            <field name="apply_internal"/>
+                                        </group>
+                                    </group>
+                                    <div class="text-muted">The top and bottom margins follow the header and footer heights: the body never runs under them. A report with its own paper format keeps its size and orientation.</div>
+                                </page>
+                                <page string="Reports &amp; Conditions" name="rules">
+                                    <group>
+                                        <field name="report_ids" widget="many2many_tags" options="{'no_create': True}"
+                                               placeholder="Add the reports to print with this layout"/>
+                                    </group>
+                                    <label for="rule_ids"/>
+                                    <field name="rule_ids" context="{'default_layout_id': id}">
+                                        <list editable="bottom">
+                                            <field name="sequence" widget="handle"/>
+                                            <field name="model_id" options="{'no_create': True}"/>
+                                            <field name="model_name" column_invisible="1"/>
+                                            <field name="domain" widget="domain" options="{'model': 'model_name', 'in_dialog': True}" readonly="not model_id"/>
+                                            <field name="report_ids" widget="many2many_tags" options="{'no_create': True}" readonly="not model_id"/>
+                                            <field name="active" widget="boolean_toggle"/>
+                                        </list>
+                                    </field>
+                                    <div class="text-muted mt-2">
+                                        Which layout prints a document, first match:
+                                        <ol class="mb-0">
+                                            <li>a condition of a layout that the document matches (in their order; only for the chosen reports when some are set),</li>
+                                            <li>the layout of its report (the Reports above),</li>
+                                            <li>the default layout of the company, when the company prints with the designed layout,</li>
+                                            <li>else the Odoo layout of the company.</li>
+                                        </ol>
+                                        Example: Sales Order, Customer &gt; Country = India, prints the orders of Indian customers with this layout.
+                                    </div>
+                                </page>
+                            </notebook>
+                            <group string="Dynamic fields" name="placeholders">
+                                <group>
+                                    <field name="placeholder_root"/>
+                                    <field name="placeholder_model" invisible="1"/>
+                                    <field name="placeholder_path" widget="field_selector" options="{'model': 'placeholder_model'}" invisible="placeholder_root == 'special'"/>
+                                    <field name="placeholder_special" invisible="placeholder_root != 'special'"/>
+                                    <field name="placeholder_token" widget="CopyClipboardChar" invisible="not placeholder_token"/>
+                                </group>
+                                <div class="text-muted">
+                                    Choose a field and paste its code in a header, footer or last page text:
+                                    it prints the value of the document. Only fields the person printing may read are printed.
+                                </div>
+                            </group>
+                        </div>
+                        <div class="col-xl-5 o_om_rl_preview_col">
+                            <div class="o_om_rl_preview_sticky">
+                                <field name="preview_html" widget="om_report_layout_preview" nolabel="1"/>
+                            </div>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_om_report_layout" model="ir.actions.act_window">
+        <field name="name">Report Layouts</field>
+        <field name="res_model">om.report.layout</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Design the header and footer of your printed documents</p>
+            <p>Click New and start from one of the ready-made designs.</p>
+            <p>Letterhead images, columns with dynamic fields, page numbers, a first page and a last page,
+                a background or a watermark: every document printed with the company layout follows.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_om_report_layout" name="Report Layouts" parent="base.menu_users"
+              action="action_om_report_layout" sequence="40" groups="base.group_system"/>
+</odoo>
