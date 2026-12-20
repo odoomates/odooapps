@@ -189,6 +189,56 @@ class TestDerogatoryDepreciation(AccountTestInvoicingCommon):
                 defaults = self.env[model].default_get(['fiscal_method'])
                 self.assertEqual(defaults['fiscal_method'], 'linear')
 
+    def test_imported_fiscal_depreciation_by_year(self):
+        """ Imported fiscal depreciation does not inflate the first displayed fiscal year. """
+        asset = self._create_asset(
+            validate_on=False, value=12000.0, date=date(2025, 1, 1),
+            method='linear', method_time='number', method_number=5,
+            method_period=12, prorata=False,
+            date_first_depreciation='last_day_period',
+            opening_depreciation=2400.0,
+            derogatory=True, fiscal_method='linear', fiscal_duration=3,
+            fiscal_coefficient=0.0, fiscal_start_date=date(2025, 1, 1),
+            fiscal_value=12000.0, derogatory_opening_balance=1600.0,
+        )
+        asset.compute_depreciation_board()
+        rows = asset._compute_derogatory_rows(running=1600.0)
+        self.assertEqual(
+            [(
+                row['date'], row['accounting_amount'], row['fiscal_amount'],
+                row['accounting_cumulative'], row['fiscal_cumulative'],
+                row['amount'], row['derogatory_balance'],
+            ) for row in rows],
+            [
+                (date(2026, 12, 31), 2400.0, 4000.0, 4800.0, 8000.0, 1600.0, 3200.0),
+                (date(2027, 12, 31), 2400.0, 4000.0, 7200.0, 12000.0, 1600.0, 4800.0),
+                (date(2028, 12, 31), 2400.0, 0.0, 9600.0, 12000.0, -2400.0, 2400.0),
+                (date(2029, 12, 31), 2400.0, 0.0, 12000.0, 12000.0, -2400.0, 0.0),
+            ],
+        )
+
+    def test_imported_fiscal_depreciation_mid_year(self):
+        """ The first fiscal year excludes earlier years, including on a mid-year import. """
+        asset = self._create_asset(
+            validate_on=False, value=12000.0, date=date(2025, 1, 1),
+            method='linear', method_time='number', method_number=60,
+            method_period=1, prorata=False,
+            date_first_depreciation='last_day_period',
+            opening_depreciation=3600.0,
+            derogatory=True, fiscal_method='linear', fiscal_duration=3,
+            fiscal_coefficient=0.0, fiscal_start_date=date(2025, 1, 1),
+            fiscal_value=12000.0, derogatory_opening_balance=2400.0,
+        )
+        asset.compute_depreciation_board()
+        row = asset._compute_derogatory_rows(running=2400.0)[0]
+        self.assertEqual(row['date'], date(2026, 12, 31))
+        self.assertEqual(row['fiscal_amount'], 4000.0)
+        self.assertEqual(row['fiscal_cumulative'], 8000.0)
+        self.assertEqual(row['accounting_amount'], 1200.0)
+        self.assertEqual(row['accounting_cumulative'], 4800.0)
+        self.assertEqual(row['amount'], 800.0)
+        self.assertEqual(row['derogatory_balance'], 3200.0)
+
     def test_category_defaults(self):
         """ The PCG accounts are found once created, the coefficient follows the French duration brackets. """
         self.assertEqual(self.category.derogatory_account_id, self.derogatory_account)

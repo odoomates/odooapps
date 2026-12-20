@@ -287,7 +287,11 @@ class AccountAssetAsset(models.Model):
         last_day = max([first_day] + ([plan[-1][1]] if plan else []) + ([schedule[-1][0]] if schedule else []))
         rows = []
         fiscal_before, accounting_before = 0.0, self.opening_depreciation
-        for year_start, year_end in self._get_fiscal_years(first_day, last_day):
+        years = self._get_fiscal_years(first_day, last_day)
+        if imported:
+            fiscal_before = currency.round(sum(
+                amount for dummy, day, amount in plan if day < years[0][0]))
+        for year_start, year_end in years:
             accounting = currency.round(self.opening_depreciation + sum(
                 amount for day, amount in schedule if day <= year_end))
             fiscal = accounting if same_plan else currency.round(sum(
