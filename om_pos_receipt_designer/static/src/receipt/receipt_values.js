@@ -134,7 +134,8 @@ export function omReceiptValues(order, basic = false) {
             name = `[${code}] ${name}`;
         }
         const qtyText = line.getQuantityStr().qtyStr;
-        const uom = line.product_id?.uom_id?.name || "";
+        // the unit of the line as the POS gives it, so that a unit other than the product's is shown
+        const uom = (line.getUnit?.() || line.product_id?.uom_id)?.name || "";
         const showUom = Boolean(uom);
         const info = {
             uuid: line.uuid,
