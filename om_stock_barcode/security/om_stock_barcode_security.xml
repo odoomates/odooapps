@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_om_count_approve" model="res.groups">
+        <field name="name">Approve Inventory Counts</field>
+    </record>
+
+    <record id="stock.group_stock_manager" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('om_stock_barcode.group_om_count_approve'))]"/>
+    </record>
+
+    <data noupdate="1">
+        <record id="om_stock_count_list_company_rule" model="ir.rule">
+            <field name="name">Count list multi-company</field>
+            <field name="model_id" ref="model_om_stock_count_list"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+    </data>
+</odoo>

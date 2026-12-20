@@ -14,6 +14,22 @@
                          help="Scan with the camera of a phone or tablet in the Barcode app">
                     <field name="om_barcode_camera"/>
                 </setting>
+                <setting id="om_barcode_count_blind" company_dependent="1"
+                         help="Hide the recorded quantity while counting in the Barcode app">
+                    <field name="om_barcode_count_blind"/>
+                </setting>
+                <setting id="om_barcode_count_recount" company_dependent="1"
+                         help="Ask for a second count of the lines too far from the recorded quantity">
+                    <field name="om_barcode_count_recount"/>
+                    <div class="content-group" invisible="not om_barcode_count_recount">
+                        <label for="om_barcode_count_tolerance" class="o_light_label me-2"/>
+                        <field name="om_barcode_count_tolerance" class="oe_inline"/> %
+                    </div>
+                </setting>
+                <setting id="om_barcode_count_approval" company_dependent="1"
+                         help="Counts are applied only by the users who can approve inventory counts">
+                    <field name="om_barcode_count_approval"/>
+                </setting>
             </xpath>
         </field>
     </record>
