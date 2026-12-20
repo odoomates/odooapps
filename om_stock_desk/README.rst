@@ -11,6 +11,11 @@ on the same server methods as the Barcode app.
 * Quick transfer: choose the operation and the places, click or scan the
   products, choose the lots, validate. When the free stock is not enough, move
   what is free, move everything, or change the list.
+* Receipts and deliveries come from their order: choose the open transfer of
+  the purchase or the sale (search or scan its number), the quantities go on
+  that transfer, and what is left stays as a backorder or is cancelled, as in
+  Inventory. A product the order does not expect, or more than it expects, is
+  asked first. "Without an order" is only for goods with no order, on purpose.
 * Scanning: a location scanned before the products is where they are, after
   them it is where they go. An operation type or a transfer can be scanned too.
 * Ready Transfers: select the complete ones and validate them together, each

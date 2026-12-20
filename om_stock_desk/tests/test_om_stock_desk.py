@@ -52,13 +52,15 @@ class TestOmStockDesk(TransactionCase):
             'lines': [{'product_id': product.id, 'qty': qty, 'lot_name': lot} for product, qty, lot in lines],
         }, shortage)
 
-    def _delivery(self, qty, product=None):
-        product = product or self.box
+    def _delivery(self, qty, product=None, operation=None, origin=False):
+        product, operation = product or self.box, operation or self.outgoing
         picking = self.env['stock.picking'].create({
-            'picking_type_id': self.outgoing.id,
+            'picking_type_id': operation.id,
+            'origin': origin,
             'move_ids': [Command.create({
                 'product_id': product.id, 'product_uom_qty': qty, 'uom_id': product.uom_id.id,
-                'location_id': self.stock.id, 'location_dest_id': self.outgoing.default_location_dest_id.id,
+                'location_id': operation.default_location_src_id.id,
+                'location_dest_id': operation.default_location_dest_id.id,
             })],
         })
         picking.action_confirm()
@@ -144,6 +146,43 @@ class TestOmStockDesk(TransactionCase):
                                company_ids=[Command.set(self.company.ids)])
         with self.assertRaises(AccessError):
             self.desk.with_user(reader).desk_open()
+
+    def _order(self, picking, *lines, shortage='ask', extra='ask', backorder='ask'):
+        return self.desk.desk_transfer({
+            'picking_id': picking.id,
+            'lines': [{'product_id': product.id, 'qty': qty, 'lot_name': lot} for product, qty, lot in lines],
+        }, shortage, extra, backorder)
+
+    def test_receipt_of_an_order(self):
+        receipt = self._delivery(10, operation=self.incoming, origin='OMD-PO1')
+        rows = self.desk.desk_orders(self.incoming.id, 'OMD-PO1')
+        self.assertEqual([(row['id'], row['origin'], row['started']) for row in rows], [(receipt.id, 'OMD-PO1', False)])
+        self.assertEqual(self.desk.desk_scan('OMD-PO1')['id'], receipt.id)
+        self.assertEqual(self.desk.desk_order(receipt.id)['lines'][0]['expected'], 10)
+        pickings = self.env['stock.picking'].search_count([])
+        self.assertEqual(self._order(receipt, (self.box, 6, ''))['backorder'][0]['done'], 6)
+        self.assertEqual(self._order(receipt, (self.box, 6, ''), (self.milk, 1, 'OMD-L1'))['extra'][0]['expected'], 0)
+        self.assertEqual((receipt.state, receipt.move_ids.picked, self.env['stock.picking'].search_count([])),
+                         ('assigned', False, pickings), "Asking leaves nothing behind.")
+        self.assertTrue(self._order(receipt, (self.box, 6, ''), backorder='yes')['done'])
+        self.assertEqual((receipt.move_ids.quantity, receipt.backorder_ids.move_ids.product_uom_qty), (6, 4))
+        self.assertEqual(receipt.backorder_ids.origin, 'OMD-PO1')
+        self.assertEqual(self._on_hand(self.box, self.stock), 6)
+        receipt.backorder_ids.move_line_ids.om_barcode_qty = 1
+        self.assertTrue(self.desk.desk_orders(self.incoming.id, 'OMD-PO1')[0]['started'])
+        self.assertEqual(self._order(receipt.backorder_ids, (self.box, 4, ''))['type'], 'error')
+
+    def test_delivery_of_an_order(self):
+        delivery = self._delivery(6, origin='OMD-SO1')
+        self._delivery(4)
+        self.assertEqual(self._order(delivery, (self.box, 7, ''), extra='add')['missing'][0]['free'], 6,
+                         "What the delivery holds counts as free.")
+        result = self._order(delivery, (self.box, 7, ''), shortage='available', extra='add', backorder='no')
+        self.assertTrue(result['done'])
+        self.assertEqual((delivery.move_ids.quantity, delivery.backorder_ids), (6, self.env['stock.picking']))
+        lots = self._delivery(3, product=self.milk, origin='OMD-SO2')
+        self.assertTrue(self._order(lots, (self.milk, 3, 'OMD-L2'), backorder='no')['done'])
+        self.assertEqual(lots.move_line_ids.lot_id, self.lots[1])
 
     # ------------------------------------------------------------------
     # Ready transfers

@@ -1,6 +1,7 @@
-import { Component, onWillStart, onWillUnmount, proxy, usePlugin, useProps } from "@odoo/owl";
+import { Component, onWillStart, onWillUnmount, proxy, useListener, usePlugin, useProps } from "@odoo/owl";
 import { BarcodePlugin } from "@barcodes/barcode_plugin";
 import { signalScan, unlockAudio } from "@om_stock_barcode/app/feedback";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useBus, useService } from "@web/core/utils/hooks";
@@ -26,6 +27,7 @@ export class StockDesk extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
+        this.dialog = useService("dialog");
         this.barcode = usePlugin(BarcodePlugin);
         this.icons = CODE_ICONS;
         this.nextKey = 1;
@@ -53,6 +55,16 @@ export class StockDesk extends Component {
             picker: null,
             cart: [],
             missing: null,
+            // receipts and deliveries: the open transfer of the order, or none on purpose
+            order: null,
+            noOrder: false,
+            askNoOrder: false,
+            orders: [],
+            orderSearch: "",
+            question: null,
+            shortage: "ask",
+            accepted: {},
+            extraOk: false,
             // ready transfers
             ready: [],
             readyType: 0,
@@ -66,6 +78,7 @@ export class StockDesk extends Component {
         });
         this.queue = Promise.resolve();
         useBus(this.barcode.bus, "barcode_scanned", (ev) => this.scan(ev.detail.barcode));
+        useListener(window, "keydown", (ev) => this.keepTyping(ev), { capture: true });
         onWillStart(() => this.start());
         onWillUnmount(() => Object.values(this.timers).forEach((timer) => clearTimeout(timer)));
     }
@@ -77,7 +90,7 @@ export class StockDesk extends Component {
         if (first) {
             this.setOperation(first);
         }
-        await this.loadProducts();
+        await Promise.all([this.loadProducts(), this.loadOrders()]);
     }
 
     // ------------------------------------------------------------------
@@ -112,6 +125,11 @@ export class StockDesk extends Component {
 
     time(value) {
         return value ? value.slice(11, 16) : "";
+    }
+
+    /** Typing goes to the search box of what was just opened: keys typed elsewhere are read as a scan. */
+    focusSoon(selector) {
+        requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector(`.o_om_desk ${selector}`)?.focus()));
     }
 
     date(value) {
@@ -272,11 +290,176 @@ export class StockDesk extends Component {
         }
         this.state.missing = null;
         this.state.picker = null;
+        this.state.order = null;
+        this.state.noOrder = false;
+        this.state.askNoOrder = false;
+        this.state.orders = [];
+        this.state.orderSearch = "";
+        this.listChanged();
     }
 
     async changeOperation(operation) {
         this.setOperation(operation);
+        if (this.needsOrder) {
+            this.focusSoon(".o_om_desk_order_search");
+        }
+        await Promise.all([this.stockLocationChanged(), this.loadOrders()]);
+    }
+
+    // ------------------------------------------------------------------
+    // The order of a receipt or a delivery
+    // ------------------------------------------------------------------
+
+    /** Receipts and deliveries are made on the transfer of their order; without one only when chosen. */
+    get needsOrder() {
+        return ["incoming", "outgoing"].includes(this.operationCode) && !this.state.order && !this.state.noOrder;
+    }
+
+    async loadOrders() {
+        if (!this.needsOrder) {
+            return;
+        }
+        const rows = await this.callLast("orders", "desk_orders", [this.state.operationId, this.state.orderSearch.trim()]);
+        if (rows) {
+            this.state.orders = rows;
+        }
+    }
+
+    onOrderSearch(ev) {
+        this.state.orderSearch = ev.target.value;
+        this.later("orders", () => this.loadOrders());
+    }
+
+    /** Enter: a transfer or an order number typed or scanned in the search box picks it. */
+    async onOrderSearchKeydown(ev) {
+        if (ev.key !== "Enter") {
+            return;
+        }
+        ev.preventDefault();
+        clearTimeout(this.timers.orders);
+        await this.loadOrders();
+        if (this.state.orders.length === 1 && !this.state.orders[0].started) {
+            await this.chooseOrder(this.state.orders[0].id);
+        }
+    }
+
+    async chooseOrder(pickingId) {
+        const order = await this.call("desk_order", [pickingId]);
+        if (order.type) {
+            return this.show(order);
+        }
+        const operation = this.state.operations.find((op) => op.id === order.picking_type_id);
+        if (!operation) {
+            return this.show({ type: "error", message: _t("This operation cannot be used here.") });
+        }
+        if (operation.id !== this.state.operationId) {
+            this.setOperation(operation);
+        }
+        this.state.feedback = null;
+        this.state.order = order;
+        this.state.source = order.source;
+        this.state.dest = order.dest;
+        this.state.partner = order.partner;
+        this.keepFigures(order.lines.map((line) => line.product));
+        this.listChanged();
         await this.stockLocationChanged();
+    }
+
+    /** Back to the list of the orders; the products already in the list stay. */
+    async changeOrder() {
+        const operation = this.operation;
+        const cart = this.state.cart;
+        this.setOperation(operation);
+        this.state.cart = cart;
+        this.state.accepted = {};
+        this.focusSoon(".o_om_desk_order_search");
+        await Promise.all([this.stockLocationChanged(), this.loadOrders()]);
+    }
+
+    withoutOrder() {
+        this.state.askNoOrder = false;
+        this.state.noOrder = true;
+    }
+
+    expected(product) {
+        const line = this.state.order?.lines.find((row) => row.product.id === product.id);
+        return line ? line.expected : null;
+    }
+
+    orderLineClass(line) {
+        const qty = this.cartQty(line.product);
+        if (!qty) {
+            return "";
+        }
+        return qty > line.expected ? "o_om_desk_order_over" : qty === line.expected ? "o_om_desk_order_full" : "o_om_desk_order_part";
+    }
+
+    /** The products the order does not expect, or more than it expects. */
+    get overProducts() {
+        const products = new Map(this.state.cart.map((line) => [line.product.id, line.product]));
+        return [...products.values()].filter((product) => this.cartQty(product) > (this.expected(product) ?? 0));
+    }
+
+    /** Asked before a scan adds what the order does not expect: the scan is cancelled with No. */
+    async confirmExtra(product, qty) {
+        const expected = this.expected(product);
+        const total = this.cartQty(product) + qty;
+        if ((expected !== null && total <= expected) || total <= (this.state.accepted[product.id] || 0)) {
+            return true;
+        }
+        signalScan("ask", this.state.settings.sound !== false);
+        const order = this.state.order.origin || this.state.order.name;
+        const ok = await new Promise((resolve) => {
+            this.dialog.add(
+                ConfirmationDialog,
+                {
+                    title: expected === null ? _t("Not on the order") : _t("More than ordered"),
+                    body:
+                        expected === null
+                            ? _t("%(product)s is not on %(order)s. Add it anyway?", { product: product.name, order })
+                            : _t("%(order)s expects %(expected)s %(uom)s of %(product)s. Add more anyway?", {
+                                  order,
+                                  expected: this.fmt(expected),
+                                  uom: product.uom,
+                                  product: product.name,
+                              }),
+                    confirmLabel: _t("Add it"),
+                    confirm: () => resolve(true),
+                    cancelLabel: _t("Cancel the scan"),
+                    cancel: () => resolve(false),
+                },
+                { onClose: () => resolve(false) }
+            );
+        });
+        if (ok) {
+            this.state.accepted[product.id] = total;
+        }
+        return ok;
+    }
+
+    /** 'add' once every product the order does not expect was accepted. */
+    get extraAnswer() {
+        const over = this.overProducts;
+        if (over.some((product) => this.cartQty(product) > (this.state.accepted[product.id] || 0))) {
+            return this.state.extraOk ? "add" : "ask";
+        }
+        return over.length || this.state.extraOk ? "add" : "ask";
+    }
+
+    acceptExtra() {
+        for (const product of this.overProducts) {
+            this.state.accepted[product.id] = this.cartQty(product);
+        }
+        this.state.extraOk = true;
+        return this.transfer(this.state.shortage);
+    }
+
+    /** The questions asked about a list do not hold for another one. */
+    listChanged() {
+        this.state.missing = null;
+        this.state.question = null;
+        this.state.shortage = "ask";
+        this.state.extraOk = false;
     }
 
     /** Figures and lots belong to a place. */
@@ -294,11 +477,46 @@ export class StockDesk extends Component {
             return;
         }
         this.state.picker = { kind, search: "", rows: [] };
+        this.focusSoon(".o_om_desk_picker input");
         await this.searchPicker("");
+    }
+
+    /** A key typed while a list of places or contacts is open goes into its search box, never to the scanner. */
+    keepTyping(ev) {
+        if (
+            !this.state.picker ||
+            ev.key?.length !== 1 ||
+            ev.ctrlKey ||
+            ev.metaKey ||
+            ev.altKey ||
+            ev.target.matches?.("input, textarea, select, [contenteditable='true']")
+        ) {
+            return;
+        }
+        ev.preventDefault();
+        ev.stopPropagation();
+        const picker = this.state.picker;
+        picker.search += ev.key;
+        this.focusSoon(".o_om_desk_picker input");
+        this.later("picker", () => this.searchPicker(picker.search));
+    }
+
+    /** Enter: the only row found is chosen, as a scanner does. */
+    async onPickerKeydown(ev) {
+        if (ev.key !== "Enter" || !this.state.picker) {
+            return;
+        }
+        ev.preventDefault();
+        clearTimeout(this.timers.picker);
+        await this.searchPicker(ev.target.value);
+        if (this.state.picker?.rows.length === 1) {
+            await this.pick(this.state.picker.rows[0]);
+        }
     }
 
     onPickerSearch(ev) {
         const value = ev.target.value;
+        this.state.picker.search = value;
         this.later("picker", () => this.searchPicker(value));
     }
 
@@ -350,10 +568,17 @@ export class StockDesk extends Component {
     }
 
     async addProduct(product, qty = 1, lot = "") {
-        this.keepFigures([product]);
-        this.state.missing = null;
-        this.state.feedback = null;
+        if (this.needsOrder) {
+            return this.show({ type: "warning", message: _t("Choose the order first, or Without an order.") });
+        }
         const same = this.state.cart.filter((line) => line.product.id === product.id);
+        const lotOnly = product.tracking === "serial" && this.lotsWanted && lot && same.some((line) => !line.lot);
+        if (this.state.order && !lotOnly && !(await this.confirmExtra(product, product.tracking === "serial" && this.lotsWanted ? 1 : qty))) {
+            return this.show({ type: "warning", message: _t("%s is not added.", product.name) });
+        }
+        this.keepFigures([product]);
+        this.listChanged();
+        this.state.feedback = null;
         if (product.tracking === "serial" && this.lotsWanted) {
             if (lot && same.some((line) => line.lot === lot)) {
                 return this.show({ type: "error", message: _t("Serial number %s is already in the list.", lot) });
@@ -391,12 +616,12 @@ export class StockDesk extends Component {
 
     onQty(line, ev) {
         line.qty = ev.target.value;
-        this.state.missing = null;
+        this.listChanged();
     }
 
     changeQty(line, delta) {
         const qty = Number(line.qty || 0) + delta;
-        this.state.missing = null;
+        this.listChanged();
         if (qty <= 0) {
             return this.removeLine(line);
         }
@@ -405,17 +630,18 @@ export class StockDesk extends Component {
 
     onLot(line, ev) {
         line.lot = ev.target.value;
-        this.state.missing = null;
+        this.listChanged();
     }
 
     removeLine(line) {
         this.state.cart = this.state.cart.filter((other) => other.key !== line.key);
-        this.state.missing = null;
+        this.listChanged();
     }
 
     clearCart() {
         this.state.cart = [];
-        this.state.missing = null;
+        this.state.accepted = {};
+        this.listChanged();
     }
 
     /** Told while the list is made; the server checks it again when the transfer is validated. */
@@ -434,19 +660,23 @@ export class StockDesk extends Component {
     }
 
     get canTransfer() {
-        return !this.state.busy && this.state.cart.length && this.state.source && this.state.dest;
+        return (
+            !this.state.busy && this.state.cart.length && this.state.source && this.state.dest && !this.needsOrder
+        );
     }
 
     get cartTotal() {
         return this.fmt(this.state.cart.reduce((total, line) => total + Number(line.qty || 0), 0));
     }
 
-    async transfer(shortage = "ask") {
+    async transfer(shortage = "ask", backorder = "ask") {
         if (!this.canTransfer) {
             return;
         }
+        this.state.shortage = shortage;
         const result = await this.call("desk_transfer", [
             {
+                picking_id: this.state.order ? this.state.order.id : false,
                 picking_type_id: this.state.operationId,
                 location_id: this.state.source.id,
                 location_dest_id: this.state.dest.id,
@@ -458,9 +688,16 @@ export class StockDesk extends Component {
                 })),
             },
             shortage,
+            this.extraAnswer,
+            backorder,
         ]);
         this.state.missing = result.missing || null;
-        if (result.missing) {
+        this.state.question = result.extra
+            ? { kind: "extra", rows: result.extra }
+            : result.backorder
+              ? { kind: "backorder", rows: result.backorder }
+              : null;
+        if (result.missing || this.state.question) {
             return signalScan("ask", this.state.settings.sound !== false);
         }
         if (!result.picking_id) {
@@ -469,6 +706,11 @@ export class StockDesk extends Component {
         // The transfer exists from here on, also while a window of Inventory waits for an answer.
         this.clearCart();
         this.state.partner = false;
+        if (this.state.order) {
+            // The next one: back to the list of the orders, the done one is gone from it.
+            this.setOperation(this.operation);
+            this.loadOrders();
+        }
         this.show(result);
         if (result.action) {
             await this.action.doAction(result.action, {
@@ -503,9 +745,28 @@ export class StockDesk extends Component {
     }
 
     async applyScan(result) {
-        if (result.kind === "picking") {
+        const ordersHere = this.state.tab === "products" && ["incoming", "outgoing"].includes(this.operationCode);
+        if (result.kind === "origin" && ordersHere && !this.state.order) {
+            this.state.noOrder = false;
+            this.state.orderSearch = result.origin;
+            await this.loadOrders();
+            return signalScan("location", this.state.settings.sound !== false);
+        }
+        if (
+            result.kind === "picking" &&
+            result.open &&
+            this.state.tab === "products" &&
+            ["incoming", "outgoing"].includes(result.code)
+        ) {
+            await this.chooseOrder(result.id);
+            if (this.state.order) {
+                signalScan("location", this.state.settings.sound !== false);
+            }
+            return;
+        }
+        if (result.kind === "picking" || result.kind === "origin") {
             this.state.readyType = 0;
-            this.state.readySearch = result.name;
+            this.state.readySearch = result.name || result.origin;
             await this.openTab("ready");
             return signalScan("location", this.state.settings.sound !== false);
         }
