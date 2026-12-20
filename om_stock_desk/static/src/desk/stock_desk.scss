@@ -1,0 +1,482 @@
+$om-desk-purple: #714B67;
+$om-desk-light: #F6F1F7;
+$om-desk-border: #E8DFEC;
+$om-desk-text: #2F2540;
+
+.o_om_desk {
+    background-color: #F4F2F6;
+    color: $om-desk-text;
+
+    .o_om_desk_header {
+        position: relative;
+        flex-shrink: 0;
+        min-height: 52px;
+        background-color: $om-desk-purple;
+        color: #FFFFFF;
+    }
+    .o_om_desk_title {
+        font-size: 1.15rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    .o_om_desk_tab {
+        color: #FFFFFF;
+        border-radius: 20px;
+        white-space: nowrap;
+        &.o_om_desk_tab_on {
+            background-color: #FFFFFF;
+            color: $om-desk-purple;
+            font-weight: 700;
+        }
+    }
+    .o_om_desk_busy {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background-image: linear-gradient(90deg, transparent, #FFFFFF, transparent);
+    }
+
+    .o_om_desk_feedback {
+        flex-shrink: 0;
+        min-height: 48px;
+        font-weight: 600;
+        background-color: $om-desk-light;
+        &.o_om_desk_feedback_success {
+            background-color: #D1FAE5;
+            color: #065F46;
+        }
+        &.o_om_desk_feedback_error {
+            background-color: #FEE2E2;
+            color: #991B1B;
+        }
+        &.o_om_desk_feedback_warning {
+            background-color: #FEF3C7;
+            color: #92400E;
+        }
+    }
+
+    .o_om_desk_main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 380px;
+        min-height: 0;
+    }
+    .o_om_desk_left {
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+    }
+    .o_om_desk_scroll {
+        overflow: auto;
+        min-height: 0;
+    }
+    .o_om_desk_toolbar {
+        flex-shrink: 0;
+    }
+    .o_om_desk_search {
+        flex: 1 1 220px;
+        max-width: 480px;
+    }
+    .o_om_desk_category {
+        flex: 0 1 220px;
+        width: auto;
+    }
+    .o_om_desk_where {
+        flex-shrink: 0;
+        font-size: 0.85rem;
+        color: #6B6478;
+    }
+
+    .o_om_desk_grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+        gap: 8px;
+    }
+    .o_om_desk_card {
+        position: relative;
+        min-width: 0;
+        border: 1px solid $om-desk-border;
+        border-radius: 12px;
+        background-color: #FFFFFF;
+        &:hover {
+            border-color: $om-desk-purple;
+        }
+    }
+    .o_om_desk_card_main {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        width: 100%;
+        height: 100%;
+        padding: 8px;
+        border: 0;
+        border-radius: 12px;
+        background-color: transparent;
+        color: inherit;
+        text-align: left;
+    }
+    .o_om_desk_photo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 84px;
+        img {
+            max-width: 100%;
+            max-height: 84px;
+            object-fit: contain;
+        }
+    }
+    .o_om_desk_card_name {
+        flex-grow: 1;
+        font-weight: 600;
+        line-height: 1.25;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        min-height: 2.5em;
+    }
+    .o_om_desk_figures {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 2px;
+        width: 100%;
+        > span {
+            display: flex;
+            flex-direction: column;
+            padding: 2px 4px;
+            border-radius: 6px;
+            background-color: $om-desk-light;
+        }
+        small {
+            font-size: 0.7rem;
+            color: #6B6478;
+        }
+        .o_om_desk_free_ok {
+            background-color: #D1FAE5;
+        }
+        .o_om_desk_free_none {
+            background-color: #FEE2E2;
+        }
+    }
+    .o_om_desk_untracked {
+        font-size: 0.8rem;
+        color: #6B6478;
+    }
+    .o_om_desk_in_cart {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        font-size: 0.9rem;
+        background-color: $om-desk-purple;
+        color: #FFFFFF;
+    }
+    .o_om_desk_info {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        color: $om-desk-purple;
+    }
+
+    .o_om_desk_details {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 3;
+        width: 640px;
+        max-width: 100%;
+        background-color: #FFFFFF;
+        box-shadow: -8px 0 24px rgba(47, 37, 64, 0.2);
+    }
+
+    .o_om_desk_table {
+        background-color: #FFFFFF;
+        th {
+            font-size: 0.85rem;
+            color: #6B6478;
+        }
+        td {
+            vertical-align: middle;
+        }
+    }
+    .o_om_desk_check {
+        width: 36px;
+    }
+
+    .o_om_desk_cart {
+        min-height: 0;
+        background-color: #FFFFFF;
+        border-left: 1px solid $om-desk-border;
+    }
+    .o_om_desk_operations {
+        flex-shrink: 0;
+        max-height: 124px;
+        overflow: auto;
+    }
+    .o_om_desk_operation {
+        flex: 1 1 110px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        line-height: 1.15;
+        font-size: 0.85rem;
+        border: 1px solid $om-desk-border;
+        &.o_om_desk_operation_on {
+            background-color: $om-desk-purple;
+            color: #FFFFFF;
+            font-weight: 700;
+        }
+    }
+    .o_om_desk_place {
+        position: relative;
+        margin-bottom: 4px;
+    }
+    .o_om_desk_place_btn {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        width: 100%;
+        text-align: left;
+        border: 1px solid $om-desk-border;
+        small {
+            flex: 0 0 56px;
+            color: #6B6478;
+        }
+        span {
+            min-width: 0;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+        &.o_om_desk_place_empty span {
+            font-weight: 400;
+            color: #92400E;
+        }
+        &[data-kind="partner"].o_om_desk_place_empty span {
+            color: #6B6478;
+        }
+    }
+    .o_om_desk_picker {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        z-index: 4;
+        max-height: 320px;
+        overflow: auto;
+        padding: 6px;
+        background-color: #FFFFFF;
+        border: 1px solid $om-desk-border;
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(47, 37, 64, 0.2);
+    }
+    .o_om_desk_picker_row {
+        display: block;
+        width: 100%;
+        text-align: left;
+        &:hover {
+            background-color: $om-desk-light;
+        }
+    }
+    .o_om_desk_orders {
+        min-height: 0;
+    }
+    .o_om_desk_order_row {
+        display: block;
+        width: 100%;
+        margin-bottom: 6px;
+        text-align: left;
+        border: 1px solid $om-desk-border;
+        border-left: 4px solid $om-desk-purple;
+        &:hover {
+            background-color: $om-desk-light;
+        }
+        &:disabled {
+            border-left-color: #D97706;
+        }
+    }
+    .o_om_desk_order_card,
+    .o_om_desk_no_order_on {
+        padding: 6px 8px;
+        border-radius: 8px;
+        background-color: $om-desk-light;
+        .oi {
+            font-size: 1.4rem;
+            color: $om-desk-purple;
+        }
+    }
+    .o_om_desk_no_order_on {
+        background-color: #FEF3C7;
+        color: #92400E;
+        .oi {
+            color: #D97706;
+        }
+    }
+    .o_om_desk_order_lines {
+        flex-shrink: 0;
+        max-height: 30%;
+        overflow: auto;
+    }
+    .o_om_desk_order_line {
+        padding: 2px 0;
+        font-size: 0.9rem;
+        border-bottom: 1px solid $om-desk-border;
+        &.o_om_desk_order_part .o_om_desk_order_qty {
+            color: #92400E;
+        }
+        &.o_om_desk_order_full .o_om_desk_order_qty {
+            color: #065F46;
+        }
+        &.o_om_desk_order_over .o_om_desk_order_qty {
+            color: #991B1B;
+        }
+    }
+    .o_om_desk_order_qty {
+        white-space: nowrap;
+    }
+    .o_om_desk_line {
+        padding: 8px;
+        margin-bottom: 6px;
+        border: 1px solid $om-desk-border;
+        border-left: 4px solid $om-desk-purple;
+        border-radius: 8px;
+        &.o_om_desk_line_short {
+            border-left-color: #D97706;
+            background-color: #FFFBEB;
+        }
+    }
+    .o_om_desk_small {
+        padding: 2px 8px;
+        border: 1px solid $om-desk-border;
+        background-color: #FFFFFF;
+    }
+    .o_om_desk_qty {
+        width: 84px;
+        text-align: right;
+    }
+    .o_om_desk_short {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #92400E;
+    }
+    .o_om_desk_missing {
+        flex-shrink: 0;
+        max-height: 50%;
+        overflow: auto;
+        background-color: #FEF3C7;
+        border-top: 2px solid #D97706;
+        .table {
+            --table-bg: transparent;
+        }
+    }
+    .o_om_desk_footer {
+        flex-shrink: 0;
+        border-top: 1px solid $om-desk-border;
+        .o_om_desk_transfer {
+            min-height: 46px;
+            font-weight: 700;
+        }
+    }
+
+    .o_om_desk_result {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 8px;
+        background-color: $om-desk-light;
+        &.o_om_desk_result_done {
+            background-color: #D1FAE5;
+            color: #065F46;
+        }
+        &.o_om_desk_result_attention {
+            background-color: #FEF3C7;
+            color: #92400E;
+        }
+        &.o_om_desk_result_error {
+            background-color: #FEE2E2;
+            color: #991B1B;
+        }
+    }
+
+    .o_om_desk_total {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 170px;
+        padding: 10px 16px;
+        border: 1px solid $om-desk-border;
+        border-radius: 12px;
+        background-color: #FFFFFF;
+        .oi {
+            font-size: 1.6rem;
+            color: $om-desk-purple;
+        }
+        span {
+            display: flex;
+            flex-direction: column;
+        }
+        b {
+            font-size: 1.4rem;
+            line-height: 1.1;
+        }
+        small {
+            color: #6B6478;
+        }
+    }
+
+    // Small screens: the transfer under the products
+    @media (max-width: 900px) {
+        .o_om_desk_title,
+        .o_om_desk_tab .oi {
+            display: none;
+        }
+        .o_om_desk_header {
+            overflow-x: auto;
+        }
+        .o_om_desk_main {
+            display: block;
+            overflow: auto;
+        }
+        .o_om_desk_left .o_om_desk_scroll {
+            max-height: 52vh;
+        }
+        .o_om_desk_cart {
+            border-left: 0;
+            border-top: 2px solid $om-desk-purple;
+        }
+        .o_om_desk_category {
+            flex: 1 1 140px;
+        }
+    }
+}
+
+// Icon names of the templates, drawn with FontAwesome.
+$o-om-desk-icons: (
+    add: "\f067",
+    arrow_downward: "\f063",
+    close: "\f00d",
+    delete: "\f1f8",
+    grid_view: "\f009",
+    info: "\f05a",
+    local_shipping: "\f0d1",
+    location_on: "\f041",
+    person: "\f007",
+    receipt_long: "\f0f6",
+    refresh: "\f021",
+    remove: "\f068",
+    swap_horiz: "\f0ec",
+    task_alt: "\f058",
+    today: "\f073",
+    warning: "\f071",
+);
+
+.o_om_desk i.oi[data-icon] {
+    @each $name, $code in $o-om-desk-icons {
+        &[data-icon="#{$name}"]::before {
+            font-family: FontAwesome !important;
+            content: $code;
+        }
+    }
+}

@@ -268,6 +268,9 @@
                     </button>
                 </div>
             </t>
+            <button t-if="picking.lines.length" class="btn btn-light w-100 mt-2 o_om_barcode_labels" t-on-click="() => this.printLabel('picking', picking.id)">
+                <i class="oi me-1" data-icon="print"/>Print labels
+            </button>
         </main>
         <t t-call="om_stock_barcode.Footer">
             <t t-set="placeholder" t-value="this.labels.placeholderPicking"/>
@@ -290,6 +293,23 @@
         </t>
         <t t-call="om_stock_barcode.Camera"/>
         <main class="o_om_barcode_body flex-grow-1 overflow-auto p-2">
+            <t t-if="this.state.countLists.length">
+                <h6 class="o_om_barcode_group mb-2 px-1">Count lists</h6>
+                <button t-foreach="this.state.countLists" t-as="list" t-key="list.id"
+                        class="o_om_barcode_card w-100 text-start o_om_barcode_count_list" t-att-data-list-id="list.id"
+                        t-on-click="() => this.openCountListById(list.id)">
+                    <div class="d-flex justify-content-between gap-2">
+                        <span class="o_om_barcode_card_title"><i class="oi me-1" data-icon="checklist"/><t t-out="list.name"/></span>
+                        <span class="badge rounded-pill text-bg-light"><t t-out="list.counted"/> / <t t-out="list.lines"/></span>
+                    </div>
+                    <div class="small text-muted text-truncate" t-out="list.location"/>
+                    <div class="small text-muted">
+                        <span>due <t t-out="list.date"/></span>
+                        <span t-if="list.users" class="ms-2" t-out="list.users"/>
+                        <span t-if="list.submitted" class="ms-2"><t t-out="list.submitted"/> to approve</span>
+                    </div>
+                </button>
+            </t>
             <div t-if="!this.state.countLocations.length" class="text-center text-muted p-4">No count due: scan any location to count it.</div>
             <h6 t-else="" class="o_om_barcode_group mb-2 px-1">Counts due or started</h6>
             <button t-foreach="this.state.countLocations" t-as="loc" t-key="loc.id"
@@ -299,6 +319,7 @@
                 <div class="small text-muted">
                     <span t-if="loc.due"><t t-out="loc.due"/> to count</span>
                     <span t-if="loc.counted" class="ms-2"><t t-out="loc.counted"/> counted</span>
+                    <span t-if="loc.submitted" class="ms-2"><t t-out="loc.submitted"/> to approve</span>
                     <span t-if="loc.next" class="ms-2">due <t t-out="loc.next"/></span>
                 </div>
             </button>
@@ -314,8 +335,8 @@
         <t t-set="cstate" t-value="this.state.countState"/>
         <t t-call="om_stock_barcode.Header">
             <t t-set="back" t-value="true"/>
-            <t t-set="title" t-value="count.location.name"/>
-            <t t-set="progress" t-value="count.counted + ' / ' + count.lines.length"/>
+            <t t-set="title" t-value="this.countTitle"/>
+            <t t-set="progress" t-value="this.countProgress"/>
             <t t-set="subtitle" t-value="this.labels.inventoryCountSubtitle"/>
         </t>
         <t t-call="om_stock_barcode.Feedback">
@@ -329,7 +350,15 @@
         </div>
         <t t-call="om_stock_barcode.Camera"/>
         <main class="o_om_barcode_body flex-grow-1 overflow-auto p-2">
-            <div t-if="!count.lines.length" class="text-center text-muted p-4">Nothing recorded here: scan what you find.</div>
+            <div t-if="count.can_review" class="d-flex justify-content-end mb-2">
+                <button class="btn btn-light o_om_barcode_review" t-on-click="() => this.reloadCount(!count.review)">
+                    <t t-if="count.review">Hide the recorded quantities</t>
+                    <t t-else="">Review with the recorded quantities</t>
+                </button>
+            </div>
+            <div t-if="count.list and !count.lines.length" class="text-center text-muted p-4">Everything in this list is counted and applied.</div>
+            <div t-elif="!count.lines.length" class="text-center text-muted p-4">Nothing recorded here: scan what you find.</div>
+            <div t-if="count.total > count.lines.length" class="text-muted small px-1 mb-2"><t t-out="count.lines.length"/> of <t t-out="count.total"/> lines shown.</div>
             <div class="o_om_barcode_cards">
             <div t-foreach="count.lines" t-as="line" t-key="line.id"
                  class="o_om_barcode_card o_om_barcode_line o_om_barcode_count_line" t-att-class="this.countClass(line)" t-att-data-line-id="line.id">
@@ -337,10 +366,14 @@
                     <div class="flex-grow-1 o_om_barcode_line_info">
                         <div class="o_om_barcode_card_title" t-out="line.product.name"/>
                         <div class="o_om_barcode_line_tags">
-                            <span t-if="line.location.id !== count.location.id" class="o_om_barcode_tag"><i class="oi" data-icon="location_on"/> <t t-out="line.location.name"/></span>
+                            <span t-if="count.list or line.location.id !== count.location.id" class="o_om_barcode_tag"><i class="oi" data-icon="location_on"/> <t t-out="line.location.name"/></span>
                             <span t-if="line.lot" class="o_om_barcode_tag o_om_barcode_tag_lot"><i class="oi" data-icon="label"/> <t t-out="line.lot"/></span>
                             <span t-if="line.package" class="o_om_barcode_tag"><i class="oi" data-icon="archive"/> <t t-out="line.package"/></span>
-                            <span class="o_om_barcode_tag">On hand <t t-out="this.fmt(line.quantity)"/></span>
+                            <span t-if="!count.blind" class="o_om_barcode_tag">On hand <t t-out="this.fmt(line.quantity)"/></span>
+                            <span t-if="line.status === 'recount'" class="o_om_barcode_tag o_om_barcode_tag_missing">Count again</span>
+                            <span t-if="line.status === 'submitted'" class="o_om_barcode_tag o_om_barcode_tag_lot">To approve</span>
+                            <span t-if="line.first !== null and (line.status === 'recounted' or line.status === 'submitted') and line.first" class="o_om_barcode_tag">First count <t t-out="this.fmt(line.first)"/></span>
+                            <span t-if="count.review and line.user" class="o_om_barcode_tag"><i class="oi" data-icon="person"/> <t t-out="line.user"/></span>
                             <span t-if="line.counted !== null and line.diff" class="o_om_barcode_tag o_om_barcode_tag_diff">
                                 <t t-out="(line.diff > 0 ? '+' : '') + this.fmt(line.diff)"/>
                             </span>
@@ -365,8 +398,12 @@
                     <button class="btn btn-light flex-grow-1 o_om_barcode_plus" t-on-click="() => this.changeCount(line, 1)" aria-label="Plus one" title="Plus one">
                         <i class="oi" data-icon="add"/>
                     </button>
-                    <button class="btn btn-light flex-grow-1 o_om_barcode_same" t-on-click="() => this.setCount(line.id, line.quantity)" title="Counted as on hand">
+                    <button t-if="!count.blind" class="btn btn-light flex-grow-1 o_om_barcode_same" t-on-click="() => this.setCount(line.id, line.quantity)" title="Counted as on hand">
                         <i class="oi" data-icon="check"/> <t t-out="this.fmt(line.quantity)"/>
+                    </button>
+                    <button t-elif="line.counted === null" class="btn btn-light flex-grow-1 o_om_barcode_same o_om_barcode_zero" t-on-click="() => this.setCount(line.id, 0)" title="Nothing found">0</button>
+                    <button t-if="count.can_approve and line.status === 'submitted'" class="btn btn-light flex-grow-1 o_om_barcode_same o_om_barcode_again" t-on-click="() => this.countAgain(line)" title="Send back to be counted again">
+                        <i class="oi" data-icon="refresh"/>
                     </button>
                 </div>
             </div>
@@ -375,7 +412,8 @@
         <t t-call="om_stock_barcode.Footer">
             <t t-set="placeholder" t-value="this.labels.placeholderCount"/>
             <button class="btn btn-primary o_om_barcode_apply" t-on-click="() => this.applyCount()">
-                Apply<t t-if="count.differences"> (<t t-out="count.differences"/>)</t>
+                <t t-if="count.send">Send</t>
+                <t t-else="">Apply<t t-if="count.differences"> (<t t-out="count.differences"/>)</t></t>
             </button></t>
     </t>
 
@@ -425,6 +463,12 @@
                     <t t-if="result.kind === 'package'">
                         <div class="text-muted small"><t t-out="result.package.location"/> <t t-if="result.package.type">- <t t-out="result.package.type"/></t></div>
                     </t>
+                    <div t-if="result[result.kind]?.id" class="d-flex flex-wrap gap-2 mt-2 o_om_barcode_labels">
+                        <button class="btn btn-light" t-on-click="() => this.printLabel(result.kind, result[result.kind].id)">
+                            <i class="oi me-1" data-icon="print"/>Print label
+                        </button>
+                        <button t-if="result.kind === 'lot' or result.kind === 'package'" class="btn btn-light" t-on-click="() => this.printLabel(result.kind, result[result.kind].id, 'zpl')" title="For label printers">ZPL</button>
+                    </div>
                 </div>
                 <t t-if="result.quants">
                     <h6 class="o_om_barcode_group mt-3 mb-1 px-1">
