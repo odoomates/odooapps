@@ -167,7 +167,9 @@ export function omApplyReceiptDesign(data, omr, order, config) {
         const qty = lineData.qty;
         let qtyText = Number.isInteger(qty) ? String(qty) : qty.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
         qtyText = qtyText.replace(".", decimalPoint);
-        const uom = lineData.product_uom_name || "";
+        // the unit of the line as the POS gives it, so that a unit other than the product's is shown
+        const orderLine = order.lines?.find((line) => line.uuid === lineData.uuid);
+        const uom = orderLine?.getUnit?.()?.name || lineData.product_uom_name || "";
         let price = lineData.unit_price || "";
         let total = lineData.price_subtotal_incl || "";
         if (strip) {
