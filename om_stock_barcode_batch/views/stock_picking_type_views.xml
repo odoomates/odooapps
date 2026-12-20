@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_type_form_om_barcode_batch" model="ir.ui.view">
+        <field name="name">stock.picking.type.form.om.barcode.batch</field>
+        <field name="model">stock.picking.type</field>
+        <field name="inherit_id" ref="om_stock_barcode.view_picking_type_form_om_barcode"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='om_barcode_allow_unplanned']" position="after">
+                <field name="om_barcode_cluster" invisible="code == 'incoming'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

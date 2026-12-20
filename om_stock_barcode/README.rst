@@ -49,13 +49,27 @@ Inventory count
   listed), then the products and their lots; scan a shelf or a package inside
   it to count there.
 * The counted and the recorded quantity side by side, with the difference.
-* Apply: the inventory adjustment of Inventory, with its conflict check.
+* Apply: the inventory adjustment of Inventory, with its conflict check. Stock
+  that moves during the count is not lost: the line is a conflict to decide, or
+  to count again.
+* Count lists (Inventory > Operations > Count Lists): what to count, by location,
+  product category, value class (A, B or C) or never counted, and by whom. The
+  list is opened in the app and is done with its last line, also when
+  Odoo removes the last lines because they have no stock anymore.
+* Blind count: the count screen does not show the recorded quantity.
+* Second count: a line too far from the recorded quantity, above a tolerance,
+  must be counted again before it is applied.
+* Approval: users without the right "Approve Inventory Counts" send their
+  counts; who has it reviews, sends a line back or applies. Inventory
+  administrators have the right.
 
 Lookup
 ======
 
 * Scan a product for its stock by location, a lot or serial number for where it
   is and its history, a location or a package for its contents.
+* Print the label of a product, a lot, a location or a package, or the labels
+  of a transfer: the label reports of Inventory, as PDF or ZPL.
 
 Settings
 ========
@@ -64,7 +78,8 @@ Settings
   scan the source location first, scan the destination location, put the
   products in a package, allow unplanned products.
 * Per company (Inventory > Configuration > Settings, Barcode): sounds and
-  vibration, camera button.
+  vibration, camera button, blind count, second count and its tolerance,
+  approval of the counts.
 
 Usage
 =====
