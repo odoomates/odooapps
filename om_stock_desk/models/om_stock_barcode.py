@@ -7,9 +7,16 @@ from odoo.tools import SQL
 
 PAGE = 60
 
+# The orders a transfer can come from, by the apps installed: a path is used only when its fields exist.
+ORDER_PATHS = ('sale_id', 'purchase_id', 'pos_order_id', 'repair_ids', 'production_group_id.production_ids')
+
 
 class DeskQuestion(Exception):
     """The validation opened a window: it is undone, the transfer waits for its own screen."""
+
+
+class DeskAnswer(Exception):
+    """A question for the desk before anything is saved: what was done so far is undone."""
 
 
 class OmStockBarcode(models.AbstractModel):
@@ -175,7 +182,7 @@ class OmStockBarcode(models.AbstractModel):
         if res.get('picking_type'):
             return {'kind': 'operation', 'id': res['picking_type'].id}
         if res.get('picking'):
-            return {'kind': 'picking', 'name': res['picking'].name}
+            return self._desk_scan_picking(res['picking'])
         product, lot_name = res.get('product'), self._clean_lot_name(res.get('lot_name'))
         if not product and res.get('lots'):
             if len(res['lots'].product_id) > 1:
@@ -193,7 +200,30 @@ class OmStockBarcode(models.AbstractModel):
                 return self._feedback('error', self.env._(
                     "%s is not an internal location.", res['location'].complete_name))
             return {'kind': 'location', 'location': self._desk_location(res['location'])}
-        return self._feedback('error', self.env._("Unknown barcode: %s", barcode))
+        return self._desk_scan_origin(res['barcode']) or self._feedback(
+            'error', self.env._("Unknown barcode: %s", barcode))
+
+    @api.model
+    def _desk_scan_origin(self, barcode):
+        """The number of a purchase or a sale: the receipt or the delivery made for it."""
+        orders = self.env['stock.picking'].search(
+            self._desk_order_domain() & self._desk_order_ref_domain('=', barcode), limit=2) if barcode else False
+        if not orders:
+            return False
+        if len(orders) == 1:
+            return self._desk_scan_picking(orders)
+        return {'kind': 'origin', 'origin': barcode}
+
+    @api.model
+    def _desk_scan_picking(self, picking):
+        return {
+            'kind': 'picking',
+            'name': picking.name,
+            'id': picking.id,
+            'picking_type_id': picking.picking_type_id.id,
+            'code': picking.picking_type_code,
+            'open': picking.state in ('confirmed', 'waiting', 'assigned'),
+        }
 
     # ------------------------------------------------------------------
     # Quick transfer
@@ -285,38 +315,56 @@ class OmStockBarcode(models.AbstractModel):
         return missing
 
     @api.model
-    def desk_transfer(self, vals, shortage='ask'):
-        """Make a transfer and validate it. ``shortage``: 'ask' sends back what is missing and does nothing,
-        'available' moves what is free, 'all' moves everything, as a user who types the quantities in Inventory."""
+    def desk_transfer(self, vals, shortage='ask', extra='ask', backorder='ask'):
+        """Validate a transfer: with ``picking_id`` the open receipt or delivery of an order, with the quantities set
+        on its own lines, else a new transfer. ``shortage``: 'ask' sends back what is missing and does nothing,
+        'available' moves what is free, 'all' moves everything, as a user who types the quantities in Inventory.
+        ``extra``: 'ask' sends back the products the order does not expect, 'add' takes them. ``backorder``: 'ask'
+        sends back what is left of the order, 'yes' keeps it as a backorder, 'no' cancels it."""
+        order = False
         try:
             with self.env.cr.savepoint():
-                data = self._desk_prepare(vals)
-                missing = self._desk_missing(data)
-                if missing and shortage == 'ask':
-                    return {'missing': [{
-                        'product': row['line']['product'].display_name,
-                        'lot': row['line']['lot_name'],
-                        'uom': row['line']['product'].uom_id.name,
-                        'asked': row['line']['qty'],
-                        'on_hand': self._qty(row['on_hand'], row['line']['product'].uom_id),
-                        'free': self._qty(row['free'], row['line']['product'].uom_id),
-                    } for row in missing]}
-                if missing and shortage == 'available':
-                    for row in missing:
-                        row['line']['qty'] = row['line']['product'].uom_id.round(
-                            row['free'], rounding_method='DOWN')
-                    data['lines'] = [line for line in data['lines'] if line['qty'] > 0]
-                    if not data['lines']:
-                        raise UserError(self.env._("Nothing is free in %s.", data['source'].complete_name))
-                picking = self._desk_create(data, force=shortage == 'all')
-                # om_negative_dialog: with the negative stock app, its dialog instead of a refusal
-                action = picking.with_context(om_negative_dialog=True).button_validate()
+                if vals.get('picking_id'):
+                    order = self._desk_order(vals['picking_id'])
+                    data = self._desk_order_prepare(order, vals, extra)
+                else:
+                    data = self._desk_prepare(vals)
+                self._desk_shortage(data, shortage)
+                if order:
+                    picking = self._desk_order_fill(order, data, force=shortage == 'all')
+                    action = self._desk_order_validate(picking, backorder)
+                else:
+                    picking = self._desk_create(data, force=shortage == 'all')
+                    # om_negative_dialog: with the negative stock app, its dialog instead of a refusal
+                    action = picking.with_context(om_negative_dialog=True).button_validate()
+        except DeskAnswer as answer:
+            return answer.args[0]
         except UserError as error:
             return self._feedback('error', str(error.args[0]))
         result = self.desk_result(picking.id)
         if isinstance(action, dict):
             result['action'] = action
         return result
+
+    @api.model
+    def _desk_shortage(self, data, shortage):
+        """Not enough free stock: 'ask' sends back what is missing, 'available' keeps what is free."""
+        missing = self._desk_missing(data)
+        if missing and shortage == 'ask':
+            raise DeskAnswer({'missing': [{
+                'product': row['line']['product'].display_name,
+                'lot': row['line']['lot_name'],
+                'uom': row['line']['product'].uom_id.name,
+                'asked': row['line']['qty'],
+                'on_hand': self._qty(row['on_hand'], row['line']['product'].uom_id),
+                'free': self._qty(row['free'], row['line']['product'].uom_id),
+            } for row in missing]})
+        if missing and shortage == 'available':
+            for row in missing:
+                row['line']['qty'] = row['line']['product'].uom_id.round(row['free'], rounding_method='DOWN')
+            data['lines'] = [line for line in data['lines'] if line['qty'] > 0]
+            if not data['lines']:
+                raise UserError(self.env._("Nothing is free in %s.", data['source'].complete_name))
 
     @api.model
     def _desk_create(self, data, force=False):
@@ -393,8 +441,237 @@ class OmStockBarcode(models.AbstractModel):
         if picking.state != 'done':
             return self._feedback('info', self.env._("%s is not validated yet.", picking.name),
                                   picking_id=picking.id, done=False)
-        return self._feedback('success', self.env._("%s is done.", picking.name),
-                              picking_id=picking.id, name=picking.name, done=True, sound='done')
+        message = self.env._("%s is done.", picking.name)
+        if picking.backorder_ids:
+            message = self.env._("%(picking)s is done. Backorder: %(backorders)s.", picking=picking.name,
+                                 backorders=', '.join(picking.backorder_ids.mapped('name')))
+        return self._feedback('success', message, picking_id=picking.id, name=picking.name, done=True, sound='done')
+
+    # ------------------------------------------------------------------
+    # Receipts and deliveries of an order
+    # ------------------------------------------------------------------
+
+    @api.model
+    def _desk_order_domain(self):
+        """The open receipts and deliveries, of an order or not."""
+        return (Domain('state', 'in', ('confirmed', 'waiting', 'assigned'))
+                & Domain('company_id', 'in', self.env.companies.ids)
+                & Domain('picking_type_id.code', 'in', ('incoming', 'outgoing')))
+
+    @api.model
+    def _desk_order_paths(self):
+        """The order paths of ORDER_PATHS whose fields exist on the transfers, with the model of their orders."""
+        paths = []
+        for path in ORDER_PATHS:
+            model = self.env['stock.picking']
+            for name in path.split('.'):
+                field = model._fields.get(name)
+                if not field or not field.relational:
+                    break
+                model = self.env[field.comodel_name]
+            else:
+                paths.append((path, model))
+        return paths
+
+    @api.model
+    def _desk_order_ref_domain(self, operator, value):
+        """The transfers whose source document, or the number of one of their orders, matches. The orders are
+        searched as superuser: a warehouse user may scan the number of an order they cannot open."""
+        domain = Domain('origin', operator, value)
+        for path, model in self._desk_order_paths():
+            orders = model.sudo()._search(Domain(model._rec_name or 'display_name', operator, value))
+            domain |= Domain('id', 'in', self.env['stock.picking'].sudo()._search(Domain(path, 'in', orders)))
+        return domain
+
+    @api.model
+    def _desk_order_ref(self, picking):
+        """The numbers of the orders of a transfer (sale, purchase, POS, repair, manufacturing), else its source
+        document."""
+        names = []
+        for path, _model in self._desk_order_paths():
+            for order in picking.sudo().mapped(path):
+                names.append(order.display_name)
+        return ', '.join(dict.fromkeys(names)) or picking.origin or ''
+
+    @api.model
+    def desk_orders(self, picking_type_id, search=''):
+        """The open transfers of an operation, to take the goods of an order on its own transfer."""
+        domain = self._desk_order_domain() & Domain('picking_type_id', '=', picking_type_id)
+        if search:
+            domain &= (self._desk_order_ref_domain('ilike', search) | Domain('name', 'ilike', search)
+                       | Domain('partner_id', 'ilike', search) | Domain('product_id', 'ilike', search))
+        pickings = self.env['stock.picking'].search(domain, order='priority desc, scheduled_date, id', limit=50)
+        rows = self._picking_list_data(pickings)
+        for row, picking in zip(rows, pickings, strict=True):
+            row.update(
+                origin=self._desk_order_ref(picking),
+                started=self._desk_is_started(picking),
+                date=fields.Datetime.to_string(fields.Datetime.context_timestamp(self, picking.scheduled_date))
+                if picking.scheduled_date else '')
+        return rows
+
+    @api.model
+    def _desk_order(self, picking_id):
+        """The open receipt or delivery the desk works on, refused when somebody started it."""
+        picking = self._get_picking(picking_id)
+        if picking.picking_type_code not in ('incoming', 'outgoing') or picking.state not in (
+                'confirmed', 'waiting', 'assigned'):
+            raise UserError(self.env._("%s is not open anymore.", picking.name))
+        if self._desk_is_started(picking):
+            raise UserError(self.env._("Somebody started it: finish it in its own screen."))
+        return picking
+
+    @api.model
+    def _desk_expected(self, picking):
+        """What the transfer still expects of each product, in the unit of the product."""
+        expected = {}
+        for move in picking.move_ids.filtered(lambda move: move.state not in ('done', 'cancel')):
+            product = move.product_id
+            expected[product] = expected.get(product, 0.0) + move.uom_id._compute_quantity(
+                move.product_uom_qty, product.uom_id)
+        return expected
+
+    @api.model
+    def desk_order(self, picking_id):
+        """The transfer of an order for the cart: where, who, and what it expects."""
+        try:
+            picking = self._desk_order(picking_id)
+        except UserError as error:
+            return self._feedback('error', str(error.args[0]))
+        expected = self._desk_expected(picking)
+        products = self.env['product.product'].concat(*expected)
+        rows = self._desk_product_rows(products, picking.location_id.id)
+        return {
+            'id': picking.id,
+            'name': picking.name,
+            'origin': self._desk_order_ref(picking),
+            'picking_type_id': picking.picking_type_id.id,
+            'partner': {'id': picking.partner_id.id, 'name': picking.partner_id.display_name}
+            if picking.partner_id else False,
+            'date': fields.Datetime.to_string(fields.Datetime.context_timestamp(self, picking.scheduled_date))
+            if picking.scheduled_date else '',
+            'source': self._desk_location(picking.location_id),
+            'dest': self._desk_location(picking.location_dest_id),
+            'lines': [{'product': row, 'expected': self._qty(expected[product], product.uom_id)}
+                      for row, product in zip(rows, products, strict=True)],
+        }
+
+    @api.model
+    def _desk_order_prepare(self, picking, vals, extra):
+        """The checked values of the goods of an order. The lines of the products to move give back what they
+        hold, so that the stock check counts it."""
+        data = self._desk_prepare(dict(
+            vals, picking_type_id=picking.picking_type_id.id, location_id=picking.location_id.id,
+            location_dest_id=picking.location_dest_id.id))
+        data.update(source=picking.location_id, dest=picking.location_dest_id)
+        expected = self._desk_expected(picking)
+        asked = {}
+        for line in data['lines']:
+            asked[line['product']] = asked.get(line['product'], 0.0) + line['qty']
+        more = [(product, qty) for product, qty in asked.items()
+                if product.uom_id.compare(qty, expected.get(product, 0.0)) > 0]
+        if more and extra != 'add':
+            raise DeskAnswer({'extra': [{
+                'product': product.display_name,
+                'uom': product.uom_id.name,
+                'expected': self._qty(expected.get(product, 0.0), product.uom_id),
+                'asked': qty,
+            } for product, qty in more]})
+        picking.move_ids.filtered(lambda move: move.product_id in asked)._do_unreserve()
+        return data
+
+    @api.model
+    def _desk_order_fill(self, picking, data, force=False):
+        """The quantities on the lines of the transfer itself: a product it does not expect gets a move of its
+        own, as when a line is added in Inventory."""
+        lines = {}
+        for line in data['lines']:
+            lines.setdefault(line['product'], []).append(line)
+        for product, rows in lines.items():
+            moves = picking.move_ids.filtered(
+                lambda move, product=product: move.product_id == product and move.state not in ('done', 'cancel'))
+            if not moves:
+                moves = self.env['stock.move'].create({
+                    'picking_id': picking.id,
+                    'product_id': product.id,
+                    'product_uom_qty': sum(row['qty'] for row in rows),
+                    'uom_id': product.uom_id.id,
+                    'location_id': picking.location_id.id,
+                    'location_dest_id': picking.location_dest_id.id,
+                })
+                moves._action_confirm()
+                moves._do_unreserve()
+            filled = self.env['stock.move']
+            for move, row in self._desk_order_pieces(moves, rows):
+                if row['lot_name']:
+                    self._desk_lot_lines(move, row)
+                else:
+                    self._desk_order_take(move, row['qty'], force)
+                filled |= move
+            filled.picked = True
+        return picking
+
+    @api.model
+    def _desk_order_pieces(self, moves, rows):
+        """[(move, row)]: each move takes what it expects, the last one the rest."""
+        product = moves.product_id[:1]
+        room = {move: move.uom_id._compute_quantity(move.product_uom_qty, product.uom_id) for move in moves}
+        pieces = []
+        for row in rows:
+            left = row['qty']
+            for move in moves:
+                taken = left if move == moves[-1] else min(left, max(room[move], 0.0))
+                if product.uom_id.compare(taken, 0) > 0:
+                    pieces.append((move, dict(row, qty=taken)))
+                    room[move] -= taken
+                    left -= taken
+                if product.uom_id.compare(left, 0) <= 0:
+                    break
+        return pieces
+
+    @api.model
+    def _desk_order_take(self, move, qty, force):
+        """A quantity without a chosen lot: from the free stock as Inventory reserves it, the rest as typed."""
+        product = move.product_id
+        if not move._should_bypass_reservation():
+            qty -= move._update_reserved_quantity(qty, move.location_id, strict=False)
+            if product.uom_id.compare(qty, 0) > 0 and not force:
+                raise UserError(self.env._(
+                    "The stock of %s changed in the meantime: check the quantities and try again.",
+                    product.display_name))
+        if product.uom_id.compare(qty, 0) > 0:
+            self.env['stock.move.line'].create({
+                'move_id': move.id,
+                'picking_id': move.picking_id.id,
+                'product_id': product.id,
+                'uom_id': product.uom_id.id,
+                'quantity': qty,
+                'location_id': move.location_id.id,
+                'location_dest_id': move.location_dest_id.id,
+            })._apply_putaway_strategy()
+
+    @api.model
+    def _desk_order_validate(self, picking, backorder):
+        """Validate the transfer of an order. Less than expected: the choice of Inventory, a backorder or not,
+        asked on the desk first, then made with the window of Inventory."""
+        picking = picking.with_context(om_negative_dialog=True)
+        action = picking.button_validate()
+        if not isinstance(action, dict) or action.get('res_model') != 'stock.backorder.confirmation':
+            return action
+        if backorder == 'ask':
+            raise DeskAnswer({'backorder': [{
+                'product': move.product_id.display_name,
+                'uom': move.uom_id.name,
+                'expected': self._qty(move.product_uom_qty, move.uom_id),
+                'done': self._qty(self._desk_picked(move), move.uom_id),
+            } for move in picking.move_ids if move.state not in ('done', 'cancel')
+                and move.uom_id.compare(self._desk_picked(move), move.product_uom_qty) < 0]})
+        wizard = self.env['stock.backorder.confirmation'].with_context(**action['context']).create({})
+        return wizard.process() if backorder == 'yes' else wizard.process_cancel_backorder()
+
+    @api.model
+    def _desk_picked(self, move):
+        return move._get_picked_quantity() if move.picked else 0.0
 
     # ------------------------------------------------------------------
     # Ready transfers
@@ -407,12 +684,13 @@ class OmStockBarcode(models.AbstractModel):
         if picking_type_id:
             domain &= Domain('picking_type_id', '=', picking_type_id)
         if search:
-            domain &= (Domain('name', 'ilike', search) | Domain('origin', 'ilike', search)
+            domain &= (Domain('name', 'ilike', search) | self._desk_order_ref_domain('ilike', search)
                        | Domain('partner_id', 'ilike', search) | Domain('product_id', 'ilike', search))
         pickings = self.env['stock.picking'].search(domain, order='priority desc, scheduled_date, id', limit=200)
         rows = self._picking_list_data(pickings)
         for row, picking in zip(rows, pickings, strict=True):
             row.update(
+                origin=self._desk_order_ref(picking),
                 started=self._desk_is_started(picking),
                 short=self._desk_is_short(picking),
                 date=fields.Datetime.to_string(fields.Datetime.context_timestamp(self, picking.scheduled_date))
