@@ -136,7 +136,8 @@ export function omReceiptValues(data, basic = false) {
         }
         const comboChild = Boolean(line.comboParent);
         const qtyText = line.qty || "";
-        const uom = line.unit || "";
+        // the unit of the line as the POS gives it, so that a unit other than the product's is shown
+        const uom = extra.unit || line.unit || "";
         const showUom = Boolean(uom);
         const hasDiscount = Boolean(line.discount) && line.discount !== "0";
         const info = {
