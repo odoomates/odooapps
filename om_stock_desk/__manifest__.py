@@ -1,6 +1,6 @@
 {
     'name': 'Warehouse Desk - Product Grid for Inventory',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Supply Chain/Inventory',
     'summary': 'A desktop screen for the warehouse: products with photo, on hand, reserved and free stock, quick '
                'transfers, receipts and deliveries, many transfers validated at once, the work of the day',
