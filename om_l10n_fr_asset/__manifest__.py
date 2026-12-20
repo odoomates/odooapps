@@ -1,6 +1,6 @@
 {
     'name': 'France - Derogatory Depreciation (Amortissement Dérogatoire)',
-    'version': '20.0.1.0.3',
+    'version': '20.0.1.0.4',
     'category': 'Accounting/Localizations',
     'summary': 'French amortissement dérogatoire for Odoo Mates assets: fiscal depreciation plan, degressive '
                'coefficients, dotations and reprises on accounts 145, 6872 and 7872, tableau des amortissements '
