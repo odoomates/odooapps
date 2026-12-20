@@ -43,6 +43,7 @@ export function omReceiptSource(order) {
                 attributes,
                 default_code: product?.default_code || false,
                 qty: line.qty,
+                unit: line.get_unit?.()?.name || "",
                 combo_child: Boolean(line.combo_parent_id),
             };
         }),
