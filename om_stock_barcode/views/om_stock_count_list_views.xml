@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_stock_count_list_view_form" model="ir.ui.view">
+        <field name="name">om.stock.count.list.form</field>
+        <field name="model">om.stock.count.list</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_open" type="object" string="Prepare" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_count" type="object" string="Count" class="btn-primary" invisible="state != 'open'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('draft', 'open')"
+                            confirm="The quantities counted and not applied yet are dropped. Cancel this count list?"/>
+                    <button name="action_draft" type="object" string="Set to Draft" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,open,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_lines" type="object" class="oe_stat_button" icon="checklist" invisible="state != 'open'">
+                            <field name="line_count" widget="statinfo" string="Lines"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="location_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="user_ids" widget="many2many_tags" readonly="state in ('done', 'cancel')" options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="category_ids" widget="many2many_tags" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="abc_class" readonly="state != 'draft'"/>
+                            <field name="abc_basis" invisible="not abc_class" readonly="state != 'draft'"/>
+                            <field name="never_counted" readonly="state != 'draft'"/>
+                            <field name="max_lines" readonly="state != 'draft'"/>
+                        </group>
+                        <group string="Progress" invisible="state not in ('open', 'done')">
+                            <field name="counted_count" invisible="state != 'open'"/>
+                            <field name="submitted_count" invisible="state != 'open'"/>
+                            <field name="applied_count"/>
+                            <field name="applied_diff_count"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_stock_count_list_view_list" model="ir.ui.view">
+        <field name="name">om.stock.count.list.list</field>
+        <field name="model">om.stock.count.list</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="date"/>
+                <field name="location_id"/>
+                <field name="user_ids" widget="many2many_tags"/>
+                <field name="line_count"/>
+                <field name="counted_count"/>
+                <field name="submitted_count"/>
+                <field name="applied_count" optional="show"/>
+                <field name="applied_diff_count" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'open'" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_stock_count_list_view_search" model="ir.ui.view">
+        <field name="name">om.stock.count.list.search</field>
+        <field name="model">om.stock.count.list</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="location_id"/>
+                <field name="user_ids"/>
+                <filter name="open" string="To Count" domain="[('state', 'in', ('draft', 'open'))]"/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_stock_count_list" model="ir.actions.act_window">
+        <field name="name">Count Lists</field>
+        <field name="res_model">om.stock.count.list</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Prepare a count list</p>
+            <p>Choose what to count (a location, categories, a value class, what was never counted) and who counts it in the Barcode app.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_om_stock_count_list" action="action_om_stock_count_list"
+              parent="stock.menu_stock_adjustments" groups="stock.group_stock_manager" sequence="35"/>
+</odoo>

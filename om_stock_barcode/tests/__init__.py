@@ -1,1 +1,1 @@
-from . import test_om_stock_barcode_count
+from . import test_om_stock_barcode_count, test_om_stock_barcode_count_list
