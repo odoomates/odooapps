@@ -1,6 +1,6 @@
 {
     'name': 'Barcode Scanning for Inventory',
-    'version': '18.0.1.0.2',
+    'version': '18.0.1.0.3',
     'category': 'Inventory/Inventory',
     'summary': 'Scan receipts, deliveries, internal transfers and inventory counts on a phone, a tablet '
                'or a handheld scanner: lots, serial numbers, packages, locations, GS1 barcodes, camera '
