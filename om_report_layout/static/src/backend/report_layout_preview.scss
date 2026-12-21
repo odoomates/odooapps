@@ -1,0 +1,61 @@
+.o_om_rl_preview_col .o_om_rl_preview_sticky {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 190px);
+    min-height: 420px;
+    > .o_field_widget {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+}
+
+@include media-breakpoint-down(lg) {
+    .o_om_rl_preview_col .o_om_rl_preview_sticky {
+        position: static;
+        height: 85vh;
+        margin-top: 1rem;
+    }
+}
+
+.o_om_rl_preview {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    .o_om_rl_frame {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .o_om_rl_viewport {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        padding: 12px;
+        background-color: $gray-200;
+        border-radius: 8px;
+    }
+    .o_om_rl_stage {
+        margin: 0 auto;
+        overflow: hidden;
+    }
+    .o_om_rl_iframe {
+        display: block;
+        border: 0;
+        background-color: #ffffff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        transform-origin: 0 0;
+    }
+}
+
+// the designer uses the width of the window: the preview sits next to the settings
+.o_om_rl_form .o_form_sheet_bg > .o_form_sheet {
+    max-width: none;
+}

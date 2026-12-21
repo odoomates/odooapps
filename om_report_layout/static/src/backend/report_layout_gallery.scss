@@ -1,0 +1,129 @@
+// the gallery shows A4 pages: a dialog nearly as large as the window
+.modal-dialog:has(.o_om_rl_gallery) {
+    width: 96vw;
+    max-width: 1240px;
+    @media (min-width: 1900px) {
+        max-width: 1840px;
+    }
+}
+
+.o_om_rl_gallery {
+    .o_om_rl_gallery_search {
+        max-width: 220px;
+    }
+    .o_om_rl_gallery_grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        max-height: 76vh;
+        overflow-y: auto;
+        padding: 4px;
+    }
+    .o_om_rl_gallery_card {
+        border: 1px solid $border-color;
+        border-radius: 8px;
+        padding: 8px;
+        cursor: pointer;
+        background-color: $o-view-background-color;
+        &:hover,
+        &:focus {
+            border-color: $o-brand-primary;
+            box-shadow: 0 0 0 2px rgba($o-brand-primary, 0.25);
+            outline: none;
+        }
+    }
+    @media (min-width: 1900px) {
+        .o_om_rl_gallery_grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    @media (max-width: 991.98px) {
+        .o_om_rl_gallery_grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+    .o_om_rl_gallery_thumb {
+        position: relative;
+        aspect-ratio: 794 / 640;
+        overflow: hidden;
+        border-radius: 4px;
+        background-color: #f3f3f3;
+        border: 1px solid $border-color;
+        iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 794px;
+            height: 640px;
+            border: 0;
+            background-color: #ffffff;
+            pointer-events: none;
+            transform: scale(var(--om-rl-scale, 0.5));
+            transform-origin: top left;
+        }
+    }
+    .o_om_rl_gallery_empty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        padding: 8px;
+        text-align: center;
+    }
+    .o_om_rl_gallery_blank {
+        aspect-ratio: auto;
+        height: 160px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #ffffff;
+        border-style: dashed;
+    }
+    .o_om_rl_gallery_skeleton {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6%;
+        padding: 4% 6%;
+        background-color: #ffffff;
+        animation: o_om_rl_pulse 1.4s ease-in-out infinite;
+        > div {
+            background-color: #eceff3;
+            border-radius: 3px;
+        }
+        .o_om_rl_sk_header {
+            height: 14%;
+        }
+        .o_om_rl_sk_line {
+            height: 4%;
+        }
+        .o_om_rl_sk_footer {
+            height: 6%;
+            margin-top: auto;
+        }
+    }
+    @keyframes o_om_rl_pulse {
+        50% {
+            opacity: 0.55;
+        }
+    }
+    .o_om_rl_gallery_name {
+        font-weight: bold;
+        margin-top: 6px;
+    }
+    .o_om_rl_gallery_desc {
+        font-size: 0.85em;
+        line-height: 1.3;
+        min-height: 2.6em;
+    }
+    .o_om_rl_gallery_tags .badge {
+        margin: 2px 2px 0 0;
+        font-weight: normal;
+    }
+}
+
+// the gallery dialog has no footer button (choosing a card closes it)
+.modal-content:has(.o_om_rl_gallery) .modal-footer {
+    display: none;
+}
