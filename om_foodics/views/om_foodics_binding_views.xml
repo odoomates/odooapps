@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_foodics_branch_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.branch.list</field>
+        <field name="model">om.foodics.branch</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0">
+                <field name="backend_id" readonly="1"/>
+                <field name="name" readonly="1"/>
+                <field name="reference" readonly="1"/>
+                <field name="external_id" optional="hide"/>
+                <field name="import_orders"/>
+                <field name="record_id" options="{'no_create': True}"/>
+                <field name="warehouse_id" options="{'no_create': True}"/>
+                <field name="pricelist_id" optional="hide"/>
+                <field name="last_day"/>
+                <field name="company_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_product_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.product.list</field>
+        <field name="model">om.foodics.product</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="name"/>
+                <field name="kind"/>
+                <field name="sku"/>
+                <field name="group" optional="show"/>
+                <field name="record_id"/>
+                <field name="owned" optional="show"/>
+                <field name="external_id" optional="hide"/>
+                <field name="sync_date" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_product_view_search" model="ir.ui.view">
+        <field name="name">om.foodics.product.search</field>
+        <field name="model">om.foodics.product</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="sku"/>
+                <field name="record_id"/>
+                <field name="external_id"/>
+                <filter string="Products" name="filter_product" domain="[('kind', '=', 'product')]"/>
+                <filter string="Modifier Options" name="filter_option" domain="[('kind', '=', 'option')]"/>
+                <filter string="Combos" name="filter_combo" domain="[('kind', '=', 'combo')]"/>
+                <filter string="Charges" name="filter_charge" domain="[('kind', '=', 'charge')]"/>
+                <group>
+                    <filter string="Kind" name="group_kind" context="{'group_by': 'kind'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_foodics_customer_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.customer.list</field>
+        <field name="model">om.foodics.customer</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="name"/>
+                <field name="record_id"/>
+                <field name="house_balance" sum="Total"/>
+                <field name="external_id" optional="hide"/>
+                <field name="sync_date" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_customer_view_search" model="ir.ui.view">
+        <field name="name">om.foodics.customer.search</field>
+        <field name="model">om.foodics.customer</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="record_id"/>
+                <field name="external_id"/>
+                <filter string="With a Balance" name="filter_balance" domain="[('house_balance', '!=', 0)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_foodics_order_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.order.list</field>
+        <field name="model">om.foodics.order</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="business_date"/>
+                <field name="branch_id"/>
+                <field name="name" string="Foodics Reference"/>
+                <field name="kind"/>
+                <field name="record_id"/>
+                <field name="foodics_total" sum="Total"/>
+                <field name="adjustment" sum="Total" optional="show"/>
+                <field name="external_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_order_view_search" model="ir.ui.view">
+        <field name="name">om.foodics.order.search</field>
+        <field name="model">om.foodics.order</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Foodics Reference"/>
+                <field name="record_id"/>
+                <field name="branch_id"/>
+                <field name="external_id"/>
+                <filter string="Returns" name="filter_return" domain="[('kind', '=', 'return')]"/>
+                <filter string="With an Adjustment" name="filter_adjustment" domain="[('adjustment', '!=', 0)]"/>
+                <group>
+                    <filter string="Business Day" name="group_date" context="{'group_by': 'business_date:day'}"/>
+                    <filter string="Branch" name="group_branch" context="{'group_by': 'branch_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_foodics_session_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.session.list</field>
+        <field name="model">om.foodics.session</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="business_date"/>
+                <field name="branch_id"/>
+                <field name="name"/>
+                <field name="kind"/>
+                <field name="record_id"/>
+                <field name="opened_at" optional="show"/>
+                <field name="closed_at" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="cash_expected" optional="hide" invisible="not till_counted"/>
+                <field name="cash_counted" optional="show" invisible="not till_counted"/>
+                <field name="cash_difference" optional="show" invisible="not till_counted"
+                       decoration-danger="cash_difference &lt; 0" decoration-success="cash_difference &gt; 0"/>
+                <field name="till_counted" column_invisible="True"/>
+                <field name="session_state"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_day_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.day.list</field>
+        <field name="model">om.foodics.day</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" decoration-danger="state == 'diff'" decoration-muted="state == 'todo'">
+                <field name="business_date"/>
+                <field name="branch_id"/>
+                <field name="foodics_count"/>
+                <field name="foodics_return_count" optional="show"/>
+                <field name="skipped_count" optional="show"/>
+                <field name="odoo_count"/>
+                <field name="foodics_total" sum="Total"/>
+                <field name="odoo_total" sum="Total"/>
+                <field name="difference" sum="Total"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-danger="state == 'diff'"/>
+                <button name="action_open_orders" type="object" string="Orders" icon="fa-list"/>
+                <button name="action_resync" type="object" string="Import Again" icon="fa-refresh"
+                        groups="om_connector_base.group_om_connector_manager"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_day_view_search" model="ir.ui.view">
+        <field name="name">om.foodics.day.search</field>
+        <field name="model">om.foodics.day</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="branch_id"/>
+                <field name="business_date"/>
+                <filter string="Differences" name="filter_diff" domain="[('state', '=', 'diff')]"/>
+                <filter string="Not Imported" name="filter_todo" domain="[('state', '=', 'todo')]"/>
+                <separator/>
+                <filter string="Business Day" name="filter_date" date="business_date"/>
+                <group>
+                    <filter string="Branch" name="group_branch" context="{'group_by': 'branch_id'}"/>
+                    <filter string="Month" name="group_month" context="{'group_by': 'business_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_foodics_day_view_pivot" model="ir.ui.view">
+        <field name="name">om.foodics.day.pivot</field>
+        <field name="model">om.foodics.day</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="branch_id" type="row"/>
+                <field name="business_date" interval="month" type="col"/>
+                <field name="foodics_total" type="measure"/>
+                <field name="odoo_total" type="measure"/>
+                <field name="difference" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="om_foodics_day_view_graph" model="ir.ui.view">
+        <field name="name">om.foodics.day.graph</field>
+        <field name="model">om.foodics.day</field>
+        <field name="arch" type="xml">
+            <graph type="bar">
+                <field name="business_date" interval="day"/>
+                <field name="odoo_total" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="om_foodics_day_action" model="ir.actions.act_window">
+        <field name="name">Business Days</field>
+        <field name="res_model">om.foodics.day</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No business day imported yet</p>
+            <p>Each branch and business day imported from Foodics, its total in Foodics against Odoo.</p>
+        </field>
+    </record>
+
+    <record id="om_foodics_order_action" model="ir.actions.act_window">
+        <field name="name">Foodics Orders</field>
+        <field name="res_model">om.foodics.order</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="om_foodics_session_action" model="ir.actions.act_window">
+        <field name="name">Days and Tills</field>
+        <field name="res_model">om.foodics.session</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="om_foodics_product_action" model="ir.actions.act_window">
+        <field name="name">Foodics Products</field>
+        <field name="res_model">om.foodics.product</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="om_foodics_customer_action" model="ir.actions.act_window">
+        <field name="name">Foodics Customers</field>
+        <field name="res_model">om.foodics.customer</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="om_foodics_job_action" model="ir.actions.act_window">
+        <field name="name">Jobs</field>
+        <field name="res_model">om.connector.job</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('backend_model', '=', 'om.foodics.backend')]</field>
+        <field name="context">{'search_default_filter_todo_failed': 1}</field>
+    </record>
+
+    <record id="om_foodics_operation_wizard_action" model="ir.actions.server">
+        <field name="name">Run an Operation</field>
+        <field name="model_id" ref="om_connector_base.model_om_connector_operation_wizard"/>
+        <field name="group_ids" eval="[Command.link(ref('om_connector_base.group_om_connector_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = model._action_open('om.foodics.backend')</field>
+    </record>
+
+    <menuitem id="om_foodics_menu_root" name="Foodics" web_icon="om_foodics,static/description/icon.png"
+              groups="om_connector_base.group_om_connector_user" sequence="44"/>
+    <menuitem id="om_foodics_menu_accounts" name="Accounts" parent="om_foodics_menu_root"
+              action="om_foodics_backend_action" sequence="1"/>
+    <menuitem id="om_foodics_menu_days" name="Business Days" parent="om_foodics_menu_root"
+              action="om_foodics_day_action" sequence="10"/>
+    <menuitem id="om_foodics_menu_links" name="Links" parent="om_foodics_menu_root" sequence="20"/>
+    <menuitem id="om_foodics_menu_orders" name="Orders" parent="om_foodics_menu_links"
+              action="om_foodics_order_action" sequence="10"/>
+    <menuitem id="om_foodics_menu_sessions" name="Days and Tills" parent="om_foodics_menu_links"
+              action="om_foodics_session_action" sequence="15"/>
+    <menuitem id="om_foodics_menu_products" name="Products" parent="om_foodics_menu_links"
+              action="om_foodics_product_action" sequence="20"/>
+    <menuitem id="om_foodics_menu_customers" name="Customers" parent="om_foodics_menu_links"
+              action="om_foodics_customer_action" sequence="30"/>
+    <menuitem id="om_foodics_menu_operations" name="Operations" parent="om_foodics_menu_root" sequence="70"/>
+    <menuitem id="om_foodics_menu_operation_wizard" name="Run an Operation" parent="om_foodics_menu_operations"
+              action="om_foodics_operation_wizard_action" sequence="5"/>
+    <menuitem id="om_foodics_menu_jobs" name="Jobs" parent="om_foodics_menu_operations"
+              action="om_foodics_job_action" sequence="10"/>
+    <menuitem id="om_foodics_menu_mismatches" name="Mismatches" parent="om_foodics_menu_operations"
+              action="om_connector_base.om_connector_mismatch_action" sequence="20"/>
+</odoo>
