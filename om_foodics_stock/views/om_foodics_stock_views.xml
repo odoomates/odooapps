@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_foodics_inventory_item_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.inventory.item.list</field>
+        <field name="model">om.foodics.inventory.item</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="name" string="Foodics Item"/>
+                <field name="sku" optional="show"/>
+                <field name="record_id"/>
+                <field name="storage_unit" optional="show"/>
+                <field name="storage_uom_id" optional="show"/>
+                <field name="ingredient_unit" optional="hide"/>
+                <field name="factor" optional="hide"/>
+                <field name="owned" optional="hide"/>
+                <field name="external_id" optional="hide"/>
+                <field name="sync_date" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_inventory_item_view_search" model="ir.ui.view">
+        <field name="name">om.foodics.inventory.item.search</field>
+        <field name="model">om.foodics.inventory.item</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="sku"/>
+                <field name="record_id"/>
+                <filter string="Made by the Import" name="filter_owned" domain="[('owned', '=', True)]"/>
+                <group>
+                    <filter string="Account" name="group_backend" context="{'group_by': 'backend_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_foodics_inventory_item_action" model="ir.actions.act_window">
+        <field name="name">Foodics Inventory Items</field>
+        <field name="res_model">om.foodics.inventory.item</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Foodics inventory item imported yet</p>
+            <p>Import the inventory items of a Foodics account: each becomes a product tracked in stock.</p>
+        </field>
+    </record>
+
+    <record id="om_foodics_stock_transaction_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.stock.transaction.list</field>
+        <field name="model">om.foodics.stock.transaction</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" decoration-warning="state == 'skipped'">
+                <header>
+                    <button name="action_import_again" type="object" string="Import Again"
+                            groups="om_connector_base.group_om_connector_manager"/>
+                </header>
+                <field name="business_date"/>
+                <field name="name" string="Reference"/>
+                <field name="kind"/>
+                <field name="location_name"/>
+                <field name="move_count" string="Moves"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-warning="state == 'skipped'"/>
+                <field name="note" optional="show"/>
+                <field name="external_id" optional="hide"/>
+                <button name="action_open_moves" type="object" string="Moves" icon="fa-exchange"
+                        invisible="not move_count"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_stock_transaction_view_search" model="ir.ui.view">
+        <field name="name">om.foodics.stock.transaction.search</field>
+        <field name="model">om.foodics.stock.transaction</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="location_name"/>
+                <filter string="Not Imported" name="filter_skipped" domain="[('state', '=', 'skipped')]"/>
+                <group>
+                    <filter string="Kind" name="group_kind" context="{'group_by': 'kind'}"/>
+                    <filter string="Branch or Warehouse" name="group_location" context="{'group_by': 'location_name'}"/>
+                    <filter string="Business Day" name="group_date" context="{'group_by': 'business_date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_foodics_stock_transaction_action" model="ir.actions.act_window">
+        <field name="name">Foodics Stock Transactions</field>
+        <field name="res_model">om.foodics.stock.transaction</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Foodics stock transaction imported yet</p>
+            <p>The closed transfers, waste, production and counts of Foodics become Odoo stock moves.</p>
+        </field>
+    </record>
+
+    <record id="om_foodics_warehouse_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.warehouse.list</field>
+        <field name="model">om.foodics.warehouse</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" editable="bottom">
+                <field name="name" readonly="1"/>
+                <field name="reference" readonly="1"/>
+                <field name="record_id" options="{'no_create': True}"/>
+                <field name="deleted" optional="hide"/>
+                <field name="company_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_warehouse_action" model="ir.actions.act_window">
+        <field name="name">Foodics Warehouses</field>
+        <field name="res_model">om.foodics.warehouse</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Foodics warehouse imported yet</p>
+            <p>The warehouses and central kitchens of Foodics, with their Odoo warehouse.</p>
+        </field>
+    </record>
+
+    <record id="om_foodics_backend_view_form_stock" model="ir.ui.view">
+        <field name="name">om.foodics.backend.form.stock</field>
+        <field name="model">om.foodics.backend</field>
+        <field name="inherit_id" ref="om_foodics.om_foodics_backend_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_open_days']" position="before">
+                <button name="action_open_inventory_items" type="object" class="oe_stat_button" icon="fa-cubes">
+                    <field name="inventory_item_count" widget="statinfo" string="Inventory Items"/>
+                </button>
+                <button name="action_open_stock_transactions" type="object" class="oe_stat_button" icon="fa-exchange">
+                    <field name="stock_transaction_count" widget="statinfo" string="Stock Moves"/>
+                </button>
+            </xpath>
+            <xpath expr="//page[@name='sales']" position="after">
+                <page string="Inventory" name="inventory">
+                    <div class="mb-2" invisible="state != 'connected' or mode == 'switched'">
+                        <button name="action_import_inventory" type="object" string="Import the Inventory Items"
+                                class="btn-secondary"/>
+                        <button name="action_import_stock" type="object" string="Import the Stock Moves"
+                                class="btn-secondary ms-2"/>
+                        <button name="action_stock_levels" type="object" string="Set the Stock to the Foodics Levels"
+                                class="btn-secondary ms-2" invisible="mode != 'connector'"
+                                groups="om_connector_base.group_om_connector_manager"
+                                confirm="The Odoo stock of every branch and warehouse is adjusted to the levels Foodics gives now, dated today. Continue?"/>
+                    </div>
+                    <group>
+                        <group string="Inventory" name="inventory_settings">
+                            <field name="stock_auto_import" readonly="mode == 'switched'"/>
+                            <field name="last_inventory_import"/>
+                            <field name="stock_updated_after"/>
+                            <field name="stock_levels_at"/>
+                            <field name="stock_levels_date"/>
+                        </group>
+                        <div colspan="2" class="text-muted">
+                            Foodics inventory items become products tracked in stock (linked by SKU or barcode).
+                            The closed transfers, waste, production and counts of Foodics become stock moves on
+                            their business day. The stock levels are set only when you ask for it: on the cutover
+                            day of a switch, or with the button above.
+                        </div>
+                    </group>
+                    <field name="warehouse_ids" nolabel="1" readonly="mode == 'switched'"
+                           invisible="not warehouse_ids">
+                        <list editable="bottom" create="0" delete="0">
+                            <field name="name" readonly="1"/>
+                            <field name="reference" readonly="1"/>
+                            <field name="record_id" options="{'no_create': True}"/>
+                            <field name="deleted" optional="hide"/>
+                            <field name="company_id" column_invisible="True"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+            <xpath expr="//field[@name='switch_stock_counted']" position="before">
+                <div colspan="2">
+                    <button name="action_switch_stock" type="object" string="Bring the Opening Stock"
+                            class="btn-primary" invisible="mode != 'switch'"
+                            confirm="The stock of every branch and warehouse is read from Foodics now and set in Odoo, dated on the cutover day. Continue?"/>
+                </div>
+                <field name="stock_levels_at"/>
+            </xpath>
+        </field>
+    </record>
+
+    <menuitem id="om_foodics_menu_inventory_items" name="Inventory Items" parent="om_foodics.om_foodics_menu_links"
+              action="om_foodics_inventory_item_action" sequence="50"/>
+    <menuitem id="om_foodics_menu_warehouses" name="Warehouses" parent="om_foodics.om_foodics_menu_links"
+              action="om_foodics_warehouse_action" sequence="52"/>
+    <menuitem id="om_foodics_menu_stock_transactions" name="Stock Transactions"
+              parent="om_foodics.om_foodics_menu_links" action="om_foodics_stock_transaction_action" sequence="55"/>
+</odoo>
