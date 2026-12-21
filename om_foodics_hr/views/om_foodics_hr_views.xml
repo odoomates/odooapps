@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_foodics_employee_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.employee.list</field>
+        <field name="model">om.foodics.employee</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="name" string="Foodics User"/>
+                <field name="record_id"/>
+                <field name="number" optional="show"/>
+                <field name="email" optional="show"/>
+                <field name="is_owner" optional="show"/>
+                <field name="branch_ids" widget="many2many_tags" optional="show"/>
+                <field name="owned" optional="hide"/>
+                <field name="external_id" optional="hide"/>
+                <field name="sync_date" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_employee_view_search" model="ir.ui.view">
+        <field name="name">om.foodics.employee.search</field>
+        <field name="model">om.foodics.employee</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="record_id"/>
+                <field name="email"/>
+                <filter string="Owners" name="filter_owner" domain="[('is_owner', '=', True)]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Account" name="group_backend" context="{'group_by': 'backend_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_foodics_employee_action" model="ir.actions.act_window">
+        <field name="name">Foodics Staff</field>
+        <field name="res_model">om.foodics.employee</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Foodics user imported yet</p>
+            <p>Import the staff from a Foodics account: each user becomes an employee who can log in to the
+                points of sale of the branches.</p>
+        </field>
+    </record>
+
+    <record id="om_foodics_backend_view_form_hr" model="ir.ui.view">
+        <field name="name">om.foodics.backend.form.hr</field>
+        <field name="model">om.foodics.backend</field>
+        <field name="inherit_id" ref="om_foodics.om_foodics_backend_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_import_customers']" position="after">
+                <button name="action_import_staff" type="object" string="Import the Staff"
+                        invisible="state != 'connected' or mode == 'switched'"/>
+            </xpath>
+            <xpath expr="//button[@name='action_open_customers']" position="after">
+                <button name="action_open_employees" type="object" class="oe_stat_button" icon="fa-id-badge">
+                    <field name="employee_count" widget="statinfo" string="Staff"/>
+                </button>
+            </xpath>
+            <xpath expr="//button[@name='action_switch_people']" position="after">
+                <div class="text-muted">The customers, and the Foodics users as employees.</div>
+            </xpath>
+            <xpath expr="//field[@name='last_customer_import']" position="after">
+                <field name="last_staff_import"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="hr_employee_view_form_foodics" model="ir.ui.view">
+        <field name="name">hr.employee.form.foodics</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='identification_group']" position="inside">
+                <field name="foodics_user_number" groups="hr.group_hr_manager" invisible="not foodics_user_number"/>
+            </xpath>
+        </field>
+    </record>
+
+    <menuitem id="om_foodics_menu_staff" name="Staff" parent="om_foodics.om_foodics_menu_links"
+              action="om_foodics_employee_action" sequence="35"/>
+</odoo>

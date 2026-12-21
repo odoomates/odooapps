@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_foodics_inventory_category_rule_company" model="ir.rule">
+        <field name="name">om.foodics.inventory.category: multi-company</field>
+        <field name="model_id" ref="model_om_foodics_inventory_category"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="om_foodics_inventory_item_rule_company" model="ir.rule">
+        <field name="name">om.foodics.inventory.item: multi-company</field>
+        <field name="model_id" ref="model_om_foodics_inventory_item"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="om_foodics_warehouse_rule_company" model="ir.rule">
+        <field name="name">om.foodics.warehouse: multi-company</field>
+        <field name="model_id" ref="model_om_foodics_warehouse"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="om_foodics_stock_transaction_rule_company" model="ir.rule">
+        <field name="name">om.foodics.stock.transaction: multi-company</field>
+        <field name="model_id" ref="model_om_foodics_stock_transaction"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>
