@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_mcp" model="ir.module.category">
+        <field name="name">MCP Server</field>
+        <field name="sequence">51</field>
+        <field name="parent_id" ref="base.module_category_productivity"/>
+    </record>
+
+    <record id="group_mcp_user" model="res.groups">
+        <field name="name">MCP User</field>
+        <field name="comment">Connect AI apps to Odoo through the MCP server with an MCP key. The tools run with the user's own rights.</field>
+        <field name="category_id" ref="module_category_mcp"/>
+        <field name="implied_ids" eval="[(4, ref('om_ai.group_ai_user'))]"/>
+    </record>
+</odoo>
