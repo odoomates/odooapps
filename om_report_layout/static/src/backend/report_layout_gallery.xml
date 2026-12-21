@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="om_report_layout.Gallery" owl="1">
+        <div class="o_om_rl_gallery" t-ref="root">
+            <div class="d-flex flex-wrap align-items-center mb-3 o_om_rl_gallery_filters">
+                <button type="button" class="btn btn-sm mr-2 mb-1" t-att-class="tagClass('all')" t-on-click="setTag('all')">All</button>
+                <t t-foreach="tags" t-as="tag" t-key="tag">
+                    <button type="button" class="btn btn-sm mr-2 mb-1" t-att-class="tagClass(tag)"
+                            t-on-click="setTag(tag)" t-esc="tagLabel(tag)"/>
+                </t>
+                <input type="search" class="form-control form-control-sm ml-auto o_om_rl_gallery_search" placeholder="Search designs..."
+                       t-att-value="state.search" t-on-input="onSearch"/>
+            </div>
+            <div class="o_om_rl_gallery_grid">
+                <div t-if="showBlank" class="o_om_rl_gallery_card" role="button" tabindex="0" aria-label="Blank"
+                     t-on-click="choose('blank')" t-on-keydown="onCardKeydown('blank')">
+                    <div class="o_om_rl_gallery_thumb o_om_rl_gallery_blank">
+                        <i class="fa fa-plus fa-3x text-muted" role="img" aria-label="Blank"/>
+                    </div>
+                    <div class="o_om_rl_gallery_name">Blank</div>
+                    <div class="o_om_rl_gallery_desc text-muted">Start from the default values and design everything yourself.</div>
+                </div>
+                <div t-if="!filteredDesigns.length" class="text-muted p-4">No design matches these filters.</div>
+                <t t-foreach="filteredDesigns" t-as="design" t-key="design.key">
+                    <div class="o_om_rl_gallery_card" role="button" tabindex="0" t-att-aria-label="design.name"
+                         t-att-data-key="design.key"
+                         t-on-click="choose(design.key)" t-on-keydown="onCardKeydown(design.key)">
+                        <div class="o_om_rl_gallery_thumb" t-att-data-design="design.key">
+                            <iframe t-if="state.previews[design.key]" tabindex="-1"
+                                    t-att-srcdoc="state.previews[design.key]" t-on-load="onFrameLoad"/>
+                            <div t-elif="hasPreview(design.key)" class="o_om_rl_gallery_empty text-muted">No preview</div>
+                            <div t-else="" class="o_om_rl_gallery_skeleton" role="status" aria-label="Loading">
+                                <div class="o_om_rl_sk_header"/>
+                                <div class="o_om_rl_sk_line w-50"/>
+                                <div class="o_om_rl_sk_line w-75"/>
+                                <div class="o_om_rl_sk_line w-75"/>
+                                <div class="o_om_rl_sk_line w-25"/>
+                                <div class="o_om_rl_sk_footer"/>
+                            </div>
+                        </div>
+                        <div class="o_om_rl_gallery_name" t-esc="design.name"/>
+                        <div class="o_om_rl_gallery_desc text-muted" t-esc="design.description"/>
+                        <div class="o_om_rl_gallery_tags">
+                            <t t-foreach="design.tags" t-as="tag" t-key="tag">
+                                <span class="badge badge-pill badge-light" t-esc="tagLabel(tag)"/>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>
