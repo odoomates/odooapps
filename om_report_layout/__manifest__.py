@@ -1,6 +1,6 @@
 {
     'name': 'Report Layout Designer - Letterhead, Header, Footer and Page Numbers',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Productivity',
     'summary': 'Design the header and footer of every printed document: letterhead images, own columns with '
                'dynamic fields, page numbers, first page and last page, background, watermark, pre-printed '
