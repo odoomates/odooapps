@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_foodics_loyalty_card_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.loyalty.card.list</field>
+        <field name="model">om.foodics.loyalty.card</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="kind"/>
+                <field name="name" string="Code or Customer"/>
+                <field name="partner_id" optional="show"/>
+                <field name="record_id"/>
+                <field name="balance" string="Balance in Foodics"/>
+                <field name="points" optional="show"/>
+                <field name="odoo_use" optional="show"/>
+                <field name="external_id" optional="hide"/>
+                <field name="sync_date" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_loyalty_card_view_search" model="ir.ui.view">
+        <field name="name">om.foodics.loyalty.card.search</field>
+        <field name="model">om.foodics.loyalty.card</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <filter string="Loyalty Points" name="filter_points" domain="[('kind', '=', 'points')]"/>
+                <filter string="Gift Cards" name="filter_gift_card" domain="[('kind', '=', 'gift_card')]"/>
+                <filter string="Rewards" name="filter_reward" domain="[('kind', '=', 'reward')]"/>
+                <separator/>
+                <filter string="Changed in Odoo" name="filter_odoo_use" domain="[('odoo_use', '!=', 0)]"/>
+                <group>
+                    <filter string="Kind" name="group_kind" context="{'group_by': 'kind'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_foodics_loyalty_card_action" model="ir.actions.act_window">
+        <field name="name">Foodics Loyalty and Gift Cards</field>
+        <field name="res_model">om.foodics.loyalty.card</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No loyalty card imported yet</p>
+            <p>The loyalty points, unused rewards and gift card balances of Foodics become Odoo loyalty cards,
+                coupons and gift cards, usable in the point of sale.</p>
+        </field>
+    </record>
+
+    <record id="om_foodics_loyalty_program_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.loyalty.program.list</field>
+        <field name="model">om.foodics.loyalty.program</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="kind"/>
+                <field name="record_id"/>
+                <field name="external_id" optional="hide"/>
+                <field name="sync_date" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_loyalty_program_action" model="ir.actions.act_window">
+        <field name="name">Foodics Loyalty Programs</field>
+        <field name="res_model">om.foodics.loyalty.program</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="om_foodics_backend_view_form_loyalty" model="ir.ui.view">
+        <field name="name">om.foodics.backend.form.loyalty</field>
+        <field name="model">om.foodics.backend</field>
+        <field name="inherit_id" ref="om_foodics.om_foodics_backend_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_import_customers']" position="after">
+                <button name="action_import_loyalty" type="object" string="Import Loyalty and Gift Cards"
+                        invisible="state != 'connected' or mode == 'switched'"/>
+            </xpath>
+            <xpath expr="//header/field[@name='state']" position="before">
+                <button name="action_reset_loyalty_balances" type="object" string="Reset Balances from Foodics"
+                        invisible="state != 'connected' or mode == 'switched'"
+                        groups="om_connector_base.group_om_connector_manager"
+                        confirm="Every loyalty and gift card of this account will take its Foodics balance. What the cards earned or spent in Odoo since will be lost. Continue?"
+                        help="Imports the loyalty and gift cards, then sets every card to its Foodics balance, with a line in its history. What the cards earned or spent in Odoo since their import is lost: use it only when the balances must be the ones of Foodics again."/>
+            </xpath>
+            <xpath expr="//button[@name='action_open_customers']" position="after">
+                <button name="action_open_loyalty_cards" type="object" class="oe_stat_button" icon="fa-gift">
+                    <field name="loyalty_card_count" widget="statinfo" string="Loyalty Cards"/>
+                </button>
+            </xpath>
+            <xpath expr="//button[@name='action_switch_people']" position="after">
+                <div class="text-muted">The loyalty points, unused rewards and gift card balances as Odoo cards.</div>
+            </xpath>
+            <xpath expr="//field[@name='last_customer_import']" position="after">
+                <field name="last_loyalty_import"/>
+            </xpath>
+        </field>
+    </record>
+
+    <menuitem id="om_foodics_menu_loyalty_cards" name="Loyalty and Gift Cards" parent="om_foodics.om_foodics_menu_links"
+              action="om_foodics_loyalty_card_action" sequence="38"/>
+    <menuitem id="om_foodics_menu_loyalty_programs" name="Loyalty Programs" parent="om_foodics.om_foodics_menu_links"
+              action="om_foodics_loyalty_program_action" sequence="39"/>
+</odoo>
