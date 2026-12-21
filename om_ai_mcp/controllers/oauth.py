@@ -6,16 +6,25 @@ import logging
 from datetime import timedelta
 from urllib.parse import parse_qsl, quote, unquote_plus, urlencode, urlsplit, urlunsplit
 
+from werkzeug.exceptions import RequestEntityTooLarge
+
 from odoo import fields
 from odoo.http import Controller, request, route
 from odoo.tools import SQL
 
-from odoo.addons.om_ai_mcp.models.om_mcp_oauth import (
+from ..models.om_mcp_log import AUTH_LOG_PER_MINUTE
+from ..models.om_mcp_oauth import (
     AUTH_METHODS,
     CHALLENGE,
+    MCP_PATH,
+    METADATA_PATH,
+    OWN_MCP_PATH,
+    REGISTER_PATH,
+    REVOKE_PATH,
     SCOPE_READ,
     SCOPE_WRITE,
     SCOPES,
+    TOKEN_PATH,
     VERIFIER,
     check_redirect_uri,
     is_loopback_host,
@@ -25,13 +34,14 @@ from odoo.addons.om_ai_mcp.models.om_mcp_oauth import (
 
 _logger = logging.getLogger(__name__)
 
-METADATA_PATH = '/.well-known/oauth-protected-resource'
 AS_METADATA_PATH = '/.well-known/oauth-authorization-server'
 AUTHORIZE_PATH = '/mcp/oauth/authorize'
-TOKEN_PATH = '/mcp/oauth/token'
-REGISTER_PATH = '/mcp/oauth/register'
-REVOKE_PATH = '/mcp/oauth/revoke'
 REGISTRATIONS_PER_HOUR = 30
+# refused token requests of an IP address in TOKEN_FAILURE_SECONDS before it must wait
+TOKEN_FAILURES = 20
+TOKEN_FAILURE_SECONDS = 600
+# the OAuth requests are small
+OAUTH_MAX_BODY = 256 * 1024
 NO_STORE = [('Cache-Control', 'no-store'), ('Pragma', 'no-cache')]
 OPEN_CORS = [
     ('Access-Control-Allow-Origin', '*'),
@@ -46,12 +56,41 @@ def base_url():
     return request.httprequest.url_root.rstrip('/')
 
 
-def mcp_resource_url():
-    return '%s/mcp' % base_url()
+def mcp_paths():
+    """Paths where the MCP server answers, the one to show first."""
+    return request.env['ir.http']._om_mcp_paths()
 
 
-def resource_metadata_url():
-    return '%s%s/mcp' % (base_url(), METADATA_PATH)
+def mcp_path():
+    """The MCP path of the current request, else the one to show first."""
+    paths = mcp_paths()
+    current = request.httprequest.path.rstrip('/')
+    for path in paths:
+        if current in (path, METADATA_PATH + path):
+            return path
+    return paths[0]
+
+
+def mcp_resource_url(path=None):
+    return '%s%s' % (base_url(), path or mcp_path())
+
+
+def resource_metadata_url(path=None):
+    return '%s%s%s' % (base_url(), METADATA_PATH, path or mcp_path())
+
+
+def served_bases():
+    """Addresses of Odoo: the one of the request and the configured one."""
+    bases = [base_url()]
+    configured = request.env['ir.config_parameter'].sudo().get_str('web.base.url')
+    if configured:
+        bases.append(configured.rstrip('/'))
+    return bases
+
+
+def served_resource_uris():
+    """Canonical URIs an access token may be issued for: this MCP server."""
+    return {canonical_uri(base + path) for base in served_bases() for path in mcp_paths()}
 
 
 def canonical_uri(uri):
@@ -98,19 +137,20 @@ class OmMcpOauthController(Controller):
         return request.make_json_response({'error': 'not_found'}, status=404, headers=OPEN_CORS)
 
     def _resource_uris(self):
-        uris = {canonical_uri(mcp_resource_url())}
-        configured = self._oauth_param('web.base.url')
-        if configured:
-            uris.add(canonical_uri('%s/mcp' % configured.rstrip('/')))
-        return uris
+        return served_resource_uris()
 
     def _check_resource(self, resource):
-        """The canonical resource the token is for: this MCP endpoint."""
+        """The canonical resource the token is for: this MCP server, on the
+        path the app asked for."""
         if not resource:
             return mcp_resource_url()
-        if canonical_uri(resource) in self._resource_uris() or canonical_uri(resource) in {
-                canonical_uri(base_url()), canonical_uri(self._oauth_param('web.base.url') or '')}:
-            return mcp_resource_url()
+        wanted = canonical_uri(resource)
+        bases = served_bases()
+        for path in mcp_paths():
+            if wanted in {canonical_uri(base + path) for base in bases}:
+                return mcp_resource_url(path)
+        if wanted in {canonical_uri(base) for base in bases}:
+            return mcp_resource_url(mcp_paths()[0])
         raise OAuthError('invalid_target', 'The resource must be this MCP server: %s' % mcp_resource_url())
 
     @staticmethod
@@ -125,8 +165,8 @@ class OmMcpOauthController(Controller):
     # ------------------------------------------------------------------
     # Metadata
     # ------------------------------------------------------------------
-    @route([METADATA_PATH, '%s/mcp' % METADATA_PATH], type='http', auth='public', methods=['GET', 'OPTIONS'],
-           csrf=False, save_session=False, sitemap=False, readonly=True)
+    @route([METADATA_PATH, METADATA_PATH + MCP_PATH, METADATA_PATH + OWN_MCP_PATH], type='http', auth='public',
+           methods=['GET', 'OPTIONS'], csrf=False, save_session=False, sitemap=False, readonly=True)
     def oauth_protected_resource(self, **kwargs):
         if request.httprequest.method == 'OPTIONS':
             return self._preflight()
@@ -170,7 +210,7 @@ class OmMcpOauthController(Controller):
     # Dynamic client registration
     # ------------------------------------------------------------------
     @route(REGISTER_PATH, type='http', auth='public', methods=['POST', 'OPTIONS'], csrf=False,
-           save_session=False, sitemap=False)
+           save_session=False, sitemap=False, max_content_length=OAUTH_MAX_BODY)
     def oauth_register(self, **kwargs):
         if request.httprequest.method == 'OPTIONS':
             return self._preflight()
@@ -179,7 +219,9 @@ class OmMcpOauthController(Controller):
             return self._oauth_error('access_denied', 'Apps cannot register themselves on this server', status=403)
         try:
             body = json.loads(request.httprequest.get_data(as_text=True) or 'null')
-        except ValueError:
+        except RequestEntityTooLarge:
+            return self._oauth_error('invalid_request', 'The request is too large', status=413)
+        except (ValueError, RecursionError):
             body = None
         if not isinstance(body, dict):
             return self._oauth_error('invalid_client_metadata', 'The body must be a JSON object')
@@ -210,7 +252,7 @@ class OmMcpOauthController(Controller):
             'grant_types': ['authorization_code', 'refresh_token'],
             'response_types': ['code'],
             'token_endpoint_auth_method': client.auth_method,
-            'scope': ' '.join(SCOPES),
+            'scope': SCOPE_READ if client.read_only else ' '.join(SCOPES),
         }
         for key, field in (('client_uri', 'client_uri'), ('logo_uri', 'logo_uri'), ('software_id', 'software_id'),
                            ('software_version', 'software_version')):
@@ -240,12 +282,13 @@ class OmMcpOauthController(Controller):
         response_types = body.get('response_types') or ['code']
         if not isinstance(response_types, list) or set(response_types) - {'code'}:
             raise OAuthError('invalid_client_metadata', 'Only the code response type is supported')
-        if body.get('scope'):
-            self._scopes(str(body['scope']))
+        scopes = self._scopes(str(body['scope'])) if body.get('scope') else [SCOPE_WRITE]
         values = {
             'name': str(body.get('client_name') or 'MCP app').strip()[:100] or 'MCP app',
             'redirect_uris': '\n'.join(uris),
             'auth_method': method,
+            # an app that registers for reading only stays so
+            'read_only': SCOPE_WRITE not in scopes,
         }
         for key in ('client_uri', 'logo_uri'):
             value = body.get(key)
@@ -304,6 +347,8 @@ class OmMcpOauthController(Controller):
             if params.get('code_challenge_method') != 'S256' or not CHALLENGE.match(challenge):
                 raise OAuthError('invalid_request', 'PKCE with code_challenge_method S256 is required')
             scopes = self._scopes(params.get('scope'))
+            if client.read_only:
+                scopes = [SCOPE_READ]
             resource = self._check_resource(params.get('resource'))
         except OAuthError as error:
             error.redirect_uri = redirect_uri
@@ -319,7 +364,7 @@ class OmMcpOauthController(Controller):
             'resource': resource,
         }
 
-    @route(AUTHORIZE_PATH, type='http', auth='public', methods=['GET'], sitemap=False)
+    @route(AUTHORIZE_PATH, type='http', auth='public', methods=['GET'], sitemap=False, website=True)
     def oauth_authorize(self, **params):
         _ = request.env._
         if not self._oauth_enabled():
@@ -340,6 +385,7 @@ class OmMcpOauthController(Controller):
             return self._render_error(_('Access refused'), _('Your user may not connect AI apps. Ask your '
                                                               'administrator for the MCP Server / MCP User access.'),
                                       403)
+        # the redirect URI passed the checks of its app: it parses
         redirect_host = urlsplit(redirect_uri).hostname or urlsplit(redirect_uri).scheme
         response = request.render('om_ai_mcp.oauth_consent', {
             'client': client,
@@ -354,7 +400,7 @@ class OmMcpOauthController(Controller):
         response.headers.extend(FRAME_HEADERS + NO_STORE)
         return response
 
-    @route(AUTHORIZE_PATH, type='http', auth='user', methods=['POST'], sitemap=False)
+    @route(AUTHORIZE_PATH, type='http', auth='user', methods=['POST'], sitemap=False, website=True)
     def oauth_authorize_post(self, decision=None, allow_write=None, **params):
         _ = request.env._
         if not self._oauth_enabled():
@@ -413,13 +459,29 @@ class OmMcpOauthController(Controller):
                                    record.id))
         record.invalidate_recordset()
 
+    def _token_refused(self, error):
+        """Log a refused token request (never the code or token)."""
+        request.env['om.mcp.log'].sudo()._log_auth_failure(
+            request.httprequest.remote_addr, 'oauth/token', '%s: %s' % (error.error, error.description), 'oauth')
+
+    def _token_throttled(self):
+        """Whether the address failed too often: then it waits. Every refused
+        request before that is logged."""
+        Log = request.env['om.mcp.log'].sudo()
+        ip = request.httprequest.remote_addr
+        return Log._count_ip(ip, 'oauth/token', 60) >= AUTH_LOG_PER_MINUTE or \
+            Log._count_ip(ip, 'oauth/token', TOKEN_FAILURE_SECONDS) >= TOKEN_FAILURES
+
     @route(TOKEN_PATH, type='http', auth='public', methods=['POST', 'OPTIONS'], csrf=False, save_session=False,
-           sitemap=False)
+           sitemap=False, max_content_length=OAUTH_MAX_BODY)
     def oauth_token(self, **params):
         if request.httprequest.method == 'OPTIONS':
             return self._preflight()
         if not self._oauth_enabled():
             return self._oauth_error('invalid_request', 'OAuth is turned off', status=404)
+        if self._token_throttled():
+            return self._oauth_error('invalid_request', 'Too many refused requests, try again later', status=429,
+                                     headers=[('Retry-After', str(TOKEN_FAILURE_SECONDS))])
         try:
             client = self._authenticate_client(params)
             grant_type = params.get('grant_type')
@@ -430,6 +492,7 @@ class OmMcpOauthController(Controller):
             else:
                 raise OAuthError('unsupported_grant_type', 'grant_type must be authorization_code or refresh_token')
         except OAuthError as error:
+            self._token_refused(error)
             headers = [('WWW-Authenticate', 'Basic realm="odoo"')] if error.status == 401 and \
                 (request.httprequest.headers.get('Authorization') or '').lower().startswith('basic ') else []
             return self._oauth_error(error.error, error.description, status=error.status, headers=headers)
@@ -509,7 +572,7 @@ class OmMcpOauthController(Controller):
     # Revocation
     # ------------------------------------------------------------------
     @route(REVOKE_PATH, type='http', auth='public', methods=['POST', 'OPTIONS'], csrf=False, save_session=False,
-           sitemap=False)
+           sitemap=False, max_content_length=OAUTH_MAX_BODY)
     def oauth_revoke(self, **params):
         if request.httprequest.method == 'OPTIONS':
             return self._preflight()

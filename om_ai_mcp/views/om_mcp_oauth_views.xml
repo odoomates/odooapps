@@ -50,6 +50,7 @@
                         <group>
                             <field name="client_id" widget="CopyClipboardChar"/>
                             <field name="auth_method"/>
+                            <field name="read_only"/>
                             <field name="registration"/>
                             <field name="active" invisible="1"/>
                         </group>
@@ -209,5 +210,35 @@
                do and lists it here. Disconnect it here when you no longer use it. Administrators see the apps of
                every user.</p>
         </field>
+    </record>
+
+    <!-- Several apps or connections at once, from the list -->
+    <record id="om_mcp_oauth_client_action_approve" model="ir.actions.server">
+        <field name="name">Approve</field>
+        <field name="model_id" ref="model_om_mcp_oauth_client"/>
+        <field name="binding_model_id" ref="model_om_mcp_oauth_client"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[(4, ref('om_ai.group_ai_manager'))]"/>
+        <field name="state">code</field>
+        <field name="code">records.action_approve()</field>
+    </record>
+
+    <record id="om_mcp_oauth_client_action_block" model="ir.actions.server">
+        <field name="name">Block</field>
+        <field name="model_id" ref="model_om_mcp_oauth_client"/>
+        <field name="binding_model_id" ref="model_om_mcp_oauth_client"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[(4, ref('om_ai.group_ai_manager'))]"/>
+        <field name="state">code</field>
+        <field name="code">records.action_block()</field>
+    </record>
+
+    <record id="om_mcp_oauth_grant_action_revoke" model="ir.actions.server">
+        <field name="name">Disconnect</field>
+        <field name="model_id" ref="model_om_mcp_oauth_grant"/>
+        <field name="binding_model_id" ref="model_om_mcp_oauth_grant"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">records.filtered('active').action_revoke()</field>
     </record>
 </odoo>

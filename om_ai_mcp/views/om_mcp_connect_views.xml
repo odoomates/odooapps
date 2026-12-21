@@ -15,12 +15,19 @@
                     <div class="alert alert-warning" role="alert" invisible="enabled">
                         The MCP server is turned off. An administrator can turn it on in Settings > AI > MCP Server.
                     </div>
+                    <div class="alert alert-info" role="status" invisible="not own_path">
+                        Another app of this database, such as the MCP server of Odoo's AI app, answers on /mcp. This
+                        server answers on its own address, the endpoint below that ends with /om_mcp: use it in your
+                        AI apps. Full MCP keys open the other server too, where the model permissions of this one do
+                        not apply; read-only keys and OAuth sign-ins work only here.
+                    </div>
                     <group>
                         <group string="1. Endpoint">
                             <field name="endpoint" widget="CopyClipboardChar"/>
                             <field name="database"/>
                             <field name="oauth_enabled"/>
                             <field name="enabled" invisible="1"/>
+                            <field name="own_path" invisible="1"/>
                         </group>
                         <group string="2. Key">
                             <field name="key_count"/>
@@ -31,7 +38,13 @@
                             </div>
                         </group>
                     </group>
-                    <separator string="3. Add Odoo to your app"/>
+                    <separator string="3. Test"/>
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        <button name="action_test_connection" type="object" string="Test the Connection"
+                                class="btn-secondary" icon="check"/>
+                    </div>
+                    <field name="test_result" readonly="1" nolabel="1" invisible="not test_result"/>
+                    <separator string="4. Add Odoo to your app"/>
                     <field name="examples" readonly="1" nolabel="1"/>
                     <p class="text-muted mt-3">Replace &lt;your MCP key&gt; with the key. A read-only key offers only the
                         tools that do not change data. What the AI may do on each model is set in AI > MCP Server >

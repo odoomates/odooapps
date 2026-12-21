@@ -7,6 +7,7 @@
         <field name="arch" type="xml">
             <field name="read_only" position="after">
                 <field name="mcp_enabled" string="MCP" optional="show"/>
+                <field name="mcp_company_ids" widget="many2many_tags" optional="hide" groups="base.group_multi_company"/>
             </field>
         </field>
     </record>
@@ -18,6 +19,10 @@
         <field name="arch" type="xml">
             <field name="read_only" position="after">
                 <field name="mcp_enabled"/>
+                <field name="mcp_requires_model" invisible="not mcp_enabled"/>
+                <field name="mcp_approval" invisible="not mcp_enabled or read_only"/>
+                <field name="mcp_company_ids" widget="many2many_tags" invisible="not mcp_enabled"
+                       groups="base.group_multi_company" options="{'no_create': True}"/>
             </field>
         </field>
     </record>

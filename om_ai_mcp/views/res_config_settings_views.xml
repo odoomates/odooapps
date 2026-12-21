@@ -58,6 +58,37 @@
                                 <label for="om_ai_mcp_batch_limit" string="Records per call" class="col-lg-6 o_light_label"/>
                                 <field name="om_ai_mcp_batch_limit" class="oe_inline"/>
                             </div>
+                            <div class="row">
+                                <label for="om_ai_mcp_text_limit" string="Text length in lists" class="col-lg-6 o_light_label"/>
+                                <field name="om_ai_mcp_text_limit" class="oe_inline"/>
+                            </div>
+                            <div class="row">
+                                <label for="om_ai_mcp_link_hours" string="Download links (hours)" class="col-lg-6 o_light_label"/>
+                                <field name="om_ai_mcp_link_hours" class="oe_inline"/>
+                            </div>
+                            <div class="row">
+                                <label for="om_ai_mcp_document_kb" string="PDF and Office text up to (KB)" class="col-lg-6 o_light_label"/>
+                                <field name="om_ai_mcp_document_kb" class="oe_inline"/>
+                            </div>
+                            <div class="row">
+                                <label for="om_ai_mcp_max_body_mb" string="Request size (MB)" class="col-lg-6 o_light_label"/>
+                                <field name="om_ai_mcp_max_body_mb" class="oe_inline"/>
+                            </div>
+                        </div>
+                    </setting>
+                    <setting id="om_ai_mcp_approvals" string="Approvals"
+                             help="Risky calls of AI apps wait until an AI administrator approves them in Odoo; then they run with the rights of the user who made them.">
+                        <div class="content-group">
+                            <div class="mt8">
+                                <field name="om_ai_mcp_approval_delete" class="oe_inline"/>
+                                <label for="om_ai_mcp_approval_delete" string="Deletions and cancellations" class="o_light_label"/>
+                            </div>
+                            <div class="row">
+                                <label for="om_ai_mcp_approval_batch" string="Changes of more records than" class="col-lg-6 o_light_label"/>
+                                <field name="om_ai_mcp_approval_batch" class="oe_inline"/>
+                            </div>
+                            <button type="action" name="%(om_ai_mcp.om_mcp_approval_action)d" string="Approvals"
+                                    icon="east" class="btn-link"/>
                         </div>
                     </setting>
                     <setting id="om_ai_mcp_log" string="MCP Log"
@@ -68,6 +99,8 @@
                                 <field name="om_ai_mcp_log_keep_days" class="oe_inline"/>
                             </div>
                             <button type="action" name="%(om_ai_mcp.om_mcp_log_action)d" string="MCP Log"
+                                    icon="east" class="btn-link"/>
+                            <button type="action" name="%(om_ai_mcp.om_mcp_log_action_usage)d" string="Usage"
                                     icon="east" class="btn-link"/>
                         </div>
                     </setting>

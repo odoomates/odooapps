@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-26 09:23+0000\n"
-"PO-Revision-Date: 2026-11-26 09:23+0000\n"
+"POT-Creation-Date: 2026-12-22 04:02+0000\n"
+"PO-Revision-Date: 2026-12-22 04:02+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -33,6 +33,18 @@ msgid ""
 "search, read, count and aggregate records, create, update and delete them, post in the chatter,\n"
 "read and attach files, and run server actions. They also read records, printed reports and files\n"
 "as resources and use prompt templates, always with the rights of the user.\n"
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "%s is not a posted invoice or bill waiting for a payment."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "(binary data)"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -64,7 +76,12 @@ msgstr ""
 
 #. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_connect_view_form
-msgid "3. Add Odoo to your app"
+msgid "3. Test"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_connect_view_form
+msgid "4. Add Odoo to your app"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -137,6 +154,11 @@ msgid ""
 msgstr ""
 
 #. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_model_access_wizard_view_form
+msgid "AI apps may also"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_connect_view_form
 msgid ""
 "AI apps that speak the Model Context Protocol (MCP) use Odoo through this\n"
@@ -175,12 +197,15 @@ msgid "Active"
 msgstr ""
 
 #. module: om_ai_mcp
-#. odoo-python
-#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
-msgid ""
-"Add a custom connector with this URL. The app opens Odoo: sign in, choose "
-"whether the app may change data and allow it. Disconnect it in MCP Server > "
-"Connected Apps."
+#: model:ir.model,name:om_ai_mcp.model_om_mcp_model_access_wizard
+msgid "Add MCP Model Permissions"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.actions.act_window,name:om_ai_mcp.om_mcp_model_access_wizard_action
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_model_access_view_list
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_model_access_wizard_view_form
+msgid "Add Models"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -220,8 +245,33 @@ msgid "Allow"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_om_mcp_model_access__allow_secret_fields
+msgid ""
+"Also return the fields whose name looks like a secret (password, token, API "
+"key...). They are left out of what AI apps read unless this is ticked."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
 msgid "An administrator approves them first"
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid ""
+"Another app of this database answers on %(mcp)s: this server answers on "
+"%(own)s, the endpoint shown above. Full MCP keys open that other server too,"
+" where the model permissions of this one do not apply."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_connect_view_form
+msgid ""
+"Another app of this database, such as the MCP server of Odoo's AI app, answers on /mcp. This\n"
+"                        server answers on its own address, the endpoint below that ends with /om_mcp: use it in your\n"
+"                        AI apps. Full MCP keys open the other server too, where the model permissions of this one do\n"
+"                        not apply; read-only keys and OAuth sign-ins work only here."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -233,6 +283,7 @@ msgstr ""
 
 #. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_grant__client_id
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_log_view_search
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_oauth_grant_view_search
 msgid "App"
 msgstr ""
@@ -249,14 +300,53 @@ msgid "App:"
 msgstr ""
 
 #. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "Approval request %s not found."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:om.ai.tool,name:om_ai_mcp.tool_approval_status
+msgid "Approval status"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.ui.menu,name:om_ai_mcp.menu_om_mcp_approval
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid "Approvals"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.actions.server,name:om_ai_mcp.om_mcp_oauth_client_action_approve
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_approval_view_list
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_oauth_client_view_form
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_oauth_client_view_list
 msgid "Approve"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_ai_tool__mcp_approval
+msgid "Approve MCP Calls"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_res_config_settings__om_ai_mcp_approval_batch
+msgid "Approve MCP Changes Above"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_res_config_settings__om_ai_mcp_approval_delete
+msgid "Approve MCP Deletions"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_res_config_settings__om_ai_mcp_oauth_registration_approval
 msgid "Approve Registered Apps"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_approval_view_form
+msgid "Approve and Run"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -283,11 +373,28 @@ msgid ""
 msgstr ""
 
 #. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid "Apps that start local servers, with the Odoo bridge (no Node.js)"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_ai_prompt_view_search
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_model_access_view_search
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_oauth_client_view_form
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_oauth_client_view_search
 msgid "Archived"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__arguments
+msgid "Arguments"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_approval_view_form
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_approval_view_list
+msgid "Asked On"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -298,6 +405,7 @@ msgstr ""
 
 #. module: om_ai_mcp
 #. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
 #: code:addons/om_ai_mcp/models/om_mcp_resources.py:0
 msgid "Attachment %s not found."
 msgstr ""
@@ -320,6 +428,7 @@ msgid "Available to MCP Clients"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.actions.server,name:om_ai_mcp.om_mcp_oauth_client_action_block
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_oauth_client_view_form
 msgid "Block"
 msgstr ""
@@ -368,6 +477,24 @@ msgid ""
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__allowed_methods
+msgid "Business Methods"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_om_mcp_model_access__approval_methods
+msgid ""
+"Business methods that delete or cancel records, separated by commas: when "
+"MCP deletions need an approval, their calls wait for an AI administrator. "
+"Methods whose name says unlink, delete, remove, cancel or purge always wait."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:om.ai.tool,name:om_ai_mcp.tool_call_model_method
+msgid "Call a business method"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_grant__log_ids
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_session__log_ids
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_oauth_grant_view_form
@@ -382,8 +509,33 @@ msgid "Calls Count"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model_terms:ir.actions.act_window,help:om_ai_mcp.om_mcp_log_action_usage
+msgid ""
+"Calls of AI apps per user, app, tool and model, with their errors and durations. The list shows the\n"
+"               slowest calls first."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.oauth_consent
 msgid "Cancel"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid "Changes of more records than"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_res_config_settings__om_ai_mcp_approval_batch
+msgid ""
+"Changes of more records than this in one call wait until an AI administrator"
+" approves them. 0 for never."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid "ChatGPT with OAuth"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -407,7 +559,7 @@ msgstr ""
 #. module: om_ai_mcp
 #. odoo-python
 #: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
-msgid "Claude.ai, Claude Desktop and other apps with OAuth (no key)"
+msgid "Claude.ai and Claude Desktop with OAuth (no key)"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -465,6 +617,7 @@ msgid "Codes must be unique."
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__company_id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__company_id
 msgid "Company"
 msgstr ""
@@ -475,8 +628,20 @@ msgid "Config Settings"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:om.ai.tool,name:om_ai_mcp.tool_confirm_quotation
+msgid "Confirm quotations"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:om.ai.prompt,mcp_description:om_ai_mcp.prompt_sales_summary
 msgid "Confirmed sales of a period, by customer and salesperson."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:om.ai.prompt,mcp_description:om_ai_mcp.prompt_sales_this_month
+msgid ""
+"Confirmed sales of the current month: total, top customers, products and "
+"salespeople."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -502,6 +667,7 @@ msgid "Connect an AI App"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__grant_id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__grant_id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_session__grant_id
 msgid "Connected App"
@@ -544,6 +710,7 @@ msgstr ""
 
 #. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__perm_create
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access_wizard__perm_create
 msgid "Create"
 msgstr ""
 
@@ -561,14 +728,26 @@ msgid ""
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:om.ai.tool,name:om_ai_mcp.tool_create_lead
+msgid "Create a lead"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:om.ai.tool,name:om_ai_mcp.tool_create_task
+msgid "Create a task"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.oauth_consent
 msgid "Create and modify data"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__create_uid
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_connect__create_uid
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__create_uid
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__create_uid
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access_wizard__create_uid
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_client__create_uid
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_code__create_uid
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_grant__create_uid
@@ -578,9 +757,11 @@ msgid "Created by"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__create_date
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_connect__create_date
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__create_date
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__create_date
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access_wizard__create_date
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_client__create_date
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_code__create_date
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_grant__create_date
@@ -607,6 +788,18 @@ msgid "Customer brief"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:om.ai.prompt,mcp_description:om_ai_mcp.prompt_overdue_invoices
+msgid ""
+"Customer invoices past their due date, with the amount still due per "
+"customer."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:om.ai.prompt,name:om_ai_mcp.prompt_customer_summary
+msgid "Customer summary"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_connect__database
 msgid "Database"
 msgstr ""
@@ -618,8 +811,36 @@ msgid "Date"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__decided_by
+msgid "Decided By"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__decided_on
+msgid "Decided On"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__perm_unlink
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access_wizard__perm_unlink
 msgid "Delete"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields.selection,name:om_ai_mcp.selection__om_mcp_approval__reason__delete
+msgid "Deletion or Cancellation"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid "Deletions and cancellations"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_res_config_settings__om_ai_mcp_approval_delete
+msgid ""
+"Deletions and cancellations asked by AI apps wait until an AI administrator "
+"approves them."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -628,6 +849,12 @@ msgid "Denied"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_model_access_wizard_view_form
+msgid "Discard"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.actions.server,name:om_ai_mcp.om_mcp_oauth_grant_action_revoke
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_oauth_grant_view_form
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_oauth_grant_view_list
 msgid "Disconnect"
@@ -646,11 +873,14 @@ msgid "Disconnected"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_ir_http__display_name
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_ai_prompt__display_name
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_ai_tool__display_name
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__display_name
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_connect__display_name
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__display_name
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__display_name
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access_wizard__display_name
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_client__display_name
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_code__display_name
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_grant__display_name
@@ -664,8 +894,23 @@ msgid "Display Name"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields.selection,name:om_ai_mcp.selection__om_mcp_approval__state__done
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_oauth_client_view_secret
 msgid "Done"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid "Download links (hours)"
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid ""
+"Download the bridge from %(url)s (a Python 3 script without other needs) and"
+" add it to the configuration of the app, for example "
+"claude_desktop_config.json. On Windows the command is python."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -745,6 +990,12 @@ msgid "Extra text sent to the AI apps when they connect, e.g. house rules."
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields.selection,name:om_ai_mcp.selection__om_mcp_approval__state__failed
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_approval_view_search
+msgid "Failed"
+msgstr ""
+
+#. module: om_ai_mcp
 #. odoo-python
 #: code:addons/om_ai_mcp/models/om_mcp_resources.py:0
 msgid "Field names, types and labels of %s."
@@ -770,9 +1021,20 @@ msgid "Fields of a model"
 msgstr ""
 
 #. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "Give attachment_id or uri."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_code__grant_id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_token__grant_id
 msgid "Grant"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model,name:om_ai_mcp.model_ir_http
+msgid "HTTP Routing"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -781,11 +1043,19 @@ msgid "Header: <code>Authorization: Bearer &lt;this key&gt;</code>"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_res_config_settings__om_ai_mcp_link_hours
+msgid "How long a download link given to an AI app works (1 to 1008 hours)."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_ir_http__id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_ai_prompt__id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_ai_tool__id
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_connect__id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__id
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access_wizard__id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_client__id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_code__id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_grant__id
@@ -801,6 +1071,15 @@ msgstr ""
 #. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__ip
 msgid "IP Address"
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid ""
+"In your agent: Tools > Add a tool > Model Context Protocol, paste this URL "
+"and choose OAuth 2.0 with dynamic discovery. Copilot Studio registers itself"
+" and opens Odoo to sign in."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -825,6 +1104,7 @@ msgid "Keep MCP Logs (days)"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__key_name
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__key_name
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_session__key_name
 msgid "Key"
@@ -836,6 +1116,7 @@ msgid "Key Access"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__key_id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__key_id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_session__key_id
 msgid "Key ID"
@@ -853,14 +1134,33 @@ msgid "Kind"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_res_config_settings__om_ai_mcp_document_kb
+msgid ""
+"Largest PDF or Office file whose text is read for an AI app; larger files "
+"are given as a download link."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_res_config_settings__om_ai_mcp_max_body_mb
+msgid "Largest request an AI app may send to the MCP server."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_log_view_search
+msgid "Last 30 Days"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_session__last_activity
 msgid "Last Activity"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__write_uid
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_connect__write_uid
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__write_uid
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__write_uid
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access_wizard__write_uid
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_client__write_uid
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_code__write_uid
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_grant__write_uid
@@ -870,9 +1170,11 @@ msgid "Last Updated by"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__write_date
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_connect__write_date
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__write_date
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__write_date
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access_wizard__write_date
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_client__write_date
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_code__write_date
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_grant__write_date
@@ -884,6 +1186,24 @@ msgstr ""
 #. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_grant__last_used
 msgid "Last Used"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:om.ai.prompt,user_template:om_ai_mcp.prompt_overdue_invoices
+msgid ""
+"List the customer invoices that are overdue today: account.move with "
+"move_type out_invoice, state posted, payment_state not_paid or partial and "
+"invoice_date_due before today. Give the total still due (amount_residual) "
+"per customer with aggregate_records, then the five oldest invoices."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:om.ai.prompt,user_template:om_ai_mcp.prompt_stock_to_reorder
+msgid ""
+"List the products to reorder: the reordering rules "
+"(stock.warehouse.orderpoint) whose forecast quantity is below the minimum, "
+"with the product, the warehouse, the forecast, the minimum and the quantity "
+"to order. Then the storable products with a negative forecast and no rule."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -929,6 +1249,16 @@ msgid "MCP App Registration"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model,name:om_ai_mcp.model_om_mcp_approval
+msgid "MCP Approval Request"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.actions.act_window,name:om_ai_mcp.om_mcp_approval_action
+msgid "MCP Approvals"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model,name:om_ai_mcp.model_om_mcp_log
 msgid "MCP Call Log"
 msgstr ""
@@ -936,6 +1266,11 @@ msgstr ""
 #. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_log_view_graph
 msgid "MCP Calls"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_ai_tool__mcp_company_ids
+msgid "MCP Companies"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -951,6 +1286,16 @@ msgstr ""
 #. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_ai_prompt__mcp_description
 msgid "MCP Description"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_res_config_settings__om_ai_mcp_document_kb
+msgid "MCP Document Text Size (KB)"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_res_config_settings__om_ai_mcp_link_hours
+msgid "MCP Download Link Hours"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1031,6 +1376,11 @@ msgid "MCP Records per Call"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_res_config_settings__om_ai_mcp_max_body_mb
+msgid "MCP Request Size (MB)"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_res_config_settings__om_ai_mcp_rate_limit
 msgid "MCP Requests per Window"
 msgstr ""
@@ -1057,6 +1407,18 @@ msgstr ""
 #. module: om_ai_mcp
 #: model:ir.actions.act_window,name:om_ai_mcp.om_mcp_session_action
 msgid "MCP Sessions"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_res_config_settings__om_ai_mcp_text_limit
+msgid "MCP Text Length"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.actions.act_window,name:om_ai_mcp.om_mcp_log_action_usage
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_log_view_graph_usage
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_log_view_pivot
+msgid "MCP Usage"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1092,6 +1454,11 @@ msgid "MCP: remove old logs and sessions"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields.selection,name:om_ai_mcp.selection__om_mcp_approval__reason__batch
+msgid "Many records"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_model_access_view_search
 msgid "May Change Data"
 msgstr ""
@@ -1102,8 +1469,21 @@ msgid "Method"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__approval_methods
+msgid "Methods to Approve"
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid "Microsoft Copilot Studio with OAuth"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__model
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__model
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__model_id
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_log_view_search
 msgid "Model"
 msgstr ""
 
@@ -1114,6 +1494,29 @@ msgid "Model Permissions"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access_wizard__model_ids
+msgid "Models"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_model_access_wizard_view_form
+msgid "Models already listed"
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid "Models open to AI apps: %s."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_res_config_settings__om_ai_mcp_text_limit
+msgid ""
+"Most characters of a text field returned in lists of records. read_record "
+"returns the fields it names in full."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_oauth_grant_view_search
 msgid "My Apps"
 msgstr ""
@@ -1121,6 +1524,12 @@ msgstr ""
 #. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_connect__key_count
 msgid "My MCP Keys"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_ai_prompt__mcp_requires_model
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_ai_tool__mcp_requires_model
+msgid "Needs Model"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1145,6 +1554,7 @@ msgstr ""
 
 #. module: om_ai_mcp
 #: model_terms:ir.actions.act_window,help:om_ai_mcp.om_mcp_log_action
+#: model_terms:ir.actions.act_window,help:om_ai_mcp.om_mcp_log_action_usage
 msgid "No MCP calls yet"
 msgstr ""
 
@@ -1164,6 +1574,11 @@ msgid "No OAuth app yet"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model_terms:ir.actions.act_window,help:om_ai_mcp.om_mcp_approval_action
+msgid "No call waits for an approval"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.actions.act_window,help:om_ai_mcp.om_mcp_oauth_grant_action
 msgid "No connected app"
 msgstr ""
@@ -1175,6 +1590,21 @@ msgstr ""
 
 #. module: om_ai_mcp
 #. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid ""
+"No model is open to AI apps yet: add them in MCP Server > Model Permissions."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid ""
+"No text could be read from this file (a scan, or a PDF reader is missing on "
+"the server): download it with the link."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
 #: code:addons/om_ai_mcp/controllers/oauth.py:0
 msgid "Not available"
 msgstr ""
@@ -1182,6 +1612,12 @@ msgstr ""
 #. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__note
 msgid "Note"
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "Nothing was saved: this is what the call would do."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1203,10 +1639,49 @@ msgid "OAuth Sign-In"
 msgstr ""
 
 #. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid "OAuth sign-in is off and you have no MCP key: create a key first."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid "OAuth sign-in is on: apps connect with the endpoint URL only."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid ""
+"Odoo is reached at %s, without https: apps that run in the cloud (Claude.ai,"
+" ChatGPT, Copilot) need a public https address. Apps on this computer work."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid "Odoo is reached at %s."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid ""
+"Odoo needs a decision to validate %(transfer)s (%(question)s): open the "
+"transfer in Odoo."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.oauth_consent
 msgid ""
 "Off: the app may only read. On: it may also create, update and\n"
 "                        delete records, post messages and attach files where the model permissions allow it."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_om_ai_tool__mcp_company_ids
+msgid "Offer the tool to MCP clients only in these companies. Empty for all."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1228,6 +1703,12 @@ msgstr ""
 
 #. module: om_ai_mcp
 #. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_approval.py:0
+msgid "Only AI administrators approve the calls of AI apps."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
 #: code:addons/om_ai_mcp/models/res_users_apikeys.py:0
 msgid ""
 "Only MCP users can create MCP keys. Ask your administrator for the MCP "
@@ -1235,8 +1716,40 @@ msgid ""
 msgstr ""
 
 #. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "Only draft invoices and bills can be posted."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "Only quotations can be confirmed: %s is not one."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:om.ai.prompt,name:om_ai_mcp.prompt_overdue_invoices
+msgid "Overdue invoices"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_connect__own_path
+msgid "Own Path"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid "PDF and Office text up to (KB)"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_token__parent_id
 msgid "Parent"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:om.ai.tool,name:om_ai_mcp.tool_post_invoice
+msgid "Post invoices"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1251,6 +1764,17 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_ai_mcp/models/om_mcp_resources.py:0
 msgid "Printed report"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:om.ai.prompt,mcp_description:om_ai_mcp.prompt_stock_to_reorder
+msgid "Products below their reordering rule, and how much to order."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid "Prompts offered: %s."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1272,6 +1796,15 @@ msgid ""
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_om_mcp_model_access__allowed_methods
+msgid ""
+"Public methods of the model AI apps may call with the call_model_method "
+"tool, separated by commas, e.g. action_confirm, action_cancel. Needs Server "
+"Actions. Methods that start with an underscore and the generic read, create,"
+" write and delete methods are never allowed."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields.selection,name:om_ai_mcp.selection__om_mcp_log__status__rate_limited
 msgid "Rate Limited"
 msgstr ""
@@ -1279,6 +1812,11 @@ msgstr ""
 #. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__perm_read
 msgid "Read"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_client__read_only
+msgid "Read Only"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1299,9 +1837,19 @@ msgid "Read only"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__reason
+msgid "Reason"
+msgstr ""
+
+#. module: om_ai_mcp
 #. odoo-python
 #: code:addons/om_ai_mcp/models/om_mcp_resources.py:0
 msgid "Record"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__record_count
+msgid "Records"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1333,6 +1881,22 @@ msgstr ""
 #. module: om_ai_mcp
 #: model:ir.model.fields.selection,name:om_ai_mcp.selection__om_mcp_oauth_token__kind__refresh
 msgid "Refresh"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_approval_view_form
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_approval_view_list
+msgid "Refuse"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields.selection,name:om_ai_mcp.selection__om_mcp_approval__state__refused
+msgid "Refused"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:om.ai.tool,name:om_ai_mcp.tool_register_payment
+msgid "Register a payment"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1375,6 +1939,16 @@ msgid "Reports of a model"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__name
+msgid "Request"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid "Request size (MB)"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
 msgid ""
 "Requests allowed per key in a sliding window (0 for no limit), and most "
@@ -1398,6 +1972,11 @@ msgid "Resource or Prompt"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__result
+msgid "Result"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_key_view_list
 msgid "Revoke"
 msgstr ""
@@ -1410,6 +1989,13 @@ msgstr ""
 #. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_grant__revoked
 msgid "Revoked On"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid ""
+"Risky calls of AI apps wait until an AI administrator approves them in Odoo;"
+" then they run with the rights of the user who made them."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1436,12 +2022,24 @@ msgstr ""
 
 #. module: om_ai_mcp
 #: model:ir.model.fields,help:om_ai_mcp.field_om_mcp_model_access__perm_method
-msgid "Run the server actions given to the AI as tools."
+msgid ""
+"Run the server actions given to the AI as tools, the ready-made business "
+"tools and the business methods listed on this line."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_approval_view_form
+msgid "Run this call now, with the rights of the user who asked for it?"
 msgstr ""
 
 #. module: om_ai_mcp
 #: model:om.ai.prompt,name:om_ai_mcp.prompt_sales_summary
 msgid "Sales summary"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:om.ai.prompt,name:om_ai_mcp.prompt_sales_this_month
+msgid "Sales this month"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1451,12 +2049,18 @@ msgid "Scope"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__allow_secret_fields
+msgid "Secret Fields"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_client__secret_hash
 msgid "Secret Hash"
 msgstr ""
 
 #. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__perm_method
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access_wizard__perm_method
 msgid "Server Actions"
 msgstr ""
 
@@ -1471,6 +2075,22 @@ msgid "Sessions"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_om_mcp_model_access_wizard__update_existing
+msgid ""
+"Set these permissions on the models already listed too. Otherwise they are "
+"left as they are."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid ""
+"Settings > Connectors > Add custom connector, then paste this URL. The app "
+"opens Odoo: sign in, choose whether the app may change data and allow it. "
+"Disconnect it in MCP Server > Connected Apps."
+msgstr ""
+
+#. module: om_ai_mcp
 #. odoo-python
 #: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
 msgid ""
@@ -1481,6 +2101,7 @@ msgstr ""
 
 #. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__auth_type
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_log_view_search
 msgid "Signed In With"
 msgstr ""
 
@@ -1488,6 +2109,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_ai_mcp/controllers/oauth.py:0
 msgid "Signing in AI apps with OAuth is turned off."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_log_view_search
+msgid "Slow (over 1 s)"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1507,19 +2133,35 @@ msgid "Started"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__state
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_client__state
 msgid "State"
 msgstr ""
 
 #. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__status
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_approval_view_search
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_log_view_search
 msgid "Status"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:om.ai.prompt,name:om_ai_mcp.prompt_stock_to_reorder
+msgid "Stock to reorder"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields.selection,name:om_ai_mcp.selection__om_mcp_log__status__success
 msgid "Success"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:om.ai.prompt,user_template:om_ai_mcp.prompt_sales_this_month
+msgid ""
+"Summarise the confirmed sales orders (state sale) of the current month: the "
+"total amount, the five best customers, the five best-selling products "
+"(sale.order.line) and the amount per salesperson. Use aggregate_records and "
+"compare with the previous month."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1531,8 +2173,81 @@ msgid ""
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:om.ai.prompt,user_template:om_ai_mcp.prompt_customer_summary
+msgid ""
+"Summarise the customer {{ customer }}: contact details, the open quotations,"
+" orders and invoices you can find, the amount they still owe, and the last "
+"messages in the chatter. Keep it under 200 words."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__model
 msgid "Technical Name"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_om_ai_prompt__mcp_requires_model
+msgid ""
+"Technical name of a model the prompt works on: the prompt is offered only "
+"when the app of that model is installed."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_om_ai_tool__mcp_requires_model
+msgid ""
+"Technical name of the model the tool works on: the tool is offered only when"
+" the app of that model is installed."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_connect__test_result
+msgid "Test Result"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_connect_view_form
+msgid "Test the Connection"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid "Text length in lists"
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "The CRM app is not installed."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_approval.py:0
+msgid "The MCP key expired."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_approval.py:0
+msgid "The MCP key was deleted."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid "The MCP server failed to answer: %s"
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid "The MCP server is off: turn it on in Settings > AI > MCP Server."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid "The MCP server is on."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1540,6 +2255,12 @@ msgstr ""
 msgid ""
 "The MCP server is turned off. An administrator can turn it on in Settings "
 "&gt; AI &gt; MCP Server."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "The Project app is not installed."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1573,6 +2294,39 @@ msgid "The app did not say where to send the answer."
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_om_mcp_oauth_client__read_only
+msgid ""
+"The app may only read: users cannot allow it to change data, and its "
+"existing connections become read only."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "The app of \"%s\" is not installed."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_approval.py:0
+msgid "The app was disconnected."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_approval.py:0
+msgid "The arguments of this request cannot be read."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_model_access_wizard_view_form
+msgid ""
+"The chosen models become available to AI apps, with read access and the\n"
+"                    permissions ticked below. Technical models are not offered. The access rights and record\n"
+"                    rules of each user always apply on top."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.constraint,message:om_ai_mcp.constraint_om_mcp_oauth_client_client_id_unique
 msgid "The client ID must be unique."
 msgstr ""
@@ -1590,6 +2344,20 @@ msgid "The fields of one record, e.g. odoo://record/res.partner/7."
 msgstr ""
 
 #. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid ""
+"The file is larger than the limit of %s KB for reading its text: download it"
+" with the link."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "The file is larger than the limit of %s KB: use format link."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.form_res_users_key_show
 msgid ""
 "The key only works on the MCP endpoint.\n"
@@ -1599,8 +2367,35 @@ msgstr ""
 
 #. module: om_ai_mcp
 #. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_model_access.py:0
+msgid "The method \"%(method)s\" may not be called by AI apps."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid ""
+"The method \"%(method)s\" of %(model)s is not allowed for AI apps. An "
+"administrator can list it in AI > MCP Server > Model Permissions."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "The method \"%(method)s\" of %(model)s may not be called by AI apps."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
 #: code:addons/om_ai_mcp/models/om_mcp_resources.py:0
 msgid "The models AI apps may use and what they may do on each one."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid ""
+"The picture is larger than the limit of %s KB: download it with the link."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1612,6 +2407,47 @@ msgstr ""
 #. module: om_ai_mcp
 #: model:ir.model.constraint,message:om_ai_mcp.constraint_om_mcp_session_token_unique
 msgid "The session id must be unique."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid ""
+"The text is cut at %s characters: download the whole file with the link."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid ""
+"The text of PDF and Office files is read when the Attachments List and "
+"Document Indexation app (attachment_indexation) is installed: download the "
+"file with the link."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_om_ai_tool__mcp_approval
+msgid ""
+"The tool deletes or cancels records: when MCP deletions need an approval, "
+"its calls wait for an AI administrator too."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_approval.py:0
+msgid "The tool was archived."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "The transfer %s is already done or cancelled."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_approval.py:0
+msgid "The user may no longer use the MCP server."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1633,6 +2469,20 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_ai_mcp/controllers/oauth.py:0
 msgid "This app is not known to Odoo or was blocked by an administrator."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid ""
+"This call waits for the approval of a manager in Odoo (request %(name)s). "
+"Ask again later with approval_status."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "This file (%s) has no text to show: download it with the link."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1664,6 +2514,7 @@ msgid "Tokens must be unique."
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__tool_id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__tool
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_log_view_search
 msgid "Tool"
@@ -1680,14 +2531,50 @@ msgid "Tool Error"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__tool_code
+msgid "Tool Name"
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid "Tools offered to your apps: %(count)s (%(names)s)."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid ""
+"Turn on Developer Mode, then Settings > Apps & Connectors > Create, paste "
+"this URL and choose OAuth. ChatGPT opens Odoo to sign in when you connect."
+msgstr ""
+
+#. module: om_ai_mcp
 #. odoo-python
 #: code:addons/om_ai_mcp/controllers/oauth.py:0
 msgid "Unknown app"
 msgstr ""
 
 #. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "Unknown arguments: %s"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access_wizard__update_existing
+msgid "Update Listed Models"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields,help:om_ai_mcp.field_om_mcp_model_access__perm_write
 msgid "Update records, post in the chatter and attach files."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.ui.menu,name:om_ai_mcp.menu_om_mcp_usage
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid "Usage"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1697,10 +2584,12 @@ msgid "Used"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__user_id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__user_id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_code__user_id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_oauth_grant__user_id
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_session__user_id
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_approval_view_search
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_log_view_search
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_oauth_grant_view_search
 msgid "User"
@@ -1718,6 +2607,18 @@ msgid "VS Code"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:om.ai.tool,name:om_ai_mcp.tool_validate_delivery
+msgid "Validate a delivery"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields.selection,name:om_ai_mcp.selection__om_mcp_approval__state__pending
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_approval_view_search
+msgid "Waiting"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields.selection,name:om_ai_mcp.selection__om_mcp_log__status__pending
 #: model:ir.model.fields.selection,name:om_ai_mcp.selection__om_mcp_oauth_client__state__pending
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_oauth_client_view_search
 msgid "Waiting for Approval"
@@ -1745,11 +2646,25 @@ msgid "When the app must ask the user again."
 msgstr ""
 
 #. module: om_ai_mcp
+#: model_terms:ir.actions.act_window,help:om_ai_mcp.om_mcp_approval_action
+msgid ""
+"When the settings ask for it, deletions and changes of many records by AI apps wait here until an AI\n"
+"               administrator approves them. Once approved, the call runs with the rights of the user who made it."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.actions.act_window,help:om_ai_mcp.om_mcp_oauth_grant_action
 msgid ""
 "When you connect a browser AI app to Odoo with its MCP endpoint URL, Odoo asks you what the app may\n"
 "               do and lists it here. Disconnect it here when you no longer use it. Administrators see the apps of\n"
 "               every user."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:om.ai.prompt,mcp_description:om_ai_mcp.prompt_customer_summary
+msgid ""
+"Who a customer is and where things stand with them: contact details, open "
+"documents and the last messages."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1759,6 +2674,7 @@ msgstr ""
 
 #. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access__perm_write
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_model_access_wizard__perm_write
 msgid "Write"
 msgstr ""
 
@@ -1783,8 +2699,28 @@ msgid ""
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:om.ai.prompt,system_prompt:om_ai_mcp.prompt_customer_summary
+msgid ""
+"You summarise customers for the people of the company. Look up every fact "
+"with the Odoo tools; never guess names or numbers, and say when something is"
+" not found."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.oauth_consent
 msgid "You will be sent back to:"
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid "Your user is not an MCP user: ask your administrator for the access."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_mcp_connect.py:0
+msgid "Your user may connect AI apps."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1802,6 +2738,12 @@ msgid ""
 msgstr ""
 
 #. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "args must be a list."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.oauth_consent
 msgid "as"
 msgstr ""
@@ -1809,6 +2751,11 @@ msgstr ""
 #. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_oauth_client_view_form
 msgid "e.g. Claude"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_model_access_wizard_view_form
+msgid "e.g. Contact, Sales Order, Product"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1822,6 +2769,27 @@ msgid "e.g. Summary of a customer for a call"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_model_access_view_list
+msgid "e.g. action_confirm"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_model_access_view_list
+msgid "e.g. action_lost"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_ai_prompt_view_form
+msgid "e.g. sale.order"
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "format must be one of %s."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
 msgid "http://localhost:6274"
 msgstr ""
@@ -1832,8 +2800,26 @@ msgid "https://app.example.com/oauth/callback"
 msgstr ""
 
 #. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "kwargs may not hold a context."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "kwargs must be an object."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.oauth_consent
 msgid "on database"
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "uri must look like odoo://attachment/<id>."
 msgstr ""
 
 #. module: om_ai_mcp
