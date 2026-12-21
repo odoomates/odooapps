@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ir_actions_report_view_form" model="ir.ui.view">
+        <field name="name">ir.actions.report.form.om_report_layout</field>
+        <field name="model">ir.actions.report</field>
+        <field name="inherit_id" ref="base.act_report_xml_view"/>
+        <field name="arch" type="xml">
+            <field name="paperformat_id" position="after">
+                <field name="om_report_layout_id" placeholder="Default layout of the company"
+                       options="{'no_create': True}" attrs="{'invisible': [('report_type', '!=', 'qweb-pdf')]}"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="ir_actions_report_view_list" model="ir.ui.view">
+        <field name="name">ir.actions.report.list.om_report_layout</field>
+        <field name="model">ir.actions.report</field>
+        <field name="inherit_id" ref="base.act_report_xml_view_tree"/>
+        <field name="arch" type="xml">
+            <field name="report_type" position="after">
+                <field name="om_report_layout_id" optional="show"/>
+            </field>
+        </field>
+    </record>
+</odoo>
