@@ -1,0 +1,1727 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* om_report_layout
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-20 17:49+0000\n"
+"PO-Revision-Date: 2026-12-20 17:49+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_preview.xml:0
+msgid ""
+"%), the rest of the document is cut. Print test PDF shows the exact pages."
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-python
+#: code:addons/om_report_layout/models/om_report_layout.py:0
+msgid "%s (copy)"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.module.module,description:base.module_om_report_layout
+msgid ""
+"=======================================================================\n"
+"Report Layout Designer - Letterhead, Header, Footer and Page Numbers\n"
+"=======================================================================\n"
+"\n"
+"Design the header and footer of the documents Odoo prints (invoices, quotations, orders, delivery\n"
+"slips, payment receipts...) without code, with a live preview.\n"
+"\n"
+"Features\n"
+"========\n"
+"\n"
+"* A new entry in Odoo's layout list: Designed layout. Every report printed with the company\n"
+"  layout follows; no report is changed.\n"
+"* Header and footer bands with their own height, each in one of four modes: designed (left, center\n"
+"  and right columns with text and dynamic fields), image (a letterhead image: full width, fitted\n"
+"  or filling the band), Odoo style (keep the header or footer of an Odoo layout) or blank space for\n"
+"  pre-printed paper.\n"
+"* Dynamic fields: pick a field of the document, the company or the user printing and paste its\n"
+"  code, e.g. ``{{object.name}}`` or ``{{company.phone}}``; plus company logo, print date, page\n"
+"  number and number of pages. Values are printed as plain text, only from fields the person\n"
+"  printing may read; nothing is evaluated.\n"
+"* Page numbers: Page 1 of 3, 1 / 3, Page 1, - 1 - or your own text, left, center or right of the\n"
+"  header or the footer, on the first page or not. Each document counts its own pages, also when\n"
+"  several documents are printed together.\n"
+"* First page: its own header and footer (image, text or blank). Last page: a block printed once at\n"
+"  the end of each document (terms, bank details, signature).\n"
+"* Background: an image or a PDF page (letterhead paper) under every page or the first one.\n"
+"* Watermarks with a condition: e.g. DRAFT on draft invoices, PAID on paid ones, COPY...\n"
+"* Margins follow the bands: the body never runs under the header or the footer. Each layout has\n"
+"  its own paper format (size, orientation); a report with its own paper format keeps its size.\n"
+"* A layout per report: choose the reports of a layout on the layout (a counter shows them), or\n"
+"  the layout on the report (Settings > Technical > Reports). Each company chooses its own.\n"
+"* Conditions: a layout for the documents of a type that match a condition, optionally only for\n"
+"  some reports. Example: Sales Order, Customer > Country = India.\n"
+"* Which layout prints a document, first match:\n"
+"\n"
+"  #. a condition of a layout that the document matches (in their order), checked with the\n"
+"     access rights of the person printing;\n"
+"  #. the layout of the report;\n"
+"  #. the default layout of the company, when the company prints with the designed layout;\n"
+"  #. else the Odoo layout of the company.\n"
+"\n"
+"  Each document of a print gets its own layout and its own page numbers.\n"
+"* Header and footer styles: font, text and background colours, line colour and width, accent bars.\n"
+"* Fonts: the report fonts of Odoo (Lato, Roboto, Open Sans, Montserrat, Oswald, Raleway, Tajawal,\n"
+"  Noto Sans Mono) for the header and footer and for the document body.\n"
+"* Body look per layout: primary and secondary colours and the table design (Light, Boxed, Bold,\n"
+"  Striped, Bubble, Column, Compact); empty fields keep the company settings of Document Layout.\n"
+"  \"Use the logo colours\" fills the colours from the company logo.\n"
+"* The address, tagline and footer text of Document Layout as placeholders, and a button in\n"
+"  Document Layout to open the designer when Designed layout is chosen.\n"
+"* A gallery of 20 ready-made designs to start from: classic, modern band, corporate, centered logo,\n"
+"  elegant serif, colour block, side accent, minimal, boxed, letterhead images, pre-printed paper,\n"
+"  bank details footer, invoice with QR codes, professional services, clinic, construction, restaurant,\n"
+"  school, right to left (Arabic).\n"
+"* QR codes in the header or footer: the document reference or the company website.\n"
+"* Export a layout as a file and import it in another company or database.\n"
+"* Option per layout: also for internal (technical) reports.\n"
+"* Header, footer and last page texts are translatable: printed in the language of the document.\n"
+"* Nothing changes for a company that keeps an Odoo layout, unless a condition or a report chooses\n"
+"  a layout. Uninstalling puts each company back on the layout it had before.\n"
+"* Demo data: ten layouts from the designs, a condition example (sales orders of customers in\n"
+"  India) and a report example (delivery slips); the company keeps its Odoo layout.\n"
+"\n"
+"Usage\n"
+"=====\n"
+"\n"
+"#. Go to Settings > Users & Companies > Report Layouts (or Settings, Document Layout, Report\n"
+"   Layout Designer) and click New: pick one of the ready-made designs in the gallery (or Blank).\n"
+"#. Adjust the header, the footer and the other options: the preview on the right shows a real\n"
+"   document (choose the report and the document). Print test PDF shows the exact pages.\n"
+"#. Click Use for the company documents: the company prints with the designed layout. Or add\n"
+"   reports and conditions in the Reports & Conditions tab to use the layout for some documents only.\n"
+"\n"
+"Support\n"
+"=======\n"
+"\n"
+"Odoo Mates, odoomates@gmail.com\n"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid ""
+"A document prints with this layout when one of its conditions matches the document,\n"
+"                                when its report is in the Reports of this layout, or when it is the default layout of\n"
+"                                the company (\"Use for the company documents\")."
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_import_view_form
+msgid ""
+"A file exported with the Export button of a layout, from this or another "
+"database."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__paper_format__a4
+msgid "A4"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__paper_format__a5
+msgid "A5"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__accent_bar
+msgid "Accent bar"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__accent_width
+msgid "Accent bar width"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__accent_color
+msgid "Accent colour"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__active
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_rule__active
+msgid "Active"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Add the reports to print with this layout"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_gallery.xml:0
+msgid "All"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__background_pages__all
+msgid "All pages"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__apply_internal
+msgid "Also for internal reports"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_watermark__angle
+msgid "Angle"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_search
+msgid "Archived"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__background_type
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Background"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__background_pdf
+msgid "Background PDF"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__background_pdf_name
+msgid "Background Pdf Name"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__background_image
+msgid "Background image"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__background_pages
+msgid "Background on"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_gallery.xml:0
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__first_page_footer__blank
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__first_page_header__blank
+msgid "Blank"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__footer_mode__blank
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__header_mode__blank
+msgid "Blank space (pre-printed paper)"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__table_style__bold
+msgid "Bold"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__accent_bar__bottom
+msgid "Bottom of the footer"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__table_style__boxed
+msgid "Boxed"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__table_style__bubble
+msgid "Bubble"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_gallery.js:0
+msgid "Business"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_import_view_form
+msgid "Cancel"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__footer_image_align__center
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__header_image_align__center
+msgid "Center"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid ""
+"Choose a field and paste its code in a header, footer or last page text:\n"
+"                                    it prints the value of the document. Only fields the person printing may read are printed."
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_gallery.js:0
+msgid "Classic"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.actions.act_window,help:om_report_layout.action_om_report_layout
+msgid "Click New and start from one of the ready-made designs."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__placeholder_token
+msgid "Code to paste"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_watermark__color
+msgid "Color"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_gallery.js:0
+msgid "Colour"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Colours and lines"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__table_style__column
+msgid "Column"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__table_style__compact
+msgid "Compact"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model,name:om_report_layout.model_res_company
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__company_id
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_import__company_id
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_rule__company_id
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__placeholder_root__company
+msgid "Company"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model,name:om_report_layout.model_base_document_layout
+msgid "Company Document Layout"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Company colour"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__is_company_default
+msgid "Company default"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__placeholder_special__company_details
+msgid "Company details (Document Layout)"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__placeholder_special__company_footer
+msgid "Company footer text (Document Layout)"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__placeholder_special__company_logo
+msgid "Company logo"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Company table design"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__placeholder_special__company_tagline
+msgid "Company tagline (Document Layout)"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_rule__domain
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_watermark__domain
+msgid "Condition"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__rule_ids
+msgid "Conditions"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model,name:om_report_layout.model_res_config_settings
+msgid "Config Settings"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__create_uid
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_import__create_uid
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_rule__create_uid
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_watermark__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__create_date
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_import__create_date
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_rule__create_date
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_watermark__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_list
+msgid "Default"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.ir_actions_report_view_form
+msgid "Default layout of the company"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_res_company__om_report_layout_id
+msgid "Default report layout"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__table_style
+msgid ""
+"Design of the tables of the documents printed with this layout. Empty: the "
+"table design of the company."
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.view_base_document_layout
+msgid "Design the header and footer"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.module.module,summary:base.module_om_report_layout
+msgid ""
+"Design the header and footer of every printed document: letterhead images, "
+"own columns with dynamic fields, page numbers, first page and last page, "
+"background, watermark, pre-printed paper, rules per report or document type,"
+" live preview."
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.actions.act_window,help:om_report_layout.action_om_report_layout
+msgid "Design the header and footer of your printed documents"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__footer_mode__designed
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__header_mode__designed
+msgid "Designed"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-python
+#: code:addons/om_report_layout/models/res_company.py:0
+msgid "Designed layout"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_base_document_layout__display_name
+#: model:ir.model.fields,field_description:om_report_layout.field_ir_actions_report__display_name
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__display_name
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_import__display_name
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_rule__display_name
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_watermark__display_name
+#: model:ir.model.fields,field_description:om_report_layout.field_report_paperformat__display_name
+#: model:ir.model.fields,field_description:om_report_layout.field_res_company__display_name
+#: model:ir.model.fields,field_description:om_report_layout.field_res_config_settings__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__placeholder_root__object
+msgid "Document"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Document body"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__body_font
+msgid "Document font"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_rule__model_id
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_watermark__model_id
+msgid "Document type"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout_rule__model_id
+msgid "Documents of this type use the layout when they match the condition."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_ir_actions_report__om_report_layout_id
+msgid ""
+"Documents printed with this report use this layout (each company chooses its"
+" own), unless a condition of a layout matches the document. Empty: the "
+"default layout of the company."
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Dynamic fields"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid ""
+"Example: Sales Order, Customer &gt; Country = India, prints the orders of "
+"Indian customers with this layout."
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Export"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__placeholder_path
+msgid "Field"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__placeholder_root
+msgid "Field of"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_import__file
+msgid "File"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_import__file_name
+msgid "File Name"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__footer_image_fit__stretch
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__header_image_fit__stretch
+msgid "Fill the band"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "First & Last Page"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "First page"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_preview.xml:0
+msgid "First page ("
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__first_page_footer
+msgid "First page footer"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__first_footer_image
+msgid "First page footer image"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__first_footer_html
+msgid "First page footer text"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__first_page_header
+msgid "First page header"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__first_header_image
+msgid "First page header image"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__first_header_html
+msgid "First page header text"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__background_pages__first
+msgid "First page only"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__footer_image_fit__fit
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__header_image_fit__fit
+msgid "Fit in the band"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__body_font
+msgid "Font of the body of the documents printed with this layout."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__body_font__default
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__font_family__default
+msgid "Font of the company"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_watermark__size
+msgid "Font size"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__footer_mode
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Footer"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__footer_height
+msgid "Footer Height"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__footer_bg_color
+msgid "Footer background colour"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__footer_html_center
+msgid "Footer center"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__footer_image
+msgid "Footer image"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__footer_image_align
+msgid "Footer image alignment"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__footer_image_fit
+msgid "Footer image size"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__footer_html_left
+msgid "Footer left"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__footer_html_right
+msgid "Footer right"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__footer_text_color
+msgid "Footer text colour"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__page_number_position__footer_center
+msgid "Footer, center"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__page_number_position__footer_left
+msgid "Footer, left"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__page_number_position__footer_right
+msgid "Footer, right"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__page_number_format
+msgid "Format"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout_watermark__opacity
+msgid "From 0 (invisible) to 1."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__footer_image_fit__width
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__header_image_fit__width
+msgid "Full page width"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__header_mode
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Header"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__header_height
+msgid "Header Height"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__font_family
+msgid "Header and footer font"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__font_size
+msgid "Header and footer font size"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_res_company__om_report_layout_id
+msgid ""
+"Header and footer of the documents when the company prints with the designed"
+" layout."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__text_color
+msgid "Header and footer text colour"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__header_bg_color
+msgid "Header background colour"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__header_html_center
+msgid "Header center"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__header_image
+msgid "Header image"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__header_image_align
+msgid "Header image alignment"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__header_image_fit
+msgid "Header image size"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__header_html_left
+msgid "Header left"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__header_html_right
+msgid "Header right"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__header_text_color
+msgid "Header text colour"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__page_number_position__header_center
+msgid "Header, center"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__page_number_position__header_left
+msgid "Header, left"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__page_number_position__header_right
+msgid "Header, right"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__footer_height
+msgid "Height of the footer band, in millimetres."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__header_height
+msgid "Height of the header band, in millimetres."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.constraint,message:om_report_layout.constraint_om_report_layout_check_heights
+msgid "Heights, margins and spaces cannot be negative."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_base_document_layout__id
+#: model:ir.model.fields,field_description:om_report_layout.field_ir_actions_report__id
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__id
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_import__id
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_rule__id
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_watermark__id
+#: model:ir.model.fields,field_description:om_report_layout.field_report_paperformat__id
+#: model:ir.model.fields,field_description:om_report_layout.field_res_company__id
+#: model:ir.model.fields,field_description:om_report_layout.field_res_config_settings__id
+msgid "ID"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__background_type__image
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__first_page_footer__image
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__first_page_header__image
+msgid "Image"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__footer_mode__image
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__header_mode__image
+msgid "Image (letterhead)"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_import_view_form
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_list
+msgid "Import"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.actions.act_window,name:om_report_layout.action_om_report_layout_import
+#: model:ir.model,name:om_report_layout.model_om_report_layout_import
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_import_view_form
+msgid "Import a Report Layout"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout_watermark__angle
+msgid "In degrees."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__accent_width
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__footer_gap
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__header_gap
+msgid "In millimetres."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__line_width
+msgid "In pixels."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__font_size
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout_watermark__size
+msgid "In points."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__body_secondary_color
+msgid ""
+"Labels and table headers of the documents printed with this layout. Empty: "
+"the colour of the company."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__orientation__landscape
+msgid "Landscape"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__write_uid
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_import__write_uid
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_rule__write_uid
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_watermark__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__write_date
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_import__write_date
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_rule__write_date
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_watermark__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Last invoice, quotation or delivery slip"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__last_page_html
+msgid "Last page block"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__body_font__lato
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__font_family__lato
+msgid "Lato"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_rule__layout_id
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_watermark__layout_id
+msgid "Layout"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_res_company__om_report_layout_previous_id
+msgid "Layout before the designed one"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__footer_text_color
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__header_text_color
+msgid "Leave empty to use the text colour."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__footer_image_align__left
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__header_image_align__left
+msgid "Left"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__margin_left
+msgid "Left margin of the body, in millimetres."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__accent_bar__left
+msgid "Left of the header and footer"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_gallery.js:0
+msgid "Letterhead"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.actions.act_window,help:om_report_layout.action_om_report_layout
+msgid ""
+"Letterhead images, columns with dynamic fields, page numbers, a first page and a last page,\n"
+"                a background or a watermark: every document printed with the company layout follows."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__table_style__light
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Light"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__footer_border
+msgid "Line above the footer"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__line_color
+msgid "Line colour"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__header_border
+msgid "Line under the header"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__line_width
+msgid "Line width"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_gallery.xml:0
+msgid "Loading"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid ""
+"Makes this layout the company default and prints the company documents with "
+"the designed layout."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__margin_left
+msgid "Margin Left"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__margin_right
+msgid "Margin Right"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Margins (mm)"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_gallery.js:0
+msgid "Minimal"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_rule__model_name
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_watermark__model_name
+msgid "Model"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_gallery.js:0
+msgid "Modern"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__body_font__mono
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__font_family__mono
+msgid "Monospace"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__body_font__montserrat
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__font_family__montserrat
+msgid "Montserrat"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__name
+msgid "Name"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-python
+#: code:addons/om_report_layout/models/om_report_layout.py:0
+msgid "New layout"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-python
+#: code:addons/om_report_layout/models/om_report_layout.py:0
+msgid "No"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_gallery.xml:0
+msgid "No design matches these filters."
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_gallery.xml:0
+msgid "No preview"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_preview.xml:0
+msgid "No preview: choose a report and a document to print."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__accent_bar__none
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__background_type__none
+msgid "None"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__body_font__noto_sans_mono
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__font_family__noto_sans_mono
+msgid "Noto Sans Mono"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__placeholder_special__topage
+msgid "Number of pages"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__report_count
+msgid "Number of reports"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid ""
+"Numbers count the pages of each document, also when several documents are "
+"printed together."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_res_company__om_report_layout_previous_id
+msgid ""
+"Odoo layout the company printed with before choosing the designed layout: it"
+" gets it back when the Report Layout Designer is uninstalled."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__odoo_style_view_id
+msgid ""
+"Odoo layout whose header or footer is kept when a band uses \"Odoo style\"."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__odoo_style_view_id
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__footer_mode__odoo
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__header_mode__odoo
+msgid "Odoo style"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_base_document_layout__om_is_designed_layout
+msgid "Om Is Designed Layout"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__page_number_first
+msgid "On the first page"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout_watermark__model_id
+msgid "Only documents of this type. Empty: every document."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_rule__report_ids
+msgid "Only for reports"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout_watermark__domain
+msgid "Only the documents matching this condition."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout_rule__domain
+msgid "Only the documents matching this condition. Empty: all of them."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout_rule__report_ids
+msgid ""
+"Only when the document is printed with one of these reports. Empty: every "
+"report."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_watermark__opacity
+msgid "Opacity"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__body_font__open_sans
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__font_family__open_sans
+msgid "Open Sans"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__orientation
+msgid "Orientation"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__body_font__oswald
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__font_family__oswald
+msgid "Oswald"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__placeholder_root__special
+msgid "Other"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Other reports"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__page_number_text
+msgid "Own format"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__paperformat_id
+msgid "Own paper format"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__first_page_footer__html
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__first_page_header__html
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__page_number_format__custom
+msgid "Own text"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__background_type__pdf
+msgid "PDF page"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Page & Style"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__page_number_format__page
+msgid "Page 1"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__page_number_format__page_of
+msgid "Page 1 of 3"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Page Numbers"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__placeholder_special__page
+msgid "Page number"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__page_number
+msgid "Page numbers"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-python
+#: code:addons/om_report_layout/models/om_report_layout.py:0
+msgid "Page {page}"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-python
+#: code:addons/om_report_layout/models/om_report_layout.py:0
+msgid "Page {page} of {total}"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Paper"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model,name:om_report_layout.model_report_paperformat
+msgid "Paper Format Config"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__paper_format
+msgid "Paper size"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__placeholder_model
+msgid "Placeholder Model"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__orientation__portrait
+msgid "Portrait"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__page_number_position
+msgid "Position"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_gallery.js:0
+msgid "Pre-printed"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__preview_html
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Preview"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__preview_record
+msgid "Preview document"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__preview_report_id
+msgid "Preview report"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__body_primary_color
+msgid "Primary colour"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__placeholder_special__print_date
+msgid "Print date"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__placeholder_special__print_datetime
+msgid "Print date and time"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Print test PDF"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__placeholder_root__user
+msgid "Printed by"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__last_page_html
+msgid ""
+"Printed once, at the end of each document: terms, bank details, signature..."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__placeholder_special__qr_website
+msgid "QR code of the company website"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__placeholder_special__qr_document
+msgid "QR code of the document reference"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__body_font__raleway
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__font_family__raleway
+msgid "Raleway"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model,name:om_report_layout.model_ir_actions_report
+msgid "Report Action"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-python
+#: code:addons/om_report_layout/models/om_report_layout.py:0
+#: model:ir.model,name:om_report_layout.model_om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Report Layout"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model,name:om_report_layout.model_om_report_layout_rule
+msgid "Report Layout Condition"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.res_config_settings_view_form
+msgid "Report Layout Designer"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.module.module,shortdesc:base.module_om_report_layout
+msgid "Report Layout Designer - Letterhead, Header, Footer and Page Numbers"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model,name:om_report_layout.model_om_report_layout_watermark
+msgid "Report Layout Watermark"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.actions.act_window,name:om_report_layout.action_om_report_layout
+#: model:ir.ui.menu,name:om_report_layout.menu_om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_list
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_search
+msgid "Report Layouts"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_ir_actions_report__om_report_layout_id
+msgid "Report layout"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_preview.js:0
+msgid "Report layout preview"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-python
+#: code:addons/om_report_layout/models/om_report_layout.py:0
+msgid "Report layout: %s"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__report_ids
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Reports"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Reports & Conditions"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-python
+#: code:addons/om_report_layout/models/om_report_layout.py:0
+msgid "Reports printed with %s"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__report_ids
+msgid "Reports that print with this layout in the company of the layout."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__footer_image_align__right
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__header_image_align__right
+msgid "Right"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__margin_right
+msgid "Right margin of the body, in millimetres."
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_gallery.js:0
+msgid "Right to left"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__body_font__roboto
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__font_family__roboto
+msgid "Roboto"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__first_page_footer__same
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__first_page_header__same
+msgid "Same as the other pages"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__body_font__sans
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__font_family__sans
+msgid "Sans serif"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_gallery.xml:0
+msgid "Search designs..."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__body_secondary_color
+msgid "Secondary colour"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__sequence
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_rule__sequence
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_watermark__sequence
+msgid "Sequence"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__body_font__serif
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__font_family__serif
+msgid "Serif"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__footer_gap
+msgid "Space above the footer"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__header_gap
+msgid "Space under the header"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_gallery.js:0
+msgid "Start from a design"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-javascript
+#: code:addons/om_report_layout/static/src/backend/report_layout_gallery.xml:0
+msgid "Start from the default values and design everything yourself."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__table_style__striped
+msgid "Striped"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__table_style
+msgid "Tables"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__body_font__tajawal
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__font_family__tajawal
+msgid "Tajawal"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Terms, bank details, signature..."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout_watermark__text
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Text"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-python
+#: code:addons/om_report_layout/models/om_report_layout.py:0
+msgid "The background file is not a readable PDF."
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid ""
+"The background prints in the PDF, under every page (or the first one): use "
+"Print test PDF to see it."
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid ""
+"The band stays blank: print on paper that already carries your letterhead."
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-python
+#: code:addons/om_report_layout/models/om_report_layout.py:0
+msgid "The company has no logo with colours to use."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__is_company_default
+msgid ""
+"The company prints its documents with this layout when no condition and no "
+"report chooses another one."
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-python
+#: code:addons/om_report_layout/models/om_report_layout_rule.py:0
+msgid "The condition is not valid: %s"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "The first page uses the same band heights as the other pages."
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.view_base_document_layout
+msgid ""
+"The header, footer, page numbers and background of the Designed layout are "
+"made in the Report Layout Designer."
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-python
+#: code:addons/om_report_layout/models/om_report_layout.py:0
+msgid ""
+"The layout %(layout)s is the default of %(company)s, which prints with the "
+"designed layout: choose another default layout or another document layout "
+"first."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.constraint,message:om_report_layout.constraint_om_report_layout_watermark_check_opacity
+msgid "The opacity is between 0 and 1."
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid ""
+"The top and bottom margins follow the header and footer heights: the body "
+"never runs under them. A report with its own paper format keeps its size and"
+" orientation."
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-python
+#: code:addons/om_report_layout/models/om_report_layout.py:0
+msgid "This design does not exist anymore."
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-python
+#: code:addons/om_report_layout/models/om_report_layout.py:0
+msgid ""
+"This file is not a report layout exported from the Report Layout Designer."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__body_primary_color
+msgid ""
+"Titles and totals of the documents printed with this layout. Empty: the "
+"colour of the company (Document Layout)."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__accent_bar__both
+msgid "Top and bottom"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__accent_bar__top
+msgid "Top of the header"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__paper_format__legal
+msgid "US Legal"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields.selection,name:om_report_layout.selection__om_report_layout__paper_format__letter
+msgid "US Letter"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Use for the company documents"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Use the logo colours"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__apply_internal
+msgid ""
+"Use this header and footer for the technical reports too (they print with "
+"the internal layout)."
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__placeholder_special
+msgid "Value"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,field_description:om_report_layout.field_om_report_layout__watermark_ids
+msgid "Watermarks"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "Which layout prints a document, first match:"
+msgstr ""
+
+#. module: om_report_layout
+#. odoo-python
+#: code:addons/om_report_layout/models/om_report_layout.py:0
+msgid "Yes"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid ""
+"a condition of a layout that the document matches (in their order; only for "
+"the chosen reports when some are set),"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout_watermark__text
+msgid "e.g. DRAFT, PAID, COPY"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "e.g. Letterhead"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "else the Odoo layout of the company."
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid ""
+"the default layout of the company, when the company prints with the designed"
+" layout,"
+msgstr ""
+
+#. module: om_report_layout
+#: model_terms:ir.ui.view,arch_db:om_report_layout.om_report_layout_view_form
+msgid "the layout of its report (the Reports above),"
+msgstr ""
+
+#. module: om_report_layout
+#: model:ir.model.fields,help:om_report_layout.field_om_report_layout__page_number_text
+msgid ""
+"{page} is the page number, {total} the number of pages of the document."
+msgstr ""
