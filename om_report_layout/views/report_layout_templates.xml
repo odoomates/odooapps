@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- "Designed layout": target of res.company.external_report_layout_id -->
+    <template id="external_layout_designed" name="Designed layout">
+        <t t-set="om_rl" t-value="(om_rl_force_layout or env['om.report.layout']._om_layout_for(company, o, om_rl_report))._om_for_report(om_rl_report)"/>
+        <t t-if="not om_rl" t-call="web.external_layout_standard">
+            <t t-out="0"/>
+        </t>
+        <t t-elif="om_rl._om_uses_odoo_style()">
+            <t t-set="om_rl_frame">
+                <t t-call="{{om_rl._om_odoo_style_key()}}">
+                    <t t-out="0"/>
+                    <t t-call="om_report_layout.layout_body_extras"/>
+                </t>
+            </t>
+            <t t-set="om_rl_parts" t-value="om_rl._om_split_frame(om_rl_frame)"/>
+            <t t-call="om_report_layout.layout_band" kind="'header'"/>
+            <t t-out="om_rl_parts['body']"/>
+            <t t-call="om_report_layout.layout_band" kind="'footer'"/>
+        </t>
+        <t t-else="">
+            <t t-call="om_report_layout.layout_band" kind="'header'"/>
+            <t t-call="om_report_layout.layout_body">
+                <t t-out="0"/>
+                <t t-call="om_report_layout.layout_body_extras"/>
+            </t>
+            <t t-call="om_report_layout.layout_band" kind="'footer'"/>
+        </t>
+    </template>
+
+    <!-- internal layout with the bands of the layout (option of the layout) -->
+    <template id="internal_layout_designed" name="Designed internal layout">
+        <t t-set="om_rl" t-value="om_rl_internal._om_for_report(om_rl_report)"/>
+        <t t-call="om_report_layout.layout_band" kind="'header'"/>
+        <div class="article" t-att-data-oe-model="o and o._name" t-att-data-oe-id="o and o.id" t-att-data-oe-lang="o and o.env.context.get('lang')">
+            <t t-out="0"/>
+            <t t-call="om_report_layout.layout_body_extras"/>
+        </div>
+        <t t-call="om_report_layout.layout_band" kind="'footer'"/>
+    </template>
+
+    <!-- header or footer band: `kind` is 'header' or 'footer' -->
+    <template id="layout_band" name="Report layout band">
+        <t t-set="om_rl_pdf" t-value="report_type == 'pdf'"/>
+        <t t-set="om_rl_first_mode" t-value="om_rl.first_page_header if kind == 'header' else om_rl.first_page_footer"/>
+        <t t-set="om_rl_border" t-value="om_rl.header_border if kind == 'header' else om_rl.footer_border"/>
+        <div t-attf-class="#{kind} o_company_#{company.id}_layout om_rl_#{kind}"
+             t-att-style="'min-height: 0; padding: 0; margin: 0;' + (' margin-top: auto;' if kind == 'footer' and not om_rl_pdf else '')">
+            <style t-if="om_rl_pdf">html, body { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+                body.o_body_pdf { width: 100% !important; }
+                <t t-if="om_rl.background_type != 'none'">html, body { background: transparent !important; }</t>
+            </style>
+            <div t-if="kind == 'footer' and om_rl_pdf" t-att-style="'height: %s' % om_rl._om_mm(om_rl.footer_gap)"/>
+            <div t-att-style="om_rl._om_band_style(kind, report_type)">
+                <t t-if="om_rl_first_mode == 'same'">
+                    <t t-call="om_report_layout.layout_band_content" variant="'main'"/>
+                </t>
+                <t t-else="">
+                    <div data-om-page="first" style="height: 100%;">
+                        <t t-call="om_report_layout.layout_band_content" variant="'first'"/>
+                    </div>
+                    <div t-if="om_rl_pdf" data-om-page="notfirst" style="height: 100%;">
+                        <t t-call="om_report_layout.layout_band_content" variant="'main'"/>
+                    </div>
+                </t>
+                <t t-if="om_rl.page_number and om_rl.page_number_position.startswith(kind)">
+                    <div t-att-data-om-page="None if om_rl.page_number_first else 'notfirst'" class="om_rl_page_number"
+                         t-att-style="om_rl._om_page_number_style(report_type)">
+                        <t t-out="om_rl._om_page_number_markup(report_type)"/>
+                    </div>
+                </t>
+                <div t-if="om_rl_border" t-att-style="om_rl._om_line_style(kind, report_type)"/>
+                <t t-set="om_rl_accent" t-value="om_rl._om_accent_style(kind, report_type)"/>
+                <div t-if="om_rl_accent" class="om_rl_accent" t-att-style="om_rl_accent"/>
+            </div>
+            <t t-if="om_rl_pdf" t-out="om_rl._om_page_script()"/>
+        </div>
+    </template>
+
+    <!-- what a band shows; `variant` is 'main' or 'first' (first page) -->
+    <template id="layout_band_content" name="Report layout band content">
+        <t t-set="om_rl_mode" t-value="(om_rl.header_mode if kind == 'header' else om_rl.footer_mode) if variant == 'main' else om_rl_first_mode"/>
+        <t t-set="om_rl_image_field" t-value="('%s_image' % kind) if variant == 'main' else ('first_%s_image' % kind)"/>
+        <t t-set="om_rl_fit" t-value="om_rl.header_image_fit if kind == 'header' else om_rl.footer_image_fit"/>
+        <t t-set="om_rl_align" t-value="om_rl.header_image_align if kind == 'header' else om_rl.footer_image_align"/>
+        <div t-if="om_rl_mode == 'designed'" t-att-style="'height: 100%; ' + om_rl._om_pad_style(report_type)">
+            <table class="om_rl_columns table-borderless" style="width: 100%; height: 100%; border-collapse: collapse;">
+                <tr>
+                    <td t-foreach="om_rl._om_columns(kind)" t-as="om_rl_col"
+                        t-att-style="'vertical-align: middle; padding: 0; text-align: %s' % om_rl_col[1]">
+                        <t t-out="om_rl._om_render_html(om_rl_col[0], o, company, report_type)"/>
+                    </td>
+                </tr>
+            </table>
+        </div>
+        <div t-elif="om_rl_mode == 'html'" class="om_rl_text"
+             t-att-style="'height: 100%; ' + om_rl._om_pad_style(report_type)">
+            <t t-out="om_rl._om_render_html('first_%s_html' % kind, o, company, report_type)"/>
+        </div>
+        <t t-elif="om_rl_mode == 'image'">
+            <div t-if="om_rl[om_rl_image_field]"
+                 t-att-style="'text-align: %s; line-height: 0; %s' % (om_rl_align, om_rl._om_pad_style(report_type) if om_rl_fit == 'fit' else '')">
+                <img t-att-src="om_rl._om_image_uri(om_rl_image_field)" alt=""
+                     t-att-style="om_rl._om_image_style(kind, om_rl_fit, report_type)"/>
+            </div>
+        </t>
+        <t t-elif="om_rl_mode == 'odoo'">
+            <div t-att-style="'height: 100%; ' + om_rl._om_pad_style(report_type) + ('; padding-top: 6mm' if kind == 'header' else '')">
+                <t t-out="om_rl_parts and om_rl_parts[kind]"/>
+            </div>
+        </t>
+    </template>
+
+    <!-- added at the end of every printed document -->
+    <template id="layout_body_extras" name="Report layout body extras">
+        <div t-if="om_rl._om_has_html('last_page_html')" class="om_rl_last_page"
+             style="page-break-inside: avoid; margin-top: 6mm;">
+            <t t-out="om_rl._om_render_html('last_page_html', o, company, report_type)"/>
+        </div>
+        <div class="d-none" t-att-data-om-rl-layout="om_rl._om_marker_id()"/>
+        <style t-if="report_type == 'pdf'">
+            body.o_body_pdf { padding: 0 <t t-out="om_rl._om_mm(om_rl.margin_right)"/> 0 <t t-out="om_rl._om_mm(om_rl.margin_left)"/> !important; max-width: none !important; }
+            <t t-if="om_rl.background_type != 'none'">html, body { background: transparent !important; }</t>
+        </style>
+        <t t-set="om_rl_body_css" t-value="om_rl._om_body_css(company)"/>
+        <style t-if="om_rl_body_css" t-out="om_rl_body_css"/>
+        <style t-if="om_rl_force_layout and report_type != 'pdf'">
+            .article { padding: 0 <t t-out="om_rl._om_mm(om_rl.margin_right, 'html')"/> 0 <t t-out="om_rl._om_mm(om_rl.margin_left, 'html')"/>; }
+        </style>
+        <t t-if="report_type != 'pdf'">
+            <div t-foreach="om_rl._om_watermarks_for(o)" t-as="om_rl_mark" class="om_rl_watermark"
+                 t-att-style="om_rl_mark._om_preview_style()" t-out="om_rl_mark.text"/>
+        </t>
+    </template>
+
+    <!-- the designed layout prints when the designer previews a layout, or when a condition, the report
+         or the company chooses a layout (no new whitespace: documents without a layout print byte for
+         byte as before) -->
+    <template id="external_layout" inherit_id="web.external_layout" name="Report layout designer preview">
+        <xpath expr="//t[@t-if='company.external_report_layout_id']" position="attributes">
+            <attribute name="t-if">om_rl_force_layout or company.external_report_layout_id or env['om.report.layout']._om_layout_for(company, o, om_rl_report)</attribute>
+            <attribute name="t-call">{{env['om.report.layout']._om_external_layout_key(company, o, om_rl_report, om_rl_force_layout)}}</attribute>
+        </xpath>
+    </template>
+
+    <!-- the body of a document printed with a layout: the body of the standard Odoo layout, with a class
+         for the body styles of the layout; the background of the company only when the layout has none -->
+    <template id="layout_body" name="Report layout body">
+        <t t-set="om_rl_company_background" t-value="om_rl.background_type == 'none' and company.layout_background != 'Blank'"/>
+        <t t-set="layout_background_url"
+           t-value="'data:image/png;base64,%s' % company.layout_background_image.decode('utf-8') if om_rl_company_background and company.layout_background_image and company.layout_background == 'Custom' else
+                '/base/static/img/demo_logo_report.png' if om_rl_company_background and company.layout_background == 'Demo logo' else ''"/>
+        <div t-attf-class="article o_report_layout_standard o_table_standard o_company_#{company.id}_layout o_snail_mail {{'o_report_layout_background' if om_rl_company_background else ''}}{{om_rl._om_body_class()}}"
+             t-attf-style="{{ 'background-image: url(%s);' % layout_background_url if layout_background_url else '' }}"
+             t-att-data-oe-model="o and o._name"
+             t-att-data-oe-id="o and o.id"
+             t-att-data-oe-lang="o and o.env.context.get('lang')">
+            <t t-call="web.address_layout"/>
+            <h2 t-out="layout_document_title"/>
+            <t t-out="0"/>
+        </div>
+    </template>
+
+    <!-- QWeb drops the white space written before a <t>: the new nodes go after the last div and the
+         divs only get conditions, so the HTML of the other companies stays byte for byte the same -->
+    <template id="internal_layout" inherit_id="web.internal_layout" name="Report layout for internal reports">
+        <xpath expr="//div[hasclass('header')]" position="attributes">
+            <attribute name="t-if">not env['om.report.layout']._om_internal_for(company, o, om_rl_report)</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('article')]" position="attributes">
+            <attribute name="t-if">not env['om.report.layout']._om_internal_for(company, o, om_rl_report)</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('article')]" position="after">
+            <t t-set="om_rl_internal" t-value="env['om.report.layout']._om_internal_for(company, o, om_rl_report)"/>
+            <t t-if="om_rl_internal" t-call="om_report_layout.internal_layout_designed">
+                <t t-out="0"/>
+            </t>
+        </xpath>
+    </template>
+</odoo>
