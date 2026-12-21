@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="om_report_layout.Gallery" owl="1">
+        <div class="o_om_rl_gallery" t-ref="root">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <button type="button" class="btn btn-sm" t-att-class="this.state.tag === 'all' ? 'btn-primary' : 'btn-light'"
+                        t-on-click="() => this.state.tag = 'all'">All</button>
+                <t t-foreach="this.tags" t-as="tag" t-key="tag">
+                    <button type="button" class="btn btn-sm" t-att-class="this.state.tag === tag ? 'btn-primary' : 'btn-light'"
+                            t-on-click="() => this.state.tag = tag" t-out="this.tagLabel(tag)"/>
+                </t>
+                <input type="search" class="form-control form-control-sm ms-auto o_om_rl_gallery_search" placeholder="Search designs..."
+                       t-att-value="this.state.search" t-on-input="(ev) => this.state.search = ev.target.value"/>
+            </div>
+            <div class="o_om_rl_gallery_grid">
+                <div t-if="this.showBlank" class="o_om_rl_gallery_card" role="button" tabindex="0" aria-label="Blank"
+                     t-on-click="() => this.choose('blank')" t-on-keydown="(ev) => this.onCardKeydown(ev, 'blank')">
+                    <div class="o_om_rl_gallery_thumb o_om_rl_gallery_blank">
+                        <i class="fa fa-plus text-muted fs-1" role="img" aria-label="Blank"/>
+                    </div>
+                    <div class="o_om_rl_gallery_name">Blank</div>
+                    <div class="o_om_rl_gallery_desc text-muted">Start from the default values and design everything yourself.</div>
+                </div>
+                <div t-if="!this.filteredDesigns.length" class="text-muted p-4">No design matches these filters.</div>
+                <t t-foreach="this.filteredDesigns" t-as="design" t-key="design.key">
+                    <div class="o_om_rl_gallery_card" role="button" tabindex="0" t-att-aria-label="design.name"
+                         t-att-data-key="design.key"
+                         t-on-click="() => this.choose(design.key)" t-on-keydown="(ev) => this.onCardKeydown(ev, design.key)">
+                        <div class="o_om_rl_gallery_thumb" t-att-data-design="design.key">
+                            <iframe t-if="this.state.previews[design.key]" tabindex="-1"
+                                    t-att-srcdoc="this.state.previews[design.key]" t-on-load="this.onFrameLoad"/>
+                            <div t-elif="design.key in this.state.previews" class="o_om_rl_gallery_empty text-muted">No preview</div>
+                            <div t-else="" class="o_om_rl_gallery_skeleton" role="status" aria-label="Loading">
+                                <div class="o_om_rl_sk_header"/>
+                                <div class="o_om_rl_sk_line w-50"/>
+                                <div class="o_om_rl_sk_line w-75"/>
+                                <div class="o_om_rl_sk_line w-75"/>
+                                <div class="o_om_rl_sk_line w-25"/>
+                                <div class="o_om_rl_sk_footer"/>
+                            </div>
+                        </div>
+                        <div class="o_om_rl_gallery_name" t-out="design.name"/>
+                        <div class="o_om_rl_gallery_desc text-muted" t-out="design.description"/>
+                        <div class="o_om_rl_gallery_tags">
+                            <t t-foreach="design.tags" t-as="tag" t-key="tag">
+                                <span class="badge rounded-pill bg-light text-dark" t-out="this.tagLabel(tag)"/>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+
+    <!-- Report layouts list: Import next to New -->
+    <t t-name="om_report_layout.ListView.Buttons" t-inherit="web.ListView.Buttons" t-inherit-mode="primary" owl="1">
+        <xpath expr="//button[hasclass('o_list_button_add')]" position="after">
+            <button type="button" class="btn btn-secondary o_om_rl_import" t-on-click="onClickImport">Import</button>
+        </xpath>
+    </t>
+</templates>

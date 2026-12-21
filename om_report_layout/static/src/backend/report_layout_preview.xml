@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="om_report_layout.Preview" owl="1">
+        <div class="o_om_rl_preview">
+            <div t-if="!this.hasValue" class="text-muted p-3">No preview: choose a report and a document to print.</div>
+            <div t-else="" class="o_om_rl_frame">
+                <div class="o_om_rl_viewport" t-ref="viewport">
+                    <div class="o_om_rl_stage" t-ref="stage">
+                        <iframe src="about:blank" class="o_om_rl_iframe" t-ref="iframe"/>
+                    </div>
+                </div>
+                <div class="o_om_rl_hint small text-muted px-1">First page (<t t-out="this.state.percent"/>%), the rest of the document is cut. Print test PDF shows the exact pages.</div>
+            </div>
+        </div>
+    </t>
+</templates>
