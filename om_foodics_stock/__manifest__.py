@@ -1,6 +1,6 @@
 {
     'name': 'Foodics Connector - Inventory',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'author': 'Odoo Mates',
     'category': 'Sales/Point of Sale',
     'summary': 'Foodics inventory items as Odoo stock products, opening stock on the cutover day, and the '
