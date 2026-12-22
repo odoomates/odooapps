@@ -11,7 +11,7 @@ class TestWebReview(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.Category = cls.env['res.partner.category']
-        cls.categories = cls.Category.create([{'name': f'Review {index}'} for index in range(3)])
+        cls.categories = cls.Category.create([{'name': f'Review {index}', 'color': 1} for index in range(3)])
         cls.view = cls.env['ir.ui.view'].create({
             'name': 'res.partner.category.review.test',
             'model': 'res.partner.category',
