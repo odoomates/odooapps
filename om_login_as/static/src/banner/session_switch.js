@@ -2,8 +2,10 @@
 
 import { Component } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
+import { rpcService } from "@web/core/network/rpc_service";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { patch } from "@web/core/utils/patch";
 import { session } from "@web/session";
 
 /**
@@ -34,6 +36,30 @@ export class SessionSwitchBanner extends Component {
             browser.location.reload();
         }
     }
+}
+
+// each request says which switch its page was loaded in: a page still open
+// when the session switches is served as its own user, not as the user of the
+// page that replaces it
+const PAGE_HEADER = "X-Om-Session-Switch";
+const page = () => session.om_session_switch || "0";
+
+patch(rpcService, "om_login_as", {
+    start(env) {
+        const rpc = this._super(env);
+        return (route, params = {}, settings = {}) =>
+            rpc(route, params, { ...settings, headers: { ...settings.headers, [PAGE_HEADER]: page() } });
+    },
+});
+
+// the legacy widgets send theirs through jQuery
+const jQuery = window.$;
+if (jQuery) {
+    jQuery.ajaxPrefilter((options, originalOptions, xhr) => {
+        if (!options.crossDomain) {
+            xhr.setRequestHeader(PAGE_HEADER, page());
+        }
+    });
 }
 
 // what the web client reopens on load: the screen of the session's other user
