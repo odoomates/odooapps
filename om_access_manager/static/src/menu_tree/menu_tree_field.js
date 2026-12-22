@@ -6,6 +6,7 @@ import fieldRegistry from "web.field_registry_owl";
 import { _lt, _t } from "@web/core/l10n/translation";
 import { sprintf } from "@web/core/utils/strings";
 import { MenuPanel } from "./menu_panel";
+import { MissingAccess } from "./missing_access";
 
 const { useState } = owl.hooks;
 
@@ -151,6 +152,65 @@ export class MenuTreeField extends AbstractFieldOwl {
         return !info.gate_ids.some((id) => granted.has(id));
     }
 
+    rootOf(menuId) {
+        while (this.menus[menuId].parent_id) {
+            menuId = this.menus[menuId].parent_id;
+        }
+        return menuId;
+    }
+
+    /** Why the users do not see a menu: its app, the users who cannot open it, what would give it. */
+    missingAccess(menuId) {
+        const rootId = this.rootOf(menuId);
+        if (!this.notGiven(rootId)) {
+            return undefined;
+        }
+        const { missing, grant } = this.state.appAccess[rootId];
+        return { rootId, app: this.menus[rootId].name, users: missing.map((user) => user.name), group: grant.name };
+    }
+
+    /** The apps set up in the profile that its users cannot open. The data of an app they do open does not count. */
+    get unopenedApps() {
+        const { menu_rules: rules, models, apps } = this.state.tree;
+        const opened = new Set();
+        const candidates = [];
+        for (const rootId of this.roots) {
+            const ids = [rootId].concat(this.descendants(rootId));
+            if (this.notGiven(rootId)) {
+                candidates.push([rootId, ids]);
+            } else {
+                ids.forEach((id) => opened.add(this.menus[id].model));
+            }
+        }
+        const isSet = (id) => {
+            const model = this.menus[id].model;
+            return rules[id] || (apps && apps[id]) || (model && !opened.has(model) && models[model] && models[model].source === "data");
+        };
+        return candidates
+            .filter(([rootId, ids]) => !this.hiddenIds.has(rootId) && ids.some(isSet))
+            .map(([rootId]) => this.missingAccess(rootId));
+    }
+
+    /** Give the app through the profile (Grants Them), like ticking it: it goes with the profile. */
+    giveInProfile(access) {
+        const granted = this.record.data.granted_group_ids;
+        return this.changeField("granted_group_ids", [...granted.res_ids, this.state.appAccess[access.rootId].grant.id]);
+    }
+
+    /** Give the app on the form of the users: they keep it without the profile. */
+    async giveToUsers(access) {
+        if (this.state.busy || !this.ensureSaved({ kind: "give", access })) {
+            return;
+        }
+        this.state.busy = true;
+        try {
+            await this.call("om_give_app_to_users", [[this.record.res_id], access.rootId, this.record.data.user_ids.res_ids]);
+        } finally {
+            this.state.busy = false;
+        }
+        this.reloadForm();
+    }
+
     descendants(menuId) {
         const result = [];
         const stack = [...(this.children[menuId] || [])];
@@ -180,6 +240,9 @@ export class MenuTreeField extends AbstractFieldOwl {
         }
         const data = menu.model && this.state.tree.models[menu.model];
         if (data) {
+            if (data.grants_more) {
+                marks.push({ icon: "unlock text-danger", title: _t("Gives more than Odoo") });
+            }
             if (data.rights.some((right) => !right)) {
                 marks.push({ icon: "lock", title: data.rights[0]
                     ? _t("Some rights removed") : _t("No access to the data") });
@@ -465,6 +528,8 @@ export class MenuTreeField extends AbstractFieldOwl {
             return this.writeFromTree(pending.method, pending.args);
         } else if (pending.kind === "rule") {
             return this.openRule();
+        } else if (pending.kind === "give") {
+            return this.giveToUsers(pending.access);
         }
     }
 
@@ -547,7 +612,7 @@ export class MenuTreeField extends AbstractFieldOwl {
 }
 
 MenuTreeField.template = "om_access_manager.MenuTreeField";
-MenuTreeField.components = { MenuPanel };
+MenuTreeField.components = { MenuPanel, MissingAccess };
 MenuTreeField.description = _lt("Menu Tree");
 MenuTreeField.supportedFieldTypes = ["many2many"];
 MenuTreeField.fieldDependencies = {};
