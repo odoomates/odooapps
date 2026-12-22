@@ -178,13 +178,13 @@ class ProfileRules:
                  'field_modes', 'field_options', 'field_domains', 'elements',
                  'reports', 'actions', 'model_flags', 'home_action',
                  'login_slots', 'login_tz', 'networks', 'field_conditions', 'element_conditions',
-                 'sources')
+                 'sources', 'granted')
 
     def __init__(self, id, name, flags, perms, domains, menus, buttons,
                  field_modes, field_options, field_domains, elements,
                  reports, actions, model_flags, home_action=None,
                  login_slots=(), login_tz='UTC', networks=(), field_conditions=None,
-                 element_conditions=None, sources=None):
+                 element_conditions=None, sources=None, granted=None):
         self.id = id
         self.name = name
         self.flags = flags                # frozenset of global flag names
@@ -207,6 +207,8 @@ class ProfileRules:
         self.field_conditions = field_conditions or {}      # {(model, field): ((mode, condition), ...)}
         self.element_conditions = element_conditions or {}  # {(model, 'page', name): condition}
         self.sources = sources or {}      # {model: names of the menus its rights come from}
+        # {(model, operation): (records beyond the record rules, right without a group, company scope)}
+        self.granted = granted or {}
 
     def login_refusal(self, now, address):
         """ Why this profile refuses a sign-in at ``now`` (aware, UTC) from
@@ -396,6 +398,28 @@ class AccessRules:
         return not self.additive or any(
             profile.allows(model_name, operation) for profile in self.additive
         )
+
+    def grants(self, model_name, operation, has_right):
+        """ ((filter terms, company scope), ...) of what the profiles open beyond
+        Odoo, for a user whose groups give the right or not. What a profile takes
+        away is taken after: a grant never wins over it. """
+        found = []
+        for profile in self.additive + self.override:
+            records, right, scope = profile.granted.get((model_name, operation), (False, False, None))
+            if records if has_right else right:
+                found.append((profile.domain_terms(model_name, operation), scope))
+        return tuple(found)
+
+    def grants_more(self, model_name, operation):
+        return any((model_name, operation) in profile.granted for profile in self.additive + self.override)
+
+    def granted_rights(self, operation):
+        """ The models whose right is given without an Odoo group. """
+        return {
+            model_name
+            for profile in self.additive + self.override
+            for (model_name, granted_operation), (_records, right, _scope) in profile.granted.items()
+            if right and granted_operation == operation}
 
     def record_domains(self, model_name, operation):
         """ Return ``(or_groups, and_groups)`` for one operation.
@@ -780,6 +804,20 @@ class OmAccessProfile(models.Model):
         domain=[('element_type', '=', 'settings')])
 
     user_count = fields.Integer(compute='_compute_user_count', string='# Users')
+    grants_more = fields.Boolean(
+        compute='_compute_grants_more', search='_search_grants_more',
+        help="A data rule of this profile opens records or rights beyond what the Odoo groups of its users give.")
+
+    @api.depends('model_ids.grants_more')
+    def _compute_grants_more(self):
+        for profile in self:
+            profile.grants_more = any(profile.model_ids.mapped('grants_more'))
+
+    @api.model
+    def _search_grants_more(self, operator, value):
+        if operator != 'in':
+            return NotImplemented
+        return [('model_ids.grants_more', operator, value)]
 
     @api.depends('user_ids', 'group_ids', 'assignment_ids.state')
     def _compute_user_count(self):
@@ -1061,7 +1099,7 @@ class OmAccessProfile(models.Model):
 
         flags = frozenset(flag for flag in GLOBAL_FLAGS if profile[flag])
 
-        perms, domains, model_flags = {}, {}, {}
+        perms, domains, model_flags, granted = {}, {}, {}, {}
         for line in profile.model_ids:
             model_name = line.model_id.model
             if not model_name:
@@ -1076,6 +1114,9 @@ class OmAccessProfile(models.Model):
             present = frozenset(flag for flag in MODEL_FLAGS if line[flag])
             if present:
                 model_flags[model_name] = present
+            if not (user and user.share):
+                # never to portal and public users
+                granted.update({(model_name, operation): grant for operation, grant in line._om_grants().items()})
 
         # rights set on menus, for the data without a line of its own
         sources = {}
@@ -1173,6 +1214,7 @@ class OmAccessProfile(models.Model):
             field_conditions=frozendict(field_conditions),
             element_conditions=frozendict(element_conditions),
             sources=frozendict(sources),
+            granted=frozendict(granted),
         )
 
     @api.model

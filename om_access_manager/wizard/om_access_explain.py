@@ -173,7 +173,7 @@ class OmAccessExplain(models.TransientModel):
         if not grants:
             groups = self.env['ir.access'].sudo()._get_groups_with_access(model_name, operation)
             hint = ', '.join(groups[:5].mapped('full_name'))
-            text = _("None of the groups of the user gives this right, whatever the profiles say.")
+            text = self.env._("None of the groups of the user gives this right.")
             if hint:
                 text += ' ' + _("Groups that would: %s.", hint)
             return title + Markup('<p>%s %s</p>') % (NO, text)
@@ -211,6 +211,12 @@ class OmAccessExplain(models.TransientModel):
                     why = _("From its rule on this data")
                 else:
                     why = _("Says nothing about this data")
+                records, right, _scope = profile.granted.get((model_name, operation), (False, False, None))
+                if right:
+                    why += ' ' + self.env._(
+                        "It GIVES the right without an Odoo group, on its records, in the user's companies.")
+                if records:
+                    why += ' ' + self.env._("It OPENS records the rules of Odoo hide, in the user's companies.")
                 terms = profile.domain_terms(model_name, operation)
                 rows.append(Markup('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td><code>%s</code></td></tr>') % (
                     YES if allows else NO, profile.name, kind, why, ' AND '.join(terms) or '-'))

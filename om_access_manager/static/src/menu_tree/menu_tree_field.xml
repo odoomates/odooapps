@@ -2,6 +2,12 @@
 <templates xml:space="preserve">
 
     <t t-name="om_access_manager.MenuTreeField">
+        <t t-set="panelAccess" t-value="this.state.panel and !this.state.panel.hidden and this.missingAccess(this.state.panel.menu.id)"/>
+        <t t-foreach="this.unopenedApps" t-as="access" t-key="access.rootId">
+            <MissingAccess t-if="!panelAccess or panelAccess.rootId !== access.rootId" access="access"
+                           disabled="!!(this.props.readonly or this.state.busy)"
+                           giveInProfile="(access) => this.giveInProfile(access)" giveToUsers="(access) => this.giveToUsers(access)"/>
+        </t>
         <div class="o_om_menu_tree_layout">
             <div class="o_om_menu_tree">
                 <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
@@ -53,7 +59,7 @@
                     <span t-if="row.model" class="text-muted small ms-2 o_om_menu_tree_model" t-out="row.model"/>
                     <span t-if="row.shared" class="badge text-bg-light border ms-1"
                           title="Other apps open this data too">shared</span>
-                    <i t-foreach="row.marks" t-as="mark" t-key="mark_index" class="oi ms-1 text-warning o_om_mark"
+                    <i t-foreach="row.marks" t-as="mark" t-key="mark_index" class="oi ms-1 o_om_mark" t-att-class="mark.color or 'text-warning'"
                        t-att-data-icon="mark.icon" t-att-title="mark.title"/>
                     <span t-if="row.depth === 0 and !row.hidden and row.hiddenCount"
                           class="badge rounded-pill text-bg-warning ms-2" t-out="this.hiddenLabel(row.hiddenCount)"/>
@@ -75,6 +81,8 @@
                 </t>
             </div>
             <div class="o_om_menu_tree_panel" t-att-class="{'o_om_busy': this.state.busy}">
+                <MissingAccess t-if="panelAccess" access="panelAccess" disabled="!!(this.props.readonly or this.state.busy)"
+                               giveInProfile="(access) => this.giveInProfile(access)" giveToUsers="(access) => this.giveToUsers(access)"/>
                 <MenuPanel t-if="this.state.panel" t-key="this.state.panel.menu.id"
                            panel="this.state.panel" readonly="!!(this.props.readonly)"
                            apply="(change) => this.apply(change)" openRule="() => this.openRule()"/>

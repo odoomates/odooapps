@@ -20,6 +20,7 @@ from . import ir_actions
 from . import ir_filters
 from . import ir_module
 from . import base_model
+from . import grants
 from . import field_guard
 from . import mail_thread
 from . import mail_activity
