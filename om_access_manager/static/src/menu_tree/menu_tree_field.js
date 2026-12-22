@@ -9,6 +9,7 @@ import { useService } from "@web/core/utils/hooks";
 import { useRecordObserver } from "@web/model/relational_model/utils";
 import { standardFieldProps } from "@web/views/fields/standard_field_props";
 import { MenuPanel } from "./menu_panel";
+import { MissingAccess } from "./missing_access";
 
 const MODEL = "om.access.profile";
 
@@ -34,7 +35,7 @@ function applyCommands(list, commands) {
  */
 export class MenuTreeField extends Component {
     static template = "om_access_manager.MenuTreeField";
-    static components = { CheckBox, MenuPanel };
+    static components = { CheckBox, MenuPanel, MissingAccess };
     static props = { ...standardFieldProps };
 
     setup() {
@@ -112,6 +113,72 @@ export class MenuTreeField extends Component {
         return !info.gate_ids.some((id) => granted.has(id));
     }
 
+    /** Why the users do not see a menu: its app, the users who cannot open it, what would give it. */
+    missingAccess(menuId) {
+        const rootId = this.ancestors(menuId).pop() || menuId;
+        if (!this.notGiven(rootId)) {
+            return undefined;
+        }
+        const { missing, grant } = this.state.appAccess[rootId];
+        return { rootId, app: this.menus[rootId].name, users: missing.map((user) => user.name), group: grant.name };
+    }
+
+    /** The apps set up in the profile that its users cannot open. The data of an app they do open does not count. */
+    get unopenedApps() {
+        const { menu_rules: rules, models, apps } = this.state.tree;
+        const opened = new Set();
+        const candidates = [];
+        for (const rootId of this.roots) {
+            const ids = [rootId, ...this.descendants(rootId)];
+            if (this.notGiven(rootId)) {
+                candidates.push([rootId, ids]);
+            } else {
+                ids.forEach((id) => opened.add(this.menus[id].model));
+            }
+        }
+        const isSet = (id) => {
+            const model = this.menus[id].model;
+            return rules[id] || apps?.[id] || (model && !opened.has(model) && models[model]?.source === "data");
+        };
+        return candidates
+            .filter(([rootId, ids]) => !this.hiddenIds.has(rootId) && ids.some(isSet))
+            .map(([rootId]) => this.missingAccess(rootId));
+    }
+
+    /** Give the app through the profile (Grants Them): it goes with the profile. */
+    async giveInProfile(access) {
+        const grant = this.state.appAccess[access.rootId].grant;
+        await applyCommands(this.record.data.granted_group_ids, [
+            [x2ManyCommands.LINK, grant.id, { id: grant.id, display_name: grant.name }],
+        ]);
+        await this.afterGiving();
+    }
+
+    /** Give the app on the form of the users: they keep it without the profile. */
+    async giveToUsers(access) {
+        if (this.state.busy || !(await this.ensureSaved())) {
+            return;
+        }
+        this.state.busy = true;
+        try {
+            const userIds = this.record.data.user_ids.currentIds;
+            await this.orm.call(MODEL, "om_give_app_to_users", [[this.record.resId], access.rootId, userIds]);
+            await this.record.load();
+        } finally {
+            this.state.busy = false;
+        }
+        await this.afterGiving();
+    }
+
+    async afterGiving() {
+        if (await this.ensureSaved()) {
+            await this.loadAppAccess(this.record.data.user_ids.currentIds);
+            if (this.state.selected) {
+                await this.select(this.state.selected);
+            }
+        }
+    }
+
     ancestors(menuId) {
         const result = [];
         let parentId = this.menus[menuId]?.parent_id;
@@ -151,6 +218,9 @@ export class MenuTreeField extends Component {
         }
         const data = menu.model && this.state.tree.models[menu.model];
         if (data) {
+            if (data.grants_more) {
+                marks.push({ icon: "unlock text-danger", title: _t("Gives more than Odoo") });
+            }
             if (data.rights.some((right) => !right)) {
                 marks.push({ icon: "lock", title: data.rights[0]
                     ? _t("Some rights removed") : _t("No access to the data") });
