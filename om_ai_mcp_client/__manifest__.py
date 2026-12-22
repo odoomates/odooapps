@@ -1,6 +1,6 @@
 {
     'name': 'MCP Client - Outside Tools for AI Agents',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Productivity',
     'summary': 'Let the AI agents of Odoo use the tools of outside MCP servers: Streamable HTTP, bearer '
                'tokens or OAuth sign-in with PKCE, per tool on/off and read-only choice, allowed groups, usage log',
