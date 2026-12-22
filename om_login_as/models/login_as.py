@@ -18,6 +18,14 @@ _logger = logging.getLogger(__name__)
 
 LOGIN_AS_KEY = 'om_login_as'
 DEFAULT_MINUTES = 60
+# sent by the web client: the switch its page was loaded in ('0': none)
+PAGE_HEADER = 'X-Om-Session-Switch'
+
+
+def page_of_request():
+    """ The switch the page that sent the request was loaded in, or None
+    when the request does not say (not sent by the web client). """
+    return request.httprequest.headers.get(PAGE_HEADER) if request else None
 
 
 class SessionSwitch:
@@ -45,6 +53,17 @@ class SessionSwitch:
 
     def info(self, env, data, result):
         """ What the web client needs, added to the user's session info. """
+
+    def page(self, data):
+        """ The key of the switch in the pages loaded in it. """
+        return f"{self.key}:{data['until']}"
+
+    def for_page(self, data):
+        """ Whether the request is served in the switch: a page loaded
+        before it (or in another one) stays the page of its own user, even
+        when it still sends a request while it is being replaced. """
+        page = page_of_request()
+        return page is None or page == self.page(data)
 
     def of_request(self):
         """ The switch the current request is served in, or None. """
@@ -225,6 +244,8 @@ class IrHttp(models.AbstractModel):
             data = switch.valid(request.env)
             if not data:
                 continue
+            if not switch.for_page(data):
+                return
             setattr(request, switch.name, data)
             target = request.env['res.users'].sudo().browse(data['uid'])
             request.update_env(user=target.id)
@@ -253,6 +274,7 @@ class IrHttp(models.AbstractModel):
         result = super().session_info()
         if data and self.env.uid == data['uid']:
             result['uid'] = data['uid']
+            result['om_session_switch'] = switch.page(data)
             switch.info(self.env, data, result)
         return result
 
@@ -269,7 +291,7 @@ class IrHttp(models.AbstractModel):
             # /odoo is served without a user: the switch is read from the session
             for switch in switches:
                 data = switch.valid(self.env)
-                if data:
+                if data and switch.for_page(data):
                     return switch, data
         else:
             for switch in switches:
