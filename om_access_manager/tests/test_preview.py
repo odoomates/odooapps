@@ -2,7 +2,7 @@
 # administrator's own session.
 import time
 
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.http import root
 from odoo.tests import HttpCase, new_test_user, tagged
 from odoo.tools import mute_logger
@@ -226,6 +226,16 @@ class TestTickToGrant(HttpCase):
         self.assertTrue(Profile.browse(self.profile.id).om_app_access(holder.ids)[self.root.id]['open'])
         # nobody yet: nothing to tell
         self.assertTrue(Profile.om_app_access([])[self.root.id]['open'])
+
+    def test_giving_an_app_on_the_user_form(self):
+        profile = self.env['om.access.profile'].with_user(self.manager).browse(self.profile.id)
+        self.assertEqual([user['id'] for user in profile.om_app_access(self.user.ids)[self.root.id]['missing']], self.user.ids)
+        profile.om_give_app_to_users(self.root.id, self.user.ids)
+        self.assertIn(self.app_user, self.user.group_ids)
+        self.assertFalse(self.profile.granted_group_ids)
+        self.assertFalse(profile.om_app_access(self.user.ids)[self.root.id]['missing'])
+        with self.assertRaises(AccessError):
+            profile.with_user(self.user).om_give_app_to_users(self.root.id, self.user.ids)
 
     def test_ticking_an_app_gives_it(self):
         self.start_tour(f'/odoo/action-om_access_manager.om_access_profile_action/{self.profile.id}',

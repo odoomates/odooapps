@@ -8,6 +8,8 @@ from markupsafe import Markup, escape
 from odoo import _, api, models
 from odoo.exceptions import UserError
 
+from .om_access_profile_model import GRANT_FIELDS
+
 FORMAT = 'om_access_manager'
 VERSION = 1
 
@@ -101,7 +103,9 @@ class OmAccessProfile(models.Model):
         data['hidden_server_actions'] = [self._om_ref(action) for action in profile.hidden_action_ids]
         data['hidden_window_actions'] = [self._om_ref(action) for action in profile.hidden_window_action_ids]
         data['models'] = [
-            dict({name: line[name] or False for name in MODEL_LINE_FIELDS}, model=line.model_id.model)
+            dict({name: line[name] or False
+                  for name in MODEL_LINE_FIELDS + (GRANT_FIELDS if line.grants_more else ())},
+                 model=line.model_id.model)
             for line in profile.model_ids
         ]
         data['menu_rules'] = [
@@ -258,7 +262,7 @@ class OmAccessProfile(models.Model):
                 notes.append(_("Data not installed: %s", line.get('model')))
                 continue
             model_lines.append((0, 0, dict(
-                {key: line[key] for key in MODEL_LINE_FIELDS if key in line}, model_id=ir_model.id)))
+                {key: line[key] for key in MODEL_LINE_FIELDS + GRANT_FIELDS if key in line}, model_id=ir_model.id)))
         values['model_ids'] = model_lines
 
         menu_lines = []
