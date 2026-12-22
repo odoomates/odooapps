@@ -42,9 +42,9 @@ class OmAiTool(models.Model):
             log['response_text'] = text[:MAX_LOG_TEXT]
         if is_error:
             log.update(status='error', error=text[:2000] or 'Tool error')
-            self.env['om.ai']._ai_log(log)
+            self.env['om.ai']._ai_log(log, separate=remote._oauth_refreshed())
             return {'error': text or self.env._('The tool failed.')}
-        self.env['om.ai']._ai_log(log)
+        self.env['om.ai']._ai_log(log, separate=remote._oauth_refreshed())
         result = {'result': text}
         if structured is not None:
             result['structured'] = structured
