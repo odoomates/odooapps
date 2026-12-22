@@ -1,6 +1,6 @@
 {
     'name': 'User Audit & Sessions',
-    'version': '0.9.3',
+    'version': '0.9.4',
     'author': 'Odoo Mates',
     'category': 'Tools',
     'description': 'Completely free. Who signed in, from where, and what they read, changed, exported, '
