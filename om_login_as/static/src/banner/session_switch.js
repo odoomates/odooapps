@@ -1,6 +1,6 @@
 import { Component } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
-import { rpc } from "@web/core/network/rpc";
+import { rpc, rpcBus } from "@web/core/network/rpc";
 import { registry } from "@web/core/registry";
 import { session } from "@web/session";
 
@@ -23,6 +23,13 @@ export class SessionSwitchBanner extends Component {
         browser.location.href = url;
     }
 }
+
+// each request says which switch its page was loaded in: a page still open
+// when the session switches is served as its own user, not as the user of the
+// page that replaces it
+rpcBus.addEventListener("RPC:REQUEST", ({ detail: { settings } }) => {
+    settings.headers = { ...settings.headers, "X-Om-Session-Switch": session.om_session_switch || "0" };
+});
 
 // what the web client reopens on load: the screen of the session's other user
 const RESTORED_KEYS = ["current_action", "current_state", "menu_id"];
