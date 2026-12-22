@@ -63,17 +63,17 @@ clicking on the upgrade button.
 Configuration
 =============
 
-Everything is logged from the installation on. Go to User Audit >
+Everything is logged from the installation on. Go to Settings > User Audit >
 Configuration > Settings to set how long the logs are kept, the sign-in emails
-and the idle sessions, and to User Audit > Configuration > What to Log to log
+and the idle sessions, and to Settings > User Audit > Configuration > What to Log to log
 only some data, operations or users.
 
 Usage
 =====
 
-User Audit > Logs shows today's lines; remove the *Today* filter to see older
-ones. User Audit > Sessions lists the open sessions, with an *End* button on
-each. User Audit > Reporting > User Activity prints the activity of some users
+Settings > User Audit > Logs shows today's lines; remove the *Today* filter to see older
+ones. Settings > User Audit > Sessions lists the open sessions, with an *End* button on
+each. Settings > User Audit > Reporting > User Activity prints the activity of some users
 over a period.
 
 The logs and the sessions are visible to the Settings users only.
