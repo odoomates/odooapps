@@ -90,17 +90,22 @@ class OmAccessTestUser(models.TransientModel):
         )
 
     def _render_granted(self):
-        """ The Odoo groups the user gets from their profiles. """
+        """ The Odoo groups the user gets from their profiles, and the data they open beyond Odoo. """
         profiles = self.env['om.access.profile'].sudo()._om_profiles_of(self.user_id.sudo()).filtered('active')
         rows = [
             Markup('<tr><td>%s</td><td>%s</td></tr>') % (group.full_name, profile.name)
             for profile in profiles for group in profile.granted_group_ids
         ]
+        if not self.user_id.share:
+            rows += [
+                Markup('<tr><td>%s</td><td>%s</td></tr>') % (line._om_history_label(), profile.name)
+                for profile in profiles for line in profile.model_ids if line.grants_more
+            ]
         if not rows:
             return Markup('')
         return Markup(
             '<h4>%s</h4><table class="table table-sm"><tr><th>%s</th><th>%s</th></tr>%s</table>'
-        ) % (_("Access granted"), _("Group"), _("By the profile"), Markup('').join(rows))
+        ) % (_("Access granted"), _("Group or data"), _("By the profile"), Markup('').join(rows))
 
     def _render_profiles(self, rules):
         rows = []

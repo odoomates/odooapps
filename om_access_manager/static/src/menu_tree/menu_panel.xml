@@ -124,19 +124,25 @@
             <!-- a menu opening data -->
             <div t-if="isData" class="o_om_panel_block">
                 <h5 class="o_om_panel_title">Rights</h5>
+                <div t-if="panel.grants_more" class="alert alert-danger py-1 px-2 small mb-2 o_om_grants_more" role="alert">
+                    <i class="fa fa-unlock mr-1"/>This rule gives users more than Odoo does. Its rights and records
+                    change only in the rule itself, with a new confirmation:
+                    <button type="button" class="btn btn-link btn-sm p-0" t-att-disabled="props.readonly"
+                            t-on-click="openRule">Open the rule</button>
+                </div>
                 <div class="d-flex flex-wrap gap-3 align-items-center o_om_data_rights">
-                    <div class="form-check" t-foreach="RIGHTS" t-as="right" t-key="right[0]"><input type="checkbox" class="form-check-input" t-att-checked="!!(panel.rights[right[0]])" t-att-disabled="props.readonly" t-att-name="right[0]" t-on-change="onCheck('setDataRight', right[0])"/><label class="form-check-label"><t t-esc="right[1]"/></label></div>
+                    <div class="form-check" t-foreach="RIGHTS" t-as="right" t-key="right[0]"><input type="checkbox" class="form-check-input" t-att-checked="!!(panel.rights[right[0]])" t-att-disabled="props.readonly or panel.grants_more" t-att-name="right[0]" t-on-change="onCheck('setDataRight', right[0])"/><label class="form-check-label"><t t-esc="right[1]"/></label></div>
                 </div>
                 <div class="d-flex flex-wrap gap-3 align-items-center mt-2">
                     <label class="mb-0">Records
                         <select class="custom-select custom-select-sm d-inline-block w-auto ml-1 o_om_data_records"
-                                t-att-disabled="props.readonly" t-on-change="onDataRecords">
+                                t-att-disabled="props.readonly or panel.grants_more" t-on-change="onDataRecords">
                             <option t-foreach="recordChoices" t-as="choice" t-key="choice[0]"
                                     t-att-value="choice[0]" t-att-selected="choice[0] === panel.rights.records"
                                     t-esc="choice[1]"/>
                         </select>
                     </label>
-                    <div class="form-check" t-if="panel.drafts_possible"><input type="checkbox" class="form-check-input" t-att-checked="!!(panel.rights.edit_draft_only)" t-att-disabled="props.readonly" t-on-change="onCheck('setDataRight', 'edit_draft_only')"/><label class="form-check-label">Edit drafts only</label></div>
+                    <div class="form-check" t-if="panel.drafts_possible"><input type="checkbox" class="form-check-input" t-att-checked="!!(panel.rights.edit_draft_only)" t-att-disabled="props.readonly or panel.grants_more" t-on-change="onCheck('setDataRight', 'edit_draft_only')"/><label class="form-check-label">Edit drafts only</label></div>
                     <button t-if="!props.readonly" type="button" class="btn btn-link btn-sm p-0"
                             t-on-click="openRule">Custom filter...</button>
                 </div>

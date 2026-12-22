@@ -3,7 +3,13 @@
 
     <t t-name="om_access_manager.MenuTreeField" owl="1">
         <div class="o_om_menu_tree_layout">
+            <t t-set="panelAccess" t-value="state.panel and !state.panel.hidden and missingAccess(state.panel.menu.id)"/>
             <div class="o_om_menu_tree">
+                <t t-foreach="unopenedApps" t-as="access" t-key="access.rootId">
+                    <MissingAccess t-if="!panelAccess or panelAccess.rootId !== access.rootId" access="access"
+                                   disabled="!!(readonly or state.busy)"
+                                   t-on-om-give-in-profile="giveInProfile(access)" t-on-om-give-to-users="giveToUsers(access)"/>
+                </t>
                 <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
                     <input type="search" class="form-control o_om_menu_tree_search flex-grow-1 w-auto"
                            placeholder="Search a menu, a data or a report..." t-att-value="state.search"
@@ -69,6 +75,9 @@
                 </t>
             </div>
             <div class="o_om_menu_tree_panel" t-att-class="{'o_om_busy': state.busy}">
+                <MissingAccess t-if="panelAccess" access="panelAccess"
+                               disabled="!!(readonly or state.busy)"
+                               t-on-om-give-in-profile="giveInProfile(panelAccess)" t-on-om-give-to-users="giveToUsers(panelAccess)"/>
                 <MenuPanel t-if="state.panel" t-key="state.panel.menu.id"
                            panel="state.panel" readonly="readonly"
                            t-on-om-apply="onApply" t-on-om-open-rule="onOpenRule"/>
