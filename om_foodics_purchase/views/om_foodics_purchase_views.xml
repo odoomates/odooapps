@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_foodics_supplier_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.supplier.list</field>
+        <field name="model">om.foodics.supplier</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="name" string="Foodics Supplier"/>
+                <field name="code" optional="show"/>
+                <field name="record_id"/>
+                <field name="owned" optional="hide"/>
+                <field name="external_id" optional="hide"/>
+                <field name="sync_date" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_supplier_action" model="ir.actions.act_window">
+        <field name="name">Foodics Suppliers</field>
+        <field name="res_model">om.foodics.supplier</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Foodics supplier imported yet</p>
+            <p>The suppliers come with the inventory items: each becomes a vendor, with the prices of its items.</p>
+        </field>
+    </record>
+
+    <record id="om_foodics_purchase_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.purchase.list</field>
+        <field name="model">om.foodics.purchase</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="business_date"/>
+                <field name="name" string="Foodics Reference"/>
+                <field name="record_id"/>
+                <field name="status"/>
+                <field name="direct" optional="show"/>
+                <field name="foodics_total" sum="Total"/>
+                <field name="odoo_total" sum="Total" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="external_id" optional="hide"/>
+                <field name="sync_date" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_purchase_view_search" model="ir.ui.view">
+        <field name="name">om.foodics.purchase.search</field>
+        <field name="model">om.foodics.purchase</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="record_id"/>
+                <filter string="Without Order" name="filter_direct" domain="[('direct', '=', True)]"/>
+                <group>
+                    <filter string="Foodics Status" name="group_status" context="{'group_by': 'status'}"/>
+                    <filter string="Business Day" name="group_date" context="{'group_by': 'business_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_foodics_purchase_action" model="ir.actions.act_window">
+        <field name="name">Foodics Purchase Orders</field>
+        <field name="res_model">om.foodics.purchase</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Foodics purchase order imported yet</p>
+            <p>The purchase orders of Foodics become Odoo purchase orders, received as in Foodics.</p>
+        </field>
+    </record>
+
+    <record id="om_foodics_backend_view_form_purchase" model="ir.ui.view">
+        <field name="name">om.foodics.backend.form.purchase</field>
+        <field name="model">om.foodics.backend</field>
+        <field name="inherit_id" ref="om_foodics_stock.om_foodics_backend_view_form_stock"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_open_stock_transactions']" position="after">
+                <button name="action_open_purchases" type="object" class="oe_stat_button" icon="local_shipping">
+                    <field name="purchase_count" widget="statinfo" string="Purchase Orders"/>
+                </button>
+                <button name="action_open_suppliers" type="object" class="oe_stat_button" icon="handshake">
+                    <field name="supplier_count" widget="statinfo" string="Suppliers"/>
+                </button>
+            </xpath>
+            <xpath expr="//button[@name='action_import_stock']" position="after">
+                <button name="action_import_purchases" type="object" string="Import the Purchase Orders"
+                        class="btn-secondary ms-2"/>
+            </xpath>
+            <xpath expr="//group[@name='inventory_settings']" position="after">
+                <group string="Purchase" name="purchase_settings">
+                    <field name="purchase_auto_import" readonly="mode == 'switched'"/>
+                    <field name="last_supplier_import"/>
+                    <field name="purchase_updated_after"/>
+                </group>
+            </xpath>
+            <xpath expr="//button[@name='action_switch_balances']/.." position="after">
+                <field name="purchase_from" readonly="mode == 'switched'"/>
+                <div colspan="2">
+                    <button name="action_switch_purchases" type="object" string="Bring the Purchase Orders"
+                            class="btn-secondary" invisible="mode != 'switch'"/>
+                </div>
+                <field name="switch_purchase_on"/>
+            </xpath>
+        </field>
+    </record>
+
+    <menuitem id="om_foodics_menu_suppliers" name="Suppliers" parent="om_foodics.om_foodics_menu_links"
+              action="om_foodics_supplier_action" sequence="60"/>
+    <menuitem id="om_foodics_menu_purchases" name="Purchase Orders" parent="om_foodics.om_foodics_menu_links"
+              action="om_foodics_purchase_action" sequence="62"/>
+</odoo>
