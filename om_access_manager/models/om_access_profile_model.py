@@ -1,8 +1,12 @@
 # Per model rules of a profile: R/C/U/D, record filters and model scoped UI switches.
+from markupsafe import Markup
+
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.fields import Domain
 from odoo.tools.safe_eval import safe_eval
+
+from .grants import SENSITIVE_PREFIXES
 
 # the general filter first: it is ANDed with the per operation one
 DOMAIN_FIELDS = ('domain', 'domain_read', 'domain_write', 'domain_create',
@@ -17,6 +21,10 @@ def own_domain(field_name):
     # uid rather than user.id: the client's filter editor only knows uid
     return "[('%s', '=', uid)]" % field_name
 
+
+GRANT_RIGHTS = {'read': 'grant_read', 'write': 'grant_write', 'create': 'grant_create', 'unlink': 'grant_unlink'}
+# what a rule opens beyond Odoo: exported with the rule when it opens anything
+GRANT_FIELDS = ('beyond_records', *GRANT_RIGHTS.values(), 'grant_company_scope', 'grant_confirmed')
 
 DOMAIN_FIELD_OF_OPERATION = {
     'read': 'domain_read',
@@ -86,6 +94,30 @@ class OmAccessProfileModel(models.Model):
 
     available_presets = fields.Char(compute='_compute_available_presets')
 
+    # opening more than Odoo does (grants.py); all off, the rule only narrows
+    beyond_records = fields.Selection(
+        [('no', 'No, only narrow what Odoo shows'),
+         ('read', 'Yes, to see them'),
+         ('write', 'Yes, to see and change them')],
+        string='Open Records Odoo Hides', default='no', required=True,
+        help="Odoo often limits a group to its own documents. This opens every record matching the filter "
+             "of this rule, for the users whose groups already give the right on this data.")
+    grant_read = fields.Boolean(string='Give Read')
+    grant_create = fields.Boolean(string='Give Create')
+    grant_write = fields.Boolean(string='Give Edit')
+    grant_unlink = fields.Boolean(string='Give Delete')
+    grant_company_scope = fields.Selection(
+        [('branches', 'Their companies and the branches among them'),
+         ('parent', 'Only the parent companies, not their branches')],
+        string='Companies', default='branches', required=True,
+        help="Never beyond the companies allowed on the user: a branch not ticked on the user stays closed.")
+    grant_confirmed = fields.Boolean(
+        string='I understand that these users get more than Odoo gives them')
+    grants_more = fields.Boolean(compute='_compute_grants_more', store=True)
+    grantable = fields.Boolean(compute='_compute_grantable')
+    has_branches = fields.Boolean(compute='_compute_has_branches')
+    grant_warning = fields.Html(compute='_compute_grant_warning', sanitize=False)
+
     _unique_model = models.Constraint(
         'UNIQUE(profile_id, model_id)',
         'A profile can only carry one rule per model.',
@@ -99,8 +131,15 @@ class OmAccessProfileModel(models.Model):
         return lines
 
     def write(self, vals):
+        # from any screen, changing what a rule gives needs a new confirmation
+        changed = self.browse()
+        if 'grant_confirmed' not in vals:
+            changed = self.filtered(lambda line: line.grants_more and line._om_changes_grants(vals))
         result = super().write(vals)
         self.profile_id._check_last_administrator()
+        changed = changed.filtered('grants_more')
+        if changed:
+            changed.grant_confirmed = False  # refused by _check_grants
         return result
 
     @api.constrains('domain', 'domain_read', 'domain_write', 'domain_create',
@@ -120,6 +159,111 @@ class OmAccessProfileModel(models.Model):
                         "Invalid %(filter)s on %(model)s: %(error)s",
                         filter=self._fields[field_name].string,
                         model=line.model_id.model, error=error)) from error
+
+    #
+    # opening more than Odoo does
+    #
+
+    @api.depends('beyond_records', *GRANT_RIGHTS.values())
+    def _compute_grants_more(self):
+        for line in self:
+            line.grants_more = line.beyond_records in ('read', 'write') or any(
+                line[name] for name in GRANT_RIGHTS.values())
+
+    @api.depends('model_id')
+    def _compute_grantable(self):
+        for line in self:
+            name = line.model_id.model
+            line.grantable = bool(name) and name in self.env and self.env[name]._om_grantable()
+
+    def _compute_has_branches(self):
+        self.has_branches = bool(self.env['res.company'].sudo().search_count([('parent_id', '!=', False)], limit=1))
+
+    def _om_grants(self):
+        """ {operation: (records beyond the record rules, right, company scope)}.
+        A right the rule itself takes away is not given. """
+        self.ensure_one()
+        if not self.grants_more:
+            return {}
+        beyond = {'read': ('read',), 'write': tuple(GRANT_RIGHTS)}.get(self.beyond_records, ())
+        return {
+            operation: (operation in beyond, bool(self[right]), self.grant_company_scope or 'branches')
+            for operation, right in GRANT_RIGHTS.items()
+            if self['perm_%s' % operation] and (operation in beyond or self[right])}
+
+    @api.constrains('model_id', 'grant_confirmed', 'beyond_records', *GRANT_RIGHTS.values())
+    def _check_grants(self):
+        for line in self.filtered('grants_more'):
+            if not line.grantable:
+                raise ValidationError(self.env._(
+                    "%s cannot be opened by a profile: it holds the administration, secrets or private "
+                    "messages of the database.", line.model_id.name))
+            if not line.grant_confirmed:
+                raise ValidationError(self.env._(
+                    "The data rule on %s gives users more than Odoo does. Change it in the rule itself: read "
+                    "the warning and tick the confirmation.", line.model_id.name))
+
+    def _om_changes_grants(self, vals):
+        self.ensure_one()
+        given = (*DOMAIN_FIELDS, 'model_id', 'beyond_records', 'grant_company_scope', *GRANT_RIGHTS.values())
+        for name in given:
+            current = self._fields[name].convert_to_write(self[name], self)
+            if name in vals and (current or False) != (vals[name] or False):
+                return True
+        # taking a right away gives nothing more
+        return any(vals.get(f'perm_{operation}') and not self[f'perm_{operation}'] for operation in GRANT_RIGHTS)
+
+    @api.onchange(*DOMAIN_FIELDS, *(f'perm_{operation}' for operation in GRANT_RIGHTS), 'beyond_records',
+                  'grant_company_scope', *GRANT_RIGHTS.values())
+    def _onchange_grants(self):
+        # what was confirmed is no longer what the rule gives
+        self.grant_confirmed = False
+        if not any(self[name] for name in GRANT_RIGHTS.values()):
+            return
+        # nothing can be done on records that cannot be read
+        self.grant_read = True
+
+    @api.depends('model_id', 'domain', 'domain_read', 'beyond_records', 'grant_company_scope',
+                 *GRANT_RIGHTS.values())
+    def _compute_grant_warning(self):
+        for line in self:
+            line.grant_warning = line.grants_more and line.grantable and line._om_grant_warning()
+
+    def _om_grant_warning(self):
+        self.ensure_one()
+        model = self.env[self.model_id.model]
+        lines = []
+        if model._om_company_field():
+            lines.append(self.env._("Only in the companies allowed on each user."))
+        else:
+            lines.append(self.env._("This data has no company: the records of EVERY company will be shown."))
+        if any(self[name] for name in GRANT_RIGHTS.values()):
+            lines.append(self.env._("It opens the records, not the menus: to show an app, tick it in Menus & Apps."))
+        if self.model_id.model.startswith(SENSITIVE_PREFIXES):
+            lines.append(self.env._("This is personal data of the employees."))
+        if not any((self[name] or '').strip() for name in ('domain', 'domain_read')):
+            lines.append(self.env._("The rule has no filter: every record is opened."))
+        lines.extend(self._om_grant_counts())
+        return Markup('<ul class="mb-0">%s</ul>') % Markup().join(Markup('<li>%s</li>') % line for line in lines)
+
+    def _om_grant_counts(self, limit=5):
+        """ What the first users of the profile read today and with the rule. """
+        grant = self._om_grants().get('read')
+        if not grant:
+            return []
+        terms = tuple(term for term in ((self.domain or '').strip(), (self.domain_read or '').strip()) if term)
+        users = self.profile_id.sudo()._om_members().filtered(lambda user: user.active and not user.share)
+        counts = []
+        for user in users[:limit]:
+            env = self.env(user=user.id, su=False, context=dict(
+                self.env.context, allowed_company_ids=user.company_ids.ids))
+            effect = env[self.model_id.model]._om_grant_effect(terms, grant[2], grant[1])
+            if effect:
+                counts.append(self.env._("%(user)s: %(before)s records without this, %(after)s with it.",
+                                user=user.name, before=effect[0], after=effect[1]))
+        if len(users) > limit:
+            counts.append(self.env._("And %s more users.", len(users) - limit))
+        return counts
 
     @api.model
     def _preset_domains(self, model_name):
@@ -229,12 +373,14 @@ class OmAccessProfileModel(models.Model):
         label = '%s: %s' % (self.model_id.name or self.model, ', '.join(rights) or _("no access"))
         if any(self[name] for name in DOMAIN_FIELDS):
             label += ' + %s' % _("record filter")
+        if self.grants_more:
+            label += ' + %s' % self.env._("GRANTS MORE than Odoo")
         return label
 
     def _om_only_rights(self):
         """ True when the line holds nothing beyond the four rights and the general filter. """
         self.ensure_one()
-        return not any(self[name] for name in DOMAIN_FIELDS[1:]) and not any(
+        return not self.grants_more and not any(self[name] for name in DOMAIN_FIELDS[1:]) and not any(
             self[name] for name in ('hide_chatter', 'hide_export', 'hide_import',
                                     'hide_archive', 'hide_duplicate', 'hide_print',
                                     'hide_action_menu', 'hide_send_message', 'hide_log_note',

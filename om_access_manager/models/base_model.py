@@ -1,5 +1,6 @@
 # _access_domain() is the one place where access can be subtracted per user in
 # Odoo 20: ir.access permissions are OR-ed, so adding records never removes access.
+# What a data rule opens beyond Odoo is added there too, before the profiles subtract.
 from lxml import etree
 
 from odoo import _, api, models
@@ -19,14 +20,15 @@ class Base(models.AbstractModel):
         # Not short circuited on self.env.su: the cache key lacks the superuser
         # flag, so a sudo result would be served to the same user without it.
         domain = super()._access_domain(operation)
-        if domain.is_false():
-            return domain
-
         rules = self.env['om.access.profile']._resolve(self.env.uid)
-        if not rules.enabled:
+        grants_more = rules.grants_more(self._name, operation)
+        if not rules.enabled or (domain.is_false() and not grants_more):
             return domain
         if not rules.allows(self._name, operation):
             return Domain.FALSE
+        if grants_more:
+            has_right = self._om_core_right(operation)
+            domain |= self._om_granted_domain(operation, rules.grants(self._name, operation, has_right))
         restricted = self._om_profile_domain(rules, operation)
         return domain if restricted is None else domain & restricted
 
@@ -166,6 +168,11 @@ class Base(models.AbstractModel):
             records = self.sudo().with_context(active_test=False)
             if not core.is_false() and (core.is_true() or records.filtered_domain(core) == records):
                 return super(Base, self.sudo()).write(vals)
+            # the right to create given by a profile, on the records it may create
+            rules = self.env['om.access.profile']._current_rules()
+            if (self._name in rules.granted_rights('create') and not self._om_core_right('write')
+                    and self.has_access('create')):
+                return super(Base, self.sudo()).write(vals)
         return super().write(vals)
 
     @api.model
@@ -225,3 +232,8 @@ class Base(models.AbstractModel):
                 "Your access profile does not allow exporting '%s'.",
                 self.env['ir.model']._get(self._name).name or self._name))
         return super().export_data(fields_to_export)
+
+
+def core_domain(records, operation):
+    """ The records Odoo itself, without the profiles, leaves to the user. """
+    return super(Base, records)._access_domain(operation)

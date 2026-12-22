@@ -11,6 +11,7 @@
                 <filter name="filter_additive" string="Additive" domain="[('strictness', '=', 'additive')]"/>
                 <filter name="filter_override" string="Override" domain="[('strictness', '=', 'override')]"/>
                 <separator/>
+                <filter name="filter_grants_more" string="Grants More than Odoo" domain="[('grants_more', '=', True)]"/>
                 <filter name="filter_block_login" string="Login Blocked" domain="[('block_login', '=', True)]"/>
                 <separator/>
                 <filter name="filter_inactive" string="Archived" domain="[('active', '=', False)]"/>
@@ -39,6 +40,7 @@
                 <field name="name"/>
                 <field name="strictness"/>
                 <field name="user_ids" widget="many2many_tags"/>
+                <field name="grants_more" optional="show"/>
                 <field name="hide_chatter_all" string="No Chatter" optional="hide"/>
                 <field name="block_export" string="No Export" optional="hide"/>
                 <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company" optional="hide"/>
@@ -69,7 +71,7 @@
                     </div>
                     <separator string="Which records" invisible="context.get('om_own_filter')"/>
                     <separator string="Their own filter" invisible="not context.get('om_own_filter')"/>
-                    <div class="d-flex flex-wrap gap-2 mb-2" invisible="context.get('om_own_filter')">
+                    <div class="d-flex flex-wrap gap-2 mb-2" invisible="context.get('om_own_filter') or grants_more">
                         <button name="action_clear_filters" type="object" string="All Records"
                                 class="btn-secondary" icon="public"/>
                         <button name="action_preset_own" type="object" string="Their Own Records"
@@ -98,6 +100,32 @@
                     <field name="domain" nolabel="1" widget="om_rule_domain"
                            options="{'model': 'model', 'allow_expressions': True}"/>
                     <widget name="om_current_user_domain" field="domain"/>
+                    <div class="mt-4" invisible="not grantable">
+                        <field name="grantable" invisible="1"/>
+                        <field name="grants_more" invisible="1"/>
+                        <field name="has_branches" invisible="1"/>
+                        <separator string="Give more than Odoo"/>
+                        <group>
+                            <field name="beyond_records" widget="radio"/>
+                            <label for="grant_read" string="Give the right without the Odoo group"/>
+                            <div class="d-flex flex-wrap gap-4">
+                                <span><field name="grant_read" nolabel="1"/><label for="grant_read" string="Read"/></span>
+                                <span><field name="grant_create" nolabel="1"/><label for="grant_create" string="Create"/></span>
+                                <span><field name="grant_write" nolabel="1"/><label for="grant_write" string="Edit"/></span>
+                                <span><field name="grant_unlink" nolabel="1"/><label for="grant_unlink" string="Delete"/></span>
+                            </div>
+                            <field name="grant_company_scope" widget="radio"
+                                   invisible="not grants_more or not has_branches"/>
+                        </group>
+                        <div class="alert alert-danger" role="alert" invisible="not grants_more">
+                            <strong>These users will get more than Odoo gives them</strong>
+                            <field name="grant_warning" nolabel="1"/>
+                            <div class="mt-2 p-2 rounded bg-view text-body">
+                                <field name="grant_confirmed" nolabel="1"/>
+                                <label for="grant_confirmed"/>
+                            </div>
+                        </div>
+                    </div>
                     <details class="mt-4 o_om_rule_more">
                         <summary class="fw-bold">More options: one operation only, screen, chatter</summary>
                         <div class="text-muted mt-2">
@@ -194,6 +222,11 @@
                         <span>The Health Check found rules of this profile that need a look.</span>
                         <button name="action_health_check" type="object" string="Review"
                                 class="btn btn-link p-0"/>
+                    </div>
+                    <field name="grants_more" invisible="1"/>
+                    <div class="alert alert-warning" role="alert" invisible="not grants_more">
+                        This profile gives its users more than their Odoo groups do: see the data
+                        rules marked Grants More, or ask Why? for one user.
                     </div>
                     <div class="alert alert-warning" role="alert" invisible="not block_login">
                         The users of this profile cannot sign in, and their open
@@ -333,6 +366,7 @@
                                     <field name="domain_write" string="Edit Filter" optional="hide"/>
                                     <field name="domain_create" string="Create Filter" optional="hide"/>
                                     <field name="domain_unlink" string="Delete Filter" optional="hide"/>
+                                    <field name="grants_more" string="Grants More" optional="show"/>
                                     <field name="hide_chatter" optional="show"/>
                                     <field name="hide_export" optional="hide"/>
                                     <field name="hide_import" optional="hide"/>
