@@ -1,6 +1,6 @@
 {
     'name': 'Review View',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Productivity',
     'summary': 'Review view for any app: the records of a search one at a time, full screen, with big action '
                'buttons and keyboard shortcuts, the scan beside, to clear a pile of bills, leads or requests fast',
