@@ -140,11 +140,11 @@ class TestFoodicsStock(FoodicsStockCommon):
         params = next(c[2] for c in fake.calls if c[1] == 'inventory_transactions')
         self.assertEqual(params['filter[updated_after]'], '2026-11-30 00:00:00')
         self.assertEqual(params['filter[status]'], 4)
-        self.assertTrue(self.backend.stock_updated_after)
+        cursor = self.backend.stock_updated_after
+        self.assertTrue(cursor)
         fake = self.import_stock(payload={})
         params = next(c[2] for c in fake.calls if c[1] == 'inventory_transactions')
-        self.assertEqual(params['filter[updated_after]'],
-                         fields.Datetime.to_string(self.backend.stock_updated_after - timedelta(days=1)))
+        self.assertEqual(params['filter[updated_after]'], fields.Datetime.to_string(cursor - timedelta(days=1)))
         self.assertTrue(self.backend._fdk_schedule_stock())
 
     def test_unknown_location(self):
