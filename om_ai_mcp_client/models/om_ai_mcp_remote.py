@@ -33,6 +33,7 @@ SECRET_FIELDS = ('bearer_token', 'oauth_client_secret', 'oauth_access_token', 'o
 MAX_TOOLS = 500
 MAX_RESULT_CHARS = 50000
 STATE_MINUTES = 15
+REFRESHED_KEY = 'om_ai_mcp_client.refreshed'
 # MCP sessions of this worker: {(db, server id, url): (session id, protocol version)}
 _SESSIONS = {}
 _SESSIONS_LOCK = threading.Lock()
@@ -204,16 +205,17 @@ class OmAiMcpRemote(models.Model):
         version = (get_manifest('om_ai_mcp_client') or {}).get('version', '1.0')
         return {'name': 'odoo-om-ai', 'title': 'Odoo AI', 'version': version}
 
-    def _make_client(self, with_session=True):
+    def _make_client(self, with_session=True, token=None):
         """A transport client with the credentials of the server (as superuser:
-        the credentials are not readable otherwise)."""
+        the credentials are not readable otherwise). ``token``: an OAuth token
+        just refreshed in another cursor, which this transaction does not see."""
         self.ensure_one()
         server = self.sudo()
         headers = server._get_headers()
         if server.auth_type == 'bearer' and server.bearer_token:
             headers['Authorization'] = 'Bearer %s' % server.bearer_token
         elif server.auth_type == 'oauth':
-            token = server._oauth_valid_token()
+            token = token or server._oauth_valid_token()
             if token:
                 headers['Authorization'] = 'Bearer %s' % token
         session_id, version = (None, None)
@@ -233,8 +235,9 @@ class OmAiMcpRemote(models.Model):
         """Send a request, opening a session first if needed. A session that
         ended is opened again once; an expired OAuth token is refreshed once."""
         self.ensure_one()
+        token = None
         for attempt in range(3):
-            client = self._make_client()
+            client = self._make_client(token=token)
             try:
                 if not client.protocol_version:
                     self._open_session(client)
@@ -246,7 +249,7 @@ class OmAiMcpRemote(models.Model):
             except McpAuthRequired as error:
                 self._forget_session()
                 if self.auth_type == 'oauth' and attempt == 0 and self.sudo().oauth_refresh_token:
-                    self._oauth_refresh(force=True)
+                    token = self._oauth_refresh(force=True)
                     continue
                 raise UserError(self._auth_message(error)) from None
         raise UserError(self.env._('%s could not be reached.', self.name))
@@ -699,9 +702,16 @@ class OmAiMcpRemote(models.Model):
                     server._oauth_store_tokens(data)
                     token = server.oauth_access_token
         self.invalidate_recordset()
+        self.env.cr.cache.setdefault(REFRESHED_KEY, set()).add(self.id)
         if not token and force:
             raise UserError(self._auth_message(McpAuthRequired('')))
         return token
+
+    def _oauth_refreshed(self):
+        """The token was refreshed in another cursor during this transaction:
+        the row changed after its snapshot, so a new link to it from this
+        transaction fails (serialization error): write such rows elsewhere."""
+        return self.id in self.env.cr.cache.get(REFRESHED_KEY, ())
 
     def action_oauth_sign_out(self):
         for server in self:
