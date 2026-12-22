@@ -350,6 +350,7 @@ class OmAccessProfile(models.Model):
             'model': model_name,
             'label': entry['model_label'],
             'records': entry['rights']['records'],
+            'grants_more': entry['grants_more'],
             'source': entry['source'],
             'choices': entry['record_choices'],
             'simple_filter': entry['simple_filter'],
@@ -479,7 +480,7 @@ class OmAccessProfile(models.Model):
                 continue
             seen.add(model_name)
             line = lines.get(model_name)
-            limited = (bool(line) and self._om_records_choice(line)[0] != 'all') or bool(
+            limited = (bool(line) and (line.grants_more or self._om_records_choice(line)[0] != 'all')) or bool(
                 model_name in from_menus and from_menus[model_name][1])
             result.append({
                 'menu_id': menu.id, 'menu': menu.name, 'group': group, 'config': config,
@@ -571,7 +572,8 @@ class OmAccessProfile(models.Model):
                 hidden_apps.append(root.name)
                 continue
             step = self.om_guided_app(root.id)
-            lines = []
+            # every data given more than Odoo does, main data or not
+            lines = [_("%s: GIVES MORE than Odoo", entry['label']) for entry in step['records'] if entry['grants_more']]
             for entry in step['data']:
                 labels = dict(entry['choices'])
                 if entry['records'] == 'some' and entry['linked_from']:

@@ -146,9 +146,15 @@
                 <h5 class="o_om_panel_title">Rights
                     <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted align-baseline o_om_help_link"
                         title="How to make data read only" t-on-click="() => this.openHelp('rights')"><i class="fa fa-question-circle"/></button></h5>
+                <div t-if="panel.grants_more" class="alert alert-danger py-1 px-2 small mb-2 o_om_grants_more" role="alert">
+                    <i class="fa fa-unlock me-1"/>This rule gives users more than Odoo does. Its rights and records
+                    change only in the rule itself, with a new confirmation:
+                    <button type="button" class="btn btn-link btn-sm p-0" t-att-disabled="this.props.readonly"
+                            t-on-click="() => this.props.openRule()">Open the rule</button>
+                </div>
                 <div class="d-flex flex-wrap gap-3 align-items-center o_om_data_rights">
                     <CheckBox t-foreach="this.RIGHTS" t-as="right" t-key="right[0]"
-                              value="!!(panel.rights[right[0]])" disabled="this.props.readonly"
+                              value="!!(panel.rights[right[0]])" disabled="!!(this.props.readonly or panel.grants_more)"
                               name="right[0]"
                               onChange="(value) => this.setDataRight(right[0], value)">
                         <t t-out="right[1]"/>
@@ -157,14 +163,14 @@
                 <div class="d-flex flex-wrap gap-3 align-items-center mt-2">
                     <label class="mb-0">Records
                         <select class="form-select form-select-sm d-inline-block w-auto ms-1 o_om_data_records"
-                                t-att-disabled="this.props.readonly" t-on-change="this.onDataRecords">
+                                t-att-disabled="this.props.readonly or panel.grants_more" t-on-change="this.onDataRecords">
                             <option t-foreach="this.recordChoices" t-as="choice" t-key="choice[0]"
                                     t-att-value="choice[0]" t-att-selected="choice[0] === panel.rights.records"
                                     t-out="choice[1]"/>
                         </select>
                     </label>
                     <CheckBox t-if="panel.drafts_possible" value="!!(panel.rights.edit_draft_only)"
-                              disabled="this.props.readonly"
+                              disabled="!!(this.props.readonly or panel.grants_more)"
                               onChange="(value) => this.setDataRight('edit_draft_only', value)">
                         Edit drafts only
                     </CheckBox>
@@ -175,7 +181,7 @@
                         <i class="fa fa-question-circle"/>
                     </button>
                 </div>
-                <div t-if="this.showSimpleFilter" class="o_om_simple_filter mt-2 ps-2 border-start">
+                <div t-if="this.showSimpleFilter" t-att-inert="panel.grants_more or undefined" class="o_om_simple_filter mt-2 ps-2 border-start">
                     <div class="small text-muted mb-1">Users see only the records matching one of these:</div>
                     <div t-foreach="this.filterRows" t-as="row" t-key="row_index"
                          class="d-flex flex-wrap align-items-center gap-2 mb-2 o_om_filter_row">
