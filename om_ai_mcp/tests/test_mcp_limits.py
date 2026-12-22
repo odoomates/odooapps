@@ -25,6 +25,8 @@ class TestMcpLimits(McpCommon, HttpCase):
     def setUpClass(cls):
         super().setUpClass()
         cls._mcp_setup()
+        # refused sign-ins logged before the tests would be counted with theirs
+        cls.env['om.mcp.log'].sudo().search([('method', 'in', ('sign-in', 'oauth/token'))]).unlink()
 
     def post_raw(self, data, key=None, path=None):
         headers = {'Content-Type': 'application/json', 'Accept': ACCEPT}
