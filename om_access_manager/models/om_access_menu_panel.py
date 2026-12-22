@@ -7,7 +7,7 @@ import logging
 
 from lxml import etree
 
-from odoo import _, api, models
+from odoo import Command, _, api, models
 from odoo.exceptions import AccessError, UserError
 
 from .om_access_allowed import ALLOWED_KINDS
@@ -237,7 +237,7 @@ class OmAccessProfile(models.Model):
 
         def entry(model_name):
             return state.setdefault(model_name, {
-                'rights': [True] * 4, 'source': False, 'records': 'all',
+                'rights': [True] * 4, 'source': False, 'records': 'all', 'grants_more': False,
                 'fields': 0, 'buttons': 0, 'elements': 0, 'print': 0, 'switches': 0})
 
         for model_name, (rights, by_operation, flags, _menus) in inherited.items():
@@ -247,7 +247,7 @@ class OmAccessProfile(models.Model):
         for line in profile.model_ids:
             item = entry(line.model_id.model)
             item.update(rights=[line[name] for name in PERM_FIELDS], source='data',
-                        records=self._om_records_choice(line)[0],
+                        records=self._om_records_choice(line)[0], grants_more=line.grants_more,
                         switches=sum(1 for flag in MODEL_FLAGS if line[flag]))
         for line in profile.field_ids:
             if line.mode != 'keep' or line.no_export:
@@ -310,8 +310,26 @@ class OmAccessProfile(models.Model):
                           'name': self.env['res.groups'].sudo().browse(own['groups'][0]['id']).display_name},
                 'group_ids': [group['id'] for level in levels for group in level['groups']],
                 'open': all(user.groups_id & gates for user in members),
+                'missing': [{'id': user.id, 'name': user.name}
+                            for user in members if not user.groups_id & gates],
             }
         return result
+
+    def om_give_app_to_users(self, menu_id, user_ids):
+        """ Give an app to the users of the profile who cannot open it, on their own form:
+        they keep it without the profile. The other way is Grants Them, on the profile. """
+        self._om_check_admin()
+        self.ensure_one()
+        access = self.om_app_access(user_ids).get(menu_id)
+        if not access:
+            raise UserError(_("Unknown access level."))
+        users = self.env['res.users'].sudo().browse([user['id'] for user in access['missing']])
+        if users:
+            users.write({'groups_id': [Command.link(access['grant']['id'])]})
+            self.message_post(
+                body=_("%(group)s added on the user form of: %(users)s",
+                       group=access['grant']['name'], users=', '.join(users.mapped('name'))),
+                subtype_xmlid='mail.mt_note')
 
     #
     # reading
@@ -593,6 +611,7 @@ class OmAccessProfile(models.Model):
                 'rights': rights,
                 'source': source,
                 'line_id': line.id or False,
+                'grants_more': line.grants_more,
                 'record_choices': self._om_record_choices(model_name),
                 'drafts_possible': 'draft' in self.env['om.access.profile.model']._preset_domains(model_name),
                 'fields': profile._om_panel_fields(archs, model_name),
@@ -788,7 +807,7 @@ class OmAccessProfile(models.Model):
 
     def _om_drop_if_empty(self, line):
         """ No line means full access: one back to everything allowed goes. """
-        if (line and all(line[name] for name in PERM_FIELDS)
+        if (line and not line.grants_more and all(line[name] for name in PERM_FIELDS)
                 and not any(line[name] for name in MODEL_FLAGS)
                 and not any((line[name] or '').strip() for name in DOMAIN_FIELDS)
                 and not self.menu_rule_ids._om_rights_by_model().get(line.model_id.model)):
