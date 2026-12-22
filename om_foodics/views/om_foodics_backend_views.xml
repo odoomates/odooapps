@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_foodics_backend_view_form" model="ir.ui.view">
+        <field name="name">om.foodics.backend.form</field>
+        <field name="model">om.foodics.backend</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_connect" type="object" string="Test the Connection" class="btn-primary"
+                            invisible="mode == 'switched'" groups="om_connector_base.group_om_connector_manager"/>
+                    <button name="action_oauth_start" type="object" string="Connect with Foodics"
+                            invisible="mode == 'switched' or state == 'connected'"
+                            groups="om_connector_base.group_om_connector_manager"/>
+                    <button name="action_import_menu" type="object" string="Import the Menu"
+                            invisible="state != 'connected' or mode == 'switched'"/>
+                    <button name="action_import_customers" type="object" string="Import the Customers"
+                            invisible="state != 'connected' or mode == 'switched'"/>
+                    <button name="action_import_sales" type="object" string="Import the Closed Days"
+                            invisible="state != 'connected' or mode != 'connector'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_branches" type="object" class="oe_stat_button" icon="fa-building">
+                            <field name="branch_count" widget="statinfo" string="Branches"/>
+                        </button>
+                        <button name="action_open_products" type="object" class="oe_stat_button" icon="fa-cutlery">
+                            <field name="product_count" widget="statinfo" string="Products"/>
+                        </button>
+                        <button name="action_open_customers" type="object" class="oe_stat_button" icon="fa-users">
+                            <field name="customer_count" widget="statinfo" string="Customers"/>
+                        </button>
+                        <button name="action_open_orders" type="object" class="oe_stat_button" icon="fa-shopping-basket">
+                            <field name="order_count" widget="statinfo" string="Orders"/>
+                        </button>
+                        <button name="action_open_days" type="object" class="oe_stat_button" icon="fa-calendar">
+                            <field name="day_count" widget="statinfo" string="Business Days"/>
+                        </button>
+                        <button name="action_open_days" type="object" class="oe_stat_button text-danger"
+                                icon="fa-balance-scale" invisible="not day_diff_count"
+                                context="{'search_default_filter_diff': 1}">
+                            <field name="day_diff_count" widget="statinfo" string="Differences"/>
+                        </button>
+                        <button name="action_open_connector_jobs" type="object" class="oe_stat_button" icon="fa-tasks">
+                            <div class="o_stat_info">
+                                <span class="o_stat_value"><field name="connector_job_todo_count"/></span>
+                                <span class="o_stat_text">Jobs To Do</span>
+                            </div>
+                        </button>
+                        <button name="action_open_connector_jobs" type="object" class="oe_stat_button text-danger"
+                                icon="fa-exclamation-triangle" invisible="not connector_job_failed_count">
+                            <div class="o_stat_info">
+                                <span class="o_stat_value"><field name="connector_job_failed_count"/></span>
+                                <span class="o_stat_text">Failed</span>
+                            </div>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Switched" bg_color="text-bg-success" invisible="mode != 'switched'"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. My Restaurant"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not last_error">
+                        <field name="last_error"/>
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="mode != 'switched'">
+                        This account is switched to Odoo: nothing more comes from Foodics. The data stays in Odoo;
+                        the app can be uninstalled (download the switch report first).
+                    </div>
+                    <group>
+                        <group>
+                            <field name="mode" widget="radio" readonly="mode == 'switched'"/>
+                        </group>
+                        <group>
+                            <field name="business_name" invisible="not business_name"/>
+                            <field name="business_reference" invisible="not business_reference"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="mode == 'switched'"/>
+                            <field name="responsible_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Connection" name="connection" groups="om_connector_base.group_om_connector_manager">
+                            <group>
+                                <group string="Access Token">
+                                    <field name="environment" readonly="mode == 'switched'"/>
+                                    <field name="access_token" password="True" readonly="mode == 'switched'"/>
+                                    <div colspan="2" class="text-muted">
+                                        Paste the access token of the business, or set your Foodics app below and
+                                        use Connect with Foodics.
+                                    </div>
+                                </group>
+                                <group string="Foodics App (OAuth)">
+                                    <field name="client_id" readonly="mode == 'switched'"/>
+                                    <field name="client_secret" password="True" readonly="mode == 'switched'"/>
+                                    <field name="redirect_url" widget="CopyClipboardChar"/>
+                                </group>
+                                <group string="Business">
+                                    <field name="business_currency"/>
+                                    <field name="business_timezone"/>
+                                    <field name="tax_included"/>
+                                </group>
+                                <group string="Webhooks" name="webhooks">
+                                    <field name="webhook_enabled" readonly="mode == 'switched'"/>
+                                    <field name="webhook_url" widget="CopyClipboardChar" invisible="not webhook_enabled"/>
+                                    <div colspan="2" class="text-muted" invisible="not webhook_enabled">
+                                        Ask Foodics to send the order, customer and menu events of your app to
+                                        this address. A webhook only queues the business day of the order (once
+                                        closed), the customer or the menu; the scheduled syncs still run.
+                                        <button name="action_webhook_new_token" type="object" string="New Address"
+                                                class="btn-link p-0" invisible="mode == 'switched'"
+                                                confirm="The current address stops working. Continue?"/>
+                                    </div>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Branches" name="branches">
+                            <div class="mb-2" invisible="mode == 'switched'">
+                                <button name="action_create_points_of_sale" type="object" string="Create the Missing Points of Sale"
+                                        class="btn-secondary" groups="om_connector_base.group_om_connector_manager"/>
+                            </div>
+                            <field name="branch_ids" nolabel="1" readonly="mode == 'switched'">
+                                <list editable="bottom" create="0" delete="0">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name" readonly="1"/>
+                                    <field name="reference" readonly="1"/>
+                                    <field name="import_orders"/>
+                                    <field name="record_id" options="{'no_create': True}"/>
+                                    <field name="warehouse_id" options="{'no_create': True}"/>
+                                    <field name="cash_method_id" options="{'no_create': True}" optional="show"/>
+                                    <field name="pricelist_id" optional="hide"/>
+                                    <field name="last_day"/>
+                                    <field name="deleted" optional="hide"/>
+                                    <field name="company_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Payment Methods" name="payments">
+                            <div class="mb-2" invisible="mode == 'switched'">
+                                <button name="action_create_payment_methods" type="object" string="Create the Missing Payment Methods"
+                                        class="btn-secondary" groups="om_connector_base.group_om_connector_manager"/>
+                            </div>
+                            <field name="payment_method_ids" nolabel="1" readonly="mode == 'switched'">
+                                <list editable="bottom" create="0" delete="0">
+                                    <field name="name" readonly="1"/>
+                                    <field name="method_type" readonly="1"/>
+                                    <field name="record_id" options="{'no_create': True}"
+                                           invisible="method_type == '1'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Sales" name="sales">
+                            <group>
+                                <group string="Point of Sale">
+                                    <field name="session_mode" widget="radio" readonly="mode == 'switched'"/>
+                                    <field name="start_date" readonly="mode == 'switched'"/>
+                                    <field name="order_auto_import" readonly="mode == 'switched'"/>
+                                    <field name="master_auto_import" readonly="mode == 'switched'"/>
+                                    <field name="last_order_import"/>
+                                    <field name="last_menu_import"/>
+                                    <field name="last_customer_import"/>
+                                </group>
+                                <group string="Products and Customers">
+                                    <field name="product_auto_create" readonly="mode == 'switched'"/>
+                                    <field name="import_images" readonly="mode == 'switched'"/>
+                                    <field name="partner_ref_prefix" readonly="mode == 'switched'"/>
+                                    <field name="partner_category_ids" widget="many2many_tags" readonly="mode == 'switched'"/>
+                                </group>
+                                <group string="Lines Without a Menu Item">
+                                    <field name="charge_product_id" readonly="mode == 'switched'"/>
+                                    <field name="rounding_product_id" readonly="mode == 'switched'"/>
+                                    <field name="tip_product_id" readonly="mode == 'switched'"/>
+                                    <field name="adjustment_product_id" readonly="mode == 'switched'"/>
+                                    <field name="unknown_product_id" readonly="mode == 'switched'"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Switch to Odoo" name="switch" invisible="mode == 'connector'">
+                            <p class="text-muted">
+                                Move the restaurant from Foodics to Odoo Point of Sale. Each step can run again:
+                                what came before is not made twice.
+                            </p>
+                            <group>
+                                <group string="1. Branches, Points of Sale and Menu">
+                                    <div colspan="2">
+                                        <button name="action_switch_menu" type="object" string="Bring the Menu"
+                                                class="btn-primary" invisible="mode != 'switch'"/>
+                                    </div>
+                                    <field name="switch_menu_on"/>
+                                </group>
+                                <group string="2. People">
+                                    <div colspan="2">
+                                        <button name="action_switch_people" type="object" string="Bring the People"
+                                                class="btn-primary" invisible="mode != 'switch'"/>
+                                    </div>
+                                    <field name="switch_people_on"/>
+                                </group>
+                                <group string="3. Opening Balances">
+                                    <field name="cutover_date" readonly="mode == 'switched'"/>
+                                    <field name="balance_total"/>
+                                    <field name="balance_account_id" readonly="mode == 'switched'"/>
+                                    <field name="balance_journal_id" readonly="mode == 'switched'"/>
+                                    <field name="balance_move_id"/>
+                                    <div colspan="2">
+                                        <button name="action_switch_balances" type="object"
+                                                string="Make the Opening Balances Entry" class="btn-primary"
+                                                invisible="mode != 'switch'"/>
+                                    </div>
+                                </group>
+                                <group string="4. History">
+                                    <field name="summary_from" readonly="mode == 'switched'"/>
+                                    <field name="full_from" readonly="mode == 'switched'"/>
+                                    <field name="switch_history_on"/>
+                                    <div colspan="2">
+                                        <button name="action_switch_history" type="object" string="Bring the History"
+                                                class="btn-primary" invisible="mode != 'switch'"/>
+                                    </div>
+                                </group>
+                                <group string="5. Cutover Day">
+                                    <field name="switch_stop_confirmed" readonly="mode == 'switched'"/>
+                                    <div colspan="2">
+                                        <button name="action_switch_catchup" type="object" string="Final Catch-up"
+                                                class="btn-primary" invisible="mode != 'switch'"/>
+                                        <button name="action_switch_check" type="object" string="Check the Totals"
+                                                class="btn-secondary ms-2"/>
+                                    </div>
+                                    <field name="switch_catchup_on"/>
+                                    <field name="switch_stock_counted" readonly="mode == 'switched'"/>
+                                </group>
+                                <group string="6. Close the Foodics Connection">
+                                    <div colspan="2">
+                                        <button name="action_switch_report" type="object" string="Download the Switch Report"
+                                                class="btn-secondary"/>
+                                        <button name="action_switch_finish" type="object" string="Finish the Switch"
+                                                class="btn-primary ms-2" invisible="mode != 'switch'"
+                                                confirm="Nothing more will be imported from Foodics. Continue?"/>
+                                        <button name="action_switch_reopen" type="object" string="Reopen"
+                                                class="btn-secondary ms-2" invisible="mode != 'switched'"
+                                                groups="om_connector_base.group_om_connector_manager"/>
+                                    </div>
+                                    <field name="switch_report_id"/>
+                                    <field name="switched_on"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Scheduled Syncs" name="syncs" invisible="mode == 'switched'">
+                            <p class="text-muted">
+                                Off by default: turn on the daily import of the sales once the branches and
+                                payment methods are mapped.
+                            </p>
+                            <field name="connector_sync_ids" nolabel="1"
+                                   context="{'list_view_ref': 'om_connector_base.om_connector_sync_view_list_backend'}"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_foodics_backend_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.backend.list</field>
+        <field name="model">om.foodics.backend</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="business_name" optional="show"/>
+                <field name="mode"/>
+                <field name="session_mode" optional="show"/>
+                <field name="last_order_import" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="connector_job_failed_count" string="Failed Jobs" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'connected'"
+                       decoration-danger="state == 'error'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_backend_view_search" model="ir.ui.view">
+        <field name="name">om.foodics.backend.search</field>
+        <field name="model">om.foodics.backend</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="business_name"/>
+                <filter string="Switched" name="filter_switched" domain="[('mode', '=', 'switched')]"/>
+                <filter string="Archived" name="filter_archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_foodics_backend_action" model="ir.actions.act_window">
+        <field name="name">Foodics Accounts</field>
+        <field name="res_model">om.foodics.backend</field>
+        <field name="view_mode">list,form</field>
+        <field name="path">foodics</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Connect a Foodics business</p>
+            <p>Bring its daily sales into Odoo Point of Sale, or move the restaurant from Foodics to Odoo.</p>
+        </field>
+    </record>
+</odoo>

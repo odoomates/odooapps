@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_foodics_table_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.table.list</field>
+        <field name="model">om.foodics.table</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="section_id"/>
+                <field name="name" string="Foodics Table"/>
+                <field name="record_id"/>
+                <field name="external_id" optional="hide"/>
+                <field name="sync_date" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_table_action" model="ir.actions.act_window">
+        <field name="name">Foodics Tables</field>
+        <field name="res_model">om.foodics.table</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="om_foodics_backend_view_form_restaurant" model="ir.ui.view">
+        <field name="name">om.foodics.backend.form.restaurant</field>
+        <field name="model">om.foodics.backend</field>
+        <field name="inherit_id" ref="om_foodics.om_foodics_backend_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='branches']/field[@name='branch_ids']" position="after">
+                <p class="text-muted mt-2">
+                    The sections and tables of each branch become the floors and tables of its point of sale;
+                    the imported orders keep their table, guests and way of service.
+                </p>
+            </xpath>
+        </field>
+    </record>
+
+    <menuitem id="om_foodics_menu_tables" name="Tables" parent="om_foodics.om_foodics_menu_links"
+              action="om_foodics_table_action" sequence="40"/>
+</odoo>
