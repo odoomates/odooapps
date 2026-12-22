@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_foodics_recipe_view_list" model="ir.ui.view">
+        <field name="name">om.foodics.recipe.list</field>
+        <field name="model">om.foodics.recipe</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="name" string="Foodics Product"/>
+                <field name="kind"/>
+                <field name="record_id"/>
+                <field name="ingredient_count"/>
+                <field name="external_id" optional="hide"/>
+                <field name="sync_date" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_foodics_recipe_view_search" model="ir.ui.view">
+        <field name="name">om.foodics.recipe.search</field>
+        <field name="model">om.foodics.recipe</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="record_id"/>
+                <filter string="Products" name="filter_product" domain="[('kind', '=', 'product')]"/>
+                <filter string="Modifier Options" name="filter_option" domain="[('kind', '=', 'option')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_foodics_recipe_action" model="ir.actions.act_window">
+        <field name="name">Foodics Recipes</field>
+        <field name="res_model">om.foodics.recipe</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Foodics recipe imported yet</p>
+            <p>Import the inventory items: the recipe of each product and modifier option becomes a kit, so that
+                the sales consume the ingredients.</p>
+        </field>
+    </record>
+
+    <record id="om_foodics_backend_view_form_mrp" model="ir.ui.view">
+        <field name="name">om.foodics.backend.form.mrp</field>
+        <field name="model">om.foodics.backend</field>
+        <field name="inherit_id" ref="om_foodics_stock.om_foodics_backend_view_form_stock"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_open_stock_transactions']" position="after">
+                <button name="action_open_recipes" type="object" class="oe_stat_button" icon="format_list_bulleted">
+                    <field name="recipe_count" widget="statinfo" string="Recipes"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='stock_auto_import']" position="before">
+                <field name="import_recipes" readonly="mode == 'switched'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <menuitem id="om_foodics_menu_recipes" name="Recipes" parent="om_foodics.om_foodics_menu_links"
+              action="om_foodics_recipe_action" sequence="57"/>
+</odoo>
