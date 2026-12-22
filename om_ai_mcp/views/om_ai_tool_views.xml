@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_ai_tool_view_list" model="ir.ui.view">
+        <field name="name">om.ai.tool.list.mcp</field>
+        <field name="model">om.ai.tool</field>
+        <field name="inherit_id" ref="om_ai.om_ai_tool_view_list"/>
+        <field name="arch" type="xml">
+            <field name="read_only" position="after">
+                <field name="mcp_enabled" string="MCP" optional="show"/>
+                <field name="mcp_company_ids" widget="many2many_tags" optional="hide" groups="base.group_multi_company"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="om_ai_tool_view_form" model="ir.ui.view">
+        <field name="name">om.ai.tool.form.mcp</field>
+        <field name="model">om.ai.tool</field>
+        <field name="inherit_id" ref="om_ai.om_ai_tool_view_form"/>
+        <field name="arch" type="xml">
+            <field name="read_only" position="after">
+                <field name="mcp_enabled"/>
+                <field name="mcp_requires_model" invisible="not mcp_enabled"/>
+                <field name="mcp_approval" invisible="not mcp_enabled or read_only"/>
+                <field name="mcp_company_ids" widget="many2many_tags" invisible="not mcp_enabled"
+                       groups="base.group_multi_company" options="{'no_create': True}"/>
+            </field>
+        </field>
+    </record>
+</odoo>
