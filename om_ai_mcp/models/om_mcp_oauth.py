@@ -17,6 +17,17 @@ SCOPE_READ = 'mcp:read'
 SCOPES = (SCOPE_WRITE, SCOPE_READ)
 KEY_SCOPES = {SCOPE_WRITE: 'mcp', SCOPE_READ: 'mcp_read'}
 
+# where the MCP server answers: /mcp, and always its own path too, which is
+# the only one when another app of the database serves /mcp
+MCP_PATH = '/mcp'
+OWN_MCP_PATH = '/om_mcp'
+METADATA_PATH = '/.well-known/oauth-protected-resource'
+TOKEN_PATH = '/mcp/oauth/token'
+REGISTER_PATH = '/mcp/oauth/register'
+REVOKE_PATH = '/mcp/oauth/revoke'
+# OAuth routes whose requests are small
+OAUTH_PATHS = (REGISTER_PATH, TOKEN_PATH, REVOKE_PATH)
+
 ACCESS_PREFIX = 'mcpat_'
 REFRESH_PREFIX = 'mcprt_'
 CODE_PREFIX = 'mcpac_'
@@ -52,15 +63,22 @@ def check_redirect_uri(uri):
     """Return an error text when the redirect URI may not be registered."""
     if not uri or len(uri) > 2000 or any(char.isspace() for char in uri):
         return 'redirect URIs must be absolute URIs without spaces'
-    parts = urlsplit(uri)
+    try:
+        parts = urlsplit(uri)
+        hostname, _port = parts.hostname, parts.port
+    except ValueError:
+        return 'the redirect URI is malformed'
+    if '@' in parts.netloc:
+        # https://app.example@other.example/ goes to other.example
+        return 'redirect URIs may not hold a user name or password'
     scheme = parts.scheme.lower()
     if not scheme or parts.fragment or '#' in uri:
         return 'redirect URIs must be absolute and have no fragment'
     if scheme in BLOCKED_SCHEMES:
         return 'redirect URI scheme %s is not allowed' % scheme
-    if scheme == 'http' and not is_loopback_host(parts.hostname):
+    if scheme == 'http' and not is_loopback_host(hostname):
         return 'http redirect URIs are only allowed for localhost; use https'
-    if scheme in ('http', 'https') and not parts.hostname:
+    if scheme in ('http', 'https') and not hostname:
         return 'redirect URIs need a host'
     return None
 
@@ -70,10 +88,17 @@ def redirect_matches(registered, given):
     free port when they start)."""
     if hmac.compare_digest(registered.encode(), given.encode()):
         return True
-    reg, req = urlsplit(registered), urlsplit(given)
-    if reg.scheme == req.scheme == 'http' and reg.hostname and reg.hostname == req.hostname:
+    try:
+        reg, req = urlsplit(registered), urlsplit(given)
+        if '@' in req.netloc:
+            return False
+        reg_host, req_host = reg.hostname, req.hostname
+        _port = req.port
+    except ValueError:
+        return False
+    if reg.scheme == req.scheme == 'http' and reg_host and reg_host == req_host:
         try:
-            literal = ipaddress.ip_address(reg.hostname.strip('[]'))
+            literal = ipaddress.ip_address(reg_host.strip('[]'))
         except ValueError:
             return False
         return literal.is_loopback and reg.path == req.path and reg.query == req.query and not req.fragment
@@ -110,6 +135,8 @@ class OmMcpOauthClient(models.Model):
         ('blocked', 'Blocked'),
     ], default='approved', required=True, index=True)
     active = fields.Boolean(default=True)
+    read_only = fields.Boolean(help='The app may only read: users cannot allow it to change data, and its existing '
+                                    'connections become read only.')
     ip = fields.Char(string='Registered from', readonly=True)
     grant_ids = fields.One2many('om.mcp.oauth.grant', 'client_id', string='Connections')
     grant_count = fields.Integer(compute='_compute_grant_count', string='Connections Count')
@@ -138,6 +165,12 @@ class OmMcpOauthClient(models.Model):
                 error = check_redirect_uri(uri)
                 if error:
                     raise ValidationError(self.env._('Redirect URI %(uri)s: %(error)s', uri=uri, error=error))
+
+    def write(self, vals):
+        res = super().write(vals)
+        if vals.get('read_only'):
+            self.sudo().grant_ids.filtered(lambda grant: grant.scope == SCOPE_WRITE).write({'scope': SCOPE_READ})
+        return res
 
     def _get_redirect_uris(self):
         self.ensure_one()
@@ -306,7 +339,7 @@ class OmMcpOauthGrant(models.Model):
     @api.model
     def _cron_cleanup(self):
         now = fields.Datetime.now()
-        self.env['om.mcp.oauth.token'].sudo().search([('expires', '<', now)], limit=50000).unlink()
+        self.env['om.mcp.log']._unlink_batches(self.env['om.mcp.oauth.token'], [('expires', '<', now)])
         self.env['om.mcp.oauth.code'].sudo().search([('expires', '<', now)]).unlink()
         expired = self.sudo().search([('active', '=', True), ('expires', '<', now)])
         expired._revoke()

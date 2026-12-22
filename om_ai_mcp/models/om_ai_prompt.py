@@ -15,6 +15,9 @@ class OmAiPrompt(models.Model):
                                         'show it as a prompt (often a slash command) and ask for the placeholders.')
     mcp_description = fields.Char(string='MCP Description', translate=True,
                                   help='What the prompt does, shown in the AI app.')
+    mcp_requires_model = fields.Char(string='Needs Model',
+                                     help='Technical name of a model the prompt works on: the prompt is offered only '
+                                          'when the app of that model is installed.')
 
     def _mcp_name(self):
         self.ensure_one()

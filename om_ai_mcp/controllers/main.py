@@ -6,14 +6,15 @@ import time
 from urllib.parse import urlsplit
 
 import psycopg2
+from werkzeug.exceptions import NotFound, RequestEntityTooLarge
 
 from odoo import SUPERUSER_ID, api, fields
-from odoo.exceptions import ConcurrencyError
+from odoo.exceptions import AccessError, ConcurrencyError
 from odoo.http import Controller, request, route
 
-from odoo.addons.om_ai_mcp.controllers.oauth import canonical_uri, mcp_resource_url, resource_metadata_url
-from odoo.addons.om_ai_mcp.models.om_mcp_oauth import ACCESS_PREFIX, KEY_SCOPES, SCOPE_WRITE
-from odoo.addons.om_ai_mcp.models.om_mcp_server import (
+from .oauth import canonical_uri, resource_metadata_url, served_resource_uris
+from ..models.om_mcp_oauth import ACCESS_PREFIX, KEY_SCOPES, MCP_PATH, OWN_MCP_PATH, SCOPE_READ, SCOPE_WRITE
+from ..models.om_mcp_server import (
     DEFAULT_VERSION,
     INTERNAL_ERROR,
     INVALID_REQUEST,
@@ -30,15 +31,32 @@ CORS_HEADERS = ', '.join([
     'Authorization', 'Content-Type', 'Accept', SESSION_HEADER, VERSION_HEADER, 'Last-Event-ID', 'X-Odoo-Database',
 ])
 SESSION_TOUCH_SECONDS = 300
+MAX_BODY_MB = 10
+
+
+def max_body(controller):
+    """Largest request body of the MCP endpoint (bytes), from the settings."""
+    megabytes = request.env['ir.config_parameter'].sudo().get_int('om_ai_mcp.max_body_mb', MAX_BODY_MB)
+    return max(1, megabytes) * 1024 * 1024
 
 
 class OmMcpController(Controller):
     """The MCP endpoint (Streamable HTTP transport). Every request needs an MCP
-    key of the user in the Authorization header (Bearer)."""
+    key of the user in the Authorization header (Bearer). It answers on /mcp
+    and on its own path, the only one when another app serves /mcp."""
 
-    @route('/mcp', type='http', auth='public', methods=['GET', 'POST', 'DELETE', 'OPTIONS'], csrf=False,
-           save_session=False, sitemap=False)
+    @route([MCP_PATH, OWN_MCP_PATH], type='http', auth='public', methods=['GET', 'POST', 'DELETE', 'OPTIONS'],
+           csrf=False, save_session=False, sitemap=False, max_content_length=max_body)
     def mcp(self, **kwargs):
+        try:
+            return self._mcp_request()
+        except (psycopg2.OperationalError, ConcurrencyError):
+            raise  # Odoo retries the request
+        except Exception:  # the client gets JSON-RPC, never an HTML page
+            _logger.exception('MCP request failed')
+            return self._mcp_error_response(500, INTERNAL_ERROR, 'Internal error')
+
+    def _mcp_request(self):
         httprequest = request.httprequest
         origin = httprequest.headers.get('Origin')
         if origin and not self._mcp_origin_allowed(origin):
@@ -78,6 +96,30 @@ class OmMcpController(Controller):
             return request.make_response('', headers=cors, status=204)
         return self._mcp_post(key, session, cors)
 
+    @route('/mcp/file/<int:attachment_id>/<int:user_id>/<int:expires>/<string:signature>', type='http',
+           auth='public', methods=['GET'], csrf=False, save_session=False, sitemap=False, readonly=True)
+    def mcp_file(self, attachment_id, user_id, expires, signature, **kwargs):
+        """Download link given to an AI app: valid until it expires, with the
+        rights of the user who asked for it."""
+        env = request.env
+        if not env['ir.config_parameter'].sudo().get_bool('om_ai_mcp.enabled') or \
+                not env['om.ai.tool'].sudo()._mcp_check_link(attachment_id, user_id, expires, signature):
+            raise NotFound()
+        user = env['res.users'].sudo().browse(user_id).exists()
+        if not user or not user.active or user.share or not user.has_group('om_ai_mcp.group_mcp_user'):
+            raise NotFound()
+        attachment = env['ir.attachment'].with_user(user).browse(attachment_id).exists()
+        try:
+            attachment.check_access('read')
+        except AccessError:
+            raise NotFound() from None
+        if not attachment or attachment.type != 'binary':
+            raise NotFound()
+        stream = env['ir.binary']._get_stream_from(attachment.sudo())
+        response = stream.get_response(as_attachment=True)
+        response.headers['Cache-Control'] = 'no-store'
+        return response
+
     # ------------------------------------------------------------------
     # POST
     # ------------------------------------------------------------------
@@ -96,7 +138,10 @@ class OmMcpController(Controller):
         version = header_version or (session and session['protocol_version']) or DEFAULT_VERSION
         try:
             body = json.loads(httprequest.get_data(as_text=True) or 'null')
-        except ValueError:
+        except RequestEntityTooLarge:
+            return self._mcp_error_response(413, INVALID_REQUEST, 'The request is too large', headers=cors)
+        except (ValueError, RecursionError):
+            # RecursionError: JSON nested too deep
             return self._mcp_error_response(400, PARSE_ERROR, 'Parse error', headers=cors)
 
         batch = isinstance(body, list)
@@ -139,7 +184,9 @@ class OmMcpController(Controller):
             return None, None
         method = message.get('method')
         is_request = 'id' in message
-        if not isinstance(method, str) or (is_request and not isinstance(message['id'], (str, int))):
+        request_id = message.get('id')
+        if not isinstance(method, str) or (is_request and (
+                not isinstance(request_id, (str, int)) or isinstance(request_id, bool))):
             return self._mcp_rpc_error(message.get('id'), INVALID_REQUEST, 'Invalid Request'), None
         if not is_request:
             return None, None  # notifications: initialized, cancelled, ...
@@ -202,6 +249,8 @@ class OmMcpController(Controller):
         header = request.httprequest.headers.get('Authorization') or ''
         match = re.match(r'^bearer\s+(\S+)\s*$', header, re.IGNORECASE)
         if not match:
+            if header:
+                return self._mcp_refused(401, 'Malformed Authorization header')
             return 401, 'Missing Authorization: Bearer <MCP key or access token> header'
         value = match.group(1)
         if value.startswith(ACCESS_PREFIX):
@@ -209,11 +258,11 @@ class OmMcpController(Controller):
         found = request.env['res.users.apikeys'].sudo()._mcp_check_key(value)
         if not found:
             _logger.info('MCP: invalid key from %s', request.httprequest.remote_addr)
-            return 401, 'Invalid or expired MCP key'
+            return self._mcp_refused(401, 'Invalid or expired MCP key')
         key_id, user_id, scope, name = found
         user = request.env['res.users'].sudo().browse(user_id)
         if user.share or not user.has_group('om_ai_mcp.group_mcp_user'):
-            return 403, 'The user of this key is not an MCP user'
+            return self._mcp_refused(403, 'The user of this key is not an MCP user', user_id=user.id)
         return {'id': key_id, 'grant_id': False, 'auth': 'key', 'user_id': user_id, 'scope': scope, 'name': name}
 
     def _mcp_authenticate_oauth(self, value):
@@ -222,23 +271,31 @@ class OmMcpController(Controller):
         grant = request.env['om.mcp.oauth.grant'].sudo()._check_access_token(value)
         if not grant:
             _logger.info('MCP: invalid access token from %s', request.httprequest.remote_addr)
-            return 401, 'Invalid or expired access token'
+            return self._mcp_refused(401, 'Invalid or expired access token', 'oauth')
         # the token must have been issued for this server (audience)
         if canonical_uri(grant.resource) not in self._mcp_resource_uris():
-            return 401, 'The access token was issued for another resource'
+            return self._mcp_refused(401, 'The access token was issued for another resource', 'oauth')
         user = grant.user_id
         if user.share or not user.has_group('om_ai_mcp.group_mcp_user'):
-            return 403, 'The user of this app connection is not an MCP user'
+            return self._mcp_refused(403, 'The user of this app connection is not an MCP user', 'oauth', user.id)
         self._mcp_touch_grant(grant)
+        scope = SCOPE_READ if grant.client_id.read_only else grant.scope
         return {'id': False, 'grant_id': grant.id, 'auth': 'oauth', 'user_id': user.id,
-                'scope': KEY_SCOPES[grant.scope], 'name': grant.client_name}
+                'scope': KEY_SCOPES[scope], 'name': grant.client_name}
+
+    def _mcp_refused(self, status, message, auth_type='key', user_id=False):
+        """(status, message) of a refused sign-in, logged in its own
+        transaction (without the key or token)."""
+        try:
+            with request.env.registry.cursor() as cr:
+                self._mcp_sudo_env(cr)['om.mcp.log']._log_auth_failure(
+                    request.httprequest.remote_addr, 'sign-in', message, auth_type, user_id)
+        except Exception:  # the answer must not fail because of the log
+            _logger.exception('Could not write the MCP log')
+        return status, message
 
     def _mcp_resource_uris(self):
-        uris = {canonical_uri(mcp_resource_url())}
-        base = self._mcp_param('web.base.url')
-        if base:
-            uris.add(canonical_uri('%s/mcp' % base.rstrip('/')))
-        return uris
+        return served_resource_uris()
 
     def _mcp_challenge(self, token_sent):
         params = ['realm="odoo"']
@@ -258,10 +315,12 @@ class OmMcpController(Controller):
     def _mcp_env(self, key):
         request.update_env(user=key['user_id'])
         user = request.env.user
+        # all the companies of the user, the default one first: records shared
+        # between companies are read as in the web client with every company on
         context = dict(request.env.context, lang=user.lang or request.env.context.get('lang'), tz=user.tz,
                        om_mcp_key_id=key['id'], om_mcp_grant_id=key['grant_id'],
-                       om_mcp_read_only=key['scope'] == 'mcp_read')
-        context.pop('allowed_company_ids', None)
+                       om_mcp_read_only=key['scope'] == 'mcp_read',
+                       allowed_company_ids=(user.company_id | user.company_ids).ids)
         request.update_context(**context)
         return request.env
 

@@ -5,7 +5,9 @@ from . import om_mcp_session
 from . import om_mcp_server
 from . import om_mcp_connect
 from . import om_ai_tool
+from . import om_mcp_approval
 from . import res_users_apikeys
 from . import res_config_settings
 from . import om_ai_prompt
 from . import om_mcp_resources
+from . import ir_http

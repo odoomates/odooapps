@@ -6,7 +6,7 @@ import re
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, MissingError, UserError
 
-from .om_mcp_server import INVALID_PARAMS, INVALID_REQUEST, McpError
+from .om_mcp_server import INVALID_PARAMS, INVALID_REQUEST, McpError, clean_error
 
 RESOURCE_NOT_FOUND = -32002
 PAGE_SIZE = 100
@@ -145,10 +145,9 @@ class OmMcpServer(models.AbstractModel):
         except McpError:
             raise
         except AccessError as error:
-            raise McpError(INVALID_REQUEST, str(error.args[0] if error.args else error), {'uri': uri},
-                           status='denied') from None
+            raise McpError(INVALID_REQUEST, clean_error(error), {'uri': uri}, status='denied') from None
         except (MissingError, ValueError, UserError) as error:
-            raise McpError(RESOURCE_NOT_FOUND, 'Resource not found: %s' % (error.args[0] if error.args else uri),
+            raise McpError(RESOURCE_NOT_FOUND, 'Resource not found: %s' % (clean_error(error) if error.args else uri),
                            {'uri': uri}, status='tool_error') from None
         content['uri'] = uri
         return {'contents': [content]}
@@ -166,9 +165,14 @@ class OmMcpServer(models.AbstractModel):
         if uri == 'odoo://models':
             labels = {'read': 'read', 'create': 'create', 'write': 'write', 'unlink': 'delete',
                       'method': 'server actions'}
-            return self._mcp_json({'models': [
-                {'model': name, 'allowed': [labels[op] for op in labels if op in operations]}
-                for name, operations in self._mcp_readable_models()]})
+            Access = self.env['om.mcp.model.access']
+            items = []
+            for name, operations in self._mcp_readable_models():
+                item = {'model': name, 'allowed': [labels[op] for op in labels if op in operations]}
+                if 'call' in operations:
+                    item['methods'] = Access._allowed_methods(name)
+                items.append(item)
+            return self._mcp_json({'models': items})
         match = MODEL_URI.match(uri)
         if match:
             info['model'] = match.group(1)
@@ -283,6 +287,8 @@ class OmMcpServer(models.AbstractModel):
         ], order='company_id, sequence, id')
         result = {}
         for prompt in prompts:
+            if prompt.mcp_requires_model and prompt.mcp_requires_model not in self.env:
+                continue
             result.setdefault(prompt._mcp_name(), prompt)
         return result
 

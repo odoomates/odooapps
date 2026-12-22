@@ -608,7 +608,7 @@ class GeminiAdapter(BaseAdapter):
             if not (embeds or chats):
                 continue
             models.append({
-                'model_id': name.removeprefix('models/'),
+                'model_id': name[len('models/'):] if name.startswith('models/') else name,
                 'name': item.get('displayName') or name,
                 'context_size': item.get('inputTokenLimit') or 0,
                 'cap_chat': chats,

@@ -2,7 +2,7 @@
 AI Engine - Your Own AI Providers
 =================================
 
-One AI engine for Odoo 20 Community. You connect your own AI provider with
+One AI engine for Odoo 20, on Community and Enterprise. You connect your own AI provider with
 your own key, or a model server on your own machine. Nothing goes through
 Odoo Mates and no key of ours is used. Other modules build their AI features
 on this engine.
@@ -70,7 +70,13 @@ flag, and optionally the models and groups it is limited to. All tools run
 as the user who asks, never as superuser. Read-only tools:
 
 * find models, list the fields of a model
-* search records with simple filters, read a record
+* search records, page by page (``offset``, with the total and the next
+  offset), read a record; filters combine conditions with AND, groups of
+  alternatives (``any_of``) and negations (``not``), and may follow relations
+  (``partner_id.country_id.code``): every field and model on the way is checked
+* names of linked records are shown as in the web client, and a field the user
+  may not read is left out of the row (``skipped_fields``) instead of failing
+  the whole read
 * count records, grouped by a field if needed
 * aggregate records: sum, average, min, max or count, grouped by up to three
   fields (dates by day, week, month, quarter or year)
@@ -98,7 +104,10 @@ To add a tool, a module adds an ``om.ai.tool`` record and a method
 ``_ai_tool_<name>(self, tool, **arguments)`` on ``om.ai.tool``. A module can
 limit what the tools may do on a model by overriding
 ``_ai_check_operation(Model, operation)`` (operations read, create, write,
-unlink, post and method).
+unlink, post and method; it is also asked for the models a filter goes through
+and for the lines given in one2many values), and change how long texts are cut in lists of
+records with ``_ai_text_limit()`` and ``_ai_note_truncated()`` (the MCP server
+uses them to send longer texts and to name the fields that were cut).
 
 Usage log and limits
 ====================

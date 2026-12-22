@@ -1,5 +1,6 @@
 import base64
 import binascii
+import copy
 import json
 import logging
 
@@ -15,7 +16,7 @@ _logger = logging.getLogger(__name__)
 BLOCKED_MODEL_PREFIXES = ('ir.', 'base.', 'bus.', 'om.ai.', 'res.users.apikeys', 'res.users.settings',
                           'res.users.log', 'res.device', 'auth.', 'mail.mail', 'iap.', 'payment.provider',
                           'fetchmail.', 'mail.alias')
-OPERATORS = ('=', '!=', '>', '>=', '<', '<=', 'in', 'not in', 'ilike', 'not ilike', 'like', 'not like')
+OPERATORS = ('=', '!=', '>', '>=', '<', '<=', 'in', 'not in', 'ilike', 'not ilike', 'like', 'not like', '=ilike')
 SKIPPED_FIELD_TYPES = ('binary', 'json', 'properties', 'properties_definition')
 MAX_LIMIT = 50
 MAX_GROUPS = 200
@@ -24,6 +25,27 @@ TEXT_MIMETYPES = ('application/json', 'application/xml', 'application/javascript
                   'application/csv', 'application/sql')
 IMAGE_MIMETYPES = ('image/png', 'image/jpeg', 'image/gif', 'image/webp')
 MAX_TEXT_CHARS = 100000
+MAX_OFFSET = 10000
+MAX_FILTER_LEAVES = 50
+MAX_FILTER_DEPTH = 4
+MAX_PATH_LENGTH = 4
+# the built-in tools that take filters, and the schema of their filters
+DOMAIN_METHODS = ('_ai_tool_search_records', '_ai_tool_count_records', '_ai_tool_aggregate_records')
+CONDITIONS_SCHEMA = {'type': 'array', 'items': {'type': 'object'}}
+FILTERS_SCHEMA = {
+    'type': 'array',
+    'description': 'Conditions combined with AND. A condition is {"field": ..., "operator": ..., "value": ...}; the '
+                   'field may be a path such as country_id.name. {"any_of": [[conditions], [conditions]]} matches '
+                   'when one of the lists matches (OR); {"not": [conditions]} matches when the list does not.',
+    'items': {'type': 'object', 'properties': {
+        'field': {'type': 'string'},
+        'operator': {'type': 'string', 'enum': list(OPERATORS)},
+        'value': {},
+        'any_of': {'type': 'array', 'items': CONDITIONS_SCHEMA},
+        'not': CONDITIONS_SCHEMA,
+    }},
+}
+OFFSET_SCHEMA = {'type': 'integer', 'description': 'Records to skip, for the next page (at most %s)' % MAX_OFFSET}
 
 
 class OmAiTool(models.Model):
@@ -99,6 +121,12 @@ class OmAiTool(models.Model):
         self.ensure_one()
         tool = self.sudo()
         schema = json.loads(tool.parameters_schema)
+        properties = schema.get('properties')
+        if tool.method in DOMAIN_METHODS and isinstance(properties, dict) and 'filters' in properties:
+            # groups of alternatives and negations, also on databases that keep an older schema
+            properties['filters'] = copy.deepcopy(FILTERS_SCHEMA)
+            if tool.method == '_ai_tool_search_records':
+                properties.setdefault('offset', dict(OFFSET_SCHEMA))
         if tool.server_action_id.model_id:
             properties = schema.setdefault('properties', {})
             properties.setdefault('record_ids', {
@@ -190,11 +218,17 @@ class OmAiTool(models.Model):
             record_ids = [record_ids]
         if not isinstance(record_ids, list) or not record_ids:
             raise ValueError(self.env._('Give the record ids as a list of integers.'))
-        ids = list(dict.fromkeys(int(record_id) for record_id in record_ids))
+        ids = list(dict.fromkeys(self._ai_int(record_id) for record_id in record_ids))
         limit = self._ai_batch_limit()
         if len(ids) > limit:
             raise ValueError(self.env._('At most %s records per call.', limit))
         return ids
+
+    def _ai_int(self, value):
+        """An id given by the AI: an integer or its digits, never true/false or 1.5."""
+        if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+            raise ValueError(self.env._('Ids are whole numbers: %s is not one.', json.dumps(value)))
+        return int(value)
 
     def _ai_browse(self, Model, record_ids, operation='read'):
         ids = self._ai_record_ids(record_ids)
@@ -259,7 +293,13 @@ class OmAiTool(models.Model):
         return matches[0][0]
 
     def _ai_x2many(self, field, relation, value, depth):
+        """Commands of a one2many or many2many field. Lines are records of
+        their own model: what a command does to them is checked on that model."""
+        Comodel = self.env[relation]
         if value in (False, None):
+            if field.type == 'one2many':
+                # the lines of a one2many are removed
+                self._ai_check_operation(Comodel, 'unlink')
             return [Command.clear()]
         if not isinstance(value, list):
             value = [value]
@@ -268,10 +308,14 @@ class OmAiTool(models.Model):
             if isinstance(item, dict) and field.type == 'one2many':
                 if depth >= 1:
                     raise ValueError(self.env._('Lines inside lines are not supported.'))
-                commands.append(Command.create(self._ai_values(self.env[relation], item, depth + 1)))
+                self._ai_check_operation(Comodel, 'create')
+                commands.append(Command.create(self._ai_values(Comodel, item, depth + 1)))
             else:
                 record_id = self._ai_relation_id(relation, item)
                 if record_id:
+                    if field.type == 'one2many':
+                        # an existing line moves to this record
+                        self._ai_check_operation(Comodel, 'write')
                     commands.append(Command.link(record_id))
         if field.type == 'many2many' and all(command[0] == Command.LINK for command in commands):
             return [Command.set([command[1] for command in commands])]
@@ -283,22 +327,93 @@ class OmAiTool(models.Model):
         return {name: value for name, value in info.items() if value['type'] not in SKIPPED_FIELD_TYPES}
 
     def _ai_domain(self, Model, filters):
-        info = self._ai_fields_info(Model)
+        """The domain of the filters of the AI: conditions combined with AND,
+        groups of alternatives (any_of) and negations (not). Every field of a
+        path is checked like the model itself."""
+        return self._ai_domain_all(Model, filters or [], 0, [0])
+
+    def _ai_domain_all(self, Model, filters, depth, counter):
+        if isinstance(filters, dict):
+            filters = [filters]
+        if not isinstance(filters, list):
+            raise ValueError(self.env._('Each filter needs field, operator and value.'))
         domain = Domain.TRUE
-        for item in filters or []:
-            if not isinstance(item, dict):
-                raise ValueError(self.env._('Each filter needs field, operator and value.'))
-            path = str(item.get('field') or '')
-            operator = str(item.get('operator') or '=').lower()
-            value = item.get('value')
-            if path.split('.')[0] not in info:
-                raise ValueError(self.env._('Unknown field "%(field)s" on %(model)s.', field=path, model=Model._name))
-            if operator not in OPERATORS:
-                raise ValueError(self.env._('Operator "%s" is not allowed.', operator))
-            if operator in ('in', 'not in') and not isinstance(value, list):
-                value = [value]
-            domain &= Domain(path, operator, value)
+        for item in filters:
+            domain &= self._ai_domain_item(Model, item, depth, counter)
         return domain
+
+    def _ai_domain_item(self, Model, item, depth, counter):
+        if not isinstance(item, dict):
+            raise ValueError(self.env._('Each filter needs field, operator and value.'))
+        if 'any_of' in item or 'not' in item:
+            return self._ai_domain_group(Model, item, depth, counter)
+        counter[0] += 1
+        if counter[0] > MAX_FILTER_LEAVES:
+            raise ValueError(self.env._('At most %s conditions per call.', MAX_FILTER_LEAVES))
+        path = str(item.get('field') or '')
+        operator = str(item.get('operator') or '=').lower()
+        value = item.get('value')
+        field = self._ai_check_path(Model, path)
+        if operator not in OPERATORS:
+            raise ValueError(self.env._('Operator "%s" is not allowed.', operator))
+        if operator in ('in', 'not in') and not isinstance(value, list):
+            value = [value]
+        values = value if isinstance(value, list) else [value]
+        if field.relational and any(isinstance(item_value, str) for item_value in values):
+            # a name to match: the names of the related model are searched
+            self._ai_path_model(field.comodel_name)
+        return Domain(path, operator, value)
+
+    def _ai_domain_group(self, Model, item, depth, counter):
+        if len(item) != 1:
+            raise ValueError(self.env._('A group of filters has one key only: any_of or not.'))
+        if depth >= MAX_FILTER_DEPTH:
+            raise ValueError(self.env._('Groups of filters may be nested %s levels deep at most.', MAX_FILTER_DEPTH))
+        if 'not' in item:
+            if not item['not']:
+                raise ValueError(self.env._('"not" needs a list of conditions.'))
+            return ~self._ai_domain_all(Model, item['not'], depth + 1, counter)
+        alternatives = item['any_of']
+        if not isinstance(alternatives, list) or not alternatives:
+            raise ValueError(self.env._('"any_of" needs a list of alternatives.'))
+        return Domain.OR(self._ai_domain_all(Model, alternative, depth + 1, counter) for alternative in alternatives)
+
+    def _ai_check_path(self, Model, path):
+        """The last field of a path such as partner_id.country_id.code. Every
+        field must be one the user may read, every model on the way one the
+        tools may read."""
+        names = path.split('.')
+        if not path or len(names) > MAX_PATH_LENGTH:
+            raise ValueError(self.env._('Unknown field "%(field)s" on %(model)s.', field=path, model=Model._name))
+        current = Model
+        field = None
+        for index, name in enumerate(names):
+            if index:
+                if not field.relational:
+                    raise ValueError(self.env._('"%(field)s" of %(model)s is not a relation.', field=field.name,
+                                                model=current._name))
+                current = self._ai_path_model(field.comodel_name)
+            if name not in self._ai_fields_info(current):
+                raise ValueError(self.env._('Unknown field "%(field)s" on %(model)s.', field=path, model=Model._name))
+            field = current._fields[name]
+        return field
+
+    def _ai_path_model(self, model_name):
+        """A model reached through a relation of a filter, a sort or a group:
+        same rules as the model of the tool."""
+        if model_name not in self.env or model_name.startswith(BLOCKED_MODEL_PREFIXES):
+            raise ValueError(self.env._('Filters may not go through "%s".', model_name))
+        Comodel = self.env[model_name]
+        if not Comodel.has_access('read'):
+            raise AccessError(self.env._('You are not allowed to read "%s".', model_name))
+        self._ai_check_operation(Comodel, 'read')
+        return Comodel
+
+    def _ai_check_hop(self, Model, name):
+        """Sorting or grouping by a relation uses the related model too."""
+        field = Model._fields[name]
+        if field.relational:
+            self._ai_path_model(field.comodel_name)
 
     def _ai_pick_fields(self, Model, names):
         info = self._ai_fields_info(Model)
@@ -311,26 +426,65 @@ class OmAiTool(models.Model):
             picked = [name for name in preferred if name in info]
         return picked[:25]
 
+    def _ai_text_limit(self):
+        """Most characters of a text value the read tools return."""
+        return 500
+
+    def _ai_note_truncated(self):
+        """Whether the read tools list the text fields they cut."""
+        return False
+
+    @staticmethod
+    def _ai_display_name(records):
+        """Name of records the user may read, as Odoo shows it: computed as
+        superuser, so a related record the user may not read does not fail."""
+        return records.sudo().display_name or False
+
+    def _ai_format_value(self, record, field):
+        """The value of a field for the AI. Raises AccessError when the user may
+        not read it."""
+        value = record[field.name]
+        if field.type == 'many2one':
+            # like Odoo's own read: the name of the linked record is shown
+            return self._ai_display_name(value)
+        if field.type in ('one2many', 'many2many'):
+            readable = value._filtered_access('read')
+            return {'count': len(value), 'first': readable[:5].sudo().mapped('display_name')}
+        if field.type == 'datetime':
+            return fields.Datetime.to_string(value)
+        if field.type == 'date':
+            return fields.Date.to_string(value)
+        if field.type == 'selection':
+            return dict(field._description_selection(self.env)).get(value, value)
+        if field.type == 'html' or isinstance(value, str):
+            return value or ''
+        return value
+
     def _ai_format(self, records, field_names):
         rows = []
+        limit = self._ai_text_limit()
+        note = self._ai_note_truncated()
         for record in records:
-            row = {'id': record.id, 'display_name': record.display_name}
+            row = {'id': record.id, 'display_name': self._ai_display_name(record)}
+            truncated = []
+            skipped = []
             for name in field_names:
                 field = record._fields[name]
-                value = record[name]
-                if field.type == 'many2one':
-                    value = value.display_name or False
-                elif field.type in ('one2many', 'many2many'):
-                    value = {'count': len(value), 'first': value[:5].mapped('display_name')}
-                elif field.type in ('date', 'datetime'):
-                    value = fields.Datetime.to_string(value) if field.type == 'datetime' else fields.Date.to_string(value)
-                elif field.type == 'html':
-                    value = (value or '')[:500]
-                elif field.type == 'selection':
-                    value = dict(field._description_selection(self.env)).get(value, value)
-                elif isinstance(value, str):
-                    value = value[:500]
+                try:
+                    value = self._ai_format_value(record, field)
+                except AccessError:
+                    # e.g. a computed total that reads a model the user may not read
+                    skipped.append(name)
+                    continue
+                if isinstance(value, str) and (field.type == 'html' or field.type in ('char', 'text')):
+                    if len(value) > limit:
+                        truncated.append(name)
+                    value = value[:limit]
                 row[name] = value
+            if note and truncated:
+                row['truncated_fields'] = truncated
+            if skipped:
+                row['skipped_fields'] = skipped
             rows.append(row)
         return rows
 
@@ -368,23 +522,38 @@ class OmAiTool(models.Model):
             fields_list.append(entry)
         return {'model': model, 'fields': fields_list[:200]}
 
-    def _ai_tool_search_records(self, tool, model, filters=None, fields=None, limit=10, order=None):
+    def _ai_tool_search_records(self, tool, model, filters=None, fields=None, limit=10, order=None, offset=0):
         Model = self._ai_get_model(tool, model)
         domain = self._ai_domain(Model, filters)
         limit = max(1, min(int(limit or 10), MAX_LIMIT))
+        offset = self._ai_int(offset or 0)
+        if not 0 <= offset <= MAX_OFFSET:
+            raise ValueError(self.env._('offset must be between 0 and %s: add filters to see further.', MAX_OFFSET))
         if order:
             info = self._ai_fields_info(Model)
             name, _sep, direction = str(order).strip().partition(' ')
             stored = Model._fields.get(name)
-            order = '%s %s' % (name, 'desc' if direction.lower() == 'desc' else 'asc') \
-                if name in info and stored and stored.store else None
-        records = Model.search(domain, limit=limit, order=order or None)
-        total = Model.search_count(domain) if len(records) == limit else len(records)
-        return {'model': model, 'total': total, 'records': self._ai_format(records, self._ai_pick_fields(Model, fields))}
+            if name in info and stored and stored.store:
+                self._ai_check_hop(Model, name)
+                order = '%s %s' % (name, 'desc' if direction.lower() == 'desc' else 'asc')
+            else:
+                order = None
+        records = Model.search(domain, offset=offset, limit=limit, order=order or None)
+        if not offset and len(records) < limit:
+            total = len(records)
+        else:
+            total = Model.search_count(domain)
+        result = {'model': model, 'total': total,
+                  'records': self._ai_format(records, self._ai_pick_fields(Model, fields))}
+        if offset:
+            result['offset'] = offset
+        if offset + len(records) < total:
+            result['next_offset'] = offset + len(records)
+        return result
 
     def _ai_tool_read_record(self, tool, model, record_id, fields=None):
         Model = self._ai_get_model(tool, model)
-        record = Model.browse(int(record_id)).exists()
+        record = Model.browse(self._ai_int(record_id)).exists()
         if not record:
             raise MissingError(self.env._('Record %s not found.', record_id))
         record.check_access('read')
@@ -399,11 +568,12 @@ class OmAiTool(models.Model):
         base = str(group_by).split(':')[0]
         if base not in info or not Model._fields[base]._description_groupable(self.env):
             raise ValueError(self.env._('Cannot group by "%s".', group_by))
+        self._ai_check_hop(Model, base)
         groups = Model._read_group(domain, [group_by], ['__count'], limit=MAX_LIMIT, order='__count desc')
         result = []
         for key, count in groups:
             if isinstance(key, models.BaseModel):
-                key = key.display_name or False
+                key = self._ai_display_name(key)
             elif hasattr(key, 'isoformat'):
                 key = key.isoformat()
             result.append({'group': key, 'count': count})
@@ -412,7 +582,7 @@ class OmAiTool(models.Model):
     @staticmethod
     def _ai_group_key(key):
         if isinstance(key, models.BaseModel):
-            return {'id': key.id, 'name': key.display_name} if key else False
+            return {'id': key.id, 'name': key.sudo().display_name} if key else False
         if hasattr(key, 'isoformat'):
             return key.isoformat()
         return key
@@ -429,6 +599,7 @@ class OmAiTool(models.Model):
             base = str(spec).split(':')[0]
             if base not in info or not Model._fields[base]._description_groupable(self.env):
                 raise ValueError(self.env._('Cannot group by "%s".', spec))
+            self._ai_check_hop(Model, base)
         if isinstance(aggregates, str):
             aggregates = [aggregates]
         specs = ['__count']

@@ -1,4 +1,5 @@
 import json
+import re
 
 from odoo import api, models
 from odoo.modules.module import get_manifest
@@ -17,9 +18,30 @@ INTERNAL_ERROR = -32603
 INSTRUCTIONS = (
     'Tools to work with Odoo records as the user who owns the key. '
     'Use find_models and model_fields to learn the model and field names first. '
-    'Filters are lists of {field, operator, value} combined with AND. '
-    'Tools that change data act at once: ask the user before you create, update or delete records.'
+    'Filters are lists of {field, operator, value} combined with AND; {any_of: [[...], [...]]} gives alternatives '
+    'and {not: [...]} a negation. search_records returns next_offset when more records match. '
+    'Tools that change data act at once: ask the user before you create, update or delete records. '
+    'The tools that create, update or delete records accept dry_run=true to show what would change without saving. '
+    'Dates and times are in UTC. Long texts are cut: read_record with the field names returns them in full.'
 )
+# the end of an error text that may show the inside of the server
+ERROR_CUT = re.compile(r'(Traceback \(most recent call last\)|\n\s*(DETAIL|CONTEXT|HINT|LINE \d+):|\bSQL:)')
+ERROR_MAX = 1000
+NAME_MAX = 100
+
+
+def one_line(value):
+    """A name put in the instructions: one line, not too long."""
+    return ' '.join(str(value or '').split())[:NAME_MAX]
+
+
+def clean_error(error):
+    """The text of an error for the client: no traceback, SQL or database details."""
+    text = str(error.args[0] if isinstance(error, Exception) and error.args else error or '')
+    match = ERROR_CUT.search(text)
+    if match:
+        text = text[:match.start()]
+    return text.strip()[:ERROR_MAX] or 'Error'
 
 
 class McpError(Exception):
@@ -47,7 +69,18 @@ class OmMcpServer(models.AbstractModel):
     @api.model
     def _mcp_instructions(self):
         extra = self.env['ir.config_parameter'].sudo().get_str('om_ai_mcp.instructions')
-        return ('%s %s' % (INSTRUCTIONS, extra)).strip()
+        return ' '.join(filter(None, [INSTRUCTIONS, self._mcp_user_context(), extra]))
+
+    @api.model
+    def _mcp_user_context(self):
+        """Who is connected, so the AI does not guess the company or the time zone."""
+        user = self.env.user
+        others = ', '.join(one_line(name) for name in (user.company_ids - self.env.company).mapped('name'))
+        text = 'You are connected as %s (%s), company %s, time zone %s.' % (
+            one_line(user.name), one_line(user.login), one_line(self.env.company.name), user.tz or 'not set (UTC)')
+        if others:
+            text += ' The user may also work in: %s.' % others
+        return text
 
     @api.model
     def _mcp_capabilities(self):
@@ -146,8 +179,10 @@ class OmMcpServer(models.AbstractModel):
             return self._mcp_content({'error': message}, info, is_error=True)
         status, result = tool._mcp_execute(arguments)
         if status != 'success':
-            info.update(status=status, error=result.get('error'))
-        return self._mcp_content(result, info, is_error=status != 'success')
+            info.update(status=status, error=result.get('error') or result.get('message'))
+        if isinstance(result, dict) and result.get('dry_run'):
+            info['target'] = 'dry run'
+        return self._mcp_content(result, info, is_error=status not in ('success', 'pending'))
 
     @api.model
     def _mcp_content(self, result, info, is_error=False):
@@ -160,6 +195,14 @@ class OmMcpServer(models.AbstractModel):
             image = result.pop('image')
             images.append({'type': 'image', 'data': image.get('data') or '',
                            'mimeType': image.get('mime_type') or 'image/png'})
+        if isinstance(result, dict) and isinstance(result.get('blob'), dict):
+            result = dict(result)
+            blob = result.pop('blob')
+            images.append({'type': 'resource', 'resource': {
+                'uri': result.get('uri') or 'odoo://attachment/%s' % result.get('id'),
+                'mimeType': blob.get('mime_type') or 'application/octet-stream',
+                'blob': blob.get('data') or '',
+            }})
         if is_error and isinstance(result, dict) and set(result) == {'error'}:
             text = str(result['error'])
         else:

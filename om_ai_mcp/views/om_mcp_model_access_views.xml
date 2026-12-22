@@ -1,10 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="om_mcp_model_access_wizard_view_form" model="ir.ui.view">
+        <field name="name">om.mcp.model.access.wizard.form</field>
+        <field name="model">om.mcp.model.access.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Add Models">
+                <p class="text-muted">The chosen models become available to AI apps, with read access and the
+                    permissions ticked below. Technical models are not offered. The access rights and record
+                    rules of each user always apply on top.</p>
+                <field name="model_ids" widget="many2many_tags" options="{'no_create': True}"
+                       placeholder="e.g. Contact, Sales Order, Product"/>
+                <group>
+                    <group string="AI apps may also">
+                        <field name="perm_create"/>
+                        <field name="perm_write"/>
+                        <field name="perm_unlink"/>
+                        <field name="perm_method"/>
+                    </group>
+                    <group string="Models already listed">
+                        <field name="update_existing"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_apply" type="object" string="Add Models" class="btn-primary"/>
+                    <button string="Discard" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_mcp_model_access_wizard_action" model="ir.actions.act_window">
+        <field name="name">Add Models</field>
+        <field name="res_model">om.mcp.model.access.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
     <record id="om_mcp_model_access_view_list" model="ir.ui.view">
         <field name="name">om.mcp.model.access.list</field>
         <field name="model">om.mcp.model.access</field>
         <field name="arch" type="xml">
             <list editable="bottom">
+                <header>
+                    <button name="%(om_ai_mcp.om_mcp_model_access_wizard_action)d" type="action" string="Add Models"
+                            class="btn-secondary" display="always" groups="base.group_erp_manager"/>
+                </header>
                 <field name="model_id" options="{'no_create': True}"/>
                 <field name="model" optional="show"/>
                 <field name="perm_read"/>
@@ -12,6 +52,11 @@
                 <field name="perm_write"/>
                 <field name="perm_unlink"/>
                 <field name="perm_method"/>
+                <field name="allowed_methods" optional="show" readonly="not perm_method"
+                       placeholder="e.g. action_confirm"/>
+                <field name="approval_methods" optional="hide" readonly="not perm_method"
+                       placeholder="e.g. action_lost"/>
+                <field name="allow_secret_fields" optional="hide"/>
                 <field name="note" optional="show"/>
                 <field name="active" widget="boolean_toggle" optional="hide"/>
             </list>

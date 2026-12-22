@@ -2,6 +2,10 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 
+CLEANUP_BATCH = 10000
+# failed sign-ins logged per IP address and minute, at most
+AUTH_LOG_PER_MINUTE = 10
+
 
 class OmMcpLog(models.Model):
     """One request of an MCP client. Written in its own transaction, so calls
@@ -33,6 +37,7 @@ class OmMcpLog(models.Model):
         ('tool_error', 'Tool Error'),
         ('denied', 'Denied'),
         ('rate_limited', 'Rate Limited'),
+        ('pending', 'Waiting for Approval'),
         ('error', 'Error'),
     ], default='success', required=True, index=True)
     error = fields.Text()
@@ -50,9 +55,45 @@ class OmMcpLog(models.Model):
         return self.sudo().search_count([owner, ('date', '>=', since), ('status', '!=', 'rate_limited')])
 
     @api.model
+    def _count_ip(self, ip, method, seconds, status=None):
+        """Requests of an IP address for a method in the last seconds."""
+        domain = [('ip', '=', ip), ('method', '=', method),
+                  ('date', '>=', fields.Datetime.now() - timedelta(seconds=seconds))]
+        if status:
+            domain.append(('status', '=', status))
+        return self.sudo().search_count(domain)
+
+    @api.model
+    def _log_auth_failure(self, ip, method, error, auth_type='key', user_id=False):
+        """Log a refused sign-in (no key or token in it). An address that fails
+        often is logged a few times a minute only, so guessing cannot fill the
+        log."""
+        if self._count_ip(ip, method, 60, status='denied') >= AUTH_LOG_PER_MINUTE:
+            return self.browse()
+        return self.sudo().create({'ip': ip, 'method': method, 'status': 'denied', 'error': str(error)[:2000],
+                                   'auth_type': auth_type, 'user_id': user_id})
+
+    @api.model
+    def _unlink_batches(self, Model, domain):
+        """Delete the records of the domain, a batch at a time: in a scheduled
+        action each batch is saved before the next one."""
+        in_cron = bool(self.env.context.get('ir_cron_progress_id'))
+        Model = Model.sudo()
+        while True:
+            records = Model.search(domain, limit=CLEANUP_BATCH)
+            if not records:
+                return
+            records.unlink()
+            if len(records) < CLEANUP_BATCH:
+                return
+            if in_cron and self.env['ir.cron']._commit_progress(len(records)) <= 0:
+                # out of time: the next run goes on
+                return
+
+    @api.model
     def _cron_cleanup(self):
         days = self.env['ir.config_parameter'].sudo().get_int('om_ai_mcp.log_keep_days', 90)
         if days > 0:
             limit_date = fields.Datetime.now() - timedelta(days=days)
-            self.sudo().search([('date', '<', limit_date)], limit=50000).unlink()
-            self.env['om.mcp.session'].sudo().search([('last_activity', '<', limit_date)]).unlink()
+            self._unlink_batches(self, [('date', '<', limit_date)])
+            self._unlink_batches(self.env['om.mcp.session'], [('last_activity', '<', limit_date)])
