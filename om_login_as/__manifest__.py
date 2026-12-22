@@ -1,6 +1,6 @@
 {
     'name': 'Login as User',
-    'version': '20.0.1.0.2',
+    'version': '20.0.1.0.3',
     'author': 'Odoo Mates',
     'category': 'Tools',
     'description': 'Completely free. A Settings user signs in as another user in one click, works as them to '
