@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="prompt_customer_summary" model="om.ai.prompt">
+            <field name="name">Customer summary</field>
+            <field name="code">customer_summary</field>
+            <field name="feature">mcp</field>
+            <field name="sequence">20</field>
+            <field name="mcp_available" eval="True"/>
+            <field name="mcp_requires_model">res.partner</field>
+            <field name="mcp_description">Who a customer is and where things stand with them: contact details, open documents and the last messages.</field>
+            <field name="system_prompt">You summarise customers for the people of the company. Look up every fact with the Odoo tools; never guess names or numbers, and say when something is not found.</field>
+            <field name="user_template">Summarise the customer {{ customer }}: contact details, the open quotations, orders and invoices you can find, the amount they still owe, and the last messages in the chatter. Keep it under 200 words.</field>
+        </record>
+        <record id="prompt_overdue_invoices" model="om.ai.prompt">
+            <field name="name">Overdue invoices</field>
+            <field name="code">overdue_invoices</field>
+            <field name="feature">mcp</field>
+            <field name="sequence">30</field>
+            <field name="mcp_available" eval="True"/>
+            <field name="mcp_requires_model">account.move</field>
+            <field name="mcp_description">Customer invoices past their due date, with the amount still due per customer.</field>
+            <field name="user_template">List the customer invoices that are overdue today: account.move with move_type out_invoice, state posted, payment_state not_paid or partial and invoice_date_due before today. Give the total still due (amount_residual) per customer with aggregate_records, then the five oldest invoices.</field>
+        </record>
+        <record id="prompt_stock_to_reorder" model="om.ai.prompt">
+            <field name="name">Stock to reorder</field>
+            <field name="code">stock_to_reorder</field>
+            <field name="feature">mcp</field>
+            <field name="sequence">40</field>
+            <field name="mcp_available" eval="True"/>
+            <field name="mcp_requires_model">stock.warehouse.orderpoint</field>
+            <field name="mcp_description">Products below their reordering rule, and how much to order.</field>
+            <field name="user_template">List the products to reorder: the reordering rules (stock.warehouse.orderpoint) whose forecast quantity is below the minimum, with the product, the warehouse, the forecast, the minimum and the quantity to order. Then the storable products with a negative forecast and no rule.</field>
+        </record>
+        <record id="prompt_sales_this_month" model="om.ai.prompt">
+            <field name="name">Sales this month</field>
+            <field name="code">sales_this_month</field>
+            <field name="feature">mcp</field>
+            <field name="sequence">50</field>
+            <field name="mcp_available" eval="True"/>
+            <field name="mcp_requires_model">sale.order</field>
+            <field name="mcp_description">Confirmed sales of the current month: total, top customers, products and salespeople.</field>
+            <field name="user_template">Summarise the confirmed sales orders (state sale) of the current month: the total amount, the five best customers, the five best-selling products (sale.order.line) and the amount per salesperson. Use aggregate_records and compare with the previous month.</field>
+        </record>
+    </data>
+</odoo>

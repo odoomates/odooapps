@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="om_ai.AiTextDialog">
+        <Dialog size="'lg'" title.translate="Write with AI">
+            <div class="o_om_ai_text_dialog">
+                <div t-if="props.selectedText.trim() and !state.result" class="text-muted small mb-2">
+                    The selected text is sent with your request.
+                </div>
+                <div t-if="state.result" class="o_om_ai_result border rounded p-3 mb-3 bg-view" t-out="preview"/>
+                <div t-if="state.error" class="alert alert-danger" role="alert" t-esc="state.error"/>
+                <textarea class="form-control o_om_ai_prompt" rows="3" t-model="state.prompt"
+                          t-on-keydown="onKeydown" t-att-disabled="state.loading"
+                          t-att-placeholder="placeholder"/>
+                <div t-if="state.loading" class="text-muted mt-2">
+                    <span class="spinner-border spinner-border-sm me-2" role="status"/>Writing...
+                </div>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary o_om_ai_insert" t-if="state.result" t-on-click="insert"
+                        t-att-disabled="state.loading">Insert</button>
+                <button class="btn o_om_ai_generate" t-att-class="state.result ? 'btn-secondary' : 'btn-primary'"
+                        t-on-click="generate" t-att-disabled="state.loading or !state.prompt.trim()">
+                    <t t-if="state.result">Refine</t><t t-else="">Generate</t>
+                </button>
+                <button class="btn btn-secondary" t-on-click="props.close">Cancel</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

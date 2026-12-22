@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="om_mcp_log_own_rule" model="ir.rule">
+            <field name="name">MCP Log: own calls</field>
+            <field name="model_id" ref="model_om_mcp_log"/>
+            <field name="groups" eval="[(4, ref('om_ai_mcp.group_mcp_user'))]"/>
+            <field name="domain_force">[('user_id', '=', user.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        <record id="om_mcp_log_manager_rule" model="ir.rule">
+            <field name="name">MCP Log: all calls</field>
+            <field name="model_id" ref="model_om_mcp_log"/>
+            <field name="groups" eval="[(4, ref('om_ai.group_ai_manager'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+        <record id="om_mcp_session_own_rule" model="ir.rule">
+            <field name="name">MCP Session: own sessions</field>
+            <field name="model_id" ref="model_om_mcp_session"/>
+            <field name="groups" eval="[(4, ref('om_ai_mcp.group_mcp_user'))]"/>
+            <field name="domain_force">[('user_id', '=', user.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        <record id="om_mcp_session_manager_rule" model="ir.rule">
+            <field name="name">MCP Session: all sessions</field>
+            <field name="model_id" ref="model_om_mcp_session"/>
+            <field name="groups" eval="[(4, ref('om_ai.group_ai_manager'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+        <record id="om_mcp_oauth_grant_own_rule" model="ir.rule">
+            <field name="name">MCP Connected App: own apps</field>
+            <field name="model_id" ref="model_om_mcp_oauth_grant"/>
+            <field name="groups" eval="[(4, ref('om_ai_mcp.group_mcp_user'))]"/>
+            <field name="domain_force">[('user_id', '=', user.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        <record id="om_mcp_oauth_grant_manager_rule" model="ir.rule">
+            <field name="name">MCP Connected App: all apps</field>
+            <field name="model_id" ref="model_om_mcp_oauth_grant"/>
+            <field name="groups" eval="[(4, ref('om_ai.group_ai_manager'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+        <record id="om_mcp_approval_own_rule" model="ir.rule">
+            <field name="name">MCP Approval: own requests</field>
+            <field name="model_id" ref="model_om_mcp_approval"/>
+            <field name="groups" eval="[(4, ref('om_ai_mcp.group_mcp_user'))]"/>
+            <field name="domain_force">[('user_id', '=', user.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        <record id="om_mcp_approval_manager_rule" model="ir.rule">
+            <field name="name">MCP Approval: all requests</field>
+            <field name="model_id" ref="model_om_mcp_approval"/>
+            <field name="groups" eval="[(4, ref('om_ai.group_ai_manager'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="tool_call_model_method" model="om.ai.tool">
+            <field name="name">Call a business method</field>
+            <field name="code">call_model_method</field>
+            <field name="sequence">160</field>
+            <field name="method">_ai_tool_call_model_method</field>
+            <field name="read_only" eval="False"/>
+            <field name="description">Call a business method of records, such as action_confirm of a sale.order. Only the methods an administrator listed for the model may be called; read the odoo://models resource to see them. The method runs as the user.</field>
+            <field name="parameters_schema">{"type": "object", "properties": {"model": {"type": "string"}, "method": {"type": "string", "description": "Name of the method, e.g. action_confirm"}, "record_ids": {"type": "array", "items": {"type": "integer"}, "description": "Records to call the method on"}, "args": {"type": "array", "description": "Positional arguments"}, "kwargs": {"type": "object", "description": "Keyword arguments"}}, "required": ["model", "method"]}</field>
+        </record>
+
+        <record id="tool_approval_status" model="om.ai.tool">
+            <field name="name">Approval status</field>
+            <field name="code">approval_status</field>
+            <field name="sequence">170</field>
+            <field name="method">_ai_tool_approval_status</field>
+            <field name="description">State of a call that waits for the approval of a manager in Odoo, and its result once it ran.</field>
+            <field name="parameters_schema">{"type": "object", "properties": {"approval_id": {"type": "integer"}}, "required": ["approval_id"]}</field>
+        </record>
+
+        <!-- Ready-made business tools: archived until an administrator turns them on -->
+        <record id="tool_confirm_quotation" model="om.ai.tool">
+            <field name="name">Confirm quotations</field>
+            <field name="code">confirm_quotation</field>
+            <field name="sequence">200</field>
+            <field name="active" eval="False"/>
+            <field name="method">_ai_tool_confirm_quotation</field>
+            <field name="read_only" eval="False"/>
+            <field name="mcp_requires_model">sale.order</field>
+            <field name="description">Confirm quotations (sale.order in state draft or sent) into sales orders.</field>
+            <field name="parameters_schema">{"type": "object", "properties": {"order_ids": {"type": "array", "items": {"type": "integer"}, "description": "Ids of the quotations"}}, "required": ["order_ids"]}</field>
+        </record>
+
+        <record id="tool_validate_delivery" model="om.ai.tool">
+            <field name="name">Validate a delivery</field>
+            <field name="code">validate_delivery</field>
+            <field name="sequence">210</field>
+            <field name="active" eval="False"/>
+            <field name="method">_ai_tool_validate_delivery</field>
+            <field name="read_only" eval="False"/>
+            <field name="mcp_requires_model">stock.picking</field>
+            <field name="description">Validate a transfer (stock.picking), e.g. a delivery order, with the quantities it has. When Odoo would ask a question (backorder...), nothing is done and the user must open the transfer in Odoo.</field>
+            <field name="parameters_schema">{"type": "object", "properties": {"picking_id": {"type": "integer", "description": "Id of the transfer"}}, "required": ["picking_id"]}</field>
+        </record>
+
+        <record id="tool_post_invoice" model="om.ai.tool">
+            <field name="name">Post invoices</field>
+            <field name="code">post_invoice</field>
+            <field name="sequence">220</field>
+            <field name="active" eval="False"/>
+            <field name="method">_ai_tool_post_invoice</field>
+            <field name="read_only" eval="False"/>
+            <field name="mcp_requires_model">account.move</field>
+            <field name="description">Post (confirm) draft invoices, bills or credit notes (account.move).</field>
+            <field name="parameters_schema">{"type": "object", "properties": {"invoice_ids": {"type": "array", "items": {"type": "integer"}, "description": "Ids of the draft invoices"}}, "required": ["invoice_ids"]}</field>
+        </record>
+
+        <record id="tool_register_payment" model="om.ai.tool">
+            <field name="name">Register a payment</field>
+            <field name="code">register_payment</field>
+            <field name="sequence">230</field>
+            <field name="active" eval="False"/>
+            <field name="method">_ai_tool_register_payment</field>
+            <field name="read_only" eval="False"/>
+            <field name="mcp_requires_model">account.move</field>
+            <field name="description">Register a payment of a posted invoice or bill (account.move): the amount due unless an amount is given, in the default bank journal unless a journal is given.</field>
+            <field name="parameters_schema">{"type": "object", "properties": {"invoice_id": {"type": "integer"}, "amount": {"type": "number"}, "journal": {"type": "string", "description": "Journal name or id"}, "payment_date": {"type": "string", "description": "YYYY-MM-DD, today if empty"}}, "required": ["invoice_id"]}</field>
+        </record>
+
+        <record id="tool_create_lead" model="om.ai.tool">
+            <field name="name">Create a lead</field>
+            <field name="code">create_lead</field>
+            <field name="sequence">240</field>
+            <field name="active" eval="False"/>
+            <field name="method">_ai_tool_create_lead</field>
+            <field name="read_only" eval="False"/>
+            <field name="mcp_requires_model">crm.lead</field>
+            <field name="description">Create a lead or opportunity in the CRM.</field>
+            <field name="parameters_schema">{"type": "object", "properties": {"name": {"type": "string", "description": "Title of the lead"}, "contact": {"type": "string", "description": "Contact name"}, "email": {"type": "string"}, "phone": {"type": "string"}, "expected_revenue": {"type": "number"}, "description": {"type": "string"}}, "required": ["name"]}</field>
+        </record>
+
+        <record id="tool_create_task" model="om.ai.tool">
+            <field name="name">Create a task</field>
+            <field name="code">create_task</field>
+            <field name="sequence">250</field>
+            <field name="active" eval="False"/>
+            <field name="method">_ai_tool_create_task</field>
+            <field name="read_only" eval="False"/>
+            <field name="mcp_requires_model">project.task</field>
+            <field name="description">Create a task in a project.</field>
+            <field name="parameters_schema">{"type": "object", "properties": {"name": {"type": "string"}, "project": {"type": "string", "description": "Project name or id"}, "assignee": {"type": "string", "description": "User name or id"}, "deadline": {"type": "string", "description": "YYYY-MM-DD HH:MM:SS in UTC"}, "description": {"type": "string"}}, "required": ["name", "project"]}</field>
+        </record>
+    </data>
+</odoo>
