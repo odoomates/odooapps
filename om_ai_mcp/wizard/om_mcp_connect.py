@@ -1,0 +1,235 @@
+import json
+
+from markupsafe import Markup
+
+from odoo import _, api, fields, models
+from odoo.http import db_list, request
+
+from odoo.addons.base.models.res_users import check_identity
+
+from ..models.om_mcp_oauth import MCP_PATH, OWN_MCP_PATH
+
+BRIDGE_NAME = 'odoo_mcp_bridge.py'
+BRIDGE_PATH = '/om_ai_mcp/static/bridge/%s' % BRIDGE_NAME
+
+
+class OmMcpConnect(models.TransientModel):
+    """How to connect an AI app: the endpoint and examples of client configs."""
+    _name = 'om.mcp.connect'
+    _description = 'Connect an AI App'
+
+    endpoint = fields.Char(string='MCP Endpoint', compute='_compute_help')
+    database = fields.Char(compute='_compute_help')
+    several_databases = fields.Boolean(compute='_compute_help')
+    enabled = fields.Boolean(compute='_compute_help')
+    oauth_enabled = fields.Boolean(string='OAuth Sign-In', compute='_compute_help')
+    key_count = fields.Integer(string='My MCP Keys', compute='_compute_help')
+    own_path = fields.Boolean(compute='_compute_help')
+    examples = fields.Html(compute='_compute_help', sanitize=False)
+    test_result = fields.Html(readonly=True, sanitize=False)
+
+    @api.depends_context('uid')
+    def _compute_help(self):
+        base_url = self.get_base_url().rstrip('/')
+        paths = self.env['ir.http']._om_mcp_paths()
+        endpoint = base_url + paths[0]
+        database = self.env.cr.dbname
+        try:
+            host = request.httprequest.environ.get('HTTP_HOST') if request else None
+            several = len(db_list(force=True, host=host)) > 1
+        except Exception:  # the list may be disabled
+            several = True
+        enabled = bool(self.env['ir.config_parameter'].sudo().get_bool('om_ai_mcp.enabled'))
+        oauth_enabled = bool(self.env['ir.config_parameter'].sudo().get_bool('om_ai_mcp.oauth_enabled'))
+        key_count = self.env['res.users.apikeys'].sudo().search_count([
+            ('user_id', '=', self.env.uid), ('scope', 'in', ('mcp', 'mcp_read'))])
+        examples = self._examples(endpoint, oauth_enabled)
+        for wizard in self:
+            wizard.endpoint = endpoint
+            wizard.database = database
+            wizard.several_databases = several
+            wizard.enabled = enabled
+            wizard.oauth_enabled = oauth_enabled
+            wizard.key_count = key_count
+            wizard.own_path = MCP_PATH not in paths
+            wizard.examples = examples
+
+    def _examples(self, endpoint, oauth=False):
+        key = '<your MCP key>'
+        headers = {'Authorization': 'Bearer %s' % key}
+        remote_args = ['-y', 'mcp-remote', endpoint, '--header', 'Authorization:${ODOO_AUTH}']
+        remote_env = {'ODOO_AUTH': 'Bearer %s' % key}
+        claude_desktop = {'mcpServers': {'odoo': {'command': 'npx', 'args': remote_args, 'env': remote_env}}}
+        bridge = {'mcpServers': {'odoo': {'command': 'python3', 'args': ['/path/to/%s' % BRIDGE_NAME, endpoint],
+                                          'env': {'ODOO_MCP_KEY': key}}}}
+        cursor = {'mcpServers': {'odoo': {'url': endpoint, 'headers': headers}}}
+        vscode_headers = dict(headers, Authorization='Bearer ${input:odoo-mcp-key}')
+        vscode = {
+            'servers': {'odoo': {'type': 'http', 'url': endpoint, 'headers': vscode_headers}},
+            'inputs': [{'type': 'promptString', 'id': 'odoo-mcp-key', 'description': 'Odoo MCP key',
+                        'password': True}],
+        }
+        header_flags = ' '.join('--header "%s: %s"' % item for item in headers.items())
+        claude_code = 'claude mcp add --transport http odoo %s %s' % (endpoint, header_flags)
+        inspector = 'npx @modelcontextprotocol/inspector --cli %s --transport http --method tools/list %s' % (
+            endpoint, header_flags)
+        sections = []
+        if oauth:
+            sections += [
+                (_('Claude.ai and Claude Desktop with OAuth (no key)'),
+                 _('Settings > Connectors > Add custom connector, then paste this URL. The app opens Odoo: '
+                   'sign in, choose whether the app may change data and allow it. Disconnect it in MCP '
+                   'Server > Connected Apps.'),
+                 endpoint),
+                (_('ChatGPT with OAuth'),
+                 _('Turn on Developer Mode, then Settings > Apps & Connectors > Create, paste this URL and '
+                   'choose OAuth. ChatGPT opens Odoo to sign in when you connect.'),
+                 endpoint),
+                (_('Microsoft Copilot Studio with OAuth'),
+                 _('In your agent: Tools > Add a tool > Model Context Protocol, paste this URL and choose '
+                   'OAuth 2.0 with dynamic discovery. Copilot Studio registers itself and opens Odoo to '
+                   'sign in.'),
+                 endpoint),
+                (_('Claude Code with OAuth'),
+                 _('Run in a terminal, then type /mcp in Claude Code and choose Authenticate:'),
+                 'claude mcp add --transport http odoo %s' % endpoint),
+            ]
+        sections += [
+            (_('Claude Desktop with a key'),
+             _('Settings > Developer > Edit Config opens claude_desktop_config.json. The mcp-remote bridge '
+               '(Node.js) forwards to the Odoo endpoint with your key. Restart Claude Desktop afterwards.'),
+             json.dumps(claude_desktop, indent=2)),
+            (_('Apps that start local servers, with the Odoo bridge (no Node.js)'),
+             _('Download the bridge from %(url)s (a Python 3 script without other needs) and add it to the '
+               'configuration of the app, for example claude_desktop_config.json. On Windows the command is python.',
+               url=self.get_base_url().rstrip('/') + BRIDGE_PATH),
+             json.dumps(bridge, indent=2)),
+            (_('Claude Code'), _('Run in a terminal:'), claude_code),
+            (_('Cursor'), _('Add to ~/.cursor/mcp.json (or .cursor/mcp.json in a project):'),
+             json.dumps(cursor, indent=2)),
+            (_('VS Code'),
+             _('Add to .vscode/mcp.json; VS Code asks for the key once and keeps it secret:'),
+             json.dumps(vscode, indent=2)),
+            (_('MCP Inspector'),
+             _('Run npx @modelcontextprotocol/inspector, choose the Streamable HTTP transport, enter the '
+               'URL and an Authorization header with Bearer and your key. Or list the tools from a '
+               'terminal:'),
+             inspector),
+        ]
+        parts = []
+        for title, text, code in sections:
+            parts.append(Markup('<h4 class="mt-4">%s</h4><p class="text-muted mb-1">%s</p>'
+                                '<pre class="bg-light border rounded p-2 mb-0" style="white-space: pre-wrap;">'
+                                '%s</pre>') % (title, text, code))
+        return Markup('').join(parts)
+
+    def _compute_display_name(self):
+        for wizard in self:
+            wizard.display_name = _('Connect an AI App')
+
+    @api.model
+    def _action_open(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Connect an AI App'),
+            'res_model': self._name,
+            'res_id': self.create({}).id,
+            'views': [(self.env.ref('om_ai_mcp.om_mcp_connect_view_form').id, 'form')],
+            'target': 'current',
+        }
+
+    def _new_key(self, scope, name):
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'res.users.apikeys.description',
+            'name': _('Create MCP Key'),
+            'target': 'new',
+            'views': [(False, 'form')],
+            'context': {'default_scope': scope, 'default_name': name},
+        }
+
+    @check_identity
+    def action_new_key(self):
+        return self._new_key('mcp', 'MCP')
+
+    @check_identity
+    def action_new_read_key(self):
+        return self._new_key('mcp_read', 'MCP read only')
+
+    def action_my_keys(self):
+        return self.env['ir.actions.act_window']._for_xml_id('om_ai_mcp.om_mcp_key_action')
+
+    # ------------------------------------------------------------------
+    # Test the connection
+    # ------------------------------------------------------------------
+    def action_test_connection(self):
+        """Check what an AI app of the current user would get, inside Odoo:
+        nothing is changed."""
+        self.ensure_one()
+        checks = self._test_checks()
+        icons = {'ok': 'fa-check text-success', 'warning': 'fa-exclamation-triangle text-warning',
+                 'error': 'fa-times text-danger'}
+        rows = [Markup('<li class="mb-1"><i class="fa fa-fw %s me-1" role="img" aria-label="%s"></i>%s</li>') % (
+            icons[level], level, text) for level, text in checks]
+        self.test_result = Markup('<ul class="list-unstyled mb-0">%s</ul>') % Markup('').join(rows)
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': self.id,
+            'views': [(self.env.ref('om_ai_mcp.om_mcp_connect_view_form').id, 'form')],
+            'target': 'current',
+        }
+
+    def _test_checks(self):
+        """[(level, text)] with level ok, warning or error."""
+        params = self.env['ir.config_parameter'].sudo()
+        checks = []
+        if params.get_bool('om_ai_mcp.enabled'):
+            checks.append(('ok', _('The MCP server is on.')))
+        else:
+            checks.append(('error', _('The MCP server is off: turn it on in Settings > AI > MCP Server.')))
+        if self.env.user.has_group('om_ai_mcp.group_mcp_user'):
+            checks.append(('ok', _('Your user may connect AI apps.')))
+        else:
+            checks.append(('error', _('Your user is not an MCP user: ask your administrator for the access.')))
+        base = self.get_base_url()
+        if base.startswith('https://'):
+            checks.append(('ok', _('Odoo is reached at %s.', base)))
+        else:
+            checks.append(('warning', _(
+                'Odoo is reached at %s, without https: apps that run in the cloud (Claude.ai, ChatGPT, Copilot) need '
+                'a public https address. Apps on this computer work.', base)))
+        if self.own_path:
+            checks.append(('warning', _(
+                'Another app of this database answers on %(mcp)s: this server answers on %(own)s, the endpoint '
+                'shown above. Full MCP keys open that other server too, where the model permissions of this one do '
+                'not apply.', mcp=MCP_PATH, own=OWN_MCP_PATH)))
+        checks += self._test_server()
+        return checks
+
+    def _test_server(self):
+        """Ask the MCP server, in a savepoint, what an app with a full key gets."""
+        Server = self.env['om.mcp.server'].with_context(om_mcp_key_id=-1, om_mcp_grant_id=False,
+                                                        om_mcp_read_only=False)
+        info = {'protocol_version': '2025-06-18', 'read_only': False}
+        try:
+            with self.env.cr.savepoint() as savepoint:
+                tools = Server._mcp_dispatch('tools/list', {}, info)['tools']
+                models_count = len(Server._mcp_readable_models())
+                prompts = Server._mcp_dispatch('prompts/list', {}, info)['prompts']
+                savepoint.close(rollback=True)
+        except Exception as error:  # shown to the user, the check changes nothing
+            return [('error', _('The MCP server failed to answer: %s', error))]
+        checks = [('ok', _('Tools offered to your apps: %(count)s (%(names)s).', count=len(tools),
+                           names=', '.join(tool['name'] for tool in tools)))]
+        if models_count > 0:
+            checks.append(('ok', _('Models open to AI apps: %s.', models_count)))
+        else:
+            checks.append(('warning', _('No model is open to AI apps yet: add them in MCP Server > Model '
+                                        'Permissions.')))
+        checks.append(('ok', _('Prompts offered: %s.', len(prompts))))
+        if self.oauth_enabled:
+            checks.append(('ok', _('OAuth sign-in is on: apps connect with the endpoint URL only.')))
+        elif not self.key_count:
+            checks.append(('warning', _('OAuth sign-in is off and you have no MCP key: create a key first.')))
+        return checks

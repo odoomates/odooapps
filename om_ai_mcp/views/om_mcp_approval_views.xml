@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_mcp_approval_view_list" model="ir.ui.view">
+        <field name="name">om.mcp.approval.list</field>
+        <field name="model">om.mcp.approval</field>
+        <field name="arch" type="xml">
+            <tree create="false" edit="false" decoration-warning="state == 'pending'"
+                  decoration-danger="state == 'failed'" decoration-muted="state == 'refused'">
+                <field name="name"/>
+                <field name="create_date" string="Asked On"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="key_name" optional="show"/>
+                <field name="grant_id" optional="hide"/>
+                <field name="tool_code"/>
+                <field name="model"/>
+                <field name="record_count"/>
+                <field name="reason" optional="show"/>
+                <field name="state" widget="badge" decoration-warning="state == 'pending'"
+                       decoration-success="state == 'done'" decoration-danger="state == 'failed'"/>
+                <button name="action_approve" type="object" string="Approve" icon="fa-check"
+                        invisible="state != 'pending'" groups="om_ai.group_ai_manager"/>
+                <button name="action_refuse" type="object" string="Refuse" icon="fa-ban"
+                        invisible="state != 'pending'" groups="om_ai.group_ai_manager"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="om_mcp_approval_view_form" model="ir.ui.view">
+        <field name="name">om.mcp.approval.form</field>
+        <field name="model">om.mcp.approval</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false">
+                <header>
+                    <button name="action_approve" type="object" string="Approve and Run" class="btn-primary"
+                            invisible="state != 'pending'" groups="om_ai.group_ai_manager"
+                            confirm="Run this call now, with the rights of the user who asked for it?"/>
+                    <button name="action_refuse" type="object" string="Refuse" invisible="state != 'pending'"
+                            groups="om_ai.group_ai_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="user_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="key_name" invisible="not key_name"/>
+                            <field name="grant_id" invisible="not grant_id"/>
+                            <field name="create_date" string="Asked On"/>
+                        </group>
+                        <group>
+                            <field name="tool_code"/>
+                            <field name="model"/>
+                            <field name="record_count"/>
+                            <field name="reason"/>
+                            <field name="decided_by" invisible="not decided_by"/>
+                            <field name="decided_on" invisible="not decided_on"/>
+                        </group>
+                    </group>
+                    <label for="arguments"/>
+                    <field name="arguments" widget="code" options="{'mode': 'js'}"/>
+                    <label for="result" invisible="not result"/>
+                    <field name="result" invisible="not result" widget="code" options="{'mode': 'js'}"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_mcp_approval_view_search" model="ir.ui.view">
+        <field name="name">om.mcp.approval.search</field>
+        <field name="model">om.mcp.approval</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id"/>
+                <field name="tool_code"/>
+                <field name="model"/>
+                <filter name="filter_pending" string="Waiting" domain="[('state', '=', 'pending')]"/>
+                <filter name="filter_failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <group>
+                    <filter name="group_user" string="User" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_mcp_approval_action" model="ir.actions.act_window">
+        <field name="name">MCP Approvals</field>
+        <field name="res_model">om.mcp.approval</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_filter_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No call waits for an approval</p>
+            <p>When the settings ask for it, deletions and changes of many records by AI apps wait here until an AI
+               administrator approves them. Once approved, the call runs with the rights of the user who made it.</p>
+        </field>
+    </record>
+</odoo>
