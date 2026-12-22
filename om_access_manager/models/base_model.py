@@ -28,6 +28,7 @@ class IrModelAccess(models.Model):
         rules = self.env['om.access.profile']._resolve(self.env.uid)
         if not rules.enabled:
             return models_allowed
+        models_allowed = self._om_with_grants(models_allowed, rules, mode)
         return frozenset(name for name in models_allowed if rules.allows(name, mode))
 
     def _make_access_error(self, model, mode):
@@ -56,13 +57,20 @@ class IrRule(models.Model):
     )
     def _compute_domain(self, model_name, mode="read"):
         domain = super()._compute_domain(model_name, mode)
-        if self.env.su or domain.is_false():
+        if self.env.su:
             return domain
         rules = self.env['om.access.profile']._resolve(self.env.uid)
-        if not rules.enabled:
+        grants_more = rules.grants_more(model_name, mode)
+        if not rules.enabled or (domain.is_false() and not grants_more):
             return domain
         if not rules.allows(model_name, mode):
             return Domain.FALSE
+        if grants_more:
+            has_right = self.env['ir.model.access']._om_core_allows(model_name, mode)
+            if not has_right:
+                # only the profile gives the right: only on its records
+                domain = Domain.FALSE
+            domain |= self._om_granted_domain(model_name, mode, rules.grants(model_name, mode, has_right))
         restricted = self.env[model_name]._om_profile_domain(rules, mode)
         return domain if restricted is None else (domain & restricted).optimize(self.env[model_name])
 
@@ -80,6 +88,10 @@ class IrRule(models.Model):
                     "Ask your administrator if you need to.",
                     operation=_operation_label(self.env, operation), model=model_label))
         return super()._make_access_error(operation, records)
+
+    def _om_core_domain(self, model_name, mode):
+        """ The records Odoo's own record rules, without the profiles, leave to the user. """
+        return super()._compute_domain(model_name, mode)
 
     def _om_core_allows(self, records, mode):
         """ Whether Odoo's own record rules, without the profiles, allow ``mode`` on ``records``. """
@@ -219,8 +231,11 @@ class Base(models.AbstractModel):
             return False
         if self.has_access('write'):
             return False
-        return (self.env['ir.model.access']._om_core_allows(self._name, 'write')
-                and self.env['ir.rule']._om_core_allows(self, 'write'))
+        if self.env['ir.model.access']._om_core_allows(self._name, 'write'):
+            return self.env['ir.rule']._om_core_allows(self, 'write')
+        # the right to create given by a profile, on the records it may create
+        rules = self.env['om.access.profile']._resolve(self.env.uid)
+        return self._name in rules.granted_rights('create') and self.has_access('create')
 
     def _om_changes_properties(self, vals):
         """ Whether ``vals`` changes the definition of properties: written on the

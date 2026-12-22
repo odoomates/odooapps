@@ -491,14 +491,21 @@
                             <span class="badge rounded-pill ms-auto o_om_guided_card_state"
                                   t-att-class="choice === 'all' ? 'text-bg-light border' : 'text-bg-primary'"
                                   t-out="this.choiceLabel(entry)"/>
-                            <button type="button" class="btn btn-link btn-sm p-0 text-muted o_om_guided_card_remove"
+                            <button t-if="!entry.grants_more" type="button" class="btn btn-link btn-sm p-0 text-muted o_om_guided_card_remove"
                                     title="Remove: they see all of them again" t-on-click="() => this.removeCard(entry)">
                                 <i class="fa fa-times"/>
                             </button>
                         </div>
                         <div class="card-body py-2">
                             <div class="small fw-bold mb-1">Which ones do they see?</div>
-                            <div class="o_om_guided_radios mb-2">
+                            <div t-if="entry.grants_more" class="alert alert-danger py-1 px-2 small mb-2 o_om_guided_grants_more" role="alert">
+                                <i class="fa fa-unlock me-1"/>These users get more than Odoo gives them. The records change only in
+                                the rule itself, with a new confirmation:
+                                <button type="button" class="btn btn-link btn-sm p-0"
+                                        t-on-click="() => this.openOwnFilter(entry)">Open the rule</button>
+                            </div>
+                            <div class="o_om_guided_radios mb-2" t-att-inert="entry.grants_more or undefined"
+                                 t-att-class="{ 'opacity-50': entry.grants_more }">
                                 <label t-foreach="this.mainChoices(entry)" t-as="option" t-key="option[0]"
                                        class="o_om_guided_radio o_om_guided_records" t-att-data-records="option[0]"
                                        t-att-title="entry.choice_help[option[0]]">
@@ -559,7 +566,8 @@
                                  class="small text-muted mb-2 o_om_guided_linked_from">
                                 Only those of the <t t-out="entry.linked_from"/> kept: limited along with it.
                             </div>
-                            <div t-elif="choice === 'some'" class="o_om_guided_some ps-2 border-start mb-2">
+                            <div t-elif="choice === 'some'" t-att-inert="entry.grants_more or undefined"
+                                 class="o_om_guided_some ps-2 border-start mb-2">
                                 <t t-set="row" t-value="this.someRow(entry)"/>
                                 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                                     <span class="small fw-bold">Only those of these:</span>
