@@ -93,6 +93,47 @@ Safer reads
 * Errors sent to the AI app never contain tracebacks, SQL or database details,
   and a call that fails is rolled back completely.
 
+Hidden fields, masked fields and record filters
+===============================================
+
+On the form of a model permission:
+
+* **Hidden Fields**: AI apps never see them. They are left out of what is read,
+  filtered, sorted, grouped and changed, also through linked records.
+* **Masked Fields**: AI apps see that the field is filled, and the last 4
+  characters of texts longer than 8, never the whole value.
+* Related fields, and fields of the same kind (texts, numbers, dates) that Odoo
+  calculates from a hidden or masked field, follow it: hiding the email hides
+  the normalized email, hiding a price hides the totals made from it.
+* **Records**: a filter; AI apps reach only the records that match, also
+  through relations, attachments and new records.
+* When fields are hidden or masked, printed reports are not offered, because
+  they could show them, except those of the models with *Print Reports*.
+
+Texts people typed, messages and the content of files are not searched for
+hidden values. Business methods and server actions you allow run as usual.
+These rules apply to the apps connected through MCP, not to the AI Assistant
+inside Odoo, which follows the access rights of the user.
+
+Limits per app and per user
+===========================
+
+*AI > MCP Server > Limits* gives some connections less than the model
+permissions: chosen OAuth apps, the connections with an MCP key or every
+connection, for chosen users, groups or everyone. A limit can make them read
+only, close the models it does not list, and set for each listed model the
+operations, hidden fields, masked fields and record filter. A limit never gives
+more than the model permissions; when several limits match, all of them apply.
+Changes work from the next call on.
+
+Undo the changes of AI apps
+===========================
+
+*AI > AI Changes* lists the records created, changed and deleted by the record
+tools, with the values before and after, the user and the app, and takes them
+back: see the AI engine (``om_ai``). Business methods, such as posting an
+invoice, are in the log but cannot be undone there.
+
 Approvals and dry runs
 ======================
 
