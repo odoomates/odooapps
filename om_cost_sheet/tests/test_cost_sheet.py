@@ -1,6 +1,7 @@
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Command
 from odoo.tests import Form, HttpCase, new_test_user, tagged
+from odoo.tools import mute_logger
 
 
 @tagged('post_install', '-at_install')
@@ -208,4 +209,6 @@ class TestCostSheet(HttpCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.content[:2], b'PK')
         self.authenticate('cs_salesman', 'cs_salesman')
-        self.assertNotEqual(self.url_open(f'/om_cost_sheet/xlsx/{self.sheet.id}').content[:2], b'PK')
+        with mute_logger('odoo.http'):
+            response = self.url_open(f'/om_cost_sheet/xlsx/{self.sheet.id}')
+        self.assertNotEqual(response.content[:2], b'PK')
