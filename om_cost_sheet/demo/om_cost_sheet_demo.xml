@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="product_bench" model="product.product">
+        <field name="name">Oak Bench, Made to Order</field>
+        <field name="type">consu</field>
+        <field name="purchase_ok" eval="False"/>
+        <field name="list_price">240</field>
+    </record>
+    <record id="product_oak" model="product.product">
+        <field name="name">Oak Board 27 mm</field>
+        <field name="type">consu</field>
+        <field name="sale_ok" eval="False"/>
+        <field name="standard_price">38</field>
+    </record>
+    <record id="product_varnish" model="product.product">
+        <field name="name">Varnish</field>
+        <field name="type">consu</field>
+        <field name="sale_ok" eval="False"/>
+        <field name="uom_id" ref="uom.product_uom_litre"/>
+        <field name="standard_price">14</field>
+    </record>
+    <record id="product_joiner" model="product.product">
+        <field name="name">Joiner</field>
+        <field name="type">service</field>
+        <field name="sale_ok" eval="False"/>
+        <field name="uom_id" ref="uom.product_uom_hour"/>
+        <field name="standard_price">24</field>
+    </record>
+
+    <record id="cost_sheet_bench" model="om.cost.sheet">
+        <field name="title">Oak bench 160 x 40, varnished</field>
+        <field name="partner_id" ref="base.res_partner_2"/>
+        <field name="product_id" ref="product_bench"/>
+        <field name="quantity">20</field>
+        <field name="price_method">margin</field>
+        <field name="price_rate">30</field>
+        <field name="line_ids" eval="[
+            (0, 0, {'product_id': ref('product_oak'), 'quantity': 1.5, 'wastage': 8}),
+            (0, 0, {'product_id': ref('product_varnish'), 'quantity': 0.25, 'wastage': 5}),
+            (0, 0, {'product_id': ref('product_joiner'), 'quantity': 1.75}),
+            (0, 0, {'name': 'CNC setup', 'cost_type': 'machine', 'basis': 'job', 'quantity': 2,
+                    'product_uom_id': ref('uom.product_uom_hour'), 'cost_unit': 45}),
+            (0, 0, {'name': 'CNC cutting, 4 benches per run', 'cost_type': 'machine', 'basis': 'batch',
+                    'batch_size': 4, 'quantity': 0.5, 'product_uom_id': ref('uom.product_uom_hour'),
+                    'cost_unit': 45}),
+            (0, 0, {'name': 'Steel feet, powder coated', 'cost_type': 'subcontract', 'quantity': 2,
+                    'cost_unit': 9.5}),
+            (0, 0, {'name': 'Delivery', 'cost_type': 'other', 'basis': 'job', 'cost_unit': 120})]"/>
+        <field name="overhead_ids" eval="[
+            (0, 0, {'name': 'Workshop overhead', 'method': 'labour_hour', 'rate': 6}),
+            (0, 0, {'name': 'Administration', 'method': 'percent', 'base': 'total', 'rate': 5, 'sequence': 20})]"/>
+        <field name="break_ids" eval="[(0, 0, {'quantity': 10}), (0, 0, {'quantity': 50}), (0, 0, {'quantity': 100})]"/>
+    </record>
+
+    <record id="cost_sheet_template_furniture" model="om.cost.sheet">
+        <field name="title">Furniture, made to order</field>
+        <field name="is_template" eval="True"/>
+        <field name="price_method">margin</field>
+        <field name="price_rate">30</field>
+        <field name="line_ids" eval="[
+            (0, 0, {'product_id': ref('product_oak'), 'wastage': 8}),
+            (0, 0, {'product_id': ref('product_joiner')}),
+            (0, 0, {'name': 'Machine setup', 'cost_type': 'machine', 'basis': 'job',
+                    'product_uom_id': ref('uom.product_uom_hour'), 'cost_unit': 45})]"/>
+        <field name="overhead_ids" eval="[
+            (0, 0, {'name': 'Workshop overhead', 'method': 'labour_hour', 'rate': 6})]"/>
+    </record>
+
+</odoo>

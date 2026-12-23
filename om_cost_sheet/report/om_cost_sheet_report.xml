@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_cost_sheet" model="ir.actions.report">
+        <field name="name">Cost Sheet (Internal)</field>
+        <field name="model">om.cost.sheet</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_cost_sheet.report_cost_sheet</field>
+        <field name="print_report_name">'Cost Sheet - %s' % (object.name or object.title)</field>
+        <field name="binding_model_id" ref="model_om_cost_sheet"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[(4, ref('om_cost_sheet.group_cost_sheet_user'))]"/>
+    </record>
+
+    <template id="report_cost_sheet">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="sheet">
+                <t t-call="web.internal_layout">
+                    <div class="page">
+                        <h3 t-out="sheet.display_name"/>
+                        <div class="row mt-3 mb-3">
+                            <div class="col-4" t-if="sheet.partner_id">
+                                <strong>Customer</strong><br/>
+                                <span t-field="sheet.partner_id.display_name"/>
+                            </div>
+                            <div class="col-4" t-if="sheet.product_id">
+                                <strong>Product</strong><br/>
+                                <span t-field="sheet.product_id.display_name"/>
+                            </div>
+                            <div class="col-2">
+                                <strong>Quantity</strong><br/>
+                                <span t-field="sheet.quantity"/> <span t-field="sheet.product_uom_id.name"/>
+                            </div>
+                            <div class="col-2">
+                                <strong>Date</strong><br/>
+                                <span t-field="sheet.date"/>
+                            </div>
+                        </div>
+                        <table class="table table-sm table-borderless">
+                            <thead>
+                                <tr class="border-bottom">
+                                    <th>Description</th>
+                                    <th class="text-end">Quantity</th>
+                                    <th>Basis</th>
+                                    <th class="text-end">Wastage</th>
+                                    <th class="text-end">Total Quantity</th>
+                                    <th class="text-end">Unit Cost</th>
+                                    <th class="text-end">Cost</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="sheet._get_groups()" t-as="group">
+                                    <tr class="fw-bold" style="background-color: #F3F1F5;">
+                                        <td colspan="6" t-out="group[0]"/>
+                                        <td class="text-end" t-out="group[2]"
+                                            t-options="{'widget': 'monetary', 'display_currency': sheet.currency_id}"/>
+                                    </tr>
+                                    <tr t-foreach="group[1]" t-as="line">
+                                        <td><span t-field="line.name"/></td>
+                                        <td class="text-end"><span t-out="'%g' % line.quantity"/></td>
+                                        <td>
+                                            <span t-field="line.basis"/>
+                                            <t t-if="line.basis == 'batch'">
+                                                (<t t-out="'%g' % line.batch_size"/>)
+                                            </t>
+                                        </td>
+                                        <td class="text-end">
+                                            <t t-if="line.wastage"><t t-out="'%g' % line.wastage"/>%</t>
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <span t-field="line.total_quantity"/>
+                                            <span t-field="line.product_uom_id.name"/>
+                                        </td>
+                                        <td class="text-end"><span t-field="line.cost_unit"/></td>
+                                        <td class="text-end"><span t-field="line.subtotal"/></td>
+                                    </tr>
+                                </t>
+                                <tr class="border-top fw-bold">
+                                    <td colspan="6">Direct Cost</td>
+                                    <td class="text-end"><span t-field="sheet.amount_direct"/></td>
+                                </tr>
+                                <tr t-foreach="sheet.overhead_ids" t-as="overhead">
+                                    <td colspan="6">
+                                        <span t-field="overhead.name"/>
+                                        <t t-if="overhead.method == 'percent'">
+                                            (<t t-out="'%g' % overhead.rate"/>% of <span t-field="overhead.base"/>)
+                                        </t>
+                                    </td>
+                                    <td class="text-end"><span t-field="overhead.amount"/></td>
+                                </tr>
+                                <tr class="border-top fw-bold">
+                                    <td colspan="6">Total Cost</td>
+                                    <td class="text-end"><span t-field="sheet.amount_cost"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="row">
+                            <div class="col-6 offset-6">
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td>Cost per Unit</td>
+                                        <td class="text-end"><span t-field="sheet.unit_cost"/></td>
+                                    </tr>
+                                    <tr class="fw-bold">
+                                        <td>Price per Unit</td>
+                                        <td class="text-end"><span t-field="sheet.price_unit"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Total Price</td>
+                                        <td class="text-end"><span t-field="sheet.amount_price"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Margin (<t t-out="'%.2f' % sheet.margin_percent"/>%)</td>
+                                        <td class="text-end"><span t-field="sheet.margin"/></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                        <table t-if="sheet.break_ids" class="table table-sm" style="page-break-inside: avoid;">
+                            <thead>
+                                <tr>
+                                    <th class="text-end">Quantity</th>
+                                    <th class="text-end">Total Cost</th>
+                                    <th class="text-end">Cost per Unit</th>
+                                    <th class="text-end">Price per Unit</th>
+                                    <th class="text-end">Total Price</th>
+                                    <th class="text-end">Margin</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="sheet.break_ids" t-as="line">
+                                    <td class="text-end"><span t-field="line.quantity"/></td>
+                                    <td class="text-end"><span t-field="line.amount_cost"/></td>
+                                    <td class="text-end"><span t-field="line.unit_cost"/></td>
+                                    <td class="text-end"><span t-field="line.price_unit"/></td>
+                                    <td class="text-end"><span t-field="line.amount_price"/></td>
+                                    <td class="text-end"><t t-out="'%.2f' % line.margin_percent"/>%</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>
