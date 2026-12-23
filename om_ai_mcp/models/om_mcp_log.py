@@ -1,11 +1,20 @@
+import json
+import re
 from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.tools import create_index
 
+from odoo.addons.om_ai.models.om_ai_tool import SECRET_FIELD
+
 CLEANUP_BATCH = 10000
 # failed sign-ins logged per IP address and minute, at most
 AUTH_LOG_PER_MINUTE = 10
+# requests whose content is kept when the settings ask for it
+CONTENT_METHODS = ('tools/call', 'resources/read', 'prompts/get')
+CONTENT_TEXT_MAX = 5000
+CONTENT_MAX = 50000
+FILE_LINK = re.compile(r'(/mcp/file/\d+/\d+/\d+/)[\w%.=-]+')
 
 
 class OmMcpLog(models.Model):
@@ -43,10 +52,42 @@ class OmMcpLog(models.Model):
     ], default='success', required=True, index=True)
     error = fields.Text()
     ip = fields.Char(string='IP Address')
+    request = fields.Text(readonly=True, groups='om_ai.group_ai_manager')
+    response = fields.Text(string='Answer', readonly=True, groups='om_ai.group_ai_manager')
 
     def init(self):
         create_index(self.env.cr, 'om_mcp_log_key_date_index', self._table, ['key_id', 'date'])
         create_index(self.env.cr, 'om_mcp_log_grant_date_index', self._table, ['grant_id', 'date'])
+
+    @api.model
+    def _content_values(self, method, params, result):
+        """The request and the answer to keep in the log, when the settings ask for
+        them: without files, passwords and keys, and long texts cut."""
+        if method not in CONTENT_METHODS or \
+                not self.env['ir.config_parameter'].sudo().get_bool('om_ai_mcp.log_content'):
+            return {}
+        values = {'request': self._content_text(params)}
+        if result is not None:
+            values['response'] = self._content_text(
+                {key: value for key, value in result.items() if key != 'structuredContent'})
+        return values
+
+    @api.model
+    def _content_text(self, value):
+        text = json.dumps(self._content_clean(value), ensure_ascii=False, default=str, indent=1)
+        return FILE_LINK.sub(r'\1...', text)[:CONTENT_MAX].replace('\x00', '')
+
+    @api.model
+    def _content_clean(self, value):
+        if isinstance(value, dict):
+            return {key: '***' if SECRET_FIELD.search(str(key)) and item
+                    else '(%s characters)' % len(item) if key in ('data', 'blob') and isinstance(item, str)
+                    else self._content_clean(item) for key, item in value.items()}
+        if isinstance(value, (list, tuple)):
+            return [self._content_clean(item) for item in value]
+        if isinstance(value, str) and len(value) > CONTENT_TEXT_MAX:
+            return '%s... (%s characters)' % (value[:CONTENT_TEXT_MAX], len(value))
+        return value
 
     @api.model
     def _count_recent(self, key_id, seconds, grant_id=None):
