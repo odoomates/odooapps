@@ -22,6 +22,11 @@
         <field name="model">om.ai.tool</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <button name="%(om_ai.om_ai_tool_test_action)d" type="action" string="Test"
+                            context="{'default_tool_id': id}"
+                            groups="om_ai.group_ai_manager" attrs="{'invisible': ['|', ('id', '=', False), ('active', '=', False)]}"/>
+                </header>
                 <sheet>
                     <widget name="web_ribbon" title="Archived" bg_color="bg-danger" attrs="{'invisible': [('active', '!=', False)]}"/>
                     <div class="oe_title">

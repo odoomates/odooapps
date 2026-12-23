@@ -57,5 +57,34 @@
             <field name="perm_create" eval="True"/>
             <field name="perm_unlink" eval="True"/>
         </record>
+        <record id="om_ai_change_own_rule" model="ir.rule">
+            <field name="name">AI Change: own changes</field>
+            <field name="model_id" ref="model_om_ai_change"/>
+            <field name="groups" eval="[(4, ref('om_ai.group_ai_user'))]"/>
+            <field name="domain_force">[('user_id', '=', user.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        <record id="om_ai_change_manager_rule" model="ir.rule">
+            <field name="name">AI Change: all changes</field>
+            <field name="model_id" ref="model_om_ai_change"/>
+            <field name="groups" eval="[(4, ref('om_ai.group_ai_manager'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+        <record id="om_ai_change_company_rule" model="ir.rule">
+            <field name="name">AI Change: multi-company</field>
+            <field name="model_id" ref="model_om_ai_change"/>
+            <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
     </data>
 </odoo>

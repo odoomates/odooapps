@@ -192,6 +192,35 @@ Limits
 Provider names are trademarks of their owners and are used only to say which
 APIs the module can connect to.
 
+AI changes and undo
+===================
+
+*AI > AI Changes* keeps each record the AI created, changed or deleted with the
+record tools, whoever called them (an agent once the user confirmed, an AI app,
+a tool test), with the values before and after. Users see their own changes, AI
+administrators all of them; values of fields the reader may not see stay out.
+
+**Undo** takes a change back with the rights of the user who asks:
+
+* a changed record gets its old values, unless someone changed these fields
+  since; its other fields are kept
+* a created record is deleted, unless someone changed it since
+* several changes can be undone together, the last one first: all or none
+* a deleted record cannot be restored, but its values stay readable. Lines that
+  were removed and fields that may hold a secret cannot be undone either
+* emails already sent and calls to other services are not taken back
+
+Old changes are removed after 90 days (a setting).
+
+Test a tool
+===========
+
+**Test** on the form of a tool runs it as the AI would, with your own access
+rights, and shows the result and the duration. *Undo the Changes*, on by
+default, takes back what it saves in Odoo and sends no email of Odoo. Numbers
+taken from a sequence and calls to other services are not taken back; a tool of
+an outside MCP server runs only after you tick *Run it for real*.
+
 Credits
 =======
 
