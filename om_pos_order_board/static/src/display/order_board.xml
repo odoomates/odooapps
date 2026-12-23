@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_pos_order_board.Display">
+        <div class="o_om_order_board" t-att-class="this.media.classes" t-on-dblclick="() => this.toggleFullscreen()">
+            <t t-if="this.state.data">
+                <header class="o_om_order_board_header">
+                    <span t-out="this.state.data.screen.company"/>
+                    <span t-if="this.state.data.screen.show_clock" t-out="this.clock"/>
+                </header>
+                <main class="o_om_order_board_main">
+                    <MediaPlayer t-if="this.media.on"
+                        items="this.media.state.media.items"
+                        sound="this.media.state.media.sound and !this.state.soundsLocked"
+                        quiet="this.state.announcing"
+                        fit="this.media.state.media.fit"
+                        onAllFail="() => this.media.onAllFail()"/>
+                    <div class="o_om_order_board_columns o_om_media_numbers">
+                        <section class="o_om_order_board_preparing">
+                            <h2>Preparing</h2>
+                            <div class="o_om_order_board_numbers"
+                                 t-att-class="this.sizeClass(this.state.data.preparing)">
+                                <div t-foreach="this.state.data.preparing" t-as="order" t-key="order.id"
+                                     class="o_om_order_board_order">
+                                    <b t-out="order.number"/>
+                                    <span t-if="order.service" t-out="order.service"/>
+                                </div>
+                            </div>
+                        </section>
+                        <section class="o_om_order_board_ready">
+                            <h2>Ready to collect</h2>
+                            <div class="o_om_order_board_numbers"
+                                 t-att-class="this.sizeClass(this.state.data.ready)">
+                                <div t-foreach="this.state.data.ready" t-as="order" t-key="order.id"
+                                     class="o_om_order_board_order"
+                                     t-att-class="{ o_om_order_board_flash: this.state.flash[order.id] }">
+                                    <b t-out="order.number"/>
+                                    <span t-if="order.service" t-out="order.service"/>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </main>
+                <div t-if="this.media.isFull" class="o_om_order_board_line">
+                    <span class="o_om_order_board_line_label">Ready to collect</span>
+                    <b t-foreach="this.lastReady" t-as="order" t-key="order.id" t-out="order.number"/>
+                </div>
+                <footer t-if="this.state.data.screen.message" class="o_om_order_board_message">
+                    <div><span t-out="this.state.data.screen.message"/></div>
+                </footer>
+                <button t-if="this.soundWanted" class="o_om_order_board_sound" type="button">
+                    Click anywhere to turn on the sound
+                </button>
+                <div t-if="this.state.offline" class="o_om_order_board_offline">No connection: trying again...</div>
+            </t>
+            <div t-elif="this.state.offline" class="o_om_order_board_offline">No connection: trying again...</div>
+        </div>
+    </t>
+
+</templates>
