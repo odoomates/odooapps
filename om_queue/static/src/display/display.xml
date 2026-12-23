@@ -2,55 +2,73 @@
 <templates xml:space="preserve">
 
     <t t-name="om_queue.Display">
-        <div class="o_om_queue_display" t-on-dblclick="() => this.toggleFullscreen()">
+        <div class="o_om_queue_display" t-att-class="this.media.classes" t-on-dblclick="() => this.toggleFullscreen()">
             <t t-if="this.state.data">
                 <header class="o_om_queue_display_header">
                     <div class="o_om_queue_display_title">
-                        <span class="o_om_queue_display_company" t-out="this.state.data.queue.company"/>
-                        <span t-out="this.state.data.queue.name"/>
+                        <span class="o_om_queue_display_company" t-out="this.state.data.screen.company"/>
+                        <span t-out="this.state.data.screen.name"/>
                     </div>
-                    <div t-if="this.state.data.queue.show_clock" class="o_om_queue_display_clock">
+                    <div t-if="this.state.data.screen.show_clock" class="o_om_queue_display_clock">
                         <span class="o_om_queue_display_time" t-out="this.clock"/>
                         <span class="o_om_queue_display_date" t-out="this.date"/>
                     </div>
                 </header>
                 <main class="o_om_queue_display_main">
-                    <section class="o_om_queue_display_now">
-                        <h2>Now serving</h2>
-                        <div t-if="this.main" class="o_om_queue_display_hero" t-att-class="{ o_om_queue_flash: this.state.flash[this.main.id] }">
-                            <span class="o_om_queue_display_hero_number" t-att-class="this.colorClass(this.main)" t-out="this.main.number"/>
-                            <span class="o_om_queue_display_arrow">&#8594;</span>
-                            <span class="o_om_queue_display_hero_counter" t-out="this.main.counter"/>
-                        </div>
-                        <div t-else="" class="o_om_queue_display_idle">Please wait for your number</div>
-                        <div t-if="this.others.length" class="o_om_queue_display_others">
-                            <div t-foreach="this.others" t-as="token" t-key="token.id" class="o_om_queue_display_row"
-                                 t-att-class="{ o_om_queue_flash: this.state.flash[token.id] }">
-                                <span class="o_om_queue_display_number" t-att-class="this.colorClass(token)" t-out="token.number"/>
-                                <span class="o_om_queue_display_counter" t-out="token.counter"/>
+                    <MediaPlayer t-if="this.media.on"
+                        items="this.media.state.media.items"
+                        sound="this.media.state.media.sound and !this.state.soundsLocked"
+                        quiet="this.state.announcing"
+                        fit="this.media.state.media.fit"
+                        onAllFail="() => this.media.onAllFail()"/>
+                    <div class="o_om_queue_display_numbers o_om_media_numbers">
+                        <section class="o_om_queue_display_now">
+                            <h2>Now serving</h2>
+                            <div t-if="this.main" class="o_om_queue_display_hero" t-att-class="{ o_om_queue_flash: this.state.flash[this.main.id] }">
+                                <span class="o_om_queue_display_hero_number" t-att-class="this.colorClass(this.main)" t-out="this.main.number"/>
+                                <span class="o_om_queue_display_arrow">&#8594;</span>
+                                <span class="o_om_queue_display_hero_counter" t-out="this.main.counter"/>
                             </div>
-                        </div>
-                    </section>
-                    <aside class="o_om_queue_display_side">
-                        <div class="o_om_queue_display_box">
-                            <h3>Waiting</h3>
-                            <div class="o_om_queue_display_total" t-out="this.state.data.waiting_total"/>
-                            <div t-foreach="this.state.data.waiting" t-as="service" t-key="service_index" class="o_om_queue_display_service">
-                                <span><span class="o_om_queue_display_dot" t-att-class="this.colorClass(service)"/><t t-out="service.service"/></span>
-                                <b t-out="service.count"/>
+                            <div t-else="" class="o_om_queue_display_idle">Please wait for your number</div>
+                            <div t-if="this.others.length" class="o_om_queue_display_others">
+                                <div t-foreach="this.others" t-as="token" t-key="token.id" class="o_om_queue_display_row"
+                                     t-att-class="{ o_om_queue_flash: this.state.flash[token.id] }">
+                                    <span class="o_om_queue_display_number" t-att-class="this.colorClass(token)" t-out="token.number"/>
+                                    <span class="o_om_queue_display_counter" t-out="token.counter"/>
+                                </div>
                             </div>
-                        </div>
-                        <div t-if="this.state.data.recent.length" class="o_om_queue_display_box">
-                            <h3>Last called</h3>
-                            <div t-foreach="this.state.data.recent" t-as="token" t-key="token.id" class="o_om_queue_display_service">
-                                <span t-out="token.number"/>
-                                <span class="o_om_queue_display_muted" t-out="token.counter"/>
+                        </section>
+                        <aside class="o_om_queue_display_side">
+                            <div class="o_om_queue_display_box">
+                                <h3>Waiting</h3>
+                                <div class="o_om_queue_display_total" t-out="this.state.data.waiting_total"/>
+                                <div t-foreach="this.state.data.waiting" t-as="service" t-key="service_index" class="o_om_queue_display_service">
+                                    <span><span class="o_om_queue_display_dot" t-att-class="this.colorClass(service)"/><t t-out="service.service"/></span>
+                                    <b t-out="service.count"/>
+                                </div>
                             </div>
-                        </div>
-                    </aside>
+                            <div t-if="this.state.data.recent.length" class="o_om_queue_display_box">
+                                <h3>Last called</h3>
+                                <div t-foreach="this.state.data.recent" t-as="token" t-key="token.id" class="o_om_queue_display_service">
+                                    <span t-out="token.number"/>
+                                    <span class="o_om_queue_display_muted" t-out="token.counter"/>
+                                </div>
+                            </div>
+                        </aside>
+                    </div>
                 </main>
-                <footer t-if="this.state.data.queue.message" class="o_om_queue_display_message">
-                    <div class="o_om_queue_display_marquee"><span t-out="this.state.data.queue.message"/></div>
+                <div t-if="this.media.isFull" class="o_om_queue_display_line">
+                    <span t-if="this.main">
+                        <b t-att-class="this.colorClass(this.main)" t-out="this.main.number"/>
+                        <span class="o_om_queue_display_muted"> &#8594; </span>
+                        <b class="o_om_queue_display_counter" t-out="this.main.counter"/>
+                    </span>
+                    <span t-else="">Please wait for your number</span>
+                    <span><span class="o_om_queue_display_muted">Waiting: </span><b t-out="this.state.data.waiting_total"/></span>
+                    <span t-if="this.state.data.screen.show_clock" t-out="this.clock"/>
+                </div>
+                <footer t-if="this.state.data.screen.message" class="o_om_queue_display_message">
+                    <div class="o_om_queue_display_marquee"><span t-out="this.state.data.screen.message"/></div>
                 </footer>
                 <button t-if="this.soundWanted" class="o_om_queue_display_sound" type="button">
                     Click anywhere to turn on the sound

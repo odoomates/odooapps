@@ -15,6 +15,9 @@ Tokens for waiting rooms: clinics, banks, service desks, pharmacies and pickup c
   counters, the last calls, the people waiting per service, a clock and a scrolling message. A new call flashes,
   chimes and is read aloud by the voice of the browser, in the language of the queue. Live through the Odoo bus,
   with a regular check as a fallback. The display shows numbers and counter names only, never a name.
+* **Images and videos** (optional): images, uploaded MP4 or WebM videos and YouTube on the display, beside the
+  numbers or on the full screen between two calls, with their order and dates. The sound of a video goes down during
+  a call. The browser asks for one click on the page before it plays any sound.
 * **Analysis**: tokens per day, average waiting and service minutes per service and counter.
 * **Rights**: Queue User (reception and counters) and Queue Manager (configuration and analysis).
 
@@ -30,6 +33,7 @@ Usage
 
 #. Queue > Configuration > Queues: add the services and the counters.
 #. In the Display tab, copy the link and open it in the browser of the TV; click once on the page for the sound.
+#. In the Media tab, choose a layout and add images and videos.
 #. Reception issues the tokens, each counter calls them from Queue > Counter.
 
 Credits

@@ -1,0 +1,1544 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* om_queue
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-23 17:34+0000\n"
+"PO-Revision-Date: 2026-12-23 17:34+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.js:0
+msgid "%s min"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.actions.report,print_report_name:om_queue.action_report_om_queue_token
+msgid "'Ticket %s' % object.name"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/reception.xml:0
+msgid ", about"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid "<span>to</span>"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.module.module,description:base.module_om_queue
+msgid ""
+"==================================\n"
+"Queue Management and Token Display\n"
+"==================================\n"
+"\n"
+"Tokens for waiting rooms: clinics, banks, service desks, pharmacies and pickup counters.\n"
+"\n"
+"* **Queues, services and counters**: each service has its own numbers (A-001, B-001...), restarted every day in the\n"
+"  time zone of the queue, a priority, a colour and the minutes a token takes.\n"
+"* **Reception**: one tap on a service issues the next number, with an optional customer, phone, note and priority\n"
+"  flag, and opens an 80 mm ticket for the receipt printer.\n"
+"* **Counter screen**: Call Next (priority tokens first, then high priority services, then first come first served),\n"
+"  Recall, Start, Done, No-Show and Transfer to another service or counter, with keyboard shortcuts\n"
+"  (N, R, S, D, X, T) and the live list of the waiting tokens. It also fits a phone.\n"
+"* **Display**: a public link with a secret key for the TV of the waiting room, no login. Now serving with the\n"
+"  counters, the last calls, the people waiting per service, a clock and a scrolling message. A new call flashes,\n"
+"  chimes and is read aloud by the voice of the browser, in the language of the queue. Live through the Odoo bus,\n"
+"  with a regular check as a fallback. The display shows numbers and counter names only, never a name.\n"
+"* **Images and videos** (optional): images, uploaded MP4 or WebM videos and YouTube on the display, beside the\n"
+"  numbers or on the full screen between two calls, with their order and dates. The sound of a video goes down during\n"
+"  a call. The browser asks for one click on the page before it plays any sound.\n"
+"* **Analysis**: tokens per day, average waiting and service minutes per service and counter.\n"
+"* **Rights**: Queue User (reception and counters) and Queue Manager (configuration and analysis).\n"
+"\n"
+"For developers\n"
+"==============\n"
+"\n"
+"Other modules issue tokens with ``self.env['om.queue'].issue_token(service, partner=None, origin=None)``.\n"
+"``om.queue.token._on_call()`` is called on every call and recall: override it to tell the customer, by text message\n"
+"for example.\n"
+"\n"
+"Usage\n"
+"=====\n"
+"\n"
+"#. Queue > Configuration > Queues: add the services and the counters.\n"
+"#. In the Display tab, copy the link and open it in the browser of the TV; click once on the page for the sound.\n"
+"#. In the Media tab, choose a layout and add images and videos.\n"
+"#. Reception issues the tokens, each counter calls them from Queue > Counter.\n"
+"\n"
+"Credits\n"
+"=======\n"
+"\n"
+"Odoo Mates\n"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.actions.act_window,help:om_queue.action_om_queue_counter
+msgid ""
+"A desk, a room or a window that calls the tokens: its name is shown on the "
+"display."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue__message
+msgid ""
+"A line that scrolls at the bottom of the display: opening hours, a welcome, "
+"a notice."
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.actions.act_window,help:om_queue.action_om_queue
+msgid ""
+"A queue has its services, its counters and one display for the waiting room."
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.actions.act_window,help:om_queue.action_om_queue_service
+msgid ""
+"A service has its own numbers: A-001 for consultations, B-001 for "
+"payments..."
+msgstr ""
+
+#. module: om_queue
+#. odoo-python
+#: code:addons/om_queue/models/om_queue_token.py:0
+msgid "A token is transferred inside its queue only."
+msgstr ""
+
+#. module: om_queue
+#. odoo-python
+#: code:addons/om_queue/models/om_queue_token.py:0
+msgid "A token that is at a counter cannot be deleted. Close it first."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__access_token
+msgid "Access Token"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__active
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_counter__active
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__active
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__active
+msgid "Active"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.actions.act_window,help:om_queue.action_om_queue_counter
+msgid "Add a counter"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.actions.act_window,help:om_queue.action_om_queue
+msgid "Add a queue"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.actions.act_window,help:om_queue.action_om_queue_service
+msgid "Add a service"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid "All services"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_counter_view_form
+msgid "All the services of the queue"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.ui.menu,name:om_queue.menu_om_queue_analysis
+msgid "Analysis"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "Any counter"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_counter_view_form
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_service_view_form
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid "Archived"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_search
+msgid "At a Counter"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_form
+msgid "Back to Queue"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "Call"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "Call Next"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_service__priority
+#: model:ir.model.fields,help:om_queue.field_om_queue_token__service_priority
+msgid ""
+"Call Next takes the priority tokens first, then the services with a high "
+"priority, then the tokens in the order they were issued."
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "Call this token"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.js:0
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+#: code:addons/om_queue/static/src/backend/reception.js:0
+#: model:ir.model.fields.selection,name:om_queue.selection__om_queue_token__state__called
+msgid "Called"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__called_at
+msgid "Called At"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__called_by
+msgid "Called By"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_token__priority
+msgid "Called before the other tokens: elderly, pregnant, urgent..."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__call_count
+msgid "Calls"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "Cancel"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_form
+msgid "Cancel Token"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields.selection,name:om_queue.selection__om_queue__leftover_policy__cancel_all
+msgid "Cancel all"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid ""
+"Cancel the tokens still waiting or called, and close those being served?"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields.selection,name:om_queue.selection__om_queue__leftover_policy__finish_serving
+msgid "Cancel waiting, finish served"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/reception.js:0
+#: model:ir.model.fields.selection,name:om_queue.selection__om_queue_token__state__cancelled
+msgid "Cancelled"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "Change counter"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__chime
+msgid "Chime"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "Choose your counter"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/display/display.xml:0
+msgid "Click anywhere to turn on the sound"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__show_clock
+msgid "Clock"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid "Close the Day"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__done_at
+msgid "Closed At"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/reception.xml:0
+msgid "Closed now"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__hour_to
+msgid "Closes At"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__color
+msgid "Color"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__company_id
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_counter__company_id
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__company_id
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__company_id
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__company_id
+msgid "Company"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.ui.menu,name:om_queue.menu_om_queue_config
+msgid "Configuration"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+#: model:ir.actions.client,name:om_queue.action_om_queue_counter_screen
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__counter_id
+#: model:ir.ui.menu,name:om_queue.menu_om_queue_counter
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_counter_view_form
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_search
+msgid "Counter"
+msgstr ""
+
+#. module: om_queue
+#: model:om.queue.counter,name:om_queue.demo_counter_1
+msgid "Counter 1"
+msgstr ""
+
+#. module: om_queue
+#: model:om.queue.counter,name:om_queue.demo_counter_2
+msgid "Counter 2"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.actions.act_window,name:om_queue.action_om_queue_counter
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__counter_ids
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__counter_ids
+#: model:ir.ui.menu,name:om_queue.menu_om_queue_counters
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_counter_view_list
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid "Counters"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__create_uid
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_counter__create_uid
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__create_uid
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__create_uid
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__create_date
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_counter__create_date
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__create_date
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__create_date
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_counter__token_id
+msgid "Current Token"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_counter__user_id
+msgid "Current User"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__partner_id
+msgid "Customer"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/reception.xml:0
+msgid "Customer (optional)"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "D"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__date
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_search
+msgid "Day"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid "Display"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__display_url
+msgid "Display Link"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__display_name
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_counter__display_name
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__display_name
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__display_name
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+#: code:addons/om_queue/static/src/backend/reception.js:0
+#: model:ir.model.fields.selection,name:om_queue.selection__om_queue_token__state__done
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_search
+msgid "Done"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue__reset_daily
+msgid ""
+"Every service starts again at 1 each day. The open tokens of an earlier day "
+"are closed when the first token of the new day is issued, as set in Tokens "
+"of Earlier Days."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_media__date_from
+msgid "First day on the screen. Empty: from now on."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__media_fit
+msgid "Fit"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__date_from
+msgid "From"
+msgstr ""
+
+#. module: om_queue
+#: model:om.queue.service,name:om_queue.demo_service_general
+msgid "General Enquiries"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_media__stop_after
+msgid "Go to the next one after this time. 0: play the video to its end."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields.selection,name:om_queue.selection__om_queue_service__priority__1
+msgid "High"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_media__seconds
+msgid "How long the image stays on the screen."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue__media_return
+msgid "How long the numbers stay on the full screen after a call."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue__recent_count
+msgid "How many earlier calls the display lists."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__id
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_counter__id
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__id
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__id
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__id
+msgid "ID"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__image
+msgid "Image"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__media_ids
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_media_view_form
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_media_view_list
+msgid "Images and Videos"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/reception.xml:0
+msgid "Issue a token"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__issued_at
+msgid "Issued At"
+msgstr ""
+
+#. module: om_queue
+#: model:res.groups,comment:om_queue.group_om_queue_user
+msgid "Issues tokens at the reception and calls them from a counter."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue__media_sound
+msgid ""
+"It goes down during a call. The browser asks for one click on the screen "
+"before it plays any sound."
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "Keys: N call next, R recall, S start, D done, X no-show, T transfer."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__recent_count
+msgid "Last Calls Shown"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__last_date
+msgid "Last Date"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__last_number
+msgid "Last Number"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__write_uid
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_counter__write_uid
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__write_uid
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__write_uid
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__write_date
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_counter__write_date
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__write_date
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__write_date
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/display/display.xml:0
+msgid "Last called"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_media__date_to
+msgid "Last day on the screen. Empty: no end."
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/reception.xml:0
+msgid "Last tokens"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__media_layout
+msgid "Layout"
+msgstr ""
+
+#. module: om_queue
+#: model:res.groups,name:om_queue.group_om_queue_manager
+msgid "Manager"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid "Media"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__media_position
+msgid "Media Position"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__media_share
+msgid "Media Size"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_service__service_minutes
+msgid ""
+"Minutes a counter needs for one token: gives the estimated wait at the "
+"reception and on the ticket."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_token__service_minutes
+msgid "Minutes between the call and the end of the service."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_token__wait_minutes
+msgid "Minutes between the issue and the first call."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__service_minutes
+msgid "Minutes per Token"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "N"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__name
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_counter__name
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__name
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__name
+msgid "Name"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid "New Link"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__reset_daily
+msgid "New Numbers Every Day"
+msgstr ""
+
+#. module: om_queue
+#: model:res.groups.privilege,placeholder:om_queue.privilege_om_queue
+msgid "No"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/display/display.xml:0
+msgid "No connection: trying again..."
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "No counter in this queue."
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/reception.xml:0
+msgid "No service in this queue."
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "No token at this counter"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.actions.act_window,help:om_queue.action_om_queue_token_analysis
+msgid "No token yet"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.actions.act_window,help:om_queue.action_om_queue_token
+msgid "No token yet today"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+#: code:addons/om_queue/static/src/backend/reception.js:0
+#: model:ir.model.fields.selection,name:om_queue.selection__om_queue_token__state__no_show
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_search
+msgid "No-Show"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.js:0
+msgid "Nobody is waiting for this counter."
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "Nobody is waiting."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields.selection,name:om_queue.selection__om_queue_service__priority__0
+msgid "Normal"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/reception.xml:0
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__note
+msgid "Note"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/display/display.xml:0
+msgid "Now serving"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__name
+msgid "Number"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__number
+msgid "Number of the Day"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__media_return
+msgid "Numbers After a Call (Seconds)"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue__media_layout
+msgid ""
+"Numbers only: no media. Beside the numbers: both are always there. Full "
+"screen: the media fill the screen with a small line of numbers, and the "
+"numbers come back at each call."
+msgstr ""
+
+#. module: om_queue
+#. odoo-python
+#: code:addons/om_queue/models/om_queue_token.py:0
+msgid "Only a called token can be called again."
+msgstr ""
+
+#. module: om_queue
+#. odoo-python
+#: code:addons/om_queue/models/om_queue_token.py:0
+msgid "Only a no-show token goes back to the queue."
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid "Open Display"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid ""
+"Open the link on the TV, in full screen: it needs no login. Anyone with the link\n"
+"                                sees the numbers and the counters, never a name."
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid "Opening Hours"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__hour_from
+msgid "Opens At"
+msgstr ""
+
+#. module: om_queue
+#: model:om.queue.service,name:om_queue.demo_service_payments
+msgid "Payments"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__phone
+msgid "Phone"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/reception.xml:0
+msgid "Phone (optional)"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/display/display.xml:0
+msgid "Please wait for your number"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.report_om_queue_token
+msgid "Please wait for your number on the screen."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__prefix
+msgid "Prefix"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/reception.xml:0
+msgid "Print"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_form
+msgid "Print Ticket"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/reception.xml:0
+msgid "Print again"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/reception.xml:0
+msgid "Print the ticket"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+#: code:addons/om_queue/static/src/backend/reception.xml:0
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__priority
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__priority
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_search
+#: model_terms:ir.ui.view,arch_db:om_queue.report_om_queue_token
+msgid "Priority"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__service_priority
+msgid "Priority of the Service"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_service__prefix
+msgid ""
+"Put before the number of the tokens of this service: A gives A-001, A-002..."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model,name:om_queue.model_om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_counter__queue_id
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__queue_id
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__queue_id
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__queue_id
+#: model:ir.ui.menu,name:om_queue.menu_om_queue_root
+#: model:res.groups.privilege,name:om_queue.privilege_om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_search
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid "Queue"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.actions.act_window,name:om_queue.action_om_queue_token_analysis
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_graph
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_pivot
+msgid "Queue Analysis"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model,name:om_queue.model_om_queue_counter
+msgid "Queue Counter"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model,name:om_queue.model_om_queue_media
+msgid "Queue Display Media"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.module.module,shortdesc:base.module_om_queue
+msgid "Queue Management and Token Display"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model,name:om_queue.model_om_queue_service
+msgid "Queue Service"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.actions.report,name:om_queue.action_report_om_queue_token
+msgid "Queue Ticket"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model,name:om_queue.model_om_queue_token
+msgid "Queue Token"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__queued_at
+msgid "Queued At"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.actions.act_window,name:om_queue.action_om_queue
+#: model:ir.ui.menu,name:om_queue.menu_om_queue_queues
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_kanban
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_list
+msgid "Queues"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "R"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "Recall"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.actions.client,name:om_queue.action_om_queue_reception
+#: model:ir.ui.menu,name:om_queue.menu_om_queue_reception
+#: model:om.queue,name:om_queue.demo_queue_reception
+msgid "Reception"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue__hour_from
+msgid ""
+"Reception issues tokens from this hour. Leave both hours empty to issue at "
+"any time."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue__hour_to
+msgid "Reception issues tokens until this hour."
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "S"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__message
+msgid "Scrolling Message"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/reception.xml:0
+msgid "Search a contact"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__seconds
+msgid "Seconds"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__sequence
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_counter__sequence
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__sequence
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__sequence
+msgid "Sequence"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__service_id
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_service_view_form
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_search
+msgid "Service"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__service_minutes
+msgid "Service Minutes"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.actions.act_window,name:om_queue.action_om_queue_service
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__service_ids
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_counter__service_ids
+#: model:ir.ui.menu,name:om_queue.menu_om_queue_services
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_service_view_list
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid "Services"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.js:0
+#: code:addons/om_queue/static/src/backend/reception.js:0
+#: model:ir.model.fields.selection,name:om_queue.selection__om_queue_token__state__serving
+msgid "Serving"
+msgstr ""
+
+#. module: om_queue
+#: model:res.groups,comment:om_queue.group_om_queue_manager
+msgid ""
+"Sets up the queues, services, counters and displays, and sees the analysis."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue__media_fit
+msgid ""
+"Show it whole: there can be bars around it. Fill the space: the edges can be"
+" cut. YouTube videos are always shown whole."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_counter__name
+msgid "Shown on the display: Counter 3, Room 2, Desk B..."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_token__queued_at
+msgid "Since when the token waits for its service: the order of the queue."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__media_sound
+msgid "Sound of the Videos"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__origin
+msgid "Source"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "Start"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__served_at
+msgid "Started At"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__state
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_search
+msgid "Status"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__stop_after
+msgid "Stop After (Seconds)"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "T"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.constraint,message:om_queue.constraint_om_queue_service_check_service_minutes
+msgid "The average service time cannot be negative."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_token__counter_id
+msgid ""
+"The counter that called the token; for a waiting token, the only counter "
+"that may call it."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_service__counter_ids
+msgid ""
+"The counters that call this service. A counter without any service calls "
+"them all."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_service__last_date
+msgid "The day of the last number issued."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_token__date
+msgid "The day of the number, in the time zone of the queue."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue__tz
+msgid ""
+"The day of the numbers, the opening hours and the clock of the display "
+"follow this time zone."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.constraint,message:om_queue.constraint_om_queue_check_recent_count
+msgid "The display lists between 0 and 20 earlier calls."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue__chime
+msgid "The display plays a short chime on each call."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue__voice
+msgid ""
+"The display reads each call aloud, such as \"Token A 12, Counter 3\", with "
+"the voice of the browser."
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid "The displays with the current link stop showing the queue. Continue?"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue__voice_lang
+msgid "The language of the spoken calls and of the texts of the display."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_service__last_number
+msgid "The last number issued."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_token__number
+msgid "The number without the prefix."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.constraint,message:om_queue.constraint_om_queue_check_hours
+msgid "The opening hours are between 0 and 24."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue__media_share
+msgid "The part of the screen for the media; the numbers get the rest."
+msgstr ""
+
+#. module: om_queue
+#. odoo-python
+#: code:addons/om_queue/models/om_queue.py:0
+msgid ""
+"The queue %(queue)s is closed: tokens are issued from %(start)s to %(end)s."
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.actions.act_window,help:om_queue.action_om_queue_token
+msgid "The reception issues the tokens; the counters call them."
+msgstr ""
+
+#. module: om_queue
+#. odoo-python
+#: code:addons/om_queue/models/om_queue.py:0
+msgid "The service %s is archived: it does not issue tokens."
+msgstr ""
+
+#. module: om_queue
+#. odoo-python
+#: code:addons/om_queue/models/om_queue_counter.py:0
+msgid "The services of the counter %s belong to another queue."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_counter__service_ids
+msgid "The services this counter calls. Empty: all of the queue."
+msgstr ""
+
+#. module: om_queue
+#. odoo-python
+#: code:addons/om_queue/models/om_queue_token.py:0
+msgid "The status of a token changes with the buttons of the counter screen."
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+#: code:addons/om_queue/static/src/backend/reception.xml:0
+msgid ""
+"There is no queue yet. A queue manager adds them in Queue, Configuration, "
+"Queues."
+msgstr ""
+
+#. module: om_queue
+#. odoo-python
+#: code:addons/om_queue/models/om_queue.py:0
+msgid "This service belongs to another queue."
+msgstr ""
+
+#. module: om_queue
+#. odoo-python
+#: code:addons/om_queue/models/om_queue_counter.py:0
+msgid "This token is not in the queue of the counter."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__tz
+msgid "Time Zone"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_search
+msgid "Today"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_form
+msgid "Token"
+msgstr ""
+
+#. module: om_queue
+#. odoo-python
+#: code:addons/om_queue/models/om_queue_token.py:0
+msgid "Token %(number)s is %(current)s: it cannot become %(new)s."
+msgstr ""
+
+#. module: om_queue
+#. odoo-python
+#: code:addons/om_queue/models/om_queue_token.py:0
+msgid "Token %(number)s, %(counter)s"
+msgstr ""
+
+#. module: om_queue
+#. odoo-python
+#: code:addons/om_queue/models/om_queue_token.py:0
+msgid "Token %s is closed: it cannot be transferred."
+msgstr ""
+
+#. module: om_queue
+#. odoo-python
+#: code:addons/om_queue/models/om_queue_counter.py:0
+msgid "Token %s is no longer waiting for this counter."
+msgstr ""
+
+#. module: om_queue
+#. odoo-python
+#: code:addons/om_queue/models/om_queue_token.py:0
+msgid "Token %s is not waiting: use Recall to call it again."
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/reception.js:0
+msgid "Token %s issued"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.actions.act_window,name:om_queue.action_om_queue_token
+#: model:ir.ui.menu,name:om_queue.menu_om_queue_tokens
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_list
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_search
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_kanban
+msgid "Tokens"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__today_count
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid "Tokens Today"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.module.module,summary:base.module_om_queue
+msgid ""
+"Tokens for clinics, banks, service desks, pharmacies and pickup counters: "
+"issue and print a ticket, call the next one from a counter, show \"now "
+"serving\" on a TV with a chime and a voice"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__leftover_policy
+msgid "Tokens of Earlier Days"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.actions.act_window,help:om_queue.action_om_queue_token_analysis
+msgid ""
+"Tokens per day, average waiting and service time per service and counter."
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "Transfer"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__media_type
+msgid "Type"
+msgstr ""
+
+#. module: om_queue
+#. odoo-python
+#: code:addons/om_queue/models/om_queue_counter.py:0
+msgid "Unknown action %s."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__date_to
+msgid "Until"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid ""
+"Uploaded videos are the safest choice for a waiting room: YouTube needs the internet\n"
+"                                and can show advertisements. A change is on the screen within half a minute."
+msgstr ""
+
+#. module: om_queue
+#: model:res.groups,name:om_queue.group_om_queue_user
+msgid "User"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__video
+msgid "Video"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__video_filename
+msgid "Video Filename"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__voice
+msgid "Voice Call"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__voice_lang
+msgid "Voice Language"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.js:0
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+#: code:addons/om_queue/static/src/backend/reception.js:0
+#: code:addons/om_queue/static/src/display/display.xml:0
+#: model:ir.model.fields,field_description:om_queue.field_om_queue__waiting_count
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_service__waiting_count
+#: model:ir.model.fields.selection,name:om_queue.selection__om_queue_token__state__waiting
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_token_view_search
+msgid "Waiting"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_token__wait_minutes
+msgid "Waiting Minutes"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/display/display.xml:0
+msgid "Waiting:"
+msgstr ""
+
+#. module: om_queue
+#: model:om.queue,message:om_queue.demo_queue_reception
+msgid ""
+"Welcome. Please keep your ticket with you and watch the screen for your "
+"number."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue__leftover_policy
+msgid ""
+"What happens to the open tokens of an earlier day when a new day starts. "
+"Cancel waiting, finish served: waiting and called tokens are cancelled, a "
+"token being served is marked done. Cancel all: every open token is "
+"cancelled."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_token__origin
+msgid "What the token is for, such as the reference of a document."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue__media_position
+msgid ""
+"Where the media are. On an upright screen: left is above, right is below."
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,help:om_queue.field_om_queue_counter__user_id
+msgid "Who works at the counter now. Set from the counter screen."
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "X"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.report_om_queue_token
+msgid "You are next"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__youtube_url
+msgid "YouTube Link"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.report_om_queue_token
+msgid "Your number"
+msgstr ""
+
+#. module: om_queue
+#: model:ir.model.fields,field_description:om_queue.field_om_queue_media__youtube_id
+msgid "Youtube"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.report_om_queue_token
+msgid ""
+"before you,\n"
+"                            about"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "done today"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_service_view_form
+msgid "e.g. A"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_counter_view_form
+msgid "e.g. Counter 1"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_media_view_form
+msgid "e.g. Health tips"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_service_view_form
+msgid "e.g. Payments"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_form
+msgid "e.g. Reception"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_media_view_form
+msgid "https://www.youtube.com/watch?v=..."
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/reception.xml:0
+#: model_terms:ir.ui.view,arch_db:om_queue.report_om_queue_token
+msgid "min"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "times"
+msgstr ""
+
+#. module: om_queue
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_kanban
+msgid "today"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/reception.xml:0
+#: model_terms:ir.ui.view,arch_db:om_queue.om_queue_view_kanban
+msgid "waiting"
+msgstr ""
+
+#. module: om_queue
+#. odoo-javascript
+#: code:addons/om_queue/static/src/backend/counter_screen.xml:0
+msgid "waiting)"
+msgstr ""

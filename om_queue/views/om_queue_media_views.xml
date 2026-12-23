@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_queue_media_view_list" model="ir.ui.view">
+        <field name="name">om.queue.media.list</field>
+        <field name="model">om.queue.media</field>
+        <field name="arch" type="xml">
+            <list string="Images and Videos">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="media_type"/>
+                <field name="seconds" invisible="media_type != 'image'"/>
+                <field name="date_from" optional="show"/>
+                <field name="date_to" optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_queue_media_view_form" model="ir.ui.view">
+        <field name="name">om.queue.media.form</field>
+        <field name="model">om.queue.media</field>
+        <field name="arch" type="xml">
+            <form string="Images and Videos">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" placeholder="e.g. Health tips"/>
+                            <field name="media_type" widget="radio" options="{'horizontal': True}"/>
+                            <field name="image" widget="image" options="{'size': [320, 180]}"
+                                   invisible="media_type != 'image'" required="media_type == 'image'"/>
+                            <field name="video_filename" invisible="1"/>
+                            <field name="video" filename="video_filename"
+                                   options="{'accepted_file_extensions': '.mp4,.m4v,.webm'}"
+                                   invisible="media_type != 'video'" required="media_type == 'video'"/>
+                            <field name="youtube_url" placeholder="https://www.youtube.com/watch?v=..."
+                                   invisible="media_type != 'youtube'" required="media_type == 'youtube'"/>
+                        </group>
+                        <group>
+                            <field name="seconds" invisible="media_type != 'image'"/>
+                            <field name="stop_after" invisible="media_type == 'image'"/>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>
