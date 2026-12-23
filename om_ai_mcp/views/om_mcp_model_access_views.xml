@@ -40,7 +40,7 @@
         <field name="name">om.mcp.model.access.list</field>
         <field name="model">om.mcp.model.access</field>
         <field name="arch" type="xml">
-            <tree editable="bottom">
+            <tree editable="bottom" open_form_view="True">
                 <header>
                     <button name="%(om_ai_mcp.om_mcp_model_access_wizard_action)d" type="action" string="Add Models"
                             class="btn-secondary" display="always" groups="base.group_erp_manager"/>
@@ -57,9 +57,58 @@
                 <field name="approval_methods" optional="hide" readonly="not perm_method"
                        placeholder="e.g. action_lost"/>
                 <field name="allow_secret_fields" optional="hide"/>
+                <field name="hidden_field_ids" widget="many2many_tags" optional="show" domain="[('model_id', '=', model_id)]"
+                       options="{'no_create': True}" groups="base.group_erp_manager"/>
+                <field name="masked_field_ids" widget="many2many_tags" optional="hide" domain="[('model_id', '=', model_id)]"
+                       options="{'no_create': True}" groups="base.group_erp_manager"/>
+                <field name="record_domain" optional="hide"/>
                 <field name="note" optional="show"/>
                 <field name="active" widget="boolean_toggle" optional="hide"/>
             </tree>
+        </field>
+    </record>
+
+    <record id="om_mcp_model_access_view_form" model="ir.ui.view">
+        <field name="name">om.mcp.model.access.form</field>
+        <field name="model">om.mcp.model.access</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <group>
+                        <group string="Model">
+                            <field name="model_id" options="{'no_create': True}"/>
+                            <field name="model"/>
+                            <field name="note"/>
+                        </group>
+                        <group string="AI apps may">
+                            <field name="perm_read"/>
+                            <field name="perm_create"/>
+                            <field name="perm_write"/>
+                            <field name="perm_unlink"/>
+                            <field name="perm_method"/>
+                            <field name="allowed_methods" invisible="not perm_method" placeholder="e.g. action_confirm"/>
+                            <field name="approval_methods" invisible="not perm_method" placeholder="e.g. action_lost"/>
+                        </group>
+                    </group>
+                    <group string="Private data">
+                        <field name="hidden_field_ids" widget="many2many_tags" domain="[('model_id', '=', model_id)]"
+                               options="{'no_create': True}" placeholder="Fields AI apps never see"
+                               groups="base.group_erp_manager"/>
+                        <field name="masked_field_ids" widget="many2many_tags" domain="[('model_id', '=', model_id)]"
+                               options="{'no_create': True}" placeholder="Fields shown as ••••1234"
+                               groups="base.group_erp_manager"/>
+                        <field name="allow_secret_fields"/>
+                        <field name="allow_reports"/>
+                    </group>
+                    <group string="Records AI apps reach">
+                        <field name="record_domain" widget="domain" options="{'model': 'model'}" nolabel="1" colspan="2"/>
+                    </group>
+                    <p class="text-muted">Copies and totals that Odoo calculates from a hidden field are hidden with it.
+                        Files, messages and texts people typed are not.</p>
+                </sheet>
+            </form>
         </field>
     </record>
 
@@ -79,7 +128,7 @@
     <record id="om_mcp_model_access_action" model="ir.actions.act_window">
         <field name="name">MCP Model Permissions</field>
         <field name="res_model">om.mcp.model.access</field>
-        <field name="view_mode">tree</field>
+        <field name="view_mode">tree,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No model is available to MCP clients yet</p>
             <p>Add the models AI apps may use and what they may do on them. The access rights and record rules

@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_ai_change_view_list" model="ir.ui.view">
+        <field name="name">om.ai.change.list</field>
+        <field name="model">om.ai.change</field>
+        <field name="arch" type="xml">
+            <tree create="false" edit="false" decoration-muted="state == 'undone'">
+                <field name="create_date"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="app"/>
+                <field name="operation" widget="badge" decoration-success="operation == 'create'"
+                       decoration-info="operation == 'write'" decoration-danger="operation == 'unlink'"/>
+                <field name="res_name"/>
+                <field name="model"/>
+                <field name="tool_code" optional="hide"/>
+                <field name="undo_problem" optional="hide"/>
+                <field name="state"/>
+                <button name="action_undo" type="object" string="Undo" icon="fa-undo"
+                        invisible="state != 'done' or undo_problem" confirm="Take this change back?"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="om_ai_change_view_form" model="ir.ui.view">
+        <field name="name">om.ai.change.form</field>
+        <field name="model">om.ai.change</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false">
+                <header>
+                    <button name="action_undo" type="object" string="Undo" class="btn-primary"
+                            invisible="state != 'done' or undo_problem"
+                            confirm="Take this change back, with your own access rights?"/>
+                    <button name="action_open_record" type="object" string="Open Record"
+                            invisible="operation == 'unlink'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-info" role="alert" invisible="not undo_problem or state == 'undone'">
+                        This change cannot be undone: <field name="undo_problem" class="oe_inline"/>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="res_name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="operation"/>
+                            <field name="model"/>
+                            <field name="res_id" widget="integer"/>
+                            <field name="tool_code"/>
+                        </group>
+                        <group>
+                            <field name="create_date"/>
+                            <field name="user_id"/>
+                            <field name="app"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="undone_by" invisible="not undone_by"/>
+                            <field name="undone_on" invisible="not undone_on"/>
+                        </group>
+                    </group>
+                    <field name="changes"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_ai_change_view_search" model="ir.ui.view">
+        <field name="name">om.ai.change.search</field>
+        <field name="model">om.ai.change</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="res_name"/>
+                <field name="model"/>
+                <field name="user_id"/>
+                <field name="app"/>
+                <filter name="filter_create" string="Created" domain="[('operation', '=', 'create')]"/>
+                <filter name="filter_write" string="Changed" domain="[('operation', '=', 'write')]"/>
+                <filter name="filter_unlink" string="Deleted" domain="[('operation', '=', 'unlink')]"/>
+                <separator/>
+                <filter name="filter_undone" string="Undone" domain="[('state', '=', 'undone')]"/>
+                <separator/>
+                <filter name="filter_date" string="Date" date="create_date"/>
+                <group>
+                    <filter name="group_user" string="User" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_app" string="App" context="{'group_by': 'app'}"/>
+                    <filter name="group_model" string="Model" context="{'group_by': 'model'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_ai_change_action" model="ir.actions.act_window">
+        <field name="name">AI Changes</field>
+        <field name="res_model">om.ai.change</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No change by the AI yet</p>
+            <p>Records that the AI creates, changes or deletes are listed here with the values before and after. A
+               change can be undone as long as nobody touched the record since.</p>
+        </field>
+    </record>
+
+    <record id="om_ai_change_action_undo" model="ir.actions.server">
+        <field name="name">Undo</field>
+        <field name="model_id" ref="model_om_ai_change"/>
+        <field name="binding_model_id" ref="model_om_ai_change"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">records.action_undo()</field>
+    </record>
+</odoo>
