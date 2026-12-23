@@ -18,6 +18,12 @@ class OmAiTool(models.Model):
                                              'does not trust it: an administrator decides with Read Only.')
     mcp_destructive_hint = fields.Boolean(string='Destructive Hint', readonly=True)
 
+    def _ai_trial_problem(self):
+        remote = self.sudo().mcp_remote_id
+        if not remote:
+            return super()._ai_trial_problem()
+        return _('This tool runs on %s, outside Odoo: what it changes there cannot be undone.', remote.name)
+
     def _ai_tool_mcp_call(self, tool, **arguments):
         """Call the tool on its outside MCP server. Runs for the current user,
         who must be allowed by the groups of the server."""
