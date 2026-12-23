@@ -47,3 +47,4 @@ class OmAiUsage(models.Model):
         days = self.env['ir.config_parameter'].sudo().get_int('om_ai.usage_keep_days', 365)
         if days > 0:
             self.sudo().search([('date', '<', fields.Datetime.now() - timedelta(days=days))], limit=10000).unlink()
+        self.env['om.ai.change']._remove_old()
