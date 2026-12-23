@@ -3,6 +3,7 @@ import re
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.fields import Domain
+from odoo.tools.safe_eval import datetime, dateutil, safe_eval, time
 
 METHOD_NAME = re.compile(r'^[a-z][a-z0-9_]{0,99}$')
 # methods that read or change records in bulk: the record tools do that with
@@ -26,6 +27,16 @@ OPERATION_FIELDS = {
     'unlink': 'perm_unlink',
     'method': 'perm_method',
 }
+
+
+NO_PROTECTION = {'hidden': frozenset(), 'masked': frozenset(), 'domains': ()}
+
+
+def allowed_operations(line):
+    """Operations ticked on a model permission or on a line of a limit: any of
+    them lets the app read too."""
+    ops = {op for op, fname in OPERATION_FIELDS.items() if line[fname]}
+    return ops | {'read'} if ops else ops
 
 
 class OmMcpModelAccess(models.Model):
@@ -62,6 +73,20 @@ class OmMcpModelAccess(models.Model):
         string='Secret Fields',
         help='Also return the fields whose name looks like a secret (password, token, API key...). They are left '
              'out of what AI apps read unless this is ticked.')
+    hidden_field_ids = fields.Many2many(
+        'ir.model.fields', 'om_mcp_model_access_hidden_rel', 'access_id', 'field_id', string='Hidden Fields',
+        help='AI apps never see these fields: they are left out of what they read, filter, sort, group and change, '
+             'also through related fields and linked records.')
+    masked_field_ids = fields.Many2many(
+        'ir.model.fields', 'om_mcp_model_access_masked_rel', 'access_id', 'field_id', string='Masked Fields',
+        help='AI apps see that these fields are filled, and the last 4 characters of long texts, never the whole '
+             'value. They cannot filter, sort or group on them.')
+    record_domain = fields.Char(
+        string='Records', help='AI apps reach only the records that match. Empty for every record the user may see. '
+                               'The filter may use user, company_id and company_ids.')
+    allow_reports = fields.Boolean(
+        string='Print Reports', help='A printed report may show hidden or masked fields. When fields are hidden or '
+                                     'masked, only the reports of the models with this ticked are available.')
     note = fields.Char()
 
     _model_unique = models.Constraint('UNIQUE(model_id)', 'A model may be listed only once.')
@@ -73,6 +98,101 @@ class OmMcpModelAccess(models.Model):
                 if not METHOD_NAME.match(name) or name in FORBIDDEN_METHODS or name.startswith(FORBIDDEN_PREFIXES):
                     raise ValidationError(self.env._('The method "%(method)s" may not be called by AI apps.',
                                                      method=name))
+
+    @api.constrains('model_id', 'hidden_field_ids', 'masked_field_ids', 'record_domain')
+    def _check_protection(self):
+        for access in self:
+            self._validate_protection(access)
+
+    @api.onchange('model_id')
+    def _onchange_model_id(self):
+        for access in self:
+            access.hidden_field_ids = access.hidden_field_ids.filtered(lambda f: f.model_id == access.model_id)
+            access.masked_field_ids = access.masked_field_ids.filtered(lambda f: f.model_id == access.model_id)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        self.env.transaction.invalidate_ormcache()
+        return super().create(vals_list)
+
+    def write(self, vals):
+        self.env.transaction.invalidate_ormcache()
+        return super().write(vals)
+
+    def unlink(self):
+        self.env.transaction.invalidate_ormcache()
+        return super().unlink()
+
+    # ------------------------------------------------------------------
+    # Hidden and masked fields, record filters
+    # ------------------------------------------------------------------
+    @api.model
+    def _validate_protection(self, line):
+        """Check the fields and the record filter of a permission or a limit line."""
+        line = line.sudo()
+        if (line.hidden_field_ids | line.masked_field_ids).filtered(lambda field: field.model_id != line.model_id):
+            raise ValidationError(self.env._('The hidden and masked fields must be fields of %s.', line.model_id.name))
+        if not line.record_domain or line.model_id.model not in self.env:
+            return
+        try:
+            self.env[line.model_id.model].sudo().search_count(self._eval_record_domain(line.record_domain), limit=1)
+        except Exception as error:
+            raise ValidationError(self.env._('The record filter of %(model)s is not valid: %(error)s',
+                                             model=line.model_id.name, error=error)) from None
+
+    @api.model
+    def _eval_record_domain(self, text):
+        return Domain(safe_eval(text or '[]', {
+            'uid': self.env.uid,
+            'user': self.env.user.sudo(),
+            'company_id': self.env.company.id,
+            'company_ids': self.env.companies.ids,
+            'time': time,
+            'datetime': datetime,
+            'relativedelta': dateutil.relativedelta.relativedelta,
+            'context_today': lambda: fields.Date.context_today(self),
+        }))
+
+    @api.model
+    def _line_protection(self, line):
+        return {
+            'hidden': frozenset(line.hidden_field_ids.mapped('name')),
+            'masked': frozenset(line.masked_field_ids.mapped('name')),
+            'domains': (line.record_domain,) if line.record_domain and line.record_domain.strip() != '[]' else (),
+        }
+
+    @api.model
+    @api.ormcache()
+    def _protection_data(self):
+        """{model: protection} of the active permissions."""
+        return {access.model: dict(self._line_protection(access), reports=access.allow_reports)
+                for access in self.sudo().search([])}
+
+    @api.model
+    def _protection(self, model_name):
+        """Hidden fields, masked fields and record filters of a model for this
+        connection: those of the model permission and of the limits together."""
+        parts = [self._protection_data().get(model_name) or NO_PROTECTION]
+        parts += [limit['lines'][model_name] for limit in self.env['om.mcp.limit']._current()
+                  if model_name in limit['lines']]
+        hidden = frozenset().union(*(part['hidden'] for part in parts))
+        return {
+            'hidden': hidden,
+            'masked': frozenset().union(*(part['masked'] for part in parts)) - hidden,
+            'domains': tuple(domain for part in parts for domain in part['domains']),
+        }
+
+    @api.model
+    def _protects_fields(self):
+        """Whether some field of some model is hidden or masked for this connection."""
+        lines = list(self._protection_data().values())
+        for limit in self.env['om.mcp.limit']._current():
+            lines += limit['lines'].values()
+        return any(line['hidden'] or line['masked'] for line in lines)
+
+    @api.model
+    def _allows_reports(self, model_name):
+        return not self._protects_fields() or bool((self._protection_data().get(model_name) or {}).get('reports'))
 
     def _get_allowed_methods(self):
         self.ensure_one()
@@ -89,11 +209,10 @@ class OmMcpModelAccess(models.Model):
         """{model name: set of allowed operations} of the active permissions;
         'call' means business methods may be called."""
         result = {}
+        Limit = self.env['om.mcp.limit']
         for access in self.sudo().search([]):
-            ops = {op for op, fname in OPERATION_FIELDS.items() if access[fname]}
-            if ops - {'read'}:
-                ops.add('read')
-            if access.perm_method and access._get_allowed_methods():
+            ops = {op for op in allowed_operations(access) if Limit._allows(access.model, op)}
+            if 'method' in ops and access._get_allowed_methods():
                 ops.add('call')
             result[access.model] = ops
         return result
@@ -102,7 +221,7 @@ class OmMcpModelAccess(models.Model):
     def _allowed_methods(self, model_name):
         """Business methods of a model AI apps may call."""
         access = self.sudo().search(Domain('model', '=', model_name), limit=1)
-        if not access or not access.perm_method:
+        if not access or not access.perm_method or not self.env['om.mcp.limit']._allows(model_name, 'method'):
             return []
         return access._get_allowed_methods()
 
@@ -113,9 +232,7 @@ class OmMcpModelAccess(models.Model):
 
     @api.model
     def _allows(self, model_name, operation):
+        """Whether the model permission allows the operation. The limits of the
+        app or the user are checked by om.mcp.limit."""
         access = self.sudo().search(Domain('model', '=', model_name), limit=1)
-        fname = OPERATION_FIELDS.get(operation)
-        if not access or not fname:
-            return False
-        return bool(access[fname] or (operation == 'read' and any(
-            access[name] for name in OPERATION_FIELDS.values())))
+        return bool(access) and operation in allowed_operations(access)

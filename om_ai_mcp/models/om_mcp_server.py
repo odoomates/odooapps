@@ -165,16 +165,8 @@ class OmMcpServer(models.AbstractModel):
             raise McpError(INVALID_PARAMS, 'Unknown tool: %s' % name, status='denied')
         if tool.sudo().server_action_id.model_id:
             info['model'] = tool.sudo().server_action_id.model_id.model
-        schema = tool._get_parameters()
-        properties = schema.get('properties') or {}
-        missing = [key for key in schema.get('required') or [] if key not in arguments]
-        unknown = [key for key in arguments if key not in properties] \
-            if properties and not tool.sudo().server_action_id else []
-        if missing or unknown:
-            message = '; '.join(filter(None, [
-                missing and 'Missing arguments: %s' % ', '.join(missing),
-                unknown and 'Unknown arguments: %s' % ', '.join(unknown),
-            ]))
+        message = tool._ai_argument_problem(arguments)
+        if message:
             info.update(status='tool_error', error=message)
             return self._mcp_content({'error': message}, info, is_error=True)
         status, result = tool._mcp_execute(arguments)

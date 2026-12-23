@@ -212,6 +212,9 @@ class OmMcpServer(models.AbstractModel):
 
     @api.model
     def _mcp_report_allowed(self, report):
+        if not self.env['om.mcp.model.access']._allows_reports(report.model):
+            # the report may show fields that are hidden from AI apps
+            return False
         user = self.env.user
         return not report.group_ids or bool(report.group_ids & user.all_group_ids)
 
@@ -261,9 +264,11 @@ class OmMcpServer(models.AbstractModel):
             # files that belong to no record are not offered (assets, ...)
             raise MissingError(self.env._('Attachment %s not found.', attachment_id))
         info['model'] = attachment.res_model
-        Tool._ai_get_model(Tool.browse(), attachment.res_model)
+        Model = Tool._ai_get_model(Tool.browse(), attachment.res_model)
         if attachment.res_id:
-            attachment.env[attachment.res_model].browse(attachment.res_id).check_access('read')
+            record = Model.browse(attachment.res_id)
+            record.check_access('read')
+            Tool._ai_check_records(record)
         if attachment.type == 'url':
             return {'mimeType': 'text/uri-list', 'text': attachment.url or ''}
         if attachment.file_size > self._mcp_max_bytes():
