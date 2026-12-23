@@ -2,6 +2,7 @@ from . import om_ai_provider
 from . import om_ai_model
 from . import om_ai_prompt
 from . import om_ai_tool
+from . import om_ai_change
 from . import om_ai_usage
 from . import om_ai
 from . import om_ai_chat_job
@@ -10,3 +11,4 @@ from . import res_company
 from . import res_config_settings
 from . import res_users
 from . import ir_http
+from . import ir_ui_view
