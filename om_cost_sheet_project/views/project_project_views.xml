@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="project_project_view_form" model="ir.ui.view">
+        <field name="name">project.project.form.cost.sheet</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_om_actual_costs" type="object" class="oe_stat_button" icon="balance"
+                        invisible="not om_cost_sheet_count" groups="om_cost_sheet.group_cost_sheet_user">
+                    <field name="om_cost_sheet_count" widget="statinfo" string="Estimate and Actual"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
