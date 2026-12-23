@@ -5,6 +5,8 @@ from odoo.exceptions import ValidationError
 from odoo.fields import Domain
 from odoo.tools.safe_eval import datetime, dateutil, safe_eval, time
 
+from odoo.addons.om_ai.models.om_ai_tool import BLOCKED_MODEL_PREFIXES
+
 METHOD_NAME = re.compile(r'^[a-z][a-z0-9_]{0,99}$')
 # methods that read or change records in bulk: the record tools do that with
 # their own checks, so call_model_method never runs them
@@ -28,6 +30,28 @@ OPERATION_FIELDS = {
     'method': 'perm_method',
 }
 
+# what the models that are not listed allow when AI apps may use everything the user may use
+RIGHTS_OPERATIONS = {
+    'read': frozenset(('read',)),
+    'write': frozenset(('read', 'create', 'write', 'post')),
+    'delete': frozenset(('read', 'create', 'write', 'post', 'unlink')),
+}
+# models that must be listed to be used, whatever the user may do: the permissions of
+# the AI apps, sign-ins and private keys
+UNLISTED_CLOSED = ('om.mcp.', 'om.access.', 'om.backup.', 'auth_totp.', 'res.company.ldap', 'mail.guest',
+                   'mail.ice.server', 'mail.push', 'certificate.key', 'account_edi_proxy_client.user',
+                   'l10n_eg_edi.thumb.drive')
+# models that must be listed to be changed: users and their roles, the models that hold
+# rules or code, and the accounts of other systems
+UNLISTED_READ_ONLY = ('res.users', 'res.groups', 'res.role', 'mail.template', 'sms.template', 'certificate.',
+                      'gamification.goal.definition', 'data_recycle.model', 'theme.ir.', 'approval.rule',
+                      'approval.step', 'approval.button', 'approval.delegation', 'om.workflow',
+                      'om.restrict.', 'om.user.audit.', 'om.data.remove', 'om.pen.', 'om.whatsapp.account',
+                      'om.shopify.store', 'om.woocommerce.store', 'om.magento.store', 'om.foodics.backend')
+# keys and codes whose names tell less than those of SECRET_FIELD: kept out of the models
+# that are not listed
+UNLISTED_SECRET_FIELD = re.compile(
+    r'rtoken$|(^|_)pin$|(consumer|device|kiosk|openexchangerates|shared|migration|app)_key')
 
 NO_PROTECTION = {'hidden': frozenset(), 'masked': frozenset(), 'domains': ()}
 
@@ -41,8 +65,9 @@ def allowed_operations(line):
 
 class OmMcpModelAccess(models.Model):
     """What MCP clients may do on a model. Models that are not listed are not
-    available through MCP. The access rights and record rules of the user
-    always apply on top of these permissions."""
+    available through MCP, or follow the access rights of the user when the
+    settings say so. The access rights and record rules of the user always
+    apply on top of these permissions."""
     _name = 'om.mcp.model.access'
     _description = 'MCP Model Permission'
     _order = 'model, id'
@@ -215,7 +240,52 @@ class OmMcpModelAccess(models.Model):
             if 'method' in ops and access._get_allowed_methods():
                 ops.add('call')
             result[access.model] = ops
+        level = self._rights_level()
+        if level:
+            listed = self._listed_models()
+            for model_name, Model in self.env.items():
+                if model_name in listed or Model._abstract or Model._transient:
+                    continue
+                ops = {op for op in self._rights_operations(model_name, level)
+                       if Model.has_access('write' if op == 'post' else op) and Limit._allows(model_name, op)}
+                if 'read' in ops:
+                    result[model_name] = ops
         return result
+
+    # ------------------------------------------------------------------
+    # Models that are not listed: the rights of the user
+    # ------------------------------------------------------------------
+    @api.model
+    def _rights_level(self):
+        """The most AI apps may do on the models that are not listed ('read',
+        'write' or 'delete'), or None when only the listed models are open."""
+        params = self.env['ir.config_parameter'].sudo()
+        if params.get_str('om_ai_mcp.access_mode') != 'rights':
+            return None
+        level = params.get_str('om_ai_mcp.rights_level')
+        return level if level in RIGHTS_OPERATIONS else 'read'
+
+    @api.model
+    def _listed_models(self):
+        """Models with a permission, the archived ones too: those stay closed."""
+        return {model for [model] in self.sudo().with_context(active_test=False)._read_group([], ['model'])}
+
+    @api.model
+    def _follows_rights(self, model_name):
+        """Whether the model is not listed and open with the rights of the user."""
+        return bool(self._rights_level()) and model_name not in self._listed_models()
+
+    @api.model
+    def _rights_operations(self, model_name, level):
+        """Operations of a model that is not listed, before the access rights of
+        the user, that the tools check."""
+        if model_name not in self.env or model_name.startswith(BLOCKED_MODEL_PREFIXES + UNLISTED_CLOSED):
+            return frozenset()
+        parents = self.env[model_name]._inherits
+        if model_name.startswith(UNLISTED_READ_ONLY) or any(
+                parent.startswith(BLOCKED_MODEL_PREFIXES) for parent in parents):
+            return RIGHTS_OPERATIONS['read']
+        return RIGHTS_OPERATIONS[level]
 
     @api.model
     def _allowed_methods(self, model_name):
@@ -234,5 +304,8 @@ class OmMcpModelAccess(models.Model):
     def _allows(self, model_name, operation):
         """Whether the model permission allows the operation. The limits of the
         app or the user are checked by om.mcp.limit."""
-        access = self.sudo().search(Domain('model', '=', model_name), limit=1)
-        return bool(access) and operation in allowed_operations(access)
+        access = self.sudo().with_context(active_test=False).search(Domain('model', '=', model_name), limit=1)
+        if access:
+            return access.active and operation in allowed_operations(access)
+        level = self._rights_level()
+        return bool(level) and operation in self._rights_operations(model_name, level)

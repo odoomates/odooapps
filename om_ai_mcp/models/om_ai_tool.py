@@ -15,7 +15,7 @@ from odoo.tools.misc import hmac as hmac_sign
 from odoo.addons.om_ai.models.om_ai_tool import IMAGE_MIMETYPES, MAX_TEXT_CHARS, SECRET_FIELD, TEXT_MIMETYPES
 
 from .om_mcp_limit import mask_value
-from .om_mcp_model_access import FORBIDDEN_METHODS, FORBIDDEN_PREFIXES, METHOD_NAME
+from .om_mcp_model_access import FORBIDDEN_METHODS, FORBIDDEN_PREFIXES, METHOD_NAME, UNLISTED_SECRET_FIELD
 from .om_mcp_server import clean_error
 
 # operation each built-in tool needs on its model
@@ -126,8 +126,11 @@ class OmAiTool(models.Model):
         info = super()._ai_fields_info(Model)
         if not self._ai_mcp_context():
             return info
-        if not self.env['om.mcp.model.access']._allows_secret_fields(Model._name):
+        Access = self.env['om.mcp.model.access']
+        if not Access._allows_secret_fields(Model._name):
             info = {name: value for name, value in info.items() if not SECRET_FIELD.search(name)}
+        if Access._follows_rights(Model._name):
+            info = {name: value for name, value in info.items() if not UNLISTED_SECRET_FIELD.search(name)}
         if not self._mcp_protects():
             return info
         return {name: value for name, value in info.items() if self._mcp_field_rule(Model, name) != 'hidden'}
@@ -260,6 +263,7 @@ class OmAiTool(models.Model):
                 return 'pending', pending
             with self.env.cr.savepoint():
                 result = getattr(self.with_env(self.env), tool.method)(tool, **arguments)
+                self._mcp_check_answer(tool, result)
             return 'success', result
         except AccessError as error:
             return 'denied', {'error': clean_error(error)}
@@ -267,6 +271,19 @@ class OmAiTool(models.Model):
             return 'tool_error', {'error': clean_error(error)}
         except psycopg2.IntegrityError as error:
             return 'tool_error', {'error': clean_error(self._ai_integrity_message(error))}
+
+    def _mcp_check_answer(self, tool, result):
+        """Refuse an answer over the size of the settings. Called in the savepoint
+        of the call: nothing the tool did is kept."""
+        if not self._ai_mcp_context() or self.env.context.get('om_mcp_approved'):
+            return
+        size, limit = self.env['om.mcp.server']._mcp_answer_size(result)
+        if limit and size > limit:
+            text = self.env._('The answer is too large (%(size)s KB, at most %(limit)s KB): ask for fewer records or '
+                              'fields.', size=size, limit=limit)
+            if not tool.read_only:
+                text += ' ' + self.env._('Nothing was changed.')
+            raise ValueError(text)
 
     def _mcp_dry_run(self, arguments):
         """Run the call and undo it: see _ai_trial and the README."""
