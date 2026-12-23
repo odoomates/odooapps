@@ -52,6 +52,9 @@ class OmMcpController(Controller):
 
     def _mcp_request(self):
         httprequest = request.httprequest
+        if not request.env['om.mcp.server']._mcp_network_allowed(httprequest.remote_addr):
+            status, message = self._mcp_refused(403, 'Network not allowed')
+            return self._mcp_error_response(status, INVALID_REQUEST, message)
         origin = httprequest.headers.get('Origin')
         if origin and not self._mcp_origin_allowed(origin):
             return self._mcp_error_response(403, INVALID_REQUEST, 'Origin not allowed')
@@ -96,6 +99,8 @@ class OmMcpController(Controller):
         """Download link given to an AI app: valid until it expires, with the
         rights of the user who asked for it."""
         env = request.env
+        if not env['om.mcp.server']._mcp_network_allowed(request.httprequest.remote_addr):
+            raise NotFound()
         if not env['ir.config_parameter'].sudo().get_bool('om_ai_mcp.enabled') or \
                 not env['om.ai.tool'].sudo()._mcp_check_link(attachment_id, user_id, expires, signature):
             raise NotFound()
@@ -231,6 +236,7 @@ class OmMcpController(Controller):
             if info.get(name):
                 log[name] = info[name]
         log['client_name'] = info.get('client_name') or log['client_name']
+        log.update(env['om.mcp.log']._content_values(method, params, answer.get('result')))
         self._mcp_log(key, session, log, (time.monotonic() - started) * 1000)
         if session and not new_session:
             self._mcp_touch_session(session)

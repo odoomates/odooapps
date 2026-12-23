@@ -203,6 +203,10 @@ class OmMcpConnect(models.TransientModel):
                 'Another app of this database answers on %(mcp)s: this server answers on %(own)s, the endpoint '
                 'shown above. Full MCP keys open that other server too, where the model permissions of this one do '
                 'not apply.', mcp=MCP_PATH, own=OWN_MCP_PATH)))
+        if self.env['ir.config_parameter'].sudo().get_str('om_ai_mcp.allowed_networks'):
+            checks.append(('warning', _(
+                'Only some networks may reach the MCP server (Settings > AI > MCP Server > Allowed Networks): apps in '
+                'the cloud connect from the addresses of their provider.')))
         checks += self._test_server()
         return checks
 
@@ -221,7 +225,10 @@ class OmMcpConnect(models.TransientModel):
             return [('error', _('The MCP server failed to answer: %s', error))]
         checks = [('ok', _('Tools offered to your apps: %(count)s (%(names)s).', count=len(tools),
                            names=', '.join(tool['name'] for tool in tools)))]
-        if models_count > 0:
+        if models_count > 0 and self.env['om.mcp.model.access']._rights_level():
+            checks.append(('ok', _('Models open to your AI apps, from your own access rights: %s.',
+                                   models_count)))
+        elif models_count > 0:
             checks.append(('ok', _('Models open to AI apps: %s.', models_count)))
         else:
             checks.append(('warning', _('No model is open to AI apps yet: add them in MCP Server > Model '

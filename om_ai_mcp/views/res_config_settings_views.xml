@@ -18,6 +18,26 @@
                             <div class="content-group mt8" attrs="{'invisible': [('om_ai_mcp_enabled', '=', False)]}">
                                 <button type="action" name="%(om_ai_mcp.om_mcp_connect_action)d" string="Connect an AI App"
                                         icon="fa-arrow-right" class="btn-link"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box" id="om_ai_mcp_access">
+                        <div class="o_setting_right_pane">
+                            <span class="o_form_label">What AI Apps May Use</span>
+                            <div class="text-muted">The access rights and record rules of the user always apply.</div>
+                            <field name="om_ai_mcp_access_mode" widget="radio"/>
+                            <div class="content-group">
+                                <div class="row mt8" attrs="{'invisible': [('om_ai_mcp_access_mode', '!=', 'rights')]}">
+                                    <label for="om_ai_mcp_rights_level" string="At most" class="col-lg-3 o_light_label"/>
+                                    <field name="om_ai_mcp_rights_level" class="oe_inline"/>
+                                </div>
+                                <div class="text-muted mt8" attrs="{'invisible': [('om_ai_mcp_access_mode', '!=', 'rights')]}">
+                                    What a user may read, the user's AI app can read and send to its provider: for an
+                                    administrator that is nearly everything, salaries and accounting included. Use the
+                                    model permissions to close a model, to hide fields or to allow more. Users, roles and
+                                    rules are changed only when they are listed there, and business actions, such as
+                                    confirming an order, are always allowed there one by one.
+                                </div>
                                 <button type="action" name="%(om_ai_mcp.om_mcp_model_access_action)d" string="Model Permissions"
                                         icon="fa-arrow-right" class="btn-link"/>
                             </div>
@@ -87,6 +107,10 @@
                                     <label for="om_ai_mcp_max_body_mb" string="Request size (MB)" class="col-lg-6 o_light_label"/>
                                     <field name="om_ai_mcp_max_body_mb" class="oe_inline"/>
                                 </div>
+                                <div class="row">
+                                    <label for="om_ai_mcp_max_answer_kb" string="Answer size (KB)" class="col-lg-6 o_light_label"/>
+                                    <field name="om_ai_mcp_max_answer_kb" class="oe_inline"/>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -117,11 +141,24 @@
                                     <label for="om_ai_mcp_log_keep_days" string="Keep (days)" class="col-lg-6 o_light_label"/>
                                     <field name="om_ai_mcp_log_keep_days" class="oe_inline"/>
                                 </div>
+                                <div>
+                                    <field name="om_ai_mcp_log_content" class="oe_inline"/>
+                                    <label for="om_ai_mcp_log_content" string="Keep the requests and the answers too" class="o_light_label"/>
+                                    <div class="text-muted" attrs="{'invisible': [('om_ai_mcp_log_content', '=', False)]}">The log then holds copies of
+                                        the data AI apps read, for AI administrators only.</div>
+                                </div>
                                 <button type="action" name="%(om_ai_mcp.om_mcp_log_action)d" string="MCP Log"
                                         icon="fa-arrow-right" class="btn-link"/>
                                 <button type="action" name="%(om_ai_mcp.om_mcp_log_action_usage)d" string="Usage"
                                         icon="fa-arrow-right" class="btn-link"/>
                             </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box" id="om_ai_mcp_networks">
+                        <div class="o_setting_right_pane">
+                            <span class="o_form_label">Allowed Networks</span>
+                            <div class="text-muted">Addresses and networks AI apps connect from, separated by commas. Empty for any address. Apps in the cloud, such as Claude.ai, connect from the addresses of their provider.</div>
+                            <field name="om_ai_mcp_allowed_networks" class="w-100" placeholder="e.g. 203.0.113.7, 10.0.0.0/8"/>
                         </div>
                     </div>
                     <div class="col-12 col-lg-6 o_setting_box" id="om_ai_mcp_origins">
