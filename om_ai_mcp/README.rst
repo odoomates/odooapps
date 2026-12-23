@@ -168,8 +168,8 @@ Resources and prompts
   (fields), ``odoo://record/{model}/{id}`` (the fields of a record, with its
   last change date), ``odoo://reports/{model}`` (printable reports),
   ``odoo://report/{report}/{ids}`` (the report as PDF) and
-  ``odoo://attachment/{id}`` (a file of a record). Only models listed in the
-  model permissions are offered, and the user's access rights, record rules
+  ``odoo://attachment/{id}`` (a file of a record). Only models open to AI apps
+  are offered, and the user's access rights, record rules
   and report groups apply.
 * **Prompts** (``prompts/list``, ``prompts/get``): prompt templates of the AI
   engine with *Available to MCP* checked. Their ``{{ placeholders }}`` become
@@ -224,10 +224,37 @@ Access
   for the other APIs, and the usual key expiry rules apply. Keys of scope
   *MCP (read only)* only see the tools that do not change data; write tools
   are hidden and refused.
+* **What AI apps may use** (*Settings > AI > MCP Server*):
+
+  * *Only the listed models*: the models of the model permissions, nothing else.
+  * *Everything the user may use*: no model names to enter. The access rights
+    and record rules of the user decide, up to the level you set: read only,
+    create and change, or delete too. The model permissions are then the
+    exceptions: list a model to allow more or less on it or to hide fields; a
+    listed model with nothing ticked, or archived, is closed.
+
+  New databases start with everything the user may use, read only. Databases that
+  had the module before keep the listed models until an administrator changes it.
+  What a user may read, the AI app of this user can read and send to its provider:
+  for an administrator that is nearly everything, salaries and accounting
+  included.
+
+  In both modes technical models are closed. Without being listed, the settings of
+  this server, sign-ins, private keys, access profiles and backups stay closed,
+  and users, roles, mail templates, the accounts of other systems and the models
+  that hold rules or code can be read but not changed, without their keys and
+  PIN codes. Business methods, server actions and the ready-made
+  business tools always need a model permission with *Server Actions*.
+* **Allowed networks**: addresses and networks (``203.0.113.7, 10.0.0.0/8``) that
+  may reach the MCP server, the download links and the OAuth requests of the
+  apps; empty for any. The sign-in and consent pages open in the browser of the
+  user and are not limited. Apps in the cloud connect from the addresses of their
+  provider. Behind a reverse proxy, Odoo needs ``proxy_mode`` to see the real
+  address.
 * **Model permissions** (*AI > MCP Server > Model Permissions*): the models MCP
   clients may use, each with Read, Create, Write (also chatter and
   attachments), Delete, Server Actions, the business methods AI apps may call
-  and Secret Fields. Models that are not listed are not available. Tools that
+  and Secret Fields. With *Only the listed models*, the others are not available. Tools that
   no permission allows are not offered. *Add Models* opens many models at once
   (technical models are not offered).
 * **OAuth apps and connected apps**: approve or block several apps, or
@@ -244,6 +271,14 @@ Access
   never with the key or token, and at most a few times a minute per address.
   Old logs and sessions are removed after the number of days you set, however
   many there are.
+* **Requests and answers** can be kept in the log too (off by default): what the
+  app asked and what Odoo answered, for AI administrators only. Passwords, keys,
+  files and the signature of download links are left out and long texts are cut,
+  but the log then holds copies of business data for as long as it is kept.
+* **Answer size**: a tool or resource answer over the limit (200 KB on new
+  databases, 0 for no limit; pictures and files have their own limits) is refused
+  with a message that asks for fewer records or fields, and a change is not
+  kept.
 * **Usage** (*AI > MCP Server > Usage*): calls per user, app, tool and model,
   errors and the slowest calls, as a graph, a pivot table and a list.
 
@@ -252,7 +287,8 @@ Settings
 
 *Settings > General Settings > AI > MCP Server*: turn the server on or off,
 OAuth sign-in, app registration and approval, token and connection lifetimes,
-rate limit and window, records per call, text length in lists, download link
+what AI apps may use, allowed networks, rate limit and window, records per call,
+answer size, text length in lists, requests and answers in the log, download link
 hours, size of the PDF and Office files whose text is read, request size,
 approvals, log retention, the browser origins allowed to call the
 endpoint, and extra instructions sent to the AI apps.
