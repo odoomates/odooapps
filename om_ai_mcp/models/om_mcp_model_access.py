@@ -38,13 +38,20 @@ RIGHTS_OPERATIONS = {
 }
 # models that must be listed to be used, whatever the user may do: the permissions of
 # the AI apps, sign-ins and private keys
-UNLISTED_CLOSED = ('om.mcp.', 'om.access.', 'om.backup.', 'res.session', 'mail.guest', 'mail.ice.server',
-                   'mail.push', 'certificate.key')
-# models that must be listed to be changed: users and their roles, and the models that
-# hold rules or code
-UNLISTED_READ_ONLY = ('res.users', 'res.groups', 'res.role', 'mail.template', 'certificate.',
-                      'gamification.goal.definition', 'approval.rule', 'om.workflow', 'om.restrict.',
-                      'om.user.audit.', 'om.data.remove')
+UNLISTED_CLOSED = ('om.mcp.', 'om.access.', 'om.backup.', 'res.session', 'auth_totp.', 'res.company.ldap',
+                   'mail.guest', 'mail.ice.server', 'mail.push', 'certificate.key', 'account_edi_proxy_client.user',
+                   'l10n_eg_edi.thumb.drive')
+# models that must be listed to be changed: users and their roles, the models that hold
+# rules or code, and the accounts of other systems
+UNLISTED_READ_ONLY = ('res.users', 'res.groups', 'res.role', 'mail.template', 'sms.template', 'certificate.',
+                      'gamification.goal.definition', 'data_recycle.model', 'theme.ir.', 'approval.rule',
+                      'approval.step', 'approval.button', 'approval.delegation', 'om.workflow',
+                      'om.restrict.', 'om.user.audit.', 'om.data.remove', 'om.pen.', 'om.whatsapp.account',
+                      'om.shopify.store', 'om.woocommerce.store', 'om.magento.store', 'om.foodics.backend')
+# keys and codes whose names tell less than those of SECRET_FIELD: kept out of the models
+# that are not listed
+UNLISTED_SECRET_FIELD = re.compile(
+    r'rtoken$|(^|_)pin$|(consumer|device|kiosk|openexchangerates|shared|migration|app)_key')
 
 NO_PROTECTION = {'hidden': frozenset(), 'masked': frozenset(), 'domains': ()}
 
@@ -297,3 +304,8 @@ class OmMcpModelAccess(models.Model):
             return access.active and operation in allowed_operations(access)
         level = self._rights_level()
         return bool(level) and operation in self._rights_operations(model_name, level)
+
+    @api.model
+    def _follows_rights(self, model_name):
+        """Whether the model is not listed and open with the rights of the user."""
+        return bool(self._rights_level()) and model_name not in self._listed_models()

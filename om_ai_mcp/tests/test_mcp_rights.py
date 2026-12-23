@@ -1,8 +1,12 @@
 import json
+import re
+from unittest.mock import patch
 
 from odoo.exceptions import ValidationError
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
 
+from odoo.addons.om_ai_mcp.models import om_ai_tool
+from odoo.addons.om_ai_mcp.models.om_mcp_model_access import UNLISTED_SECRET_FIELD
 from odoo.addons.om_ai_mcp.models.om_mcp_server import McpError
 
 from .common import McpCommon
@@ -96,6 +100,18 @@ class TestMcpRights(McpCommon, TransactionCase):
             'model': 'res.groups', 'record_ids': group.ids, 'values': {'user_ids': [self.mcp_user.id]}}, **admin)[0])
         self.assertFalse(self.env['res.users'].search([('login', '=', 'rogue')]))
         self.assertNotIn(group, self.mcp_user.all_group_ids)
+
+    def test_hidden_keys(self):
+        """Keys and codes stay out of the models that are not listed."""
+        for name, hidden in (('google_calendar_rtoken', True), ('pin', True), ('consumer_key', True),
+                             ('attendance_kiosk_key', True), ('shipping_policy', False), ('url_key', False)):
+            self.assertEqual(bool(UNLISTED_SECRET_FIELD.search(name)), hidden, name)
+        Model = self.env['res.partner'].with_context(om_mcp_test=True)
+        Tool = self.env['om.ai.tool'].with_context(om_mcp_test=True)
+        with patch.object(om_ai_tool, 'UNLISTED_SECRET_FIELD', re.compile('^ref$')):
+            self.assertNotIn('ref', Tool._ai_fields_info(Model))
+            self.Access.create({'model_id': self.env.ref('base.model_res_partner').id, 'perm_read': True})
+            self.assertIn('ref', Tool._ai_fields_info(Model))
 
     def test_limit(self):
         self._param('om_ai_mcp.rights_level', 'delete')

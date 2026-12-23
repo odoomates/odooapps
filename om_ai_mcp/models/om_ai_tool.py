@@ -15,7 +15,7 @@ from odoo.tools.misc import hmac as hmac_sign
 from odoo.addons.om_ai.models.om_ai_tool import IMAGE_MIMETYPES, MAX_TEXT_CHARS, SECRET_FIELD, TEXT_MIMETYPES
 
 from .om_mcp_limit import mask_value
-from .om_mcp_model_access import FORBIDDEN_METHODS, FORBIDDEN_PREFIXES, METHOD_NAME
+from .om_mcp_model_access import FORBIDDEN_METHODS, FORBIDDEN_PREFIXES, METHOD_NAME, UNLISTED_SECRET_FIELD
 from .om_mcp_server import clean_error
 
 # operation each built-in tool needs on its model
@@ -126,8 +126,11 @@ class OmAiTool(models.Model):
         info = super()._ai_fields_info(Model)
         if not self._ai_mcp_context():
             return info
-        if not self.env['om.mcp.model.access']._allows_secret_fields(Model._name):
+        Access = self.env['om.mcp.model.access']
+        if not Access._allows_secret_fields(Model._name):
             info = {name: value for name, value in info.items() if not SECRET_FIELD.search(name)}
+        if Access._follows_rights(Model._name):
+            info = {name: value for name, value in info.items() if not UNLISTED_SECRET_FIELD.search(name)}
         if not self._mcp_protects():
             return info
         return {name: value for name, value in info.items() if self._mcp_field_rule(Model, name) != 'hidden'}

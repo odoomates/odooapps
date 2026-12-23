@@ -240,8 +240,9 @@ Access
 
   In both modes technical models are closed. Without being listed, the settings of
   this server, sign-ins, private keys, access profiles and backups stay closed,
-  and users, roles, mail templates and the models that hold rules or code can be
-  read but not changed. Business methods, server actions and the ready-made
+  and users, roles, mail templates, the accounts of other systems and the models
+  that hold rules or code can be read but not changed, without their keys and
+  PIN codes. Business methods, server actions and the ready-made
   business tools always need a model permission with *Server Actions*.
 * **Allowed networks**: addresses and networks (``203.0.113.7, 10.0.0.0/8``) that
   may reach the MCP server, the download links and the OAuth requests of the

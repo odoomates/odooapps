@@ -42,6 +42,7 @@ as resources and use prompt templates, always with the rights of the user.
     'demo': [
         'demo/om_ai_mcp_demo.xml',
     ],
+    'post_init_hook': 'post_init_hook',
     'installable': True,
     'application': False,
 }
