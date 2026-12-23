@@ -100,6 +100,12 @@ class OmMcpServer(models.AbstractModel):
              'mimeType': 'application/json'},
         ]
         readable = self._mcp_readable_models()
+        Access = self.env['om.mcp.model.access']
+        if Access._rights_level():
+            # everything the user may use can be hundreds of models: only the listed ones
+            # are shown one by one, odoo://models gives them all
+            listed = Access._listed_models()
+            readable = [(name, ops) for name, ops in readable if name in listed]
         names = {model.model: model.name for model in self.env['ir.model'].sudo().search([
             ('model', 'in', [name for name, _ops in readable])])}
         for model_name, _operations in readable:
@@ -149,6 +155,10 @@ class OmMcpServer(models.AbstractModel):
         except (MissingError, ValueError, UserError) as error:
             raise McpError(RESOURCE_NOT_FOUND, 'Resource not found: %s' % (clean_error(error) if error.args else uri),
                            {'uri': uri}, status='tool_error') from None
+        size, limit = self._mcp_answer_size(content.get('text') or '')
+        if limit and size > limit:
+            raise McpError(INVALID_REQUEST, 'The answer is too large (%s KB, at most %s KB)' % (size, limit),
+                           {'uri': uri}, status='tool_error')
         content['uri'] = uri
         return {'contents': [content]}
 

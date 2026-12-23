@@ -260,6 +260,7 @@ class OmAiTool(models.Model):
                 return 'pending', pending
             with self.env.cr.savepoint():
                 result = getattr(self.with_env(self.env), tool.method)(tool, **arguments)
+                self._mcp_check_answer(tool, result)
             return 'success', result
         except AccessError as error:
             return 'denied', {'error': clean_error(error)}
@@ -267,6 +268,19 @@ class OmAiTool(models.Model):
             return 'tool_error', {'error': clean_error(error)}
         except psycopg2.IntegrityError as error:
             return 'tool_error', {'error': clean_error(self._ai_integrity_message(error))}
+
+    def _mcp_check_answer(self, tool, result):
+        """Refuse an answer over the size of the settings. Called in the savepoint
+        of the call: nothing the tool did is kept."""
+        if not self._ai_mcp_context() or self.env.context.get('om_mcp_approved'):
+            return
+        size, limit = self.env['om.mcp.server']._mcp_answer_size(result)
+        if limit and size > limit:
+            text = self.env._('The answer is too large (%(size)s KB, at most %(limit)s KB): ask for fewer records or '
+                              'fields.', size=size, limit=limit)
+            if not tool.read_only:
+                text += ' ' + self.env._('Nothing was changed.')
+            raise ValueError(text)
 
     def _mcp_dry_run(self, arguments):
         """Run the call and undo it: see _ai_trial and the README."""

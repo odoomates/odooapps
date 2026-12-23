@@ -123,6 +123,11 @@ class OmMcpOauthController(Controller):
         params = request.env['ir.config_parameter'].sudo()
         return params.get_bool('om_ai_mcp.enabled') and params.get_bool('om_ai_mcp.oauth_enabled')
 
+    def _network_allowed(self):
+        """The requests apps make themselves come from the networks of the settings;
+        the pages the user opens in the browser are those of Odoo."""
+        return request.env['om.mcp.server']._mcp_network_allowed(request.httprequest.remote_addr)
+
     def _json(self, data, status=200, headers=None):
         return request.make_json_response(data, status=status, headers=(headers or []) + OPEN_CORS)
 
@@ -214,6 +219,8 @@ class OmMcpOauthController(Controller):
     def oauth_register(self, **kwargs):
         if request.httprequest.method == 'OPTIONS':
             return self._preflight()
+        if not self._network_allowed():
+            return self._oauth_error('access_denied', 'Network not allowed', status=403)
         params = request.env['ir.config_parameter'].sudo()
         if not self._oauth_enabled() or not params.get_bool('om_ai_mcp.oauth_registration'):
             return self._oauth_error('access_denied', 'Apps cannot register themselves on this server', status=403)
@@ -477,6 +484,8 @@ class OmMcpOauthController(Controller):
     def oauth_token(self, **params):
         if request.httprequest.method == 'OPTIONS':
             return self._preflight()
+        if not self._network_allowed():
+            return self._oauth_error('access_denied', 'Network not allowed', status=403)
         if not self._oauth_enabled():
             return self._oauth_error('invalid_request', 'OAuth is turned off', status=404)
         if self._token_throttled():
@@ -576,6 +585,8 @@ class OmMcpOauthController(Controller):
     def oauth_revoke(self, **params):
         if request.httprequest.method == 'OPTIONS':
             return self._preflight()
+        if not self._network_allowed():
+            return self._oauth_error('access_denied', 'Network not allowed', status=403)
         if not self._oauth_enabled():
             return self._oauth_error('invalid_request', 'OAuth is turned off', status=404)
         try:

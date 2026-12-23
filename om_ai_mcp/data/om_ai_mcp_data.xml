@@ -13,6 +13,19 @@
             <field name="key">om_ai_mcp.oauth_registration</field>
             <field name="value">True</field>
         </record>
+        <!-- new databases only: the others keep what they allow -->
+        <record id="config_mcp_access_mode" model="ir.config_parameter" forcecreate="False">
+            <field name="key">om_ai_mcp.access_mode</field>
+            <field name="value">rights</field>
+        </record>
+        <record id="config_mcp_rights_level" model="ir.config_parameter" forcecreate="False">
+            <field name="key">om_ai_mcp.rights_level</field>
+            <field name="value">read</field>
+        </record>
+        <record id="config_mcp_max_answer_kb" model="ir.config_parameter" forcecreate="False">
+            <field name="key">om_ai_mcp.max_answer_kb</field>
+            <field name="value">200</field>
+        </record>
     </data>
 
     <record id="ir_cron_om_mcp_log_cleanup" model="ir.cron">
