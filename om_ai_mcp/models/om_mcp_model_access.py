@@ -74,11 +74,11 @@ class OmMcpModelAccess(models.Model):
         help='Also return the fields whose name looks like a secret (password, token, API key...). They are left '
              'out of what AI apps read unless this is ticked.')
     hidden_field_ids = fields.Many2many(
-        'ir.model.fields', 'om_mcp_model_access_hidden_rel', 'access_id', 'field_id',
+        'ir.model.fields', 'om_mcp_model_access_hidden_rel', 'access_id', 'field_id', string='Hidden Fields',
         help='AI apps never see these fields: they are left out of what they read, filter, sort, group and change, '
              'also through related fields and linked records.')
     masked_field_ids = fields.Many2many(
-        'ir.model.fields', 'om_mcp_model_access_masked_rel', 'access_id', 'field_id',
+        'ir.model.fields', 'om_mcp_model_access_masked_rel', 'access_id', 'field_id', string='Masked Fields',
         help='AI apps see that these fields are filled, and the last 4 characters of long texts, never the whole '
              'value. They cannot filter, sort or group on them.')
     record_domain = fields.Char(

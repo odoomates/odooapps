@@ -34,9 +34,9 @@ class OmMcpLimit(models.Model):
     ], string='Applies To', default='all', required=True)
     client_ids = fields.Many2many('om.mcp.oauth.client', 'om_mcp_limit_client_rel', 'limit_id', 'client_id',
                                   string='Apps')
-    user_ids = fields.Many2many('res.users', 'om_mcp_limit_user_rel', 'limit_id', 'user_id',
+    user_ids = fields.Many2many('res.users', 'om_mcp_limit_user_rel', 'limit_id', 'user_id', string='Users',
                                 domain=[('share', '=', False)])
-    group_ids = fields.Many2many('res.groups', 'om_mcp_limit_group_rel', 'limit_id', 'group_id')
+    group_ids = fields.Many2many('res.groups', 'om_mcp_limit_group_rel', 'limit_id', 'group_id', string='Groups')
     read_only = fields.Boolean(help='These connections may only read, whatever the lines say.')
     other_models = fields.Selection([
         ('keep', 'Keep their model permission'),
@@ -145,8 +145,10 @@ class OmMcpLimitLine(models.Model):
     perm_unlink = fields.Boolean(string='Delete')
     perm_method = fields.Boolean(string='Server Actions')
     hidden_field_ids = fields.Many2many('ir.model.fields', 'om_mcp_limit_line_hidden_rel', 'line_id', 'field_id',
+                                        string='Hidden Fields',
                                         help='Hidden from these connections, on top of the model permission.')
     masked_field_ids = fields.Many2many('ir.model.fields', 'om_mcp_limit_line_masked_rel', 'line_id', 'field_id',
+                                        string='Masked Fields',
                                         help='Masked for these connections, on top of the model permission.')
     record_domain = fields.Char(string='Records', help='These connections reach only the records that match.')
 
