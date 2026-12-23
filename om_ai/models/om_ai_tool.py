@@ -3,6 +3,7 @@ import binascii
 import copy
 import json
 import logging
+import re
 
 import psycopg2
 from markupsafe import Markup, escape
@@ -26,6 +27,20 @@ TEXT_MIMETYPES = ('application/json', 'application/xml', 'application/javascript
 IMAGE_MIMETYPES = ('image/png', 'image/jpeg', 'image/gif', 'image/webp')
 MAX_TEXT_CHARS = 100000
 MAX_OFFSET = 10000
+# fields that may hold a password or a key
+SECRET_FIELD = re.compile(r'passw|secret|api_?key|private_?key|access_?key|credential|(^|_)(token|otp|totp)(_|$)',
+                          re.IGNORECASE)
+# a trial call sends no mail, notification or invitation
+TRIAL_CONTEXT = {
+    'om_ai_trial': True,
+    'tracking_disable': True,
+    'mail_notrack': True,
+    'mail_create_nolog': True,
+    'mail_create_nosubscribe': True,
+    'mail_auto_subscribe_no_notify': True,
+    'mail_notify_force_send': False,
+    'no_reset_password': True,
+}
 MAX_FILTER_LEAVES = 50
 MAX_FILTER_DEPTH = 4
 MAX_PATH_LENGTH = 4
@@ -157,6 +172,54 @@ class OmAiTool(models.Model):
         except psycopg2.IntegrityError as error:
             return {'error': self._ai_integrity_message(error)}
 
+    def _ai_argument_problem(self, arguments):
+        """Arguments that are missing or unknown, or None."""
+        self.ensure_one()
+        schema = self._get_parameters()
+        properties = schema.get('properties') or {}
+        missing = [key for key in schema.get('required') or [] if key not in arguments]
+        unknown = [key for key in arguments if key not in properties] \
+            if properties and not self.sudo().server_action_id else []
+        return '; '.join(filter(None, [
+            missing and 'Missing arguments: %s' % ', '.join(missing),
+            unknown and 'Unknown arguments: %s' % ', '.join(unknown),
+        ])) or None
+
+    def _ai_trial_problem(self):
+        """Hook: why the changes of this tool cannot be undone after a trial, or None."""
+        return None
+
+    def _ai_trial(self, arguments):
+        """Run the tool and undo it. No mail, notification or invitation is
+        sent, and what would run after the commit (sending mails, calling
+        webhooks, notifying browsers) is dropped. What the call itself does
+        outside the database is not undone. Errors are raised."""
+        self.ensure_one()
+        tool = self.sudo()
+        runner = self.with_context(**TRIAL_CONTEXT)
+        postcommit = self.env.cr.postcommit
+        callbacks = len(postcommit)
+        data = {key: copy.copy(value) for key, value in postcommit.data.items()}
+        try:
+            with self.env.cr.savepoint() as savepoint:
+                result = getattr(runner, tool.method)(tool, **arguments)
+                # constraints and computed values, then nothing is kept
+                self.env.flush_all()
+                savepoint.close(rollback=True)
+            return dict(result, dry_run=True,
+                        note=self.env._('Nothing was saved: this is what the call would do.'))
+        finally:
+            self._ai_drop_callbacks(postcommit, callbacks, data)
+
+    @staticmethod
+    def _ai_drop_callbacks(callbacks, count, data):
+        """Forget the after-commit work added since the queue held ``count``
+        functions and ``data``."""
+        while len(callbacks) > count:
+            callbacks._funcs.pop()
+        callbacks.data.clear()
+        callbacks.data.update(data)
+
     def _ai_integrity_message(self, error):
         """Readable text of a database constraint error."""
         model = self.env['base']
@@ -237,7 +300,14 @@ class OmAiTool(models.Model):
         if missing:
             raise MissingError(self.env._('Records not found: %s.', ', '.join(map(str, sorted(missing)))))
         records.check_access(operation)
+        self._ai_check_records(records)
         return records
+
+    def _ai_check_records(self, records):
+        """Hook for modules that limit which records of a model the tools may
+        reach. Raise an AccessError to refuse. The record rules of the user
+        always apply."""
+        return True
 
     def _ai_values(self, Model, values, depth=0):
         """Turn simple values of the AI into ORM values. Relations take ids (or a name
@@ -326,6 +396,10 @@ class OmAiTool(models.Model):
         info = Model.fields_get(attributes=['type', 'string', 'relation', 'selection'])
         return {name: value for name, value in info.items() if value['type'] not in SKIPPED_FIELD_TYPES}
 
+    def _ai_query_fields_info(self, Model):
+        """Fields the tools may filter, sort, group and aggregate on."""
+        return self._ai_fields_info(Model)
+
     def _ai_domain(self, Model, filters):
         """The domain of the filters of the AI: conditions combined with AND,
         groups of alternatives (any_of) and negations (not). Every field of a
@@ -393,7 +467,7 @@ class OmAiTool(models.Model):
                     raise ValueError(self.env._('"%(field)s" of %(model)s is not a relation.', field=field.name,
                                                 model=current._name))
                 current = self._ai_path_model(field.comodel_name)
-            if name not in self._ai_fields_info(current):
+            if name not in self._ai_query_fields_info(current):
                 raise ValueError(self.env._('Unknown field "%(field)s" on %(model)s.', field=path, model=Model._name))
             field = current._fields[name]
         return field
@@ -434,8 +508,7 @@ class OmAiTool(models.Model):
         """Whether the read tools list the text fields they cut."""
         return False
 
-    @staticmethod
-    def _ai_display_name(records):
+    def _ai_display_name(self, records):
         """Name of records the user may read, as Odoo shows it: computed as
         superuser, so a related record the user may not read does not fail."""
         return records.sudo().display_name or False
@@ -449,7 +522,7 @@ class OmAiTool(models.Model):
             return self._ai_display_name(value)
         if field.type in ('one2many', 'many2many'):
             readable = value._filtered_access('read')
-            return {'count': len(value), 'first': readable[:5].sudo().mapped('display_name')}
+            return {'count': len(value), 'first': [self._ai_display_name(item) for item in readable[:5]]}
         if field.type == 'datetime':
             return fields.Datetime.to_string(value)
         if field.type == 'date':
@@ -530,7 +603,7 @@ class OmAiTool(models.Model):
         if not 0 <= offset <= MAX_OFFSET:
             raise ValueError(self.env._('offset must be between 0 and %s: add filters to see further.', MAX_OFFSET))
         if order:
-            info = self._ai_fields_info(Model)
+            info = self._ai_query_fields_info(Model)
             name, _sep, direction = str(order).strip().partition(' ')
             stored = Model._fields.get(name)
             if name in info and stored and stored.store:
@@ -557,6 +630,7 @@ class OmAiTool(models.Model):
         if not record:
             raise MissingError(self.env._('Record %s not found.', record_id))
         record.check_access('read')
+        self._ai_check_records(record)
         return self._ai_format(record, self._ai_pick_fields(Model, fields))[0]
 
     def _ai_tool_count_records(self, tool, model, filters=None, group_by=None):
@@ -564,7 +638,7 @@ class OmAiTool(models.Model):
         domain = self._ai_domain(Model, filters)
         if not group_by:
             return {'model': model, 'count': Model.search_count(domain)}
-        info = self._ai_fields_info(Model)
+        info = self._ai_query_fields_info(Model)
         base = str(group_by).split(':')[0]
         if base not in info or not Model._fields[base]._description_groupable(self.env):
             raise ValueError(self.env._('Cannot group by "%s".', group_by))
@@ -579,10 +653,9 @@ class OmAiTool(models.Model):
             result.append({'group': key, 'count': count})
         return {'model': model, 'count': Model.search_count(domain), 'groups': result}
 
-    @staticmethod
-    def _ai_group_key(key):
+    def _ai_group_key(self, key):
         if isinstance(key, models.BaseModel):
-            return {'id': key.id, 'name': key.sudo().display_name} if key else False
+            return {'id': key.id, 'name': self._ai_display_name(key)} if key else False
         if hasattr(key, 'isoformat'):
             return key.isoformat()
         return key
@@ -591,7 +664,7 @@ class OmAiTool(models.Model):
                                    limit=50):
         Model = self._ai_get_model(tool, model)
         domain = self._ai_domain(Model, filters)
-        info = self._ai_fields_info(Model)
+        info = self._ai_query_fields_info(Model)
         if isinstance(group_by, str):
             group_by = [group_by]
         group_by = list(group_by or [])[:3]
@@ -646,20 +719,60 @@ class OmAiTool(models.Model):
         if len(records) > limit:
             raise ValueError(self.env._('At most %s records per call.', limit))
         created = Model.create([self._ai_values(Model, vals) for vals in records])
-        return {'model': model, 'created': [{'id': rec.id, 'display_name': rec.display_name} for rec in created]}
+        names = list(dict.fromkeys(name for row in records for name in row))
+        self._ai_created(tool, created, names)
+        if self.env.context.get('om_ai_trial'):
+            info = self._ai_fields_info(Model)
+            rows = self._ai_format(created, [name for name in names if name in info])
+            return {'model': model, 'would_create': [dict(row, id=False) for row in rows]}
+        return {'model': model, 'created': [{'id': rec.id, 'display_name': self._ai_display_name(rec)}
+                                            for rec in created]}
 
     def _ai_tool_update_records(self, tool, model, record_ids, values):
         Model = self._ai_get_model(tool, model, 'write')
         records = self._ai_browse(Model, record_ids, 'write')
-        records.write(self._ai_values(Model, values))
-        return {'model': model, 'updated': [{'id': rec.id, 'display_name': rec.display_name} for rec in records]}
+        vals = self._ai_values(Model, values)
+        if self.env.context.get('om_ai_trial'):
+            return {'model': model, 'would_update': self._ai_try_update(records, vals)}
+        journal = self.env['om.ai.change']
+        before = journal._snapshot(records, vals)
+        records.write(vals)
+        journal._log_update(tool, records, values, before)
+        return {'model': model, 'updated': [{'id': rec.id, 'display_name': self._ai_display_name(rec)}
+                                            for rec in records]}
 
     def _ai_tool_delete_records(self, tool, model, record_ids):
         Model = self._ai_get_model(tool, model, 'unlink')
         records = self._ai_browse(Model, record_ids, 'unlink')
-        deleted = [{'id': rec.id, 'display_name': rec.display_name} for rec in records]
+        deleted = [{'id': rec.id, 'display_name': self._ai_display_name(rec)} for rec in records]
+        if self.env.context.get('om_ai_trial'):
+            records.unlink()
+            return {'model': model, 'would_delete': deleted}
+        journal = self.env['om.ai.change']
+        rows = journal._prepare_delete(tool, records)
         records.unlink()
+        journal.sudo().create(rows)
         return {'model': model, 'deleted': deleted}
+
+    def _ai_try_update(self, records, vals):
+        """Write on the records and return what changed."""
+        info = self._ai_fields_info(records)
+        names = [name for name in vals if name in info]
+        before = {row['id']: row for row in self._ai_format(records, names)}
+        records.write(vals)
+        self.env.flush_all()
+        changes = []
+        for row in self._ai_format(records, names):
+            old = before[row['id']]
+            changed = {name: {'old': old[name], 'new': row[name]} for name in names if old[name] != row[name]}
+            changes.append({'id': row['id'], 'display_name': row['display_name'], 'changes': changed})
+        return changes
+
+    def _ai_created(self, tool, records, names):
+        """Check the records a tool created and keep them in the AI changes."""
+        self._ai_check_records(records)
+        if not self.env.context.get('om_ai_trial'):
+            self.env['om.ai.change']._log_create(tool, records, names)
 
     def _ai_tool_post_message(self, tool, model, record_id, body, kind='note'):
         Model = self._ai_get_model(tool, model, 'post')
@@ -703,7 +816,9 @@ class OmAiTool(models.Model):
             raise MissingError(self.env._('Attachment %s not found.', attachment_id))
         attachment.check_access('read')
         if attachment.res_model:
-            self._ai_get_model(tool, attachment.res_model)
+            Model = self._ai_get_model(tool, attachment.res_model)
+            if attachment.res_id:
+                self._ai_check_records(Model.browse(attachment.res_id))
         result = self._ai_attachment_info(attachment)
         if attachment.type == 'url':
             result['url'] = attachment.url
