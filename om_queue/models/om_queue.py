@@ -14,6 +14,7 @@ RECENT_DEFAULT = 6
 
 class OmQueue(models.Model):
     _name = 'om.queue'
+    _inherit = ['om.screen.media.mixin']
     _description = "Queue"
     _order = 'sequence, id'
 
@@ -57,6 +58,7 @@ class OmQueue(models.Model):
     voice_lang = fields.Selection(
         '_get_lang_selection', string="Voice Language", default=lambda self: self.env.lang or 'en_US',
         help="The language of the spoken calls and of the texts of the display.")
+    media_ids = fields.One2many('om.queue.media', 'queue_id', string="Images and Videos")
     # figures
     waiting_count = fields.Integer(string="Waiting", compute='_compute_counts')
     today_count = fields.Integer(string="Tokens Today", compute='_compute_counts')
@@ -137,7 +139,7 @@ class OmQueue(models.Model):
         for queue in self.browse(pending).exists():
             # only numbers and counter names: anyone with the link of the display reads this
             self.env['bus.bus']._sendone(queue.access_token, 'om_queue', {
-                'queue_id': queue.id, 'calls': pending[queue.id],
+                'queue_id': queue.id, 'screen_id': queue.id, 'calls': pending[queue.id],
             })
 
     # ------------------------------------------------------------------
@@ -218,7 +220,7 @@ class OmQueue(models.Model):
         waiting = dict(Token._read_group(domain & Domain('state', '=', 'waiting'), ['service_id'], ['__count']))
         lang_env = queue.with_context(lang=queue.voice_lang or 'en_US').env
         return {
-            'queue': {
+            'screen': {
                 'id': queue.id,
                 'name': queue.with_env(lang_env).name,
                 'company': queue.company_id.name,
@@ -238,6 +240,8 @@ class OmQueue(models.Model):
                 for service in queue.service_ids if service.active
             ],
             'waiting_total': sum(waiting.values()),
+            'media': queue._media_values(
+                queue.media_ids, f"/queue/{queue.id}/display/{queue.access_token}/media"),
             'now': fields.Datetime.to_string(fields.Datetime.now()),
         }
 

@@ -1,0 +1,78 @@
+.o_om_media_panel {
+    position: relative;
+    overflow: hidden;
+    background-color: #000000;
+}
+
+.o_om_media_item {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    pointer-events: none;
+    animation: o_om_media_appear 0.8s ease-out;
+
+    &.o_om_media_contain {
+        object-fit: contain;
+    }
+    &.o_om_media_cover {
+        object-fit: cover;
+    }
+}
+
+@keyframes o_om_media_appear {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+// the main part of the screen holds the panel and .o_om_media_numbers, side by side
+.o_om_media_side {
+    .o_om_media_panel {
+        flex: 0 0 auto;
+        min-width: 0;
+        min-height: 0;
+        border-radius: 1vw;
+    }
+    .o_om_media_numbers {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 0;
+    }
+    @each $share in (40, 50, 60, 70) {
+        &.o_om_media_share_#{$share} .o_om_media_panel {
+            width: $share * 1%;
+        }
+    }
+    &.o_om_media_on_right .o_om_media_panel {
+        order: 2;
+    }
+}
+
+.o_om_media_full {
+    &.o_om_media_playing .o_om_media_panel {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    &.o_om_media_playing .o_om_media_numbers {
+        display: none;
+    }
+    // it goes on playing behind the numbers: the same video is there when they leave
+    &.o_om_media_calling .o_om_media_panel {
+        position: fixed;
+        inset: 0;
+        visibility: hidden;
+    }
+}
+
+@media (max-aspect-ratio: 1/1) {
+    .o_om_media_side {
+        .o_om_media_panel {
+            width: 100% !important;
+        }
+        @each $share in (40, 50, 60, 70) {
+            &.o_om_media_share_#{$share} .o_om_media_panel {
+                height: $share * 1%;
+            }
+        }
+    }
+}

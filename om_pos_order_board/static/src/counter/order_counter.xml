@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_pos_order_board.Counter">
+        <div class="o_om_order_counter h-100 overflow-auto p-3">
+            <div t-if="!this.state.data" class="text-center text-muted p-5">
+                There is no order board yet. A Point of Sale administrator adds them in Point of Sale, Configuration,
+                Order Boards.
+            </div>
+            <t t-else="">
+                <t t-set="data" t-value="this.state.data"/>
+                <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                    <h2 class="mb-0">Ready to hand out</h2>
+                    <select t-if="this.state.boards.length > 1" class="form-select w-auto"
+                            t-on-change="(ev) => this.openBoard(ev.target.value)">
+                        <option t-foreach="this.state.boards" t-as="board" t-key="board.id" t-att-value="board.id"
+                                t-att-selected="board.id === data.board.id" t-out="board.name"/>
+                    </select>
+                    <span t-else="" class="fs-4 text-muted" t-out="data.board.name"/>
+                    <span class="text-muted ms-auto">Tap an order when the customer has it</span>
+                </div>
+                <div t-if="!data.ready.length" class="o_om_order_counter_empty">No order is ready</div>
+                <div class="o_om_order_counter_tiles">
+                    <div t-foreach="data.ready" t-as="order" t-key="order.id" class="o_om_order_counter_tile">
+                        <button type="button" class="o_om_order_counter_collect" t-att-disabled="this.state.busy"
+                                t-on-click="() => this.act('collect_order', order)">
+                            <b t-out="order.number"/>
+                            <span t-out="order.service"/>
+                            <small><t t-out="this.minutes(order)"/> min</small>
+                        </button>
+                        <button type="button" class="btn btn-link" t-att-disabled="this.state.busy"
+                                t-on-click="() => this.act('call_order', order)">
+                            <i class="oi" data-icon="campaign"/> Call again
+                        </button>
+                    </div>
+                </div>
+                <t t-if="data.preparing.length">
+                    <h3 class="mt-4">Preparing</h3>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span t-foreach="data.preparing" t-as="order" t-key="order.id" class="o_om_order_counter_small"
+                              t-out="order.number"/>
+                    </div>
+                </t>
+                <t t-if="data.collected.length">
+                    <h3 class="mt-4">Just collected</h3>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button t-foreach="data.collected" t-as="order" t-key="order.id" type="button"
+                                title="Put it back" class="btn btn-secondary" t-att-disabled="this.state.busy"
+                                t-on-click="() => this.act('restore_order', order)">
+                            <i class="oi" data-icon="undo"/> <t t-out="order.number"/>
+                        </button>
+                    </div>
+                </t>
+            </t>
+        </div>
+    </t>
+
+</templates>

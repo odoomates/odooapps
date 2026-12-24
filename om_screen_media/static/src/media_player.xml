@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_screen_media.MediaPlayer">
+        <div class="o_om_media_panel">
+            <MediaItem t-key="this.current.key + '/' + this.state.run"
+                item="this.current"
+                alone="this.props.items.length === 1"
+                sound="this.props.sound"
+                quiet="this.props.quiet"
+                fit="this.props.fit"
+                onDone="() => this.next()"
+                onWorks="() => this.onWorks()"
+                onFail="() => this.onFail()"/>
+        </div>
+    </t>
+
+    <t t-name="om_screen_media.MediaItem">
+        <img t-if="this.item.type === 'image'" class="o_om_media_item" t-att-class="'o_om_media_' + this.props.fit"
+             t-att-src="this.item.url" alt="" t-on-load="() => this.props.onWorks()" t-on-error="() => this.fail()"/>
+        <video t-elif="this.item.type === 'video'" t-ref="this.mediaRef" class="o_om_media_item"
+               t-att-class="'o_om_media_' + this.props.fit" t-att-src="this.item.url" t-att-loop="this.props.alone"
+               muted="muted" playsinline="playsinline" preload="auto" t-on-timeupdate="() => this.onTimeUpdate()"
+               t-on-ended="() => this.finish()" t-on-error="() => this.fail()"/>
+        <iframe t-else="" t-ref="this.mediaRef" class="o_om_media_item" t-att-src="this.youtubeUrl" title="YouTube"
+                allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"
+                t-on-load="() => this.onYoutubeLoad()"/>
+    </t>
+
+</templates>

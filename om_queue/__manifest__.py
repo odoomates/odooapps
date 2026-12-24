@@ -8,7 +8,7 @@
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
-    'depends': ['mail', 'web'],
+    'depends': ['mail', 'web', 'om_screen_media'],
     'data': [
         'security/om_queue_groups.xml',
         'security/ir.access.csv',
@@ -16,6 +16,7 @@
         'views/om_queue_token_views.xml',
         'views/om_queue_service_views.xml',
         'views/om_queue_counter_views.xml',
+        'views/om_queue_media_views.xml',
         'views/om_queue_views.xml',
         'views/om_queue_menus.xml',
         'views/om_queue_display_templates.xml',
@@ -25,11 +26,9 @@
     ],
     'assets': {
         'web.assets_backend': [
-            'om_queue/static/src/sounds.js',
             'om_queue/static/src/backend/**/*',
         ],
         'web.assets_frontend': [
-            'om_queue/static/src/sounds.js',
             'om_queue/static/src/display/**/*',
         ],
     },

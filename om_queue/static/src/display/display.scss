@@ -254,6 +254,80 @@ body.o_om_queue_display_body {
     text-align: center;
 }
 
+// the numbers next to the images and videos, or alone: the wrapper is there for the media only
+.o_om_queue_display_numbers {
+    display: contents;
+}
+
+.o_om_media_side .o_om_queue_display_numbers {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5vw;
+    font-size: 0.8em;
+
+    .o_om_queue_display_now {
+        flex: 0 1 auto;
+        min-height: 0;
+        overflow: hidden;
+    }
+    .o_om_queue_display_hero {
+        flex-direction: column;
+        gap: 1vw;
+        padding: 1.5vw;
+    }
+    .o_om_queue_display_arrow {
+        display: none;
+    }
+    .o_om_queue_display_others {
+        grid-template-columns: 1fr;
+    }
+    .o_om_queue_display_hero_number {
+        font-size: 5.5em;
+    }
+    // a box that does not fit goes to a second column, out of sight, instead of being cut
+    .o_om_queue_display_side {
+        flex: 1 1 0;
+        flex-wrap: wrap;
+        overflow: hidden;
+    }
+    .o_om_queue_display_box {
+        position: relative;
+        width: 100%;
+        padding: 1vw 1.5vw;
+    }
+    .o_om_queue_display_total {
+        position: absolute;
+        top: 0.8vw;
+        right: 1.5vw;
+        font-size: 2em;
+    }
+}
+
+.o_om_media_full.o_om_media_playing {
+    .o_om_queue_display_header {
+        display: none;
+    }
+    .o_om_queue_display_main {
+        padding: 0;
+    }
+}
+
+.o_om_media_playing .o_om_queue_display_sound {
+    bottom: 11vw;
+}
+
+.o_om_queue_display_line {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2vw;
+    padding: 0.8vw 2vw;
+    background-color: $om-queue-panel;
+    font-size: 2em;
+    white-space: nowrap;
+}
+
 // a display in portrait, or a phone checking the screen
 @media (max-aspect-ratio: 1/1) {
     .o_om_queue_display {
@@ -264,5 +338,8 @@ body.o_om_queue_display_body {
     }
     .o_om_queue_display_side {
         flex: 0 0 auto;
+    }
+    .o_om_media_side .o_om_queue_display_side {
+        flex: 1 1 0;
     }
 }

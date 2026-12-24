@@ -98,6 +98,27 @@
                                         confirm="The displays with the current link stop showing the queue. Continue?"/>
                             </div>
                         </page>
+                        <page string="Media" name="media">
+                            <group>
+                                <group>
+                                    <field name="media_layout" widget="radio"/>
+                                </group>
+                                <group invisible="media_layout == 'none'">
+                                    <field name="media_position" invisible="media_layout != 'side'" widget="radio"
+                                           options="{'horizontal': True}"/>
+                                    <field name="media_share" invisible="media_layout != 'side'" widget="radio"
+                                           options="{'horizontal': True}"/>
+                                    <field name="media_return" invisible="media_layout != 'full'"/>
+                                    <field name="media_fit"/>
+                                    <field name="media_sound"/>
+                                </group>
+                            </group>
+                            <field name="media_ids" invisible="media_layout == 'none'" context="{'default_queue_id': id}"/>
+                            <div class="text-muted" invisible="media_layout == 'none'">
+                                Uploaded videos are the safest choice for a waiting room: YouTube needs the internet
+                                and can show advertisements. A change is on the screen within half a minute.
+                            </div>
+                        </page>
                     </notebook>
                 </sheet>
             </form>
