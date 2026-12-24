@@ -3,9 +3,11 @@ import re
 
 from odoo import api, models
 from odoo.exceptions import AccessError, UserError
+from odoo.fields import Domain
 from odoo.tools import html2plaintext
 
 from odoo.addons.om_ai.models.om_ai_chat_job import markdown_to_html
+from odoo.addons.om_ai.models.om_ai_privacy_rule import mask_value
 
 _logger = logging.getLogger(__name__)
 
@@ -55,11 +57,16 @@ class OmAiFieldEngine(models.AbstractModel):
     @api.model
     def _format_value(self, records, field):
         """Text of the value of ``field`` on ``records`` for a prompt."""
+        Tool = self.env['om.ai.tool']
+        rule = Tool._ai_field_rule(records, field.name)
+        if rule == 'hidden':
+            return ''
         values = []
         for record in records[:MAX_RELATED]:
             value = record[field.name]
             if field.type in ('many2one', 'one2many', 'many2many'):
-                text = ', '.join(name for name in value[:MAX_RELATED].mapped('display_name') if name)
+                names = (linked.display_name and Tool._ai_display_name(linked) for linked in value[:MAX_RELATED])
+                text = ', '.join(name for name in names if name)
             elif field.type == 'selection':
                 text = dict(field._description_selection(self.env)).get(value) or ''
             elif field.type == 'html':
@@ -70,12 +77,15 @@ class OmAiFieldEngine(models.AbstractModel):
                 text = ''
             else:
                 text = str(value)
+            if not rule:
+                text = Tool._ai_without_private(record, field, text)
             if text:
-                values.append(text)
+                values.append(mask_value(field, text) if rule else text)
         return ', '.join(values)[:MAX_VALUE_CHARS]
 
     @api.model
     def _resolve(self, record, path):
+        Tool = self.env['om.ai.tool']
         current = record
         names = path.split('.')
         for index, name in enumerate(names):
@@ -86,9 +96,11 @@ class OmAiFieldEngine(models.AbstractModel):
                 return ''
             if index == len(names) - 1:
                 return self._format_value(current, field)
-            if not field.relational:
+            if not field.relational or Tool._ai_field_rule(current, name):
                 return ''
             current = current[:MAX_RELATED].mapped(name)
+            if Tool._ai_protection_all():
+                current = current[:MAX_RELATED].filtered(Tool._ai_in_privacy_filter)
         return ''
 
     @api.model
@@ -103,7 +115,13 @@ class OmAiFieldEngine(models.AbstractModel):
     def _candidates(self, field, relation_domain=None):
         """Names of the records a many2one may take, or None when there are too many to list."""
         Comodel = self.env[field.comodel_name]
-        domain = relation_domain or []
+        Tool = self.env['om.ai.tool']
+        if Tool._ai_names_protected(Comodel):
+            return None
+        domain = Domain(relation_domain or [])
+        scope = Tool._ai_scope(Comodel)
+        if scope is not None:
+            domain &= scope
         records = Comodel.search(domain, limit=MAX_CANDIDATES + 1)
         if len(records) > MAX_CANDIDATES:
             return None
@@ -222,6 +240,9 @@ class OmAiFieldEngine(models.AbstractModel):
         result = {'filled': 0, 'skipped': 0, 'errors': []}
         if not records or not field_records:
             return result
+        paused = self.env['om.ai']._ai_pause_message()
+        if paused:
+            return dict(result, skipped=len(records), errors=[paused])
         model_fields = [(records._fields[f.name], f) for f in field_records if f.name in records._fields]
         for record in records:
             targets = [(field, irf) for field, irf in model_fields if overwrite or self._is_empty(record, field)]
@@ -249,6 +270,10 @@ class OmAiFieldEngine(models.AbstractModel):
 
     @api.model
     def _ask(self, record, targets, prompt, instructions, purpose, ai_model, relation_domain=None):
+        Tool = self.env['om.ai.tool']
+        if Tool._ai_model_blocked(record._name):
+            raise UserError(self.env._('A privacy rule keeps "%s" away from the AI.', record._description))
+        Tool._ai_check_records(record)
         properties, metas, labels = {}, {}, {}
         for field, irf in targets:
             label = irf.field_description or field.string

@@ -53,15 +53,21 @@ class OmAiFieldJob(models.Model):
             self.env.ref('om_ai_fields.ir_cron_om_ai_field_jobs').sudo()._trigger()
         return jobs
 
+    def _pending_domain(self):
+        """The records to fill now: those of a company whose AI is paused wait."""
+        return [('state', '=', 'pending'), ('company_id', 'not in', self.env['om.ai']._ai_paused_companies().ids)]
+
     def _cron_process(self):
-        jobs = self.search([('state', '=', 'pending')], limit=BATCH)
+        jobs = self.search(self._pending_domain(), limit=BATCH)
         Cron = self.env['ir.cron']
         Cron._commit_progress(remaining=len(jobs))
         for job in jobs:
-            job._process()
+            # paused since the batch was picked: the record waits
+            if job.company_id not in self.env['om.ai']._ai_paused_companies():
+                job._process()
             if not Cron._commit_progress(1):
                 break
-        if self.search_count([('state', '=', 'pending')], limit=1):
+        if self.search_count(self._pending_domain(), limit=1):
             self.env.ref('om_ai_fields.ir_cron_om_ai_field_jobs')._trigger()
         else:
             self.search([('state', '=', 'done'),

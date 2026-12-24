@@ -364,6 +364,9 @@ class OmAiField(models.Model):
     @api.model
     def _cron_fill_empty(self):
         """Queue the empty values of the AI fields filled on a schedule."""
+        if self.env['om.ai']._ai_pause_message():
+            # the next runs find them: no need to let the queue grow
+            return
         Job = self.env['om.ai.field.job']
         for ai_field in self.search([('trigger_cron', '=', True), ('field_id', '!=', False)]):
             remaining = ai_field._remaining_today()
