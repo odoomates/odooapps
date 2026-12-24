@@ -24,6 +24,22 @@ class DocumentsVersion(models.Model):
         for version in self:
             version.file_size_human = human_size(version.file_size)
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        versions = super().create(vals_list)
+        versions._check_attachment_access()
+        return versions
+
+    def write(self, vals):
+        result = super().write(vals)
+        if 'attachment_id' in vals:
+            self._check_attachment_access()
+        return result
+
+    def _check_attachment_access(self):
+        """ Whoever reads the version sees its file: only a file the user reads is set. """
+        self.attachment_id.check_access('read')
+
     def action_restore(self):
         self.ensure_one()
         self.document_id.check_access('write')

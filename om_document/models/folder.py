@@ -60,10 +60,11 @@ class DocumentsFolder(models.Model):
                                       string='Read Groups')
     write_group_ids = fields.Many2many('res.groups', 'om_documents_folder_write_group_rel', 'folder_id',
                                        'group_id', string='Write Groups')
+    # text domains, for the client only: as lists, each change of the groups of a user would search the folders
     read_user_ids = fields.Many2many('res.users', 'om_documents_folder_read_user_rel', 'folder_id', 'user_id',
-                                     string='Read Users', domain=[('share', '=', False)])
+                                     string='Read Users', domain="[('share', '=', False)]")
     write_user_ids = fields.Many2many('res.users', 'om_documents_folder_write_user_rel', 'folder_id', 'user_id',
-                                      string='Write Users', domain=[('share', '=', False)])
+                                      string='Write Users', domain="[('share', '=', False)]")
 
     # access in effect, inherited included: read by the access rules
     eff_access_internal = fields.Selection(
