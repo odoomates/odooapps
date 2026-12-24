@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <!-- folders: the access in effect, their owner -->
+
+    <record id="om_documents_folder_rule_read" model="ir.rule">
+        <field name="name">Document folders: read</field>
+        <field name="model_id" ref="model_om_documents_folder"/>
+        <field name="domain_force">['|', '|', '|', '|', '|',
+            ('owner_id', '=', user.id),
+            ('eff_access_internal', 'in', ['view', 'edit']),
+            ('eff_read_group_ids', 'in', user.groups_id.ids),
+            ('eff_read_user_ids', 'in', user.id),
+            ('eff_write_group_ids', 'in', user.groups_id.ids),
+            ('eff_write_user_ids', 'in', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_documents_user'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="om_documents_folder_rule_write" model="ir.rule">
+        <field name="name">Document folders: edit</field>
+        <field name="model_id" ref="model_om_documents_folder"/>
+        <field name="domain_force">['|', '|', '|',
+            ('owner_id', '=', user.id),
+            ('eff_access_internal', '=', 'edit'),
+            ('eff_write_group_ids', 'in', user.groups_id.ids),
+            ('eff_write_user_ids', 'in', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_documents_user'))]"/>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="om_documents_folder_rule_manager" model="ir.rule">
+        <field name="name">Document folders: administrator, all but the private ones of the others</field>
+        <field name="model_id" ref="model_om_documents_folder"/>
+        <field name="domain_force">[('private_user_id', 'in', [False, user.id])]</field>
+        <field name="groups" eval="[(4, ref('group_documents_manager'))]"/>
+    </record>
+
+    <record id="om_documents_folder_company_rule" model="ir.rule">
+        <field name="name">Document folders: multi-company</field>
+        <field name="model_id" ref="model_om_documents_folder"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <!-- documents: the access to their folder, their owner -->
+
+    <record id="om_documents_document_rule_read" model="ir.rule">
+        <field name="name">Documents: read</field>
+        <field name="model_id" ref="model_om_documents_document"/>
+        <field name="domain_force">['|', '|', '|', '|', '|', '|',
+            ('owner_id', '=', user.id),
+            ('folder_id.owner_id', '=', user.id),
+            ('folder_id.eff_access_internal', 'in', ['view', 'edit']),
+            ('folder_id.eff_read_group_ids', 'in', user.groups_id.ids),
+            ('folder_id.eff_read_user_ids', 'in', user.id),
+            ('folder_id.eff_write_group_ids', 'in', user.groups_id.ids),
+            ('folder_id.eff_write_user_ids', 'in', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_documents_user'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="om_documents_document_rule_create" model="ir.rule">
+        <field name="name">Documents: create in the folders edited</field>
+        <field name="model_id" ref="model_om_documents_document"/>
+        <field name="domain_force">['|', '|', '|',
+            ('folder_id.owner_id', '=', user.id),
+            ('folder_id.eff_access_internal', '=', 'edit'),
+            ('folder_id.eff_write_group_ids', 'in', user.groups_id.ids),
+            ('folder_id.eff_write_user_ids', 'in', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_documents_user'))]"/>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="om_documents_document_rule_write" model="ir.rule">
+        <field name="name">Documents: edit</field>
+        <field name="model_id" ref="model_om_documents_document"/>
+        <field name="domain_force">['|', '|', '|', '|',
+            ('owner_id', '=', user.id),
+            ('folder_id.owner_id', '=', user.id),
+            ('folder_id.eff_access_internal', '=', 'edit'),
+            ('folder_id.eff_write_group_ids', 'in', user.groups_id.ids),
+            ('folder_id.eff_write_user_ids', 'in', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_documents_user'))]"/>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="om_documents_document_rule_manager" model="ir.rule">
+        <field name="name">Documents: administrator, all but the private ones of the others</field>
+        <field name="model_id" ref="model_om_documents_document"/>
+        <field name="domain_force">[('folder_id.private_user_id', 'in', [False, user.id])]</field>
+        <field name="groups" eval="[(4, ref('group_documents_manager'))]"/>
+    </record>
+
+    <record id="om_documents_document_company_rule" model="ir.rule">
+        <field name="name">Documents: multi-company</field>
+        <field name="model_id" ref="model_om_documents_document"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <!-- versions: the access to their document -->
+
+    <record id="om_documents_version_rule_read" model="ir.rule">
+        <field name="name">Document versions: read</field>
+        <field name="model_id" ref="model_om_documents_version"/>
+        <field name="domain_force">['|', '|', '|', '|', '|', '|',
+            ('document_id.owner_id', '=', user.id),
+            ('document_id.folder_id.owner_id', '=', user.id),
+            ('document_id.folder_id.eff_access_internal', 'in', ['view', 'edit']),
+            ('document_id.folder_id.eff_read_group_ids', 'in', user.groups_id.ids),
+            ('document_id.folder_id.eff_read_user_ids', 'in', user.id),
+            ('document_id.folder_id.eff_write_group_ids', 'in', user.groups_id.ids),
+            ('document_id.folder_id.eff_write_user_ids', 'in', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_documents_user'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="om_documents_version_rule_write" model="ir.rule">
+        <field name="name">Document versions: edit</field>
+        <field name="model_id" ref="model_om_documents_version"/>
+        <field name="domain_force">['|', '|', '|', '|',
+            ('document_id.owner_id', '=', user.id),
+            ('document_id.folder_id.owner_id', '=', user.id),
+            ('document_id.folder_id.eff_access_internal', '=', 'edit'),
+            ('document_id.folder_id.eff_write_group_ids', 'in', user.groups_id.ids),
+            ('document_id.folder_id.eff_write_user_ids', 'in', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_documents_user'))]"/>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <record id="om_documents_version_rule_manager" model="ir.rule">
+        <field name="name">Document versions: administrator, all but the private ones of the others</field>
+        <field name="model_id" ref="model_om_documents_version"/>
+        <field name="domain_force">[('document_id.folder_id.private_user_id', 'in', [False, user.id])]</field>
+        <field name="groups" eval="[(4, ref('group_documents_manager'))]"/>
+    </record>
+
+    <record id="om_documents_version_company_rule" model="ir.rule">
+        <field name="name">Document versions: multi-company</field>
+        <field name="model_id" ref="model_om_documents_version"/>
+        <field name="domain_force">['|', ('document_id.company_id', '=', False), ('document_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+    <!-- shares and their log: the shares of the user -->
+
+    <record id="om_documents_share_rule_user" model="ir.rule">
+        <field name="name">Document shares: own shares</field>
+        <field name="model_id" ref="model_om_documents_share"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_documents_user'))]"/>
+    </record>
+
+    <record id="om_documents_share_rule_manager" model="ir.rule">
+        <field name="name">Document shares: administrator, all the shares</field>
+        <field name="model_id" ref="model_om_documents_share"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_documents_manager'))]"/>
+    </record>
+
+    <record id="om_documents_share_company_rule" model="ir.rule">
+        <field name="name">Document shares: multi-company</field>
+        <field name="model_id" ref="model_om_documents_share"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="om_documents_share_log_rule_user" model="ir.rule">
+        <field name="name">Document share log: own shares</field>
+        <field name="model_id" ref="model_om_documents_share_log"/>
+        <field name="domain_force">[('share_id.create_uid', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_documents_user'))]"/>
+    </record>
+
+    <record id="om_documents_share_log_rule_manager" model="ir.rule">
+        <field name="name">Document share log: administrator, all the shares</field>
+        <field name="model_id" ref="model_om_documents_share_log"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_documents_manager'))]"/>
+    </record>
+
+    <record id="om_documents_share_log_company_rule" model="ir.rule">
+        <field name="name">Document share log: multi-company</field>
+        <field name="model_id" ref="model_om_documents_share_log"/>
+        <field name="domain_force">[('share_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+    <!-- document types -->
+
+    <record id="om_documents_type_company_rule" model="ir.rule">
+        <field name="name">Document types: multi-company</field>
+        <field name="model_id" ref="model_om_documents_type"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+
+</odoo>
