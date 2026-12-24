@@ -12,7 +12,7 @@ search, read, count and aggregate records, create, update and delete them, post 
 read and attach files, and run server actions. They also read records, printed reports and files
 as resources and use prompt templates, always with the rights of the user.
 """,
-    'author': 'Odoo Mates',
+    'author': 'Odoo Mates, Odoo Mates AI Team',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
