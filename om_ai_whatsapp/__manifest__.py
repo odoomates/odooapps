@@ -1,6 +1,6 @@
 {
     'name': 'WhatsApp AI Sales Assistant',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Sales/Sales',
     'summary': 'AI sales assistant on WhatsApp: answers product, price and stock questions, builds quotations, '
                'sends the quotation PDF and an online payment link, order and delivery status, invoices after '

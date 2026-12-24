@@ -1,6 +1,6 @@
 {
     'name': 'AI Fields - Fill Fields with Your Own AI',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Productivity',
     'summary': 'AI fields on any model: a prompt with record values fills a text, selection, many2one, boolean or '
                'number field on demand, when other fields change or on a schedule, and a server action '
