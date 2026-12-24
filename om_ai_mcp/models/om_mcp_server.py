@@ -1,9 +1,9 @@
+import ipaddress
 import json
 import re
 
 from odoo import api, models
 from odoo.modules.module import get_manifest
-
 
 PROTOCOL_VERSIONS = ('2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05')
 LATEST_VERSION = PROTOCOL_VERSIONS[0]
@@ -44,6 +44,18 @@ def clean_error(error):
     return text.strip()[:ERROR_MAX] or 'Error'
 
 
+def parse_networks(text):
+    """(networks, invalid entries) of a list of addresses and networks separated
+    by commas, spaces or lines."""
+    networks, invalid = [], []
+    for item in (text or '').replace(',', ' ').split():
+        try:
+            networks.append(ipaddress.ip_network(item, strict=False))
+        except ValueError:
+            invalid.append(item)
+    return networks, invalid
+
+
 class McpError(Exception):
     """A JSON-RPC error to send back to the client."""
 
@@ -81,6 +93,33 @@ class OmMcpServer(models.AbstractModel):
         if others:
             text += ' The user may also work in: %s.' % others
         return text
+
+    @api.model
+    def _mcp_network_allowed(self, address):
+        """Whether the address may reach the MCP server: any address when no
+        network is set, none when no entry of the list is valid."""
+        text = self.env['ir.config_parameter'].sudo().get_str('om_ai_mcp.allowed_networks')
+        if not (text or '').strip():
+            return True
+        try:
+            ip = ipaddress.ip_address(address or '')
+        except ValueError:
+            return False
+        # an IPv4 address seen through an IPv6 socket
+        ip = getattr(ip, 'ipv4_mapped', None) or ip
+        return any(ip in network for network in parse_networks(text)[0])
+
+    @api.model
+    def _mcp_answer_size(self, result):
+        """(size, limit) in KB of an answer, without its pictures and files, that
+        have their own limits. A limit of 0 is no limit."""
+        limit = max(0, self.env['ir.config_parameter'].sudo().get_int('om_ai_mcp.max_answer_kb', 0))
+        if not limit:
+            return 0, 0
+        if isinstance(result, dict):
+            result = {key: value for key, value in result.items() if key not in ('image', 'blob')}
+        text = result if isinstance(result, str) else json.dumps(result, ensure_ascii=False, default=str)
+        return -(-len(text.encode()) // 1024), limit
 
     @api.model
     def _mcp_capabilities(self):
