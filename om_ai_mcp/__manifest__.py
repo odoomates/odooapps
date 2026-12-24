@@ -1,6 +1,6 @@
 {
     'name': 'MCP Server - Odoo for AI Apps',
-    'version': '17.0.1.0.2',
+    'version': '17.0.1.0.3',
     'category': 'Productivity',
     'summary': 'MCP server for Odoo: connect Claude.ai, Claude Desktop, Claude Code, Cursor, VS Code and other MCP '
                'clients to Odoo with OAuth 2.1 sign-in or a user API key, resources and prompts, read-only access, '
