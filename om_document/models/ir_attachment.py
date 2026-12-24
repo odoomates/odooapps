@@ -10,10 +10,10 @@ class IrAttachment(models.Model):
         self.ensure_one()
         if self.res_model == document._name and self.res_id == document.id:
             return self
+        self.check('read')
         if not self.res_model or (self.res_model == document._name and not self.res_id):
             self.sudo().write({'res_model': document._name, 'res_id': document.id, 'res_field': False})
             return self
-        self.check('read')
         copy = self.sudo().with_context(om_documents_no_sync=True).copy(
             {'res_model': document._name, 'res_id': document.id})
         document.sudo().attachment_id = copy
