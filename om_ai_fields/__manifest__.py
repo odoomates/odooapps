@@ -11,7 +11,7 @@ prompt with record values such as {{ partner_id.name }}. The AI fills the field 
 in the background when chosen fields change, or on a schedule for empty values. Selection and many2one fields only
 take valid values. A server action type "Update Fields with AI" fills several fields at once in automation rules.
 """,
-    'author': 'Odoo Mates',
+    'author': 'Odoo Mates, Odoo Mates AI Team',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',

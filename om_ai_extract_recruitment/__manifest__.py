@@ -9,7 +9,7 @@ Reads the CV attached to an applicant with the AI engine and fills the empty fie
 profile, degree, availability and existing tags, with a summary of the experience, the education, the skills and
 the languages in the notes. Values already set are never replaced.
 """,
-    'author': 'Odoo Mates',
+    'author': 'Odoo Mates, Odoo Mates AI Team',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',

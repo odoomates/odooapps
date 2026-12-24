@@ -9,7 +9,7 @@ Reads the receipt attached to a draft expense with the AI engine: the merchant, 
 the taxes and the expense category are filled for the employee to check before submitting. Photos are read by a
 vision model, PDFs from their text.
 """,
-    'author': 'Odoo Mates',
+    'author': 'Odoo Mates, Odoo Mates AI Team',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',

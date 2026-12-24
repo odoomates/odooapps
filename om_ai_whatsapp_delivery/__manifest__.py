@@ -9,7 +9,7 @@ When a delivery of an order that came from a WhatsApp AI conversation is validat
 gets a WhatsApp message in that conversation with the carrier and the tracking link, once per
 delivery. Works with the carrier connectors that fill the tracking reference.
 """,
-    'author': 'Odoo Mates',
+    'author': 'Odoo Mates, Odoo Mates AI Team',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',

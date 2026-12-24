@@ -12,7 +12,7 @@ products with their price and stock, creates a lead or a helpdesk ticket when th
 chat over to an operator on request, when it is not sure or within working hours. It never invents a price. Replies
 are queued so the visitor never waits on a blocked request, and visitors have rate limits.
 """,
-    'author': 'Odoo Mates',
+    'author': 'Odoo Mates, Odoo Mates AI Team',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',

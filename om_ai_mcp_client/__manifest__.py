@@ -10,7 +10,7 @@ in Discuss and the agents of the AI engine call them, read-only tools directly a
 the user confirms. Authentication with a bearer token or an OAuth sign-in (PKCE, token refresh),
 allowed groups per server and every call in the AI usage log.
 """,
-    'author': 'Odoo Mates',
+    'author': 'Odoo Mates, Odoo Mates AI Team',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
