@@ -12,7 +12,7 @@ the quotation PDF with an online payment link (the order confirms when it is pai
 delivery status, and invoices, optionally after a code sent to the customer's email. A person takes
 over at any time from Discuss. Works with every WhatsApp provider of the WhatsApp Connector Base.
 """,
-    'author': 'Odoo Mates',
+    'author': 'Odoo Mates, Odoo Mates AI Team',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
