@@ -165,12 +165,13 @@ class DocumentsFolder(models.Model):
 
     def _check_alias_values(self, vals):
         """ The defaults and the target of the alias come from the folder, whoever edits it. """
-        if not self.env.su and any(name.startswith('alias_') and name not in ALIAS_USER_FIELDS for name in vals):
+        names = {*vals, *(key[8:] for key in self.env.context if key.startswith('default_'))}
+        if not self.env.su and {name for name in names if name.startswith('alias_')} - ALIAS_USER_FIELDS:
             raise AccessError(_('Only the name and the senders of the email address of a folder are set.'))
 
     @api.model_create_multi
     def create(self, vals_list):
-        for vals in vals_list:
+        for vals in vals_list or [{}]:
             self._check_alias_values(vals)
         if not self.env.su and not self.env.user.has_group('om_document.group_documents_manager'):
             for vals in vals_list:
