@@ -140,13 +140,21 @@ class DocumentsShare(models.Model):
     def _get_documents(self):
         """ :return: the documents reached by the link """
         self.ensure_one()
-        Document = self.env['om.documents.document']
+        Document = self.env['om.documents.document'].with_context(active_test=True)
         if self.share_type == 'folder':
-            folders = self.folder_id._get_descendants() if self.include_subfolders else self.folder_id
-            documents = Document.search([('folder_id', 'in', folders.ids)])
+            folder_ids = self.folder_id.ids + (self._get_shared_subfolders().ids if self.include_subfolders else [])
+            documents = Document.search([('folder_id', 'in', folder_ids)])
         else:
             documents = self.document_ids.filtered('active')
         return documents.filtered(lambda d: d.attachment_id or (d.type == 'url' and d.url))
+
+    def _get_shared_subfolders(self):
+        """ :return: the subfolders reached by the link: those its creator reads """
+        self.ensure_one()
+        creator = self.create_uid
+        folders = self.folder_id.with_context(active_test=True)._get_descendants()
+        return folders.with_user(creator).with_context(
+            allowed_company_ids=creator.company_ids.ids)._filtered_access('read')
 
     def _check_live(self):
         self.ensure_one()
@@ -238,9 +246,11 @@ class DocumentsShare(models.Model):
 
     def action_open_share(self):
         self.ensure_one()
+        self.check_access('read')
         return {'type': 'ir.actions.act_url', 'url': self.full_url, 'target': 'new'}
 
     def action_regenerate_token(self):
+        self.check_access('write')
         for share in self:
             share.sudo().access_token = uuid.uuid4().hex
         return True
