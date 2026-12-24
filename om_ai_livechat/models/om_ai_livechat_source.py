@@ -4,6 +4,7 @@ import re
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+from odoo.fields import Domain
 from odoo.tools import html2plaintext
 from odoo.tools.safe_eval import safe_eval
 
@@ -13,6 +14,7 @@ CHUNK_CHARS = 1200
 MAX_PRODUCTS = 2000
 EMBED_BATCH = 32
 MAX_EMBEDDED_CHUNKS = 5000
+PRODUCT_TEXT_FIELDS = ('display_name', 'categ_id', 'description_sale', 'description_ecommerce')
 WORD_RE = re.compile(r'\w{3,}', re.UNICODE)
 # frequent words of questions that say nothing about the subject
 STOP_WORDS = set('''
@@ -117,8 +119,12 @@ class OmAiLivechatSource(models.Model):
         elif self.source_type == 'product' and 'product.template' in self.env:
             domain = safe_eval(self.product_domain or '[]')
             Product = self.env['product.template'].sudo()
+            if self.env['om.ai.livechat.chunk']._privacy_closes_products():
+                return chunks
+            scope = self.env['om.ai.tool']._ai_scope(Product)
             if 'is_published' in Product._fields:
                 domain = domain + [('is_published', '=', True)]
+            domain = Domain(domain) if scope is None else Domain(domain) & scope
             for product in Product.search(domain, limit=MAX_PRODUCTS):
                 lines = [product.display_name]
                 if product.categ_id:
@@ -150,6 +156,8 @@ class OmAiLivechatSource(models.Model):
     def _cron_index(self):
         """Read the website pages and the products again: they change without the source knowing."""
         self.search([('source_type', 'in', ('page', 'product'))])._index()
+        # the parts that could not be embedded, e.g. while the AI was paused
+        self.search([('agent_ids.use_embeddings', '=', True)]).chunk_ids._embed()
 
 
 class OmAiLivechatFaq(models.Model):
@@ -194,6 +202,31 @@ class OmAiLivechatChunk(models.Model):
     embedding = fields.Json()
 
     _content_fts = models.Index("USING gin (to_tsvector('simple', coalesce(name, '') || ' ' || content))")
+
+    @api.model
+    def _privacy_closes_products(self):
+        """Whether a privacy rule covers what the text of a product is made of."""
+        Tool, Product = self.env['om.ai.tool'], self.env['product.template']
+        return Tool._ai_model_blocked(Product._name) or any(
+            Tool._ai_field_rule(Product, name) for name in PRODUCT_TEXT_FIELDS if name in Product._fields)
+
+    def _privacy_allowed(self):
+        """The parts the privacy rules let the AI read. The index may be older
+        than a rule."""
+        Tool = self.env['om.ai.tool']
+        allowed = self
+        for model_name in set(self.filtered('res_model').mapped('res_model')):
+            chunks = self.filtered(lambda chunk, name=model_name: chunk.res_model == name)
+            if model_name not in self.env or Tool._ai_model_blocked(model_name) or (
+                    model_name == 'product.template' and self._privacy_closes_products()):
+                allowed -= chunks
+                continue
+            scope = Tool._ai_scope(self.env[model_name])
+            if scope is not None:
+                reached = self.env[model_name].sudo().with_context(active_test=False).search(
+                    Domain('id', 'in', chunks.mapped('res_id')) & scope).ids
+                allowed -= chunks.filtered(lambda chunk, ids=reached: chunk.res_id not in ids)
+        return allowed
 
     def _embed(self):
         chunks = self.filtered(lambda c: not c.embedding)[:MAX_EMBEDDED_CHUNKS]
