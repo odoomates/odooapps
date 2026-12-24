@@ -9,7 +9,7 @@ Adds an AI engine to Vendor Bill OCR. Choose in the settings whether the bills a
 AI model (vision for scans and photos). The vendor is still recognized by its tax number, bank account, email or
 name, the taxes and the accounts still come from what earlier bills taught, and the bill stays a draft to check.
 """,
-    'author': 'Odoo Mates',
+    'author': 'Odoo Mates, Odoo Mates AI Team',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
