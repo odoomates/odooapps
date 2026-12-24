@@ -10,3 +10,4 @@ from . import test_mcp_oauth_edges
 from . import test_mcp_bridge
 from . import test_mcp_guards
 from . import test_mcp_limits
+from . import test_mcp_rights

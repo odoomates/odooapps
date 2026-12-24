@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 09:44+0000\n"
-"PO-Revision-Date: 2026-12-23 09:44+0000\n"
+"POT-Creation-Date: 2026-12-23 18:04+0000\n"
+"PO-Revision-Date: 2026-12-23 18:04+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -147,6 +147,11 @@ msgid "AI App (MCP)"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_res_config_settings__om_ai_mcp_access_mode
+msgid "AI Apps May Use"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model,name:om_ai_mcp.model_om_ai_change
 msgid "AI Change"
 msgstr ""
@@ -273,8 +278,9 @@ msgstr ""
 #. module: om_ai_mcp
 #: model_terms:ir.actions.act_window,help:om_ai_mcp.om_mcp_model_access_action
 msgid ""
-"Add the models AI apps may use and what they may do on them. The access rights and record rules\n"
-"               of the user who owns the key always apply on top."
+"Add models and what AI apps may do on them. When AI apps may use only the listed models, the others\n"
+"               are closed. When they may use everything the user may use, the list holds the exceptions: a model with\n"
+"               nothing ticked, or archived, is closed. The access rights and record rules of the user always apply."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -296,6 +302,21 @@ msgid "Added by an administrator"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid ""
+"Addresses and networks AI apps connect from, separated by commas. Empty for "
+"any address. Apps in the cloud, such as Claude.ai, connect from the "
+"addresses of their provider."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_res_config_settings__om_ai_mcp_allowed_networks
+msgid ""
+"Addresses and networks that may reach the MCP server, separated by commas, "
+"e.g. 203.0.113.7, 10.0.0.0/8. Empty for any address."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields.selection,name:om_ai_mcp.selection__res_users_apikeys_description__mcp_access__all
 msgid "All APIs"
 msgstr ""
@@ -303,6 +324,11 @@ msgstr ""
 #. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.oauth_consent
 msgid "Allow"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid "Allowed Networks"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -349,6 +375,17 @@ msgid ""
 "                        server answers on its own address, the endpoint below that ends with /om_mcp: use it in your\n"
 "                        AI apps. Full MCP keys open the other server too, where the model permissions of this one do\n"
 "                        not apply; read-only keys and OAuth sign-ins work only here."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__response
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_log_view_form
+msgid "Answer"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid "Answer size (KB)"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -502,6 +539,16 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_approval_view_form
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_approval_view_list
 msgid "Asked On"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_res_config_settings__om_ai_mcp_rights_level
+msgid "At Most"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid "At most"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1136,6 +1183,11 @@ msgid "Every user"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields.selection,name:om_ai_mcp.selection__res_config_settings__om_ai_mcp_access_mode__rights
+msgid "Everything the user may use"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_connect__examples
 msgid "Examples"
 msgstr ""
@@ -1307,8 +1359,20 @@ msgid "Keep MCP Logs (days)"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid "Keep the requests and the answers too"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields.selection,name:om_ai_mcp.selection__om_mcp_limit__other_models__keep
 msgid "Keep their model permission"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_res_config_settings__om_ai_mcp_log_content
+msgid ""
+"Keep what the AI apps asked and what Odoo answered in the MCP log. Only AI "
+"administrators see it."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1346,6 +1410,13 @@ msgstr ""
 msgid ""
 "Largest PDF or Office file whose text is read for an AI app; larger files "
 "are given as a download link."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_res_config_settings__om_ai_mcp_max_answer_kb
+msgid ""
+"Largest answer of a tool or a resource, without pictures and files. 0 for no"
+" limit."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1434,6 +1505,11 @@ msgid "Log"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_res_config_settings__om_ai_mcp_log_content
+msgid "Log Requests and Answers"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.oauth_consent
 msgid "Logo"
 msgstr ""
@@ -1461,8 +1537,18 @@ msgid "MCP Access Token Minutes"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_res_config_settings__om_ai_mcp_allowed_networks
+msgid "MCP Allowed Networks"
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_res_config_settings__om_ai_mcp_allowed_origins
 msgid "MCP Allowed Origins"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,field_description:om_ai_mcp.field_res_config_settings__om_ai_mcp_max_answer_kb
+msgid "MCP Answer Size (KB)"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1761,6 +1847,12 @@ msgid "Models open to AI apps: %s."
 msgstr ""
 
 #. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/wizard/om_mcp_connect.py:0
+msgid "Models open to your AI apps, from your own access rights: %s."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields,help:om_ai_mcp.field_res_config_settings__om_ai_mcp_text_limit
 msgid ""
 "Most characters of a text field returned in lists of records. read_record "
@@ -1841,7 +1933,7 @@ msgstr ""
 
 #. module: om_ai_mcp
 #: model_terms:ir.actions.act_window,help:om_ai_mcp.om_mcp_model_access_action
-msgid "No model is available to MCP clients yet"
+msgid "No model is listed yet"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1861,6 +1953,12 @@ msgstr ""
 
 #. module: om_ai_mcp
 #. odoo-python
+#: code:addons/om_ai_mcp/models/res_config_settings.py:0
+msgid "Not an address or a network: %s"
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
 #: code:addons/om_ai_mcp/controllers/oauth.py:0
 msgid "Not available"
 msgstr ""
@@ -1874,6 +1972,12 @@ msgstr ""
 #. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_limit_view_form
 msgid "Notes"
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid "Nothing was changed."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -1990,6 +2094,28 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_ai_mcp/models/om_ai_tool.py:0
 msgid "Only quotations can be confirmed: %s is not one."
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/wizard/om_mcp_connect.py:0
+msgid ""
+"Only some networks may reach the MCP server (Settings > AI > MCP Server > "
+"Allowed Networks): apps in the cloud connect from the addresses of their "
+"provider."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields.selection,name:om_ai_mcp.selection__res_config_settings__om_ai_mcp_access_mode__listed
+msgid "Only the listed models"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_res_config_settings__om_ai_mcp_access_mode
+msgid ""
+"Only the listed models: the models of the model permissions, nothing else. "
+"Everything the user may use: the access rights and record rules of the user "
+"decide, and the model permissions are the exceptions."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -2110,7 +2236,18 @@ msgstr ""
 #. module: om_ai_mcp
 #: model:ir.model.fields.selection,name:om_ai_mcp.selection__om_mcp_log__key_scope__mcp_read
 #: model:ir.model.fields.selection,name:om_ai_mcp.selection__om_mcp_oauth_grant__scope__mcp:read
+#: model:ir.model.fields.selection,name:om_ai_mcp.selection__res_config_settings__om_ai_mcp_rights_level__read
 msgid "Read only"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields.selection,name:om_ai_mcp.selection__res_config_settings__om_ai_mcp_rights_level__write
+msgid "Read, create and change"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields.selection,name:om_ai_mcp.selection__res_config_settings__om_ai_mcp_rights_level__delete
+msgid "Read, create, change and delete"
 msgstr ""
 
 #. module: om_ai_mcp
@@ -2230,6 +2367,8 @@ msgstr ""
 
 #. module: om_ai_mcp
 #: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_approval__name
+#: model:ir.model.fields,field_description:om_ai_mcp.field_om_mcp_log__request
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_log_view_form
 msgid "Request"
 msgstr ""
 
@@ -2584,8 +2723,21 @@ msgid "The Project app is not installed."
 msgstr ""
 
 #. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid "The access rights and record rules of the user always apply."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.oauth_consent
 msgid "The answer goes to a program on this computer ("
+msgstr ""
+
+#. module: om_ai_mcp
+#. odoo-python
+#: code:addons/om_ai_mcp/models/om_ai_tool.py:0
+msgid ""
+"The answer is too large (%(size)s KB, at most %(limit)s KB): ask for fewer "
+"records or fields."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -2641,7 +2793,7 @@ msgstr ""
 #. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.om_mcp_model_access_wizard_view_form
 msgid ""
-"The chosen models become available to AI apps, with read access and the\n"
+"The chosen models are listed for AI apps, with read access and the\n"
 "                    permissions ticked below. Technical models are not offered. The access rights and record\n"
 "                    rules of each user always apply on top."
 msgstr ""
@@ -2697,6 +2849,13 @@ msgid ""
 msgstr ""
 
 #. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid ""
+"The log then holds copies of\n"
+"                                    the data AI apps read, for AI administrators only."
+msgstr ""
+
+#. module: om_ai_mcp
 #. odoo-python
 #: code:addons/om_ai_mcp/models/om_mcp_model_access.py:0
 msgid "The method \"%(method)s\" may not be called by AI apps."
@@ -2720,6 +2879,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_ai_mcp/models/om_mcp_resources.py:0
 msgid "The models AI apps may use and what they may do on each one."
+msgstr ""
+
+#. module: om_ai_mcp
+#: model:ir.model.fields,help:om_ai_mcp.field_res_config_settings__om_ai_mcp_rights_level
+msgid ""
+"The most AI apps may do on the models that are not in the model permissions."
 msgstr ""
 
 #. module: om_ai_mcp
@@ -3020,6 +3185,21 @@ msgid "What"
 msgstr ""
 
 #. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid "What AI Apps May Use"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid ""
+"What a user may read, the user's AI app can read and send to its provider: for an\n"
+"                                administrator that is nearly everything, salaries and accounting included. Use the\n"
+"                                model permissions to close a model, to hide fields or to allow more. Users, roles and\n"
+"                                rules are changed only when they are listed there, and business actions, such as\n"
+"                                confirming an order, are always allowed there one by one."
+msgstr ""
+
+#. module: om_ai_mcp
 #: model:ir.model.fields,help:om_ai_mcp.field_om_ai_prompt__mcp_description
 msgid "What the prompt does, shown in the AI app."
 msgstr ""
@@ -3136,6 +3316,11 @@ msgstr ""
 #. module: om_ai_mcp
 #: model_terms:ir.ui.view,arch_db:om_ai_mcp.oauth_consent
 msgid "as"
+msgstr ""
+
+#. module: om_ai_mcp
+#: model_terms:ir.ui.view,arch_db:om_ai_mcp.res_config_settings_view_form
+msgid "e.g. 203.0.113.7, 10.0.0.0/8"
 msgstr ""
 
 #. module: om_ai_mcp

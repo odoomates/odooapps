@@ -1,10 +1,35 @@
-from odoo import fields, models
+from odoo import api, fields, models
+from odoo.exceptions import ValidationError
+
+from .om_mcp_server import parse_networks
 
 
 class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
 
     om_ai_mcp_enabled = fields.Boolean(string='MCP Server', config_parameter='om_ai_mcp.enabled')
+    om_ai_mcp_access_mode = fields.Selection([
+        ('listed', 'Only the listed models'),
+        ('rights', 'Everything the user may use'),
+    ], string='AI Apps May Use', config_parameter='om_ai_mcp.access_mode', default='listed', required=True,
+        help='Only the listed models: the models of the model permissions, nothing else. Everything the user may use: '
+             'the access rights and record rules of the user decide, and the model permissions are the exceptions.')
+    om_ai_mcp_rights_level = fields.Selection([
+        ('read', 'Read only'),
+        ('write', 'Read, create and change'),
+        ('delete', 'Read, create, change and delete'),
+    ], string='At Most', config_parameter='om_ai_mcp.rights_level', default='read', required=True,
+        help='The most AI apps may do on the models that are not in the model permissions.')
+    om_ai_mcp_allowed_networks = fields.Char(
+        string='MCP Allowed Networks', config_parameter='om_ai_mcp.allowed_networks',
+        help='Addresses and networks that may reach the MCP server, separated by commas, e.g. 203.0.113.7, '
+             '10.0.0.0/8. Empty for any address.')
+    om_ai_mcp_max_answer_kb = fields.Integer(
+        string='MCP Answer Size (KB)', config_parameter='om_ai_mcp.max_answer_kb', default=0,
+        help='Largest answer of a tool or a resource, without pictures and files. 0 for no limit.')
+    om_ai_mcp_log_content = fields.Boolean(
+        string='Log Requests and Answers', config_parameter='om_ai_mcp.log_content',
+        help='Keep what the AI apps asked and what Odoo answered in the MCP log. Only AI administrators see it.')
     om_ai_mcp_rate_limit = fields.Integer(string='MCP Requests per Window', config_parameter='om_ai_mcp.rate_limit',
                                           default=120)
     om_ai_mcp_rate_window = fields.Integer(string='MCP Rate Window (seconds)', config_parameter='om_ai_mcp.rate_window',
@@ -50,3 +75,10 @@ class ResConfigSettings(models.TransientModel):
                                               config_parameter='om_ai_mcp.approval_batch',
                                               help='Changes of more records than this in one call wait until an AI '
                                                    'administrator approves them. 0 for never.')
+
+    @api.constrains('om_ai_mcp_allowed_networks')
+    def _check_om_ai_mcp_allowed_networks(self):
+        for settings in self:
+            invalid = parse_networks(settings.om_ai_mcp_allowed_networks)[1]
+            if invalid:
+                raise ValidationError(self.env._('Not an address or a network: %s', ', '.join(invalid)))
