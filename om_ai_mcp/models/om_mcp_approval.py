@@ -157,7 +157,10 @@ class OmMcpApproval(models.Model):
 
     def action_approve(self):
         self._check_manager()
-        for approval in self.filtered(lambda item: item.state == 'pending'):
+        pending = self.filtered(lambda item: item.state == 'pending')
+        for company in pending.company_id:
+            self.env['om.ai']._ai_check_paused(company)
+        for approval in pending:
             approval._run()
         return True
 

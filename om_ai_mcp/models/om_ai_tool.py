@@ -8,13 +8,11 @@ import psycopg2
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, MissingError, UserError, ValidationError
-from odoo.fields import Domain
 from odoo.tools import consteq
 from odoo.tools.misc import hmac as hmac_sign
 
 from odoo.addons.om_ai.models.om_ai_tool import IMAGE_MIMETYPES, MAX_TEXT_CHARS, SECRET_FIELD, TEXT_MIMETYPES
 
-from .om_mcp_limit import mask_value
 from .om_mcp_model_access import FORBIDDEN_METHODS, FORBIDDEN_PREFIXES, METHOD_NAME, UNLISTED_SECRET_FIELD
 from .om_mcp_server import clean_error
 
@@ -72,8 +70,6 @@ DOCUMENT_KB = 10240
 WRITE_METHODS = ('action_archive', 'action_unarchive', 'toggle_active', 'message_post', 'message_subscribe',
                  'message_unsubscribe')
 WRITE_PREFIXES = ('activity_',)
-# a computed field of one kind may show the value of another field of that kind
-FIELD_KINDS = (('char', 'text', 'html'), ('integer', 'float', 'monetary'), ('date', 'datetime'))
 MAX_RESULT_RECORDS = 50
 MAX_DEPTH = 4
 
@@ -131,9 +127,7 @@ class OmAiTool(models.Model):
             info = {name: value for name, value in info.items() if not SECRET_FIELD.search(name)}
         if Access._follows_rights(Model._name):
             info = {name: value for name, value in info.items() if not UNLISTED_SECRET_FIELD.search(name)}
-        if not self._mcp_protects():
-            return info
-        return {name: value for name, value in info.items() if self._mcp_field_rule(Model, name) != 'hidden'}
+        return info
 
     def _ai_text_limit(self):
         if not self._ai_mcp_context():
@@ -154,6 +148,10 @@ class OmAiTool(models.Model):
     # ------------------------------------------------------------------
     # MCP registry
     # ------------------------------------------------------------------
+    def _ai_model_names(self):
+        code = self.sudo().code
+        return (*super()._ai_model_names(), *BUSINESS_TOOLS.get(code, ())[:1])
+
     def _mcp_operation(self):
         self.ensure_one()
         tool = self.sudo()
@@ -370,6 +368,7 @@ class OmAiTool(models.Model):
             Model = self._ai_get_model(tool, attachment.res_model)
             if attachment.res_id:
                 self._ai_check_records(Model.browse(attachment.res_id))
+        self._ai_check_attachment(attachment)
         return attachment
 
     @staticmethod
@@ -549,14 +548,9 @@ class OmAiTool(models.Model):
         for record in records:
             row = {'id': record.id, 'display_name': self._ai_display_name(record)}
             for name in names:
-                rule = self._mcp_field_rule(record, name)
-                if rule == 'hidden':
-                    continue
                 value = record[name]
-                if rule:
-                    value = mask_value(record._fields[name], value)
                 row[name] = self._ai_display_name(value) if isinstance(value, models.BaseModel) else value
-            rows.append(row)
+            rows.append(self._ai_protect_row(record, row, {name: name for name in names}))
         return rows
 
     def _ai_tool_confirm_quotation(self, tool, order_ids):
@@ -629,227 +623,33 @@ class OmAiTool(models.Model):
         return {'created': self._mcp_summary(task, 'stage_id')}
 
     # ------------------------------------------------------------------
-    # Hidden and masked fields
+    # Hidden and masked fields, record filters: the model permission and the
+    # limits of the connection, on top of the privacy rules
     # ------------------------------------------------------------------
-    def _mcp_protects(self):
-        return bool(self._ai_mcp_context()) and self.env['om.mcp.model.access']._protects_fields()
-
-    def _mcp_field_rule(self, Model, name):
-        """'hidden', 'masked' or None for a field. Copies follow the field they
-        come from: see _mcp_sources."""
-        if not self._mcp_protects():
-            return None
-        rules = self._mcp_rules_cache()
-        key = (Model._name, name)
-        if key not in rules:
-            Access = self.env['om.mcp.model.access']
-            found = {rule for source in self._mcp_sources(Model, name) for rule in ('hidden', 'masked')
-                     if source[1] in Access._protection(source[0])[rule]}
-            rules[key] = 'hidden' if 'hidden' in found else 'masked' if found else None
-        return rules[key]
-
-    def _mcp_rules_cache(self):
-        """The rules already worked out in this transaction for this connection,
-        dropped as soon as a permission or a limit changes."""
-        context = self.env.context
-        key = ('om_mcp_field_rules', self.env.uid, context.get('om_mcp_grant_id'), context.get('om_mcp_test_client_id'))
-        data = (self.env['om.mcp.model.access']._protection_data(), self.env['om.mcp.limit']._limit_data())
-        saved = self.env.cr.cache.get(key)
-        if not saved or saved[0] is not data[0] or saved[1] is not data[1]:
-            saved = self.env.cr.cache[key] = (*data, {})
-        return saved[2]
-
-    def _mcp_sources(self, Model, name):
-        """{(model, field)}: the field itself and those its value is copied or
-        calculated from: the field a related field shows, the name behind the
-        display name, and the fields of the same kind (texts, numbers, dates) a
-        computed field depends on."""
-        todo = [(Model._name, name)]
-        sources = set()
-        while todo:
-            source = todo.pop()
-            if source in sources:
-                continue
-            sources.add(source)
-            Current = self.env[source[0]]
-            field = Current._fields.get(source[1])
-            if field is None:
-                continue
-            if field.name == 'display_name':
-                paths = [Current._rec_name] if Current._rec_name else []
-            elif field.related:
-                paths = [field.related]
-            else:
-                paths = self.env.registry.field_depends.get(field, ()) if field.compute else ()
-            for path in paths:
-                target = self._mcp_path_target(Current, path)
-                if target and (field.related or field.name == 'display_name' or self._mcp_same_kind(field, target)):
-                    todo.append((target.model_name, target.name))
-        return sources
-
-    @staticmethod
-    def _mcp_same_kind(field, other):
-        return any(field.type in kind and other.type in kind for kind in FIELD_KINDS)
-
-    def _mcp_path_target(self, Model, path):
-        """The last field of a dotted path."""
-        *hops, last = path.split('.')
-        for hop in hops:
-            field = Model._fields.get(hop)
-            if field is None or not field.relational:
-                return None
-            Model = self.env[field.comodel_name]
-        return Model._fields.get(last)
-
-    def _mcp_path_rule(self, Model, path):
-        target = self._mcp_path_target(Model, path)
-        return self._mcp_field_rule(self.env[target.model_name], target.name) if target else None
-
-    def _mcp_names_protected(self, Model):
-        """Whether searching the model by name would look into a protected field."""
-        names = set(Model._rec_names_search or ()) | {Model._rec_name or 'display_name', 'display_name'}
-        return any(self._mcp_path_rule(Model, name) for name in names)
-
-    def _ai_query_fields_info(self, Model):
-        info = super()._ai_query_fields_info(Model)
-        if not self._mcp_protects():
-            return info
-        info = {name: value for name, value in info.items() if not self._mcp_field_rule(Model, name)}
-        if 'display_name' in info and self._mcp_names_protected(Model):
-            del info['display_name']
-        return info
-
-    def _ai_display_name(self, records):
-        rule = self._mcp_field_rule(records, 'display_name') if records else None
-        if not rule:
-            return super()._ai_display_name(records)
-        if rule == 'masked':
-            return mask_value(records._fields['display_name'], super()._ai_display_name(records))
-        return '#%s' % records.id
-
-    def _ai_format_value(self, record, field):
-        value = super()._ai_format_value(record, field)
-        if self._mcp_field_rule(record, field.name):
-            return mask_value(field, value)
-        return value
-
-    def _ai_values(self, Model, values, depth=0):
-        if isinstance(values, dict):
-            for name in values:
-                if self._mcp_field_rule(Model, name) == 'hidden':
-                    raise ValueError(self.env._('Unknown field "%(field)s" on %(model)s.', field=name,
-                                                model=Model._name))
-        return super()._ai_values(Model, values, depth)
-
-    def _ai_relation_id(self, relation, value):
-        if self._ai_mcp_context():
-            name = (value.get('id') or value.get('name')) if isinstance(value, dict) else value
-            if isinstance(name, str) and name and not name.isdigit():
-                self._mcp_check_name_search(self.env[relation])
-        record_id = super()._ai_relation_id(relation, value)
-        if record_id and self._ai_mcp_context():
-            self._ai_check_records(self.env[relation].browse(record_id))
-        return record_id
-
-    def _mcp_check_name_search(self, Model):
-        if self._mcp_names_protected(Model):
-            raise ValueError(self.env._('Records of "%s" cannot be searched by name: give an id.', Model._name))
-
-    def _ai_check_hop(self, Model, name):
-        super()._ai_check_hop(Model, name)
-        field = Model._fields[name]
-        if not field.relational or not self._mcp_protects():
-            return
-        Comodel = self.env[field.comodel_name]
-        for part in (Comodel._order or '').split(','):
-            if part.strip() and self._mcp_field_rule(Comodel, part.split()[0]):
-                raise ValueError(self.env._('Cannot sort or group by "%s".', name))
-
-    def _ai_tool_model_fields(self, tool, model):
-        result = super()._ai_tool_model_fields(tool, model)
-        if self._mcp_protects():
-            Model = self.env[model.strip()]
-            for entry in result['fields']:
-                if self._mcp_field_rule(Model, entry['name']):
-                    entry['masked'] = True
-        return result
-
-    # ------------------------------------------------------------------
-    # Record filters
-    # ------------------------------------------------------------------
-    def _mcp_scope(self, Model):
-        """The record filter of a model for this connection, as a domain on its
-        ids, or None. It is read as superuser: a filter may follow a relation
-        the user may not read."""
+    @api.model
+    def _ai_protection_parts(self, model_name):
+        parts = super()._ai_protection_parts(model_name)
         if not self._ai_mcp_context():
-            return None
-        Access = self.env['om.mcp.model.access']
-        texts = Access._protection(Model._name)['domains']
-        if not texts:
-            return None
-        try:
-            domain = Domain.AND(Access._eval_record_domain(text) for text in texts)
-            query = Model.sudo().with_context(active_test=False)._search(domain)
-        except Exception:  # a filter that cannot be read closes the model
-            raise AccessError(self.env._('The record filter of "%s" is not valid: ask an administrator.',
-                                         Model._name)) from None
-        return Domain('id', 'in', query)
+            return parts
+        lines = [self.env['om.mcp.model.access']._protection_data(),
+                 *(limit['lines'] for limit in self.env['om.mcp.limit']._current())]
+        return parts + [line[model_name] for line in lines if model_name in line]
 
-    def _ai_check_records(self, records):
-        res = super()._ai_check_records(records)
-        scope = self._mcp_scope(records)
-        if records and scope is not None:
-            found = records.sudo().with_context(active_test=False).search_count(Domain('id', 'in', records.ids) & scope)
-            if found != len(set(records.ids)):
-                raise AccessError(self.env._('Some of these records of "%s" are not open to this connection.',
-                                             records._name))
-        return res
+    @api.model
+    def _ai_protection_all(self):
+        parts = super()._ai_protection_all()
+        if not self._ai_mcp_context():
+            return parts
+        parts += self.env['om.mcp.model.access']._protection_data().values()
+        for limit in self.env['om.mcp.limit']._current():
+            parts += limit['lines'].values()
+        return parts
 
-    def _ai_domain(self, Model, filters):
-        domain = super()._ai_domain(Model, filters)
-        scope = self._mcp_scope(Model)
-        return domain if scope is None else domain & scope
-
-    def _ai_domain_item(self, Model, item, depth, counter):
-        domain = super()._ai_domain_item(Model, item, depth, counter)
-        if not self._ai_mcp_context() or 'any_of' in item or 'not' in item:
-            return domain
-        operator = str(item.get('operator') or '=').lower()
-        value = item.get('value')
-        if operator in ('in', 'not in') and not isinstance(value, list):
-            value = [value]
-        by_name = any(isinstance(entry, str) for entry in (value if isinstance(value, list) else [value]))
-        path = str(item['field']).split('.')
-        if not self._mcp_path_scoped(Model, path):
-            return domain
-        return self._mcp_scoped_item(Model, path, operator, value, by_name)
-
-    def _mcp_path_scoped(self, Model, path):
-        """Whether a model reached by the path has a record filter or a
-        protected name."""
-        for name in path:
-            field = Model._fields[name]
-            if not field.relational:
-                return False
-            Model = self.env[field.comodel_name]
-            if self._mcp_scope(Model) is not None or self._mcp_names_protected(Model):
-                return True
-        return False
-
-    def _mcp_scoped_item(self, Model, path, operator, value, by_name):
-        """A condition that looks only into the records this connection reaches,
-        at every step of its path."""
-        name, *rest = path
-        field = Model._fields[name]
-        Comodel = self.env[field.comodel_name] if field.relational else None
-        if rest:
-            inner = self._mcp_scoped_item(Comodel, rest, operator, value, by_name)
-            scope = self._mcp_scope(Comodel)
-            return Domain(name, 'any', inner if scope is None else inner & scope)
-        domain = Domain(name, operator, value)
-        if Comodel is not None and by_name:
-            self._mcp_check_name_search(Comodel)
-            scope = self._mcp_scope(Comodel)
-            if scope is not None:
-                domain &= Domain(name, 'any', scope)
-        return domain
+    @api.model
+    def _ai_protection_key(self):
+        key, data = super()._ai_protection_key()
+        if not self._ai_mcp_context():
+            return key, data
+        context = self.env.context
+        return (*key, 'mcp', context.get('om_mcp_grant_id'), context.get('om_mcp_test_client_id')), (
+            *data, self.env['om.mcp.model.access']._protection_data(), self.env['om.mcp.limit']._limit_data())

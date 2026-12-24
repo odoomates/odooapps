@@ -146,6 +146,9 @@ class OmMcpServer(models.AbstractModel):
         if not isinstance(uri, str) or not uri.startswith(SCHEME) or len(uri) > 1000:
             raise McpError(INVALID_PARAMS, 'uri must be an odoo:// resource URI')
         info['target'] = uri[:200]
+        paused = self.env['om.ai']._ai_pause_message()
+        if paused:
+            raise McpError(INVALID_REQUEST, paused, {'uri': uri}, status='denied')
         try:
             content = self._mcp_read_uri(uri, info)
         except McpError:
@@ -279,6 +282,7 @@ class OmMcpServer(models.AbstractModel):
             record = Model.browse(attachment.res_id)
             record.check_access('read')
             Tool._ai_check_records(record)
+        Tool._ai_check_attachment(attachment)
         if attachment.type == 'url':
             return {'mimeType': 'text/uri-list', 'text': attachment.url or ''}
         if attachment.file_size > self._mcp_max_bytes():

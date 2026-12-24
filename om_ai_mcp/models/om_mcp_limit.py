@@ -2,20 +2,6 @@ from odoo import api, fields, models
 
 from .om_mcp_model_access import allowed_operations
 
-MASK = '••••'
-
-
-def mask_value(field, value):
-    """What AI apps see of a masked field: that it is filled, and the end of a
-    long text."""
-    if field.type in ('integer', 'float', 'monetary', 'boolean'):
-        return MASK
-    if not value:
-        return False
-    if isinstance(value, str) and field.type in ('char', 'text') and len(value) > 8:
-        return MASK + value[-4:]
-    return MASK
-
 
 class OmMcpLimit(models.Model):
     """What some AI apps or some users may do, below the model permissions. A
@@ -76,7 +62,7 @@ class OmMcpLimit(models.Model):
     @api.model
     @api.ormcache()
     def _limit_data(self):
-        Access = self.env['om.mcp.model.access']
+        Rule = self.env['om.ai.privacy.rule']
         return tuple({
             'connection': limit.connection,
             'clients': frozenset(limit.with_context(active_test=False).client_ids.ids),
@@ -84,7 +70,7 @@ class OmMcpLimit(models.Model):
             'groups': frozenset(limit.group_ids.ids),
             'read_only': limit.read_only,
             'others': limit.other_models,
-            'lines': {line.model: dict(Access._line_protection(line), ops=frozenset(allowed_operations(line)))
+            'lines': {line.model: dict(Rule._line_protection(line), ops=frozenset(allowed_operations(line)))
                       for line in limit.line_ids},
         } for limit in self.sudo().search([]))
 
@@ -157,7 +143,7 @@ class OmMcpLimitLine(models.Model):
     @api.constrains('model_id', 'hidden_field_ids', 'masked_field_ids', 'record_domain')
     def _check_protection(self):
         for line in self:
-            self.env['om.mcp.model.access']._validate_protection(line)
+            self.env['om.ai.privacy.rule']._validate_protection(line)
 
     @api.model_create_multi
     def create(self, vals_list):
