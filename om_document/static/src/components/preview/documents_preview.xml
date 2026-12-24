@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_document.DocumentsPreview">
+        <div class="o_om_documents_preview border rounded p-2 text-center">
+            <t t-set="file" t-value="widget.file"/>
+            <t t-if="!file">
+                <div class="text-muted py-5">
+                    <i class="fa fa-upload fa-3x d-block mb-2"/>
+                    <t t-if="widget.isMissing">Waiting for the requested file.</t>
+                    <t t-else="">No file yet: upload one.</t>
+                </div>
+            </t>
+            <t t-elif="file.isImage">
+                <img t-att-src="file.source" t-att-alt="file.name" class="img-fluid"/>
+            </t>
+            <t t-elif="file.isPdf or file.isText or file.isYoutube">
+                <iframe t-att-src="file.source" t-att-title="file.name"/>
+            </t>
+            <t t-elif="file.isVideo">
+                <video t-att-src="file.source" controls="controls"/>
+            </t>
+            <t t-else="">
+                <div class="py-5">
+                    <div class="o_image d-inline-block" style="width: 80px; height: 80px;" t-att-data-mimetype="file.mimetype"/>
+                    <div class="mt-2 text-muted">No preview for this type of file.</div>
+                </div>
+            </t>
+            <div t-if="file" class="mt-2">
+                <button t-if="file.isViewable" type="button" class="btn btn-link btn-sm o_om_documents_full_screen">
+                    <i class="fa fa-external-link mr-1"/>Full Screen
+                </button>
+                <a t-if="file.type === 'binary'" class="btn btn-link btn-sm" t-att-href="file.downloadUrl">
+                    <i class="fa fa-download mr-1"/>Download
+                </a>
+                <a t-if="file.type === 'url'" class="btn btn-link btn-sm" t-att-href="file.linkUrl" target="_blank" rel="noopener">
+                    <i class="fa fa-external-link mr-1"/>Open the Link
+                </a>
+            </div>
+        </div>
+    </t>
+
+</templates>
