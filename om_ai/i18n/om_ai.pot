@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 09:40+0000\n"
-"PO-Revision-Date: 2026-12-23 09:40+0000\n"
+"POT-Creation-Date: 2026-12-24 13:11+0000\n"
+"PO-Revision-Date: 2026-12-24 13:11+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -100,6 +100,12 @@ msgstr ""
 #. module: om_ai
 #. odoo-python
 #: code:addons/om_ai/models/om_ai_change.py:0
+msgid "%s more fields that a privacy rule keeps away from the AI."
+msgstr ""
+
+#. module: om_ai
+#. odoo-python
+#: code:addons/om_ai/models/om_ai_change.py:0
 msgid "%s more fields you may not read."
 msgstr ""
 
@@ -135,10 +141,32 @@ msgid "A group of filters has one key only: any_of or not."
 msgstr ""
 
 #. module: om_ai
+#: model:ir.model.fields,help:om_ai.field_res_config_settings__om_ai_backup_outside
+msgid ""
+"A local model answers on your own servers. Without this tick, what was meant"
+" for a local model is never sent to a provider outside: the user gets the "
+"error instead. A server counts as local by its type (Ollama, LM Studio, "
+"vLLM, LocalAI) or by its private address; a backup at a public address "
+"counts as outside."
+msgstr ""
+
+#. module: om_ai
 #: model_terms:ir.ui.view,arch_db:om_ai.om_ai_provider_view_form
 msgid ""
 "A local model server runs on your own machine: no key is needed and no data leaves your network.\n"
 "                        The address must be reachable from the Odoo server."
+msgstr ""
+
+#. module: om_ai
+#. odoo-python
+#: code:addons/om_ai/models/om_ai_tool_privacy.py:0
+msgid "A privacy rule keeps \"%s\" away from the AI."
+msgstr ""
+
+#. module: om_ai
+#. odoo-python
+#: code:addons/om_ai/models/om_ai_tool_privacy.py:0
+msgid "A privacy rule keeps this file away from the AI."
 msgstr ""
 
 #. module: om_ai
@@ -187,6 +215,12 @@ msgstr ""
 #. module: om_ai
 #: model:ir.model.fields,field_description:om_ai.field_res_config_settings__om_ai_tool_attachment_kb
 msgid "AI Attachment Size Limit (KB)"
+msgstr ""
+
+#. module: om_ai
+#: model:ir.model.fields,field_description:om_ai.field_res_company__om_ai_backup_model_id
+#: model:ir.model.fields,field_description:om_ai.field_res_config_settings__om_ai_backup_model_id
+msgid "AI Backup Model"
 msgstr ""
 
 #. module: om_ai
@@ -248,6 +282,17 @@ msgstr ""
 #. module: om_ai
 #: model:ir.actions.act_window,name:om_ai.om_ai_model_action
 msgid "AI Models"
+msgstr ""
+
+#. module: om_ai
+#: model:ir.model.fields,field_description:om_ai.field_res_company__om_ai_pause_message
+#: model:ir.model.fields,field_description:om_ai.field_res_config_settings__om_ai_pause_message
+msgid "AI Pause Message"
+msgstr ""
+
+#. module: om_ai
+#: model:ir.model,name:om_ai.model_om_ai_privacy_rule
+msgid "AI Privacy Rule"
 msgstr ""
 
 #. module: om_ai
@@ -346,10 +391,18 @@ msgstr ""
 
 #. module: om_ai
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_model__active
+#: model:ir.model.fields,field_description:om_ai.field_om_ai_privacy_rule__active
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_prompt__active
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_provider__active
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_tool__active
 msgid "Active"
+msgstr ""
+
+#. module: om_ai
+#: model_terms:ir.actions.act_window,help:om_ai.om_ai_privacy_rule_action
+msgid ""
+"Add a rule to keep a model, some of its fields or some of its records away from every AI, whatever the\n"
+"               user may read. Technical models such as settings and access keys are always out of reach."
 msgstr ""
 
 #. module: om_ai
@@ -384,6 +437,19 @@ msgid "Allowed Models"
 msgstr ""
 
 #. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.om_ai_usage_view_search
+msgid "Answered by the Backup Model"
+msgstr ""
+
+#. module: om_ai
+#: model:ir.model.fields,help:om_ai.field_res_config_settings__om_ai_backup_model_id
+msgid ""
+"Answers when the chosen model cannot: no connection, no answer in time, a "
+"busy or failing provider, a refused key or a model that is gone. Only used "
+"for what it is able to do (pictures, tools, JSON), never for embeddings."
+msgstr ""
+
+#. module: om_ai
 #: model:ir.model.fields.selection,name:om_ai.selection__om_ai_provider__preset__anthropic
 msgid "Anthropic"
 msgstr ""
@@ -400,6 +466,8 @@ msgstr ""
 
 #. module: om_ai
 #: model_terms:ir.ui.view,arch_db:om_ai.om_ai_model_view_search
+#: model_terms:ir.ui.view,arch_db:om_ai.om_ai_privacy_rule_view_form
+#: model_terms:ir.ui.view,arch_db:om_ai.om_ai_privacy_rule_view_search
 #: model_terms:ir.ui.view,arch_db:om_ai.om_ai_prompt_view_form
 #: model_terms:ir.ui.view,arch_db:om_ai.om_ai_provider_view_form
 #: model_terms:ir.ui.view,arch_db:om_ai.om_ai_provider_view_search
@@ -458,6 +526,16 @@ msgid ""
 msgstr ""
 
 #. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.res_config_settings_view_form
+msgid "Backup"
+msgstr ""
+
+#. module: om_ai
+#: model:ir.model.fields,field_description:om_ai.field_om_ai_usage__is_backup
+msgid "Backup Model"
+msgstr ""
+
+#. module: om_ai
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_provider__base_url
 msgid "Base URL"
 msgstr ""
@@ -507,6 +585,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_ai/models/om_ai_tool.py:0
 msgid "Cannot group by \"%s\"."
+msgstr ""
+
+#. module: om_ai
+#. odoo-python
+#: code:addons/om_ai/models/om_ai_tool_privacy.py:0
+msgid "Cannot sort or group by \"%s\"."
 msgstr ""
 
 #. module: om_ai
@@ -606,6 +690,13 @@ msgid "Context Size"
 msgstr ""
 
 #. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.om_ai_privacy_rule_view_form
+msgid ""
+"Copies and totals that Odoo calculates from a hidden field, and the messages and files of a\n"
+"                            record kept away, are kept away too."
+msgstr ""
+
+#. module: om_ai
 #: model_terms:ir.ui.view,arch_db:om_ai.res_config_settings_view_form
 msgid "Cost per company (USD)"
 msgstr ""
@@ -641,6 +732,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_change__create_uid
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_chat_job__create_uid
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_model__create_uid
+#: model:ir.model.fields,field_description:om_ai.field_om_ai_privacy_rule__create_uid
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_prompt__create_uid
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_provider__create_uid
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_tool__create_uid
@@ -652,6 +744,7 @@ msgstr ""
 #. module: om_ai
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_chat_job__create_date
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_model__create_date
+#: model:ir.model.fields,field_description:om_ai.field_om_ai_privacy_rule__create_date
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_prompt__create_date
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_provider__create_date
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_tool__create_date
@@ -733,6 +826,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_change__display_name
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_chat_job__display_name
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_model__display_name
+#: model:ir.model.fields,field_description:om_ai.field_om_ai_privacy_rule__display_name
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_prompt__display_name
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_provider__display_name
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_tool__display_name
@@ -859,6 +953,21 @@ msgid "Field"
 msgstr ""
 
 #. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.om_ai_privacy_rule_view_form
+msgid "Fields"
+msgstr ""
+
+#. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.om_ai_privacy_rule_view_form
+msgid "Fields shown as ••••1234"
+msgstr ""
+
+#. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.om_ai_privacy_rule_view_form
+msgid "Fields the AI never sees"
+msgstr ""
+
+#. module: om_ai
 #: model_terms:ir.ui.view,arch_db:om_ai.res_config_settings_view_form
 msgid "File size (KB)"
 msgstr ""
@@ -948,6 +1057,11 @@ msgid "Hello, I am your AI Assistant."
 msgstr ""
 
 #. module: om_ai
+#: model:ir.model.fields,field_description:om_ai.field_om_ai_privacy_rule__hidden_field_ids
+msgid "Hidden Fields"
+msgstr ""
+
+#. module: om_ai
 #: model:ir.model.fields,help:om_ai.field_res_config_settings__om_ai_change_keep_days
 msgid ""
 "How long the changes made by the AI are kept, with the old values, so they "
@@ -962,6 +1076,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_change__id
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_chat_job__id
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_model__id
+#: model:ir.model.fields,field_description:om_ai.field_om_ai_privacy_rule__id
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_prompt__id
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_provider__id
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_tool__id
@@ -1018,10 +1133,20 @@ msgid "Keep AI Usage Logs (days)"
 msgstr ""
 
 #. module: om_ai
+#: model:ir.model.fields.selection,name:om_ai.selection__om_ai_privacy_rule__protection__parts
+msgid "Keep some fields or records away"
+msgstr ""
+
+#. module: om_ai
 #: model_terms:ir.ui.view,arch_db:om_ai.res_config_settings_view_form
 msgid ""
 "Keep the text sent to the AI and its answers in the usage log. Off by "
 "default."
+msgstr ""
+
+#. module: om_ai
+#: model:ir.model.fields.selection,name:om_ai.selection__om_ai_privacy_rule__protection__model
+msgid "Keep the whole model away"
 msgstr ""
 
 #. module: om_ai
@@ -1043,6 +1168,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_change__write_uid
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_chat_job__write_uid
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_model__write_uid
+#: model:ir.model.fields,field_description:om_ai.field_om_ai_privacy_rule__write_uid
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_prompt__write_uid
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_provider__write_uid
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_tool__write_uid
@@ -1055,6 +1181,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_change__write_date
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_chat_job__write_date
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_model__write_date
+#: model:ir.model.fields,field_description:om_ai.field_om_ai_privacy_rule__write_date
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_prompt__write_date
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_provider__write_date
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_tool__write_date
@@ -1067,6 +1194,13 @@ msgstr ""
 #: model:ir.model.fields,help:om_ai.field_om_ai_model__company_id
 #: model:ir.model.fields,help:om_ai.field_om_ai_provider__company_id
 msgid "Leave empty to share the provider with all companies."
+msgstr ""
+
+#. module: om_ai
+#: model:ir.model.fields,help:om_ai.field_om_ai_privacy_rule__hidden_field_ids
+msgid ""
+"Left out of all the AI reads, filters, sorts, groups and changes, also "
+"through related fields and the totals Odoo calculates from them."
 msgstr ""
 
 #. module: om_ai
@@ -1103,6 +1237,17 @@ msgid "Local Model Server"
 msgstr ""
 
 #. module: om_ai
+#: model:ir.model.fields,field_description:om_ai.field_res_company__om_ai_backup_outside
+#: model:ir.model.fields,field_description:om_ai.field_res_config_settings__om_ai_backup_outside
+msgid "Local Models May Use an Outside Backup"
+msgstr ""
+
+#. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.res_config_settings_view_form
+msgid "Local models may use an outside backup"
+msgstr ""
+
+#. module: om_ai
 #: model:ir.model.fields.selection,name:om_ai.selection__om_ai_provider__preset__localai
 msgid "LocalAI (local)"
 msgstr ""
@@ -1119,6 +1264,11 @@ msgid "Made By App"
 msgstr ""
 
 #. module: om_ai
+#: model:ir.model.fields,field_description:om_ai.field_om_ai_privacy_rule__masked_field_ids
+msgid "Masked Fields"
+msgstr ""
+
+#. module: om_ai
 #: model:ir.model.fields,help:om_ai.field_om_ai_model__context_size
 msgid "Maximum number of tokens the model reads."
 msgstr ""
@@ -1126,6 +1276,11 @@ msgstr ""
 #. module: om_ai
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_chat_job__message_id
 msgid "Message"
+msgstr ""
+
+#. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.res_config_settings_view_form
+msgid "Message for the users"
 msgstr ""
 
 #. module: om_ai
@@ -1140,6 +1295,7 @@ msgstr ""
 
 #. module: om_ai
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_change__model
+#: model:ir.model.fields,field_description:om_ai.field_om_ai_privacy_rule__model_id
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_usage__model_id
 #: model_terms:ir.ui.view,arch_db:om_ai.om_ai_change_view_search
 #: model_terms:ir.ui.view,arch_db:om_ai.om_ai_usage_view_search
@@ -1181,6 +1337,13 @@ msgstr ""
 #: model:ir.model.fields,help:om_ai.field_om_ai_tool__model_ids
 msgid ""
 "Models the tool may read. Leave empty for every model the user may read."
+msgstr ""
+
+#. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.res_config_settings_view_form
+msgid ""
+"Models, fields and records that no AI may see, whatever the user who asks "
+"may read."
 msgstr ""
 
 #. module: om_ai
@@ -1262,8 +1425,30 @@ msgid "No record of %(model)s matches \"%(name)s\"."
 msgstr ""
 
 #. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.res_config_settings_view_form
+msgid "None: the user sees the error"
+msgstr ""
+
+#. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.om_ai_privacy_rule_view_form
+msgid ""
+"Not covered: texts and files people write or give to the AI themselves, what someone typed in\n"
+"                            another field or message, reports and analyses that are models of their own (add a rule for\n"
+"                            each), and what the code of a server action used as a tool reads or answers."
+msgstr ""
+
+#. module: om_ai
+#: model:ir.model.fields,field_description:om_ai.field_om_ai_privacy_rule__note
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_provider__note
 msgid "Note"
+msgstr ""
+
+#. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.res_config_settings_view_form
+msgid ""
+"Nothing is sent to any AI provider and AI apps get no data until you turn "
+"this off. Work in the queue waits; customers on live chat and WhatsApp are "
+"passed to a person."
 msgstr ""
 
 #. module: om_ai
@@ -1294,6 +1479,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_ai/models/om_ai_change.py:0
 msgid "Odoo does not take back these fields: %s"
+msgstr ""
+
+#. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.res_config_settings_view_form
+msgid "Off: what was meant for a local model never leaves your servers."
 msgstr ""
 
 #. module: om_ai
@@ -1394,6 +1584,13 @@ msgid "Parameters (JSON Schema)"
 msgstr ""
 
 #. module: om_ai
+#: model:ir.model.fields,field_description:om_ai.field_res_company__om_ai_paused
+#: model:ir.model.fields,field_description:om_ai.field_res_config_settings__om_ai_paused
+#: model_terms:ir.ui.view,arch_db:om_ai.res_config_settings_view_form
+msgid "Pause AI"
+msgstr ""
+
+#. module: om_ai
 #: model:ir.model.fields.selection,name:om_ai.selection__om_ai_chat_job__state__pending
 msgid "Pending"
 msgstr ""
@@ -1429,6 +1626,13 @@ msgid "Price in USD per million prompt tokens, used for cost estimates."
 msgstr ""
 
 #. module: om_ai
+#: model:ir.actions.act_window,name:om_ai.om_ai_privacy_rule_action
+#: model:ir.ui.menu,name:om_ai.menu_om_ai_privacy_rule
+#: model_terms:ir.ui.view,arch_db:om_ai.res_config_settings_view_form
+msgid "Privacy Rules"
+msgstr ""
+
+#. module: om_ai
 #: model:ir.ui.menu,name:om_ai.menu_om_ai_prompt
 msgid "Prompt Templates"
 msgstr ""
@@ -1436,6 +1640,11 @@ msgstr ""
 #. module: om_ai
 #: model:ir.model.fields,field_description:om_ai.field_om_ai_usage__prompt_tokens
 msgid "Prompt Tokens"
+msgstr ""
+
+#. module: om_ai
+#: model:ir.model.fields,field_description:om_ai.field_om_ai_privacy_rule__protection
+msgid "Protection"
 msgstr ""
 
 #. module: om_ai
@@ -1510,6 +1719,12 @@ msgstr ""
 
 #. module: om_ai
 #. odoo-python
+#: code:addons/om_ai/models/om_ai_tool_privacy.py:0
+msgid "Records of \"%s\" cannot be searched by name: give an id."
+msgstr ""
+
+#. module: om_ai
+#. odoo-python
 #: code:addons/om_ai/models/om_ai_tool.py:0
 msgid "Records of \"%s\" have no chatter."
 msgstr ""
@@ -1529,6 +1744,12 @@ msgstr ""
 msgid ""
 "Records that the AI creates, changes or deletes are listed here with the values before and after. A\n"
 "               change can be undone as long as nobody touched the record since."
+msgstr ""
+
+#. module: om_ai
+#: model:ir.model.fields,field_description:om_ai.field_om_ai_privacy_rule__record_domain
+#: model_terms:ir.ui.view,arch_db:om_ai.om_ai_privacy_rule_view_form
+msgid "Records the AI May Reach"
 msgstr ""
 
 #. module: om_ai
@@ -1579,7 +1800,8 @@ msgstr ""
 #: model:ir.model.fields,help:om_ai.field_om_ai_tool__server_action_id
 msgid ""
 "Run this server action as the user. The arguments are in the context key "
-"ai_arguments, record_ids become the active records."
+"ai_arguments, record_ids become the active records. Privacy rules decide "
+"which model and records it gets, not what its own code reads or answers."
 msgstr ""
 
 #. module: om_ai
@@ -1611,6 +1833,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_ai/models/om_ai_tool.py:0
 msgid "Several records of %(model)s match \"%(name)s\": give an id."
+msgstr ""
+
+#. module: om_ai
+#. odoo-python
+#: code:addons/om_ai/models/om_ai_tool_privacy.py:0
+msgid "Some of these records of \"%s\" are not open to this connection."
 msgstr ""
 
 #. module: om_ai
@@ -1661,6 +1889,11 @@ msgstr ""
 #. module: om_ai
 #: model_terms:ir.ui.view,arch_db:om_ai.om_ai_change_view_list
 msgid "Take this change back?"
+msgstr ""
+
+#. module: om_ai
+#: model:ir.model.fields,field_description:om_ai.field_om_ai_privacy_rule__model
+msgid "Technical Name"
 msgstr ""
 
 #. module: om_ai
@@ -1722,6 +1955,15 @@ msgid ""
 msgstr ""
 
 #. module: om_ai
+#. odoo-python
+#: code:addons/om_ai/models/om_ai.py:0
+msgid ""
+"The AI cannot answer now.\n"
+"%(model)s: %(problem)s\n"
+"%(backup)s (backup model): %(backup_problem)s"
+msgstr ""
+
+#. module: om_ai
 #. odoo-javascript
 #: code:addons/om_ai/static/src/editor/ai_text_dialog.js:0
 msgid "The AI did not answer."
@@ -1738,13 +1980,32 @@ msgstr ""
 #. module: om_ai
 #. odoo-python
 #: code:addons/om_ai/models/om_ai.py:0
+#: model_terms:ir.ui.view,arch_db:om_ai.res_config_settings_view_form
+msgid "The AI is paused by an administrator. Please try again later."
+msgstr ""
+
+#. module: om_ai
+#. odoo-python
+#: code:addons/om_ai/models/om_ai.py:0
 msgid "The AI model \"%s\" is not set up."
+msgstr ""
+
+#. module: om_ai
+#: model:ir.model.fields,help:om_ai.field_om_ai_privacy_rule__masked_field_ids
+msgid ""
+"The AI only learns that the field is filled, and the last 4 characters of a "
+"long text. It cannot filter, sort or group on it."
 msgstr ""
 
 #. module: om_ai
 #. odoo-python
 #: code:addons/om_ai/models/om_ai_prompt.py:0
 msgid "The AI prompt template \"%s\" is missing."
+msgstr ""
+
+#. module: om_ai
+#: model_terms:ir.actions.act_window,help:om_ai.om_ai_privacy_rule_action
+msgid "The AI sees what the user who asks may see"
 msgstr ""
 
 #. module: om_ai
@@ -1774,6 +2035,17 @@ msgstr ""
 #. module: om_ai
 #: model_terms:ir.ui.view,arch_db:om_ai.om_ai_tool_test_view_form
 msgid "The changes are saved for good."
+msgstr ""
+
+#. module: om_ai
+#: model:ir.model.fields,help:om_ai.field_om_ai_usage__is_backup
+msgid "The chosen model could not answer: this call went to the backup model."
+msgstr ""
+
+#. module: om_ai
+#. odoo-python
+#: code:addons/om_ai/models/om_ai.py:0
+msgid "The connection to %(provider)s was lost: %(error)s"
 msgstr ""
 
 #. module: om_ai
@@ -1808,6 +2080,20 @@ msgid ""
 msgstr ""
 
 #. module: om_ai
+#. odoo-python
+#: code:addons/om_ai/models/om_ai_privacy_rule.py:0
+msgid "The hidden and masked fields must be fields of %s."
+msgstr ""
+
+#. module: om_ai
+#. odoo-python
+#: code:addons/om_ai/models/om_ai_tool_privacy.py:0
+msgid ""
+"The history of the changes is not open to the AI while there are privacy "
+"rules."
+msgstr ""
+
+#. module: om_ai
 #: model:ir.model.fields,help:om_ai.field_om_ai_provider__api_key_input
 msgid ""
 "The key is kept on the server and never sent back to the browser. Type a new"
@@ -1839,6 +2125,13 @@ msgid "The operation cannot be completed: %s"
 msgstr ""
 
 #. module: om_ai
+#: model:ir.model.fields,help:om_ai.field_om_ai_privacy_rule__record_domain
+msgid ""
+"The other records of the model are out of reach. Empty for every record the "
+"user may see. The filter may use user, company_id and company_ids."
+msgstr ""
+
+#. module: om_ai
 #. odoo-python
 #: code:addons/om_ai/models/om_ai_tool.py:0
 msgid "The parameters must be a JSON Schema object."
@@ -1848,6 +2141,26 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_ai/models/om_ai_provider.py:0
 msgid "The provider returned no models. Add them by hand on the Models tab."
+msgstr ""
+
+#. module: om_ai
+#. odoo-python
+#: code:addons/om_ai/models/om_ai_tool_privacy.py:0
+msgid "The record filter of \"%s\" is not valid: ask an administrator."
+msgstr ""
+
+#. module: om_ai
+#. odoo-python
+#: code:addons/om_ai/models/om_ai_privacy_rule.py:0
+msgid "The record filter of %(model)s is not valid: %(error)s"
+msgstr ""
+
+#. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.om_ai_privacy_rule_view_form
+msgid ""
+"The rule applies to every AI that uses Odoo data: the AI Assistant, live chat, WhatsApp and\n"
+"                            the connected AI apps. It comes on top of the access rights of the user, for every user and\n"
+"                            company."
 msgstr ""
 
 #. module: om_ai
@@ -1890,6 +2203,13 @@ msgid "The tool runs with your own access rights."
 msgstr ""
 
 #. module: om_ai
+#: model:ir.model.fields,help:om_ai.field_om_ai_privacy_rule__protection
+msgid ""
+"The whole model: the AI cannot list, read, count or change these records, "
+"and sees only the number of a record linked elsewhere."
+msgstr ""
+
+#. module: om_ai
 #. odoo-python
 #: code:addons/om_ai/models/om_ai_chat_job.py:0
 msgid "There is no question to answer."
@@ -1898,6 +2218,11 @@ msgstr ""
 #. module: om_ai
 #: model_terms:ir.ui.view,arch_db:om_ai.om_ai_change_view_form
 msgid "This change cannot be undone:"
+msgstr ""
+
+#. module: om_ai
+#: model:ir.model.constraint,message:om_ai.constraint_om_ai_privacy_rule_model_unique
+msgid "This model already has a privacy rule."
 msgstr ""
 
 #. module: om_ai
@@ -2019,6 +2344,7 @@ msgstr ""
 #. module: om_ai
 #. odoo-python
 #: code:addons/om_ai/models/om_ai_tool.py:0
+#: code:addons/om_ai/models/om_ai_tool_privacy.py:0
 msgid "Unknown field \"%(field)s\" on %(model)s."
 msgstr ""
 
@@ -2094,6 +2420,16 @@ msgstr ""
 #. module: om_ai
 #: model:ir.model.fields,help:om_ai.field_om_ai_tool_test__undo
 msgid "What the tool saves in Odoo is taken back after the test."
+msgstr ""
+
+#. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.om_ai_privacy_rule_view_search
+msgid "Whole Model"
+msgstr ""
+
+#. module: om_ai
+#: model:ir.model.fields,help:om_ai.field_om_ai_privacy_rule__note
+msgid "Why the rule exists, for the other administrators."
 msgstr ""
 
 #. module: om_ai
@@ -2204,6 +2540,11 @@ msgid "a linked record was deleted since."
 msgstr ""
 
 #. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.om_ai_privacy_rule_view_form
+msgid "e.g. Employee"
+msgstr ""
+
+#. module: om_ai
 #: model_terms:ir.ui.view,arch_db:om_ai.om_ai_provider_view_form
 msgid "e.g. OpenAI"
 msgstr ""
@@ -2211,6 +2552,11 @@ msgstr ""
 #. module: om_ai
 #: model_terms:ir.ui.view,arch_db:om_ai.om_ai_prompt_view_form
 msgid "e.g. Reply to a customer"
+msgstr ""
+
+#. module: om_ai
+#: model_terms:ir.ui.view,arch_db:om_ai.om_ai_privacy_rule_view_form
+msgid "e.g. Salaries stay between HR and the employee"
 msgstr ""
 
 #. module: om_ai

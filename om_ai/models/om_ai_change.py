@@ -7,6 +7,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Command
 
+from .om_ai_privacy_rule import mask_value
 from .om_ai_tool import SECRET_FIELD
 
 SKIPPED_TYPES = ('binary', 'image', 'json', 'properties', 'properties_definition')
@@ -212,21 +213,31 @@ class OmAiChange(models.Model):
         old = self._load(self.sudo().old_values).get('values') or {}
         new = self._load(self.sudo().new_values).get('values') or {}
         info = Model.fields_get(attributes=['string', 'selection'])
+        Tool = self.env['om.ai.tool']
         rows = Markup()
         hidden = 0
+        private = 0
         for name in dict.fromkeys([*old, *new]):
             if name not in info:
                 hidden += 1
                 continue
-            rows += Markup('<tr><td>%s</td><td>%s</td><td>%s</td></tr>') % (
-                info[name]['string'],
-                self._show(Model._fields[name], info[name], old[name]) if name in old else '',
-                self._show(Model._fields[name], info[name], new[name]) if name in new else '')
+            field = Model._fields[name]
+            rule = Tool._ai_field_rule(Model, name)
+            if rule == 'hidden':
+                private += 1
+                continue
+            texts = [self._show(field, info[name], values[name]) if name in values else '' for values in (old, new)]
+            if rule:
+                texts = [mask_value(field, text) or '' for text in texts]
+            rows += Markup('<tr><td>%s</td><td>%s</td><td>%s</td></tr>') % (info[name]['string'], *texts)
         html = Markup('<table class="table table-sm"><thead><tr><th>%s</th><th>%s</th><th>%s</th></tr></thead>'
                       '<tbody>%s</tbody></table>') % (
                           self.env._('Field'), self.env._('Before'), self.env._('After'), rows)
         if hidden:
             html += Markup('<p class="text-muted">%s</p>') % self.env._('%s more fields you may not read.', hidden)
+        if private:
+            html += Markup('<p class="text-muted">%s</p>') % self.env._(
+                '%s more fields that a privacy rule keeps away from the AI.', private)
         return html
 
     def _show(self, field, info, value):
@@ -238,7 +249,7 @@ class OmAiChange(models.Model):
             ids = value if isinstance(value, list) else [value]
             records = self.env[field.comodel_name].with_context(active_test=False).browse(ids).exists()
             readable = records._filtered_access('read') if records else records
-            names = {record.id: record.sudo().display_name for record in readable}
+            names = {record.id: self.env['om.ai.tool']._ai_display_name(record) for record in readable}
             text = ', '.join(names.get(record_id) or '#%s' % record_id for record_id in ids[:MAX_NAMES])
             return '%s ...' % text if len(ids) > MAX_NAMES else text
         if info.get('selection'):

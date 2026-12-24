@@ -26,6 +26,8 @@ class OmAiUsage(models.Model):
         ('error', 'Error'),
         ('blocked', 'Blocked by Limit'),
     ], default='success', required=True, index=True)
+    is_backup = fields.Boolean(string='Backup Model', readonly=True,
+                               help='The chosen model could not answer: this call went to the backup model.')
     error = fields.Text()
     request_text = fields.Text(string='Request')
     response_text = fields.Text(string='Response')

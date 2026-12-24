@@ -34,6 +34,76 @@ Models and defaults
 * For each company you set a default model per purpose: Chat, Fast, Vision,
   Embeddings. Features ask for a purpose, not a model. Fast and Vision fall
   back to the Chat model.
+* **Backup model**: answers when the chosen model cannot, that is no answer in
+  time, no connection, a busy (408, 425, 429) or failing (5xx) provider after
+  the normal retries, a refused key or an account without credit (401, 402,
+  403), a model that is gone (404). It is not used for a request the provider
+  refuses as wrong (400, 422), nor for our own limits, access rights or pause,
+  nor for embeddings.
+
+  * It is only asked when it can do the job: pictures need Vision, tools need
+    Tools, a JSON answer needs JSON Output.
+  * An answer whose text already started to appear is not started again. An
+    agent that switched keeps the backup model until it is done.
+  * What was meant for a **local model** goes to a provider outside only when
+    *Local models may use an outside backup* is ticked (off by default). A
+    backup counts as local when its server type is local or *Custom* and its
+    address is private; one at a public address counts as outside.
+  * The usage log keeps both calls: the one that failed, and the one of the
+    backup model, marked as such. When both fail the message names both.
+
+Pause AI
+========
+
+*Settings > General Settings > AI > Pause AI* (AI administrators, per company)
+stops everything at once: nothing is sent to any provider, no tool runs and no
+proposed change is confirmed. Users see your message, or a standard one.
+
+* A new question to the AI Assistant gets the message; questions already in
+  the queue wait and are answered after the pause, like the AI fields to fill.
+* Customers on live chat and WhatsApp are passed to a person.
+* Connected AI apps keep their sign-in and keys, but each call is refused with
+  the message.
+* **Test Connection**, **Fetch Models** and the test of a tool by an AI
+  administrator still work.
+
+Privacy rules
+=============
+
+*AI > Configuration > Privacy Rules* keeps data away from every AI, on top of
+the access rights of the user who asks. A rule only takes away. There is no
+rule by default. For each model, choose:
+
+* **Keep the whole model away**: the AI cannot list, read, count or change its
+  records, and links to them show only their number.
+* **Hidden Fields**: left out of what is read, filtered, sorted, grouped and
+  changed, also through linked records.
+* **Masked Fields**: the AI sees that the field is filled and the last 4
+  characters of texts longer than 8.
+* **Records the AI May Reach**: a filter. The other records are out of reach,
+  also through links, and are shown there by their number.
+
+Related fields, and fields of the same kind (texts, numbers, dates) that Odoo
+calculates from a protected field, follow it. Messages, activities and files of
+a record kept away stay away with it. A text or a value that Odoo takes from a
+linked record kept away, such as the customer in the name of an order line or
+the phone on a lead, shows the number of the record or a mask in its place, and
+the AI cannot filter, sort or group on it; a record is still found by its title.
+The history of changes is closed to the AI while there is a rule. The rules hold
+for the AI Assistant, the AI fields, live chat, WhatsApp and the MCP server,
+where they add up with the model permissions and limits.
+
+Not covered:
+
+* what people write, paste or upload to the AI themselves, the text selected in
+  the editor, and what someone typed in another field or in a message
+* the content of files that belong to records the AI may reach
+* models made from others, such as analysis reports, the lines of a document or
+  the variants of a product: add a rule for each
+* what the code of a server action, a business method or a tool of another
+  module reads and answers. The rule still decides which model and records they
+  are given
+* the name of the user and of the company, which the assistant always knows
 
 Python API
 ==========
@@ -44,7 +114,7 @@ Python API
         [{'role': 'system', 'content': 'You write short replies.'},
          {'role': 'user', 'content': 'Thank the customer for the order.'}],
         purpose='fast', feature='my_feature')
-    result['text']   # also: tool_calls, json, usage, model, provider
+    result['text']   # also: tool_calls, json, usage, model, provider, backup
 
 * ``_ai_chat(messages, purpose='chat', model=None, tools=None, json_schema=None,
   images=None, stream=False, feature=None, max_tokens=None, temperature=None,
@@ -60,6 +130,13 @@ Python API
   ``_ai_confirm_action`` runs one once the user confirms it.
 * Busy (429) and failing (5xx) providers are retried with a growing pause.
   Errors are raised as a ``UserError`` with the provider's message.
+* ``result['model']`` is the model that answered and ``result['backup']`` tells
+  whether it is the backup model. A module with a loop of its own calls
+  ``engine = engine._ai_follow(result)`` to stay on it.
+* ``_ai_pause_message(company=None)`` returns the text to show while the AI is
+  paused, else ``False``. A module with a queue leaves the jobs of
+  ``_ai_paused_companies()`` waiting and extends ``_om_ai_on_resume`` of
+  ``res.company`` to start them again.
 
 Tools
 =====
@@ -109,6 +186,12 @@ and for the lines given in one2many values), and change how long texts are cut i
 records with ``_ai_text_limit()`` and ``_ai_note_truncated()`` (the MCP server
 uses them to send longer texts and to name the fields that were cut).
 
+A module adds its own rules to the privacy rules with ``_ai_protection_parts``,
+``_ai_protection_all`` and ``_ai_protection_key``. A tool that does not use the
+helpers of the registry names its models in ``_ai_model_names`` and applies the
+rules with ``_ai_scope(Model)``, ``_ai_check_records(records)`` and
+``_ai_protect_row(Model, row, sources)``.
+
 Usage log and limits
 ====================
 
@@ -149,8 +232,8 @@ Security
 ========
 
 * **AI / User**: uses the AI features and sees their own usage.
-* **AI / Administrator**: providers, keys, models, tools, prompts, limits and
-  the usage of all users. Settings administrators are AI administrators.
+* **AI / Administrator**: providers, keys, models, tools, prompts, limits,
+  privacy rules, the pause and the usage of all users. Settings administrators are AI administrators.
 
 Configuration
 =============
@@ -159,8 +242,9 @@ Configuration
    type, type the key (none for a local server), then click **Test
    Connection** and **Fetch Models**.
 #. Check the capabilities and prices of the models.
-#. *Settings > General Settings > AI*: set the default models, the limits and
-   the privacy option.
+#. *Settings > General Settings > AI*: set the default models, a backup model,
+   the limits and the privacy option.
+#. *AI > Configuration > Privacy Rules*: add what the AI may not see, if any.
 #. Give users the *AI / User* access.
 
 What was verified

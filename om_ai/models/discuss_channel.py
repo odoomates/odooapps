@@ -32,6 +32,12 @@ class DiscussChannel(models.Model):
                     subtype_xmlid='mail.mt_comment',
                 )
                 continue
+            paused = self.env['om.ai']._ai_pause_message()
+            if paused:
+                channel.sudo().message_post(
+                    author_id=partner.id, body=Markup('<p><i>%s</i></p>') % paused, message_type='comment',
+                    silent=True, subtype_xmlid='mail.mt_comment')
+                continue
             self.env['om.ai.chat.job'].sudo().create({
                 'channel_id': channel.id,
                 'message_id': message.id,

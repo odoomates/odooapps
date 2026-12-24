@@ -27,10 +27,29 @@
                                     <label for="om_ai_embeddings_model_id" string="Embeddings" class="col-lg-3 o_light_label"/>
                                     <div class="col-lg-9"><field name="om_ai_embeddings_model_id" class="w-100" options="{'no_create': True, 'no_open': True}"/></div>
                                 </div>
+                                <div class="row">
+                                    <label for="om_ai_backup_model_id" string="Backup" class="col-lg-3 o_light_label"/>
+                                    <div class="col-lg-9"><field name="om_ai_backup_model_id" class="w-100" options="{'no_create': True, 'no_open': True}" placeholder="None: the user sees the error"/></div>
+                                </div>
+                                <div class="row" invisible="not om_ai_backup_model_id">
+                                    <div class="col-lg-9 offset-lg-3">
+                                        <field name="om_ai_backup_outside"/>
+                                        <label for="om_ai_backup_outside" string="Local models may use an outside backup"/>
+                                        <div class="text-muted">Off: what was meant for a local model never leaves your servers.</div>
+                                    </div>
+                                </div>
                                 <div class="mt8">
                                     <button type="action" name="%(om_ai.om_ai_provider_action)d" string="AI Providers"
                                             icon="east" class="btn-link"/>
                                 </div>
+                            </div>
+                        </setting>
+                        <setting id="om_ai_pause" string="Pause AI" company_dependent="1" groups="om_ai.group_ai_manager"
+                                 help="Nothing is sent to any AI provider and AI apps get no data until you turn this off. Work in the queue waits; customers on live chat and WhatsApp are passed to a person.">
+                            <field name="om_ai_paused"/>
+                            <div class="content-group mt8" invisible="not om_ai_paused">
+                                <label for="om_ai_pause_message" string="Message for the users" class="o_light_label"/>
+                                <field name="om_ai_pause_message" class="w-100" placeholder="The AI is paused by an administrator. Please try again later."/>
                             </div>
                         </setting>
                         <setting id="om_ai_limits" string="Daily AI Limits" company_dependent="1"
@@ -73,6 +92,13 @@
                                     <label for="om_ai_tool_attachment_kb" string="File size (KB)" class="col-lg-6 o_light_label"/>
                                     <field name="om_ai_tool_attachment_kb" class="oe_inline"/>
                                 </div>
+                            </div>
+                        </setting>
+                        <setting id="om_ai_privacy_rules" string="Privacy Rules" groups="om_ai.group_ai_manager"
+                                 help="Models, fields and records that no AI may see, whatever the user who asks may read.">
+                            <div class="mt8">
+                                <button type="action" name="%(om_ai.om_ai_privacy_rule_action)d" string="Privacy Rules"
+                                        icon="east" class="btn-link"/>
                             </div>
                         </setting>
                         <setting id="om_ai_privacy" company_dependent="1"

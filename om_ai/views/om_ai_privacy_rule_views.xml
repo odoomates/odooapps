@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_ai_privacy_rule_view_list" model="ir.ui.view">
+        <field name="name">om.ai.privacy.rule.list</field>
+        <field name="model">om.ai.privacy.rule</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="model_id"/>
+                <field name="model" optional="show"/>
+                <field name="protection"/>
+                <field name="hidden_field_ids" widget="many2many_tags" optional="show" groups="base.group_erp_manager"/>
+                <field name="masked_field_ids" widget="many2many_tags" optional="show" groups="base.group_erp_manager"/>
+                <field name="record_domain" optional="show"/>
+                <field name="note" optional="show"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_ai_privacy_rule_view_form" model="ir.ui.view">
+        <field name="name">om.ai.privacy.rule.form</field>
+        <field name="model">om.ai.privacy.rule</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="model_id" options="{'no_create': True}" placeholder="e.g. Employee"/>
+                            <field name="model"/>
+                        </group>
+                        <group>
+                            <field name="protection" widget="radio"/>
+                            <field name="note" placeholder="e.g. Salaries stay between HR and the employee"/>
+                        </group>
+                    </group>
+                    <group string="Fields" invisible="protection == 'model'" groups="base.group_erp_manager">
+                        <field name="hidden_field_ids" widget="many2many_tags" domain="[('model_id', '=', model_id)]"
+                               options="{'no_create': True}" placeholder="Fields the AI never sees"/>
+                        <field name="masked_field_ids" widget="many2many_tags" domain="[('model_id', '=', model_id)]"
+                               options="{'no_create': True}" placeholder="Fields shown as ••••1234"/>
+                    </group>
+                    <group string="Records the AI May Reach" invisible="protection == 'model'">
+                        <field name="record_domain" widget="domain" options="{'model': 'model'}" nolabel="1" colspan="2"/>
+                    </group>
+                    <div class="text-muted">
+                        <p>The rule applies to every AI that uses Odoo data: the AI Assistant, live chat, WhatsApp and
+                            the connected AI apps. It comes on top of the access rights of the user, for every user and
+                            company.</p>
+                        <p>Copies and totals that Odoo calculates from a hidden field, and the messages and files of a
+                            record kept away, are kept away too.</p>
+                        <p>Not covered: texts and files people write or give to the AI themselves, what someone typed in
+                            another field or message, reports and analyses that are models of their own (add a rule for
+                            each), and what the code of a server action used as a tool reads or answers.</p>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_ai_privacy_rule_view_search" model="ir.ui.view">
+        <field name="name">om.ai.privacy.rule.search</field>
+        <field name="model">om.ai.privacy.rule</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="model_id"/>
+                <field name="note"/>
+                <filter name="filter_whole_model" string="Whole Model" domain="[('protection', '=', 'model')]"/>
+                <separator/>
+                <filter name="filter_archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_ai_privacy_rule_action" model="ir.actions.act_window">
+        <field name="name">Privacy Rules</field>
+        <field name="res_model">om.ai.privacy.rule</field>
+        <field name="path">ai-privacy-rules</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">The AI sees what the user who asks may see</p>
+            <p>Add a rule to keep a model, some of its fields or some of its records away from every AI, whatever the
+               user may read. Technical models such as settings and access keys are always out of reach.</p>
+        </field>
+    </record>
+</odoo>
