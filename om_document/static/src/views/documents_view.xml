@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_document.UploadButtons">
+        <button type="button" class="btn btn-primary text-nowrap mr-1 o_om_documents_button o_om_documents_upload" data-hotkey="u">
+            <i class="fa fa-upload mr-1"/>Upload
+        </button>
+        <input type="file" multiple="multiple" class="d-none o_om_documents_file_input"/>
+        <button type="button" class="btn btn-secondary text-nowrap mr-1 o_om_documents_button o_om_documents_add_link">
+            <i class="fa fa-link mr-1"/>Link
+        </button>
+        <button type="button" class="btn btn-secondary text-nowrap mr-1 o_om_documents_button o_om_documents_request">
+            <i class="fa fa-envelope-o mr-1"/>Request
+        </button>
+        <button type="button" class="btn btn-secondary text-nowrap mr-1 o_hidden o_om_documents_button o_om_documents_share_folder">
+            <i class="fa fa-share-alt mr-1"/>Share Folder
+        </button>
+    </t>
+
+    <div t-name="om_document.DocumentsKanbanButtons">
+        <t t-call="om_document.UploadButtons"/>
+    </div>
+
+    <t t-extend="ListView.buttons" t-name="om_document.DocumentsListButtons">
+        <t t-jquery="button.o_list_button_add" t-operation="replace">
+            <t t-call="om_document.UploadButtons"/>
+        </t>
+    </t>
+
+    <t t-name="om_document.DropZone">
+        <div class="o_om_documents_drop_zone d-flex flex-column align-items-center justify-content-center">
+            <i class="fa fa-cloud-upload fa-3x text-primary"/>
+            <h3 class="mt-3 text-primary">Drop the files to upload them</h3>
+        </div>
+    </t>
+
+</templates>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.om.documents</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="70"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('settings')]" position="inside">
+                <div class="app_settings_block" data-string="Documents" string="Documents" data-key="om_document"
+                     groups="om_document.group_documents_manager">
+                    <h2>Sharing</h2>
+                    <div class="row mt16 o_settings_container" name="om_documents_sharing">
+                        <div class="col-12 col-lg-6 o_setting_box" id="om_documents_share_days">
+                            <div class="o_setting_left_pane"/>
+                            <div class="o_setting_right_pane">
+                                <label for="om_documents_share_days"/>
+                                <span class="fa fa-lg fa-building-o" title="Values set here are company-specific."
+                                      groups="base.group_multi_company"/>
+                                <div class="text-muted">
+                                    The days a new share link is valid for. 0 for links that never expire.
+                                </div>
+                                <div class="content-group mt8">
+                                    <field name="om_documents_share_days"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">inline</field>
+        <field name="context">{'module': 'om_document'}</field>
+    </record>
+
+</odoo>
