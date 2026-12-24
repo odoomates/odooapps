@@ -11,10 +11,13 @@ class McpCommon:
         env = cls.env
         for key, value in (('om_ai_mcp.enabled', True), ('om_ai_mcp.oauth_enabled', True),
                            ('om_ai_mcp.oauth_registration', True), ('om_ai_mcp.rate_limit', 120),
-                           ('om_ai_mcp.rate_window', 60), ('om_ai_mcp.batch_limit', 20)):
+                           ('om_ai_mcp.rate_window', 60), ('om_ai_mcp.batch_limit', 20),
+                           ('om_ai_mcp.access_mode', 'listed')):
             cls._param(key, value)
         for key in ('om_ai_mcp.approval_delete', 'om_ai_mcp.approval_batch', 'om_ai_mcp.oauth_registration_approval',
-                    'om_ai_mcp.text_limit', 'om_ai_mcp.link_hours', 'om_ai.tool_attachment_kb'):
+                    'om_ai_mcp.text_limit', 'om_ai_mcp.link_hours',
+                    'om_ai_mcp.rights_level', 'om_ai_mcp.max_answer_kb', 'om_ai_mcp.allowed_networks',
+                    'om_ai_mcp.log_content', 'om_ai.tool_attachment_kb'):
             cls._param(key, False)
         env['om.mcp.model.access'].sudo().with_context(active_test=False).search([]).unlink()
         cls.mcp_user = new_test_user(env, login='mcp_user', name='MCP User',

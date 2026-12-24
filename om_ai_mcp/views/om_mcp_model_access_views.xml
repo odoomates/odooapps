@@ -5,7 +5,7 @@
         <field name="model">om.mcp.model.access.wizard</field>
         <field name="arch" type="xml">
             <form string="Add Models">
-                <p class="text-muted">The chosen models become available to AI apps, with read access and the
+                <p class="text-muted">The chosen models are listed for AI apps, with read access and the
                     permissions ticked below. Technical models are not offered. The access rights and record
                     rules of each user always apply on top.</p>
                 <field name="model_ids" widget="many2many_tags" options="{'no_create': True}"
@@ -130,9 +130,10 @@
         <field name="res_model">om.mcp.model.access</field>
         <field name="view_mode">tree,form</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">No model is available to MCP clients yet</p>
-            <p>Add the models AI apps may use and what they may do on them. The access rights and record rules
-               of the user who owns the key always apply on top.</p>
+            <p class="o_view_nocontent_smiling_face">No model is listed yet</p>
+            <p>Add models and what AI apps may do on them. When AI apps may use only the listed models, the others
+               are closed. When they may use everything the user may use, the list holds the exceptions: a model with
+               nothing ticked, or archived, is closed. The access rights and record rules of the user always apply.</p>
         </field>
     </record>
 </odoo>
