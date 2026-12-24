@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.om_ai_assistant</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="om_ai.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='om_ai_assistant']" position="after">
+                <setting id="om_ai_assistant_panel" string="AI Assistant Panel"
+                         help="Conversations of the panel are removed this many days after their last message. 0 to keep them.">
+                    <div class="mt8">
+                        <label for="om_ai_assistant_keep_days" string="Keep conversations (days)" class="o_light_label me-2"/>
+                        <field name="om_ai_assistant_keep_days" class="oe_inline"/>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>
