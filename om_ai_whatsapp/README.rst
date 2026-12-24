@@ -94,7 +94,8 @@ Hand-over and opt-out
 =====================
 
 * The customer writes a hand-over word ("human", "person"...), the AI is
-  unsure or cannot help, a daily limit is reached, or the AI fails: the
+  unsure or cannot help, a daily limit is reached, the AI fails or an
+  administrator paused it: the
   conversation goes to the salesperson, who is added to it and notified, and
   the assistant stops answering.
 * In Discuss, *Take Over from the AI Assistant* and *Give Back to the AI
@@ -102,6 +103,16 @@ Hand-over and opt-out
   over too.
 * STOP opts the number out (exclusion list of Odoo) and START opts it in
   again.
+
+Privacy rules
+=============
+
+The privacy rules of the AI engine apply to the tools of the assistant: a tool
+is not offered when a rule keeps one of its models away (orders need products,
+quotations and contacts), records outside a filter are not found, and hidden or
+masked values are left out or masked. Documents and payment links sent to the
+customer do not go through the AI and stay complete; the messages of the
+conversation itself, with the amounts written in them, are read by the AI.
 
 Reports
 =======

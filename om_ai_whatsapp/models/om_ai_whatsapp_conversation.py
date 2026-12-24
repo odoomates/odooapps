@@ -450,6 +450,11 @@ class OmAiWhatsappConversation(models.Model):
                 self.env._('the customer asked for a person'),
                 message=self.env._("Sure, a colleague will answer you here shortly."))
             return True
+        if self.env['om.ai']._ai_pause_message(account.company_id):
+            conversation._om_ai_hand_over(
+                self.env._('the AI is paused'),
+                message=self.env._("Thank you for your message! A colleague will answer you here shortly."))
+            return True
         if (account.om_ai_daily_number_replies and
                 conversation._om_ai_replies_today() >= account.om_ai_daily_number_replies) or \
                 (account.om_ai_daily_replies and
@@ -532,9 +537,14 @@ class OmAiWhatsappConversation(models.Model):
         self.ensure_one()
         partner = self._om_ai_customer()
         level = self._om_ai_level()
+        Tool = self.env['om.ai.tool']
         lines = []
         if partner:
-            lines.append('Customer: %s (the contact in Odoo).' % partner.name)
+            name = Tool._ai_protect_row(partner, {'name': partner.name}, {'name': 'name'}).get('name')
+            if name and Tool._ai_in_privacy_filter(partner):
+                lines.append('Customer: %s (the contact in Odoo).' % name)
+            else:
+                lines.append('Customer: a known contact in Odoo.')
         elif len(self._om_ai_number_partners()) > 1:
             lines.append('This number belongs to several contacts in Odoo: treat the customer as unknown. They '
                          'cannot order nor see documents here; offer a colleague for that (wa_hand_over).')
@@ -550,7 +560,7 @@ class OmAiWhatsappConversation(models.Model):
             2: 'Level 2: known customer. Their invoices, open balance and addresses are allowed too.',
         }[level])
         order = self.order_id
-        if order and order.state in ('draft', 'sent'):
+        if order and order.state in ('draft', 'sent') and not Tool._ai_field_rule(order, 'amount_total'):
             lines.append('Current quotation: %s (%s, total %s %s).' % (
                 order.name, dict(order._fields['state']._description_selection(self.env))[order.state],
                 order.amount_total, order.currency_id.name))
