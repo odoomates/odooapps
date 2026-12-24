@@ -1,0 +1,136 @@
+// The panel is fixed on the side and the page gets as much narrower: no view, theme
+// or chatter position needs to know about it.
+$om-ai-width: 380px;
+
+.o_om_ai_panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: $zindex-sticky;
+    width: 100%;
+    color: $o-main-text-color;
+
+    > header {
+        flex: 0 0 auto;
+        min-height: 46px;
+    }
+
+    > footer {
+        flex: 0 0 auto;
+    }
+
+    @include media-breakpoint-up(lg) {
+        width: $om-ai-width;
+    }
+
+    // phones and small tablets: over the page
+    @include media-breakpoint-down(lg) {
+        z-index: $zindex-fixed;
+    }
+}
+
+@include media-breakpoint-up(lg) {
+    body.o_om_ai_open {
+        padding-right: $om-ai-width;
+
+        // the chat windows of Odoo stand at the edge of the window
+        .o-mail-ChatWindow,
+        .o-mail-ChatHub-bubbles {
+            margin-right: $om-ai-width;
+        }
+    }
+}
+
+// a chatter beside the form leaves most of the narrower page to the form
+@media (min-width: map-get($grid-breakpoints, lg)) and (max-width: 1800px) {
+    body.o_om_ai_open .o-mail-Form-chatter.o-aside {
+        flex-grow: 0;
+        width: calc(42.5% + var(--Chatter-asideExtraWidth, 0px));
+        min-width: 300px;
+
+        .o-mail-Chatter-topbar {
+            flex-wrap: wrap;
+        }
+    }
+}
+
+@media print {
+    body.o_om_ai_open {
+        padding-right: 0;
+    }
+}
+
+.o_om_ai_icon {
+    width: 1.35em;
+    height: 1.35em;
+    flex: 0 0 auto;
+}
+
+.o_om_ai_news {
+    top: 8px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+}
+
+.o_om_ai_panel {
+    .o_om_ai_question {
+        width: fit-content;
+        margin-left: auto !important;
+        max-width: 90%;
+        background-color: rgba($o-brand-primary, .12);
+    }
+
+    .o_om_ai_text {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .o_om_ai_html {
+        overflow-wrap: anywhere;
+
+        p, ul, ol {
+            margin-bottom: .5rem;
+        }
+
+        ul, ol {
+            padding-left: 1.25rem;
+        }
+
+        pre {
+            white-space: pre-wrap;
+        }
+    }
+
+    .o_om_ai_source + .o_om_ai_source::before {
+        content: "\00b7";
+        margin: 0 .35em;
+        color: $text-muted;
+        display: inline-block;
+    }
+
+    .o_om_ai_conversation:hover {
+        background-color: rgba($o-brand-primary, .08);
+    }
+
+    .o_om_ai_input {
+        resize: none;
+        max-height: 30vh;
+        field-sizing: content;
+        min-height: 3.6em;
+    }
+
+    .o_om_ai_hint {
+        font-size: .75rem;
+    }
+
+    .o_om_ai_card_rows {
+        max-height: 45vh;
+    }
+
+    .o_om_ai_old {
+        color: $text-muted;
+        text-decoration: line-through;
+    }
+}

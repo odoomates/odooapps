@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_ai_assistant.Icon">
+        <svg class="o_om_ai_icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 3.5h12A1.5 1.5 0 0 1 17.5 5v7.5A1.5 1.5 0 0 1 16 14h-5l-4 3.2V14H4a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 4 3.5z"/>
+            <path d="M6 7h8M6 10.3h4.5"/>
+        </svg>
+    </t>
+
+    <t t-name="om_ai_assistant.Button">
+        <button class="o_om_ai_button o_nav_entry position-relative" title="AI Assistant (Alt+Shift+J)" aria-label="AI Assistant"
+                t-att-aria-expanded="this.assistant.isOpen()" t-att-class="{ 'o_om_ai_active': this.assistant.isOpen() }"
+                t-on-click="() => this.assistant.toggle()">
+            <t t-call="om_ai_assistant.Icon"/>
+            <span t-if="this.assistant.hasNews()" class="o_om_ai_news position-absolute rounded-circle bg-danger"/>
+        </button>
+    </t>
+
+    <t t-name="om_ai_assistant.Panel">
+        <aside t-if="this.assistant.isOpen()" class="o_om_ai_panel d-print-none d-flex flex-column bg-view border-start"
+               aria-label="AI Assistant">
+            <header class="d-flex align-items-center gap-1 px-3 border-bottom">
+                <span class="o_om_ai_title d-flex align-items-center gap-2 fw-bold me-auto text-truncate">
+                    <t t-call="om_ai_assistant.Icon"/>AI Assistant
+                </span>
+                <button class="btn btn-light border-0 px-2 o_om_ai_new" title="New conversation" t-on-click="() => this.newConversation()">
+                    <i class="oi" data-icon="edit_square"/>
+                </button>
+                <button class="btn btn-light border-0 px-2 o_om_ai_history" title="Conversations"
+                        t-att-class="{ active: this.state.showHistory }" t-on-click="() => this.toggleHistory()">
+                    <i class="oi" data-icon="schedule"/>
+                </button>
+                <button class="btn btn-light border-0 px-2 o_om_ai_close" title="Close" t-on-click="() => this.toggle(false)">
+                    <i class="oi" data-icon="close"/>
+                </button>
+            </header>
+
+            <div t-if="this.state.problem" class="o_om_ai_problem alert alert-warning m-2 mb-0" role="alert" t-out="this.state.problem"/>
+
+            <div t-if="this.state.showHistory" class="o_om_ai_conversations flex-grow-1 overflow-auto p-2">
+                <div t-if="!this.state.conversations.length" class="text-muted text-center p-4">No conversation yet.</div>
+                <div t-foreach="this.state.conversations" t-as="conversation" t-key="conversation.id"
+                     class="o_om_ai_conversation d-flex align-items-center rounded px-2">
+                    <input t-if="this.state.renaming === conversation.id" class="o_input flex-grow-1 my-2" type="text"
+                           t-att-value="conversation.name" maxlength="80" aria-label="Name"
+                           t-on-blur="(ev) => this.rename(ev, conversation)" t-on-keydown="(ev) => this.onRenameKeydown(ev)"/>
+                    <button t-else="" class="btn border-0 text-start flex-grow-1 overflow-hidden px-0"
+                            t-on-click="() => this.openConversation(conversation.id)">
+                        <span class="d-block text-truncate" t-out="conversation.name"/>
+                        <span class="d-block small text-muted" t-out="this.date(conversation.date)"/>
+                    </button>
+                    <button class="btn border-0 px-2 text-muted" title="Rename" t-on-click="() => this.state.renaming = conversation.id">
+                        <i class="oi" data-icon="edit"/>
+                    </button>
+                    <button class="btn border-0 px-2 text-muted o_om_ai_delete" title="Delete" t-on-click="() => this.remove(conversation)">
+                        <i class="oi" data-icon="delete"/>
+                    </button>
+                </div>
+            </div>
+
+            <div t-else="" class="o_om_ai_messages flex-grow-1 overflow-auto px-3 py-2" t-ref="this.listRef" aria-live="polite">
+                <div t-if="!this.messages.length" class="o_om_ai_welcome text-muted pt-4">
+                    <p class="fs-4 text-body mb-2">How can I help?</p>
+                    <p class="mb-1">I see what is on your screen when you leave it in the question below, with your access rights.</p>
+                    <p class="mb-0">I change nothing by myself: each change waits on a card until you apply it.</p>
+                </div>
+                <t t-foreach="this.messages" t-as="message" t-key="message.id">
+                    <div t-if="message.role === 'user'" class="o_om_ai_question ms-5 my-3 rounded-3 px-3 py-2">
+                        <div t-if="message.screen" class="small text-muted text-truncate" t-out="message.screen"/>
+                        <div class="o_om_ai_text" t-out="message.text"/>
+                    </div>
+                    <div t-else="" class="o_om_ai_answer my-3" t-att-data-state="message.state">
+                        <t t-if="message.state === 'pending' or message.state === 'running'">
+                            <div t-if="this.liveText(message)" class="o_om_ai_text" t-out="this.liveText(message)"/>
+                            <div class="o_om_ai_working text-muted d-flex align-items-center gap-2 mt-1">
+                                <t t-if="message.paused">
+                                    <i class="oi" data-icon="pause"/>
+                                    <span><t t-out="message.paused"/> Your question waits and is answered afterwards.</span>
+                                </t>
+                                <t t-else="">
+                                    <span class="spinner-border spinner-border-sm" role="status"/>
+                                    <span t-if="message.state === 'pending'">Waiting for its turn...</span>
+                                    <span t-elif="this.liveText(message)">Writing...</span>
+                                    <span t-else="">Working on it...</span>
+                                </t>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="o_om_ai_html" t-out="this.html(message)" t-on-click="(ev) => this.onAnswerClick(ev)"/>
+                            <div t-if="message.stoppedText" class="o_om_ai_text" t-out="message.stoppedText"/>
+                            <div t-if="message.state === 'stopped'" class="text-muted small">Stopped.</div>
+                            <div t-if="message.error" class="alert alert-danger py-2 mb-2" role="alert" t-out="message.error"/>
+                            <ChangeCard t-foreach="message.proposals || []" t-as="change" t-key="change.id" change="change"
+                                        openRecord="(model, id) => this.openRecord(model, id)"
+                                        decide="(card, choice) => this.decide(message, card, choice)"/>
+                            <div t-if="message.sources and message.sources.length" class="o_om_ai_sources small text-muted mt-2">
+                                Based on:
+                                <t t-foreach="message.sources" t-as="source" t-key="source_index">
+                                    <a t-if="source.id" href="#" class="o_om_ai_source" t-on-click.prevent="() => this.openRecord(source.model, source.id)"
+                                       t-att-title="source.label" t-out="source.name"/>
+                                    <span t-else="" class="o_om_ai_source"><t t-out="source.label"/><t t-if="source.name"> (<t t-out="source.name"/>)</t></span>
+                                </t>
+                            </div>
+                            <div t-if="message.backup" class="small text-muted mt-1">
+                                Answered by the backup model <t t-out="message.backup"/>.
+                            </div>
+                            <div t-if="message.state === 'done'" class="o_om_ai_tools mt-1">
+                                <button t-if="message.reply" class="btn btn-secondary btn-sm me-1 o_om_ai_use_reply" t-on-click="() => this.useReply(message)">
+                                    Open in a message
+                                </button>
+                                <button class="btn btn-light btn-sm border-0 text-muted o_om_ai_copy" title="Copy the text" t-on-click="() => this.copy(message)">
+                                    <i class="oi" data-icon="content_copy"/>
+                                </button>
+                            </div>
+                        </t>
+                    </div>
+                </t>
+            </div>
+
+            <footer t-if="!this.state.showHistory" class="border-top px-3 py-2">
+                <div t-if="this.state.error" class="o_om_ai_error alert alert-danger py-2 mb-2" role="alert" t-out="this.state.error"/>
+                <div t-if="this.shortcuts.length and !this.mustSave" class="o_om_ai_shortcuts d-flex flex-wrap gap-1 mb-2">
+                    <button t-foreach="this.shortcuts" t-as="shortcut" t-key="shortcut.code" class="btn btn-secondary btn-sm"
+                            t-att-data-shortcut="shortcut.code" t-att-disabled="this.state.sending or !!this.state.problem"
+                            t-on-click="() => this.send(shortcut.code)" t-out="shortcut.label"/>
+                </div>
+                <div class="o_om_ai_screen d-flex align-items-center gap-2 mb-2 small">
+                    <t t-if="this.mustSave">
+                        <span class="text-warning-emphasis"><t t-if="this.view.isNew">This record is not saved yet.</t><t t-else="">Some changes are not saved.</t> The AI only sees saved values.</span>
+                        <button class="btn btn-link btn-sm p-0 text-nowrap o_om_ai_save" t-on-click="() => this.saveRecord()">Save first</button>
+                        <button class="btn btn-link btn-sm p-0 text-muted text-nowrap" t-on-click="() => this.share(false)">Ask without it</button>
+                    </t>
+                    <span t-elif="this.canShare" class="o_om_ai_chip d-inline-flex align-items-center rounded-pill border ps-2 mw-100">
+                        <i class="oi me-1" t-att-data-icon="this.state.info.type === 'form' ? 'article' : 'format_list_bulleted'"/>
+                        <span class="text-truncate" t-out="this.chipText"/>
+                        <button class="btn btn-sm border-0 px-2 py-0" title="Do not share this screen" t-on-click="() => this.share(false)">
+                            <i class="oi" data-icon="close_small"/>
+                        </button>
+                    </span>
+                    <button t-elif="!this.state.shared" class="btn btn-link btn-sm p-0 o_om_ai_share" t-on-click="() => this.share(true)">
+                        <i class="oi" data-icon="add"/> Share what is on my screen
+                    </button>
+                    <span t-elif="this.state.info" class="text-muted o_om_ai_not_shared">
+                        <i class="oi me-1" data-icon="visibility_off"/>Not shared: <t t-out="this.state.info.reason"/>
+                    </span>
+                </div>
+                <div class="d-flex align-items-end gap-2">
+                    <textarea class="form-control o_om_ai_input" rows="2" t-ref="this.inputRef" t-model="this.question"
+                              t-att-placeholder="this.placeholder" aria-label="Your question"
+                              t-on-keydown="(ev) => this.onInputKeydown(ev)"/>
+                    <button t-if="this.waiting" class="btn btn-secondary o_om_ai_stop" t-on-click="() => this.stop()">Stop</button>
+                    <button t-else="" class="btn btn-primary o_om_ai_send" title="Send (Enter)"
+                            t-att-disabled="this.state.sending or !!this.state.problem or !this.question().trim()" t-on-click="() => this.send()">
+                        <i class="oi" data-icon="send"/>
+                    </button>
+                </div>
+                <div class="o_om_ai_hint text-muted mt-1">AI can be wrong: check what matters.</div>
+            </footer>
+        </aside>
+    </t>
+
+    <t t-name="om_ai_assistant.ChangeCard">
+        <section class="o_om_ai_card border rounded-3 my-2" t-att-data-state="this.props.change.state">
+            <div class="d-flex align-items-center px-3 py-2 border-bottom fw-bold">
+                <span class="me-auto" t-out="this.title"/>
+                <span t-if="this.stateLabel" class="o_om_ai_card_state badge rounded-pill"
+                      t-att-class="this.props.change.state === 'applied' ? 'text-bg-success' : 'text-bg-secondary'" t-out="this.stateLabel"/>
+            </div>
+            <div class="o_om_ai_card_rows overflow-auto">
+                <div t-foreach="this.props.change.rows" t-as="row" t-key="row_index" class="px-3 py-2 border-bottom">
+                    <div t-if="row.name" class="mb-1">
+                        <a t-if="row.open" href="#" t-on-click.prevent="() => this.props.openRecord(this.props.change.model, row.id)" t-out="row.name"/>
+                        <t t-else="" t-out="row.name"/>
+                    </div>
+                    <div t-if="row.closed" class="text-muted small">You may no longer read this record, or a privacy rule keeps it away.</div>
+                    <div t-foreach="row.lines" t-as="line" t-key="line_index" class="o_om_ai_line mb-1">
+                        <div class="small text-muted" t-out="line.label"/>
+                        <div t-if="line.same" class="text-muted"><t t-out="line.new or '-'"/> (no change)</div>
+                        <div t-else="">
+                            <t t-if="this.props.change.operation === 'write'">
+                                <span t-if="line.old" class="o_om_ai_old o_om_ai_text" t-out="line.old"/>
+                                <span t-else="" class="text-muted fst-italic">empty</span>
+                                <i class="oi mx-1 text-muted" data-icon="east" role="img" aria-label="becomes"/>
+                            </t>
+                            <span t-if="line.new" class="o_om_ai_new o_om_ai_text fw-bold" t-out="line.new"/>
+                            <span t-else="" class="o_om_ai_new fw-bold fst-italic">empty</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div t-if="this.state.notice" class="o_om_ai_notice alert alert-warning py-2 mx-3 my-2" role="alert" t-out="this.state.notice"/>
+            <div t-if="this.props.change.state === 'waiting'" class="d-flex gap-2 px-3 py-2">
+                <button class="btn btn-primary btn-sm o_om_ai_apply" t-att-disabled="this.state.busy" t-on-click="() => this.decide('apply')">Apply</button>
+                <button class="btn btn-secondary btn-sm o_om_ai_discard" t-att-disabled="this.state.busy" t-on-click="() => this.decide('discard')">Discard</button>
+            </div>
+            <div t-elif="this.props.change.can_undo" class="px-3 py-2">
+                <button class="btn btn-secondary btn-sm o_om_ai_undo" t-att-disabled="this.state.busy" t-on-click="() => this.decide('undo')">Undo</button>
+            </div>
+            <div t-elif="this.props.change.undo_problem" class="px-3 py-2 small text-muted">Cannot be undone: <t t-out="this.props.change.undo_problem"/></div>
+        </section>
+    </t>
+
+</templates>
