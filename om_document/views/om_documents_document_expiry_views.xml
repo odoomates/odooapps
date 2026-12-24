@@ -102,7 +102,9 @@
                 <templates>
                     <t t-name="card" class="p-0">
                         <div class="o_om_documents_expiry_kanban_preview">
-                            <img t-if="record.expiry_preview_url.raw_value" t-att-src="record.expiry_preview_url.raw_value"
+                            <!-- the sample records of an empty view carry the url of a made up site -->
+                            <img t-if="(record.expiry_preview_url.raw_value or '').startsWith('/web/image/')"
+                                 t-att-src="record.expiry_preview_url.raw_value"
                                  alt="Preview" loading="lazy"/>
                             <i t-elif="record.file_count.raw_value" class="oi text-muted" data-icon="description" title="File"/>
                             <i t-else="" class="oi text-muted" data-icon="upload_file" title="No file yet"/>

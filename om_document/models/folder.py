@@ -10,6 +10,9 @@ ACCESS_LEVELS = [
     ('edit', 'Edit'),
 ]
 
+# what a user sets of the email address of a folder: the rest of the alias follows the folder
+ALIAS_USER_FIELDS = {'alias_name', 'alias_domain_id', 'alias_contact', 'alias_bounced_content', 'alias_tag_ids'}
+
 
 class DocumentsFolder(models.Model):
     """ A folder of documents, in a tree. Who reaches it is set on the folder: all the internal users, groups or
@@ -60,10 +63,11 @@ class DocumentsFolder(models.Model):
                                       string='Read Groups')
     write_group_ids = fields.Many2many('res.groups', 'om_documents_folder_write_group_rel', 'folder_id',
                                        'group_id', string='Write Groups')
+    # text domains, for the client only: as lists, each change of the groups of a user would search the folders
     read_user_ids = fields.Many2many('res.users', 'om_documents_folder_read_user_rel', 'folder_id', 'user_id',
-                                     string='Read Users', domain=[('share', '=', False)])
+                                     string='Read Users', domain="[('share', '=', False)]")
     write_user_ids = fields.Many2many('res.users', 'om_documents_folder_write_user_rel', 'folder_id', 'user_id',
-                                      string='Write Users', domain=[('share', '=', False)])
+                                      string='Write Users', domain="[('share', '=', False)]")
 
     # access in effect, inherited included: read by the access rules
     eff_access_internal = fields.Selection(
@@ -147,8 +151,27 @@ class DocumentsFolder(models.Model):
             if folder.is_private and folder.parent_id:
                 raise ValidationError(self.env._('A private folder is at the top of the tree.'))
 
+    def _check_alias_values(self, vals):
+        """ The defaults and the target of the alias come from the folder, whoever edits it. """
+        if self.env.su:
+            return
+        names = {*vals, *(key[8:] for key in self.env.context if key.startswith('default_'))}
+        refused = {name for name in names if name.startswith('alias_')} - ALIAS_USER_FIELDS
+        if refused == {'alias_id'} and self._is_own_alias(vals.get('alias_id')):
+            return
+        if refused:
+            raise AccessError(self.env._('Only the name and the senders of the email address of a folder are set.'))
+
+    def _is_own_alias(self, alias_id):
+        """ :return: whether the alias was made for this folder, when its first address is set """
+        alias = self.env['mail.alias'].sudo().browse(alias_id or [])
+        return len(self) == 1 and alias.alias_parent_model_id.model == self._name \
+            and alias.alias_parent_thread_id == self.id
+
     @api.model_create_multi
     def create(self, vals_list):
+        for vals in vals_list or [{}]:
+            self._check_alias_values(vals)
         if not self.env.su and not self.env.user.has_group('om_document.group_documents_manager'):
             for vals in vals_list:
                 parent = self.browse(vals.get('parent_id'))
@@ -161,6 +184,10 @@ class DocumentsFolder(models.Model):
         return folders
 
     def write(self, vals):
+        self._check_alias_values(vals)
+        if not self.env.su:
+            # the values of the alias are written as the super user
+            self.check_access('write')
         if 'parent_id' in vals and vals['parent_id'] and not self.env.su:
             self.browse(vals['parent_id']).check_access('write')
         result = super().write(vals)

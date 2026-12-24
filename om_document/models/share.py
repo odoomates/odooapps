@@ -112,24 +112,25 @@ class DocumentsShare(models.Model):
             if (share.share_type == 'folder' or share.allow_upload) and not share.folder_id:
                 raise ValidationError(self.env._('Choose the folder of the share %s.', share.name))
 
+    def _check_shared_access(self):
+        """ A user shares what they reach only, and asks for the file of a document they edit. """
+        for share in self:
+            share.document_ids.check_access('read')
+            share.request_document_id.check_access('write')
+            if share.folder_id:
+                share.folder_id.check_access('write' if share.allow_upload else 'read')
+
     @api.model_create_multi
     def create(self, vals_list):
         shares = super().create(vals_list)
         if not self.env.su:
-            # a user shares what they reach only
-            for share in shares:
-                share.document_ids.check_access('read')
-                if share.folder_id:
-                    share.folder_id.check_access('write' if share.allow_upload else 'read')
+            shares._check_shared_access()
         return shares
 
     def write(self, vals):
         result = super().write(vals)
-        if not self.env.su and {'document_ids', 'folder_id', 'allow_upload'} & set(vals):
-            for share in self:
-                share.document_ids.check_access('read')
-                if share.folder_id:
-                    share.folder_id.check_access('write' if share.allow_upload else 'read')
+        if not self.env.su and {'document_ids', 'folder_id', 'allow_upload', 'request_document_id'} & set(vals):
+            self._check_shared_access()
         return result
 
     # ------------------------------------------------------------------
@@ -139,13 +140,21 @@ class DocumentsShare(models.Model):
     def _get_documents(self):
         """ :return: the documents reached by the link """
         self.ensure_one()
-        Document = self.env['om.documents.document']
+        Document = self.env['om.documents.document'].with_context(active_test=True)
         if self.share_type == 'folder':
-            folders = self.folder_id._get_descendants() if self.include_subfolders else self.folder_id
-            documents = Document.search([('folder_id', 'in', folders.ids)])
+            folder_ids = self.folder_id.ids + (self._get_shared_subfolders().ids if self.include_subfolders else [])
+            documents = Document.search([('folder_id', 'in', folder_ids)])
         else:
             documents = self.document_ids.filtered('active')
         return documents.filtered(lambda d: d.attachment_id or (d.type == 'url' and d.url))
+
+    def _get_shared_subfolders(self):
+        """ :return: the subfolders reached by the link: those its creator reads """
+        self.ensure_one()
+        creator = self.create_uid
+        folders = self.folder_id.with_context(active_test=True)._get_descendants()
+        return folders.with_user(creator).with_context(
+            allowed_company_ids=creator.company_ids.ids)._filtered_access('read')
 
     def _check_live(self):
         self.ensure_one()
@@ -237,9 +246,11 @@ class DocumentsShare(models.Model):
 
     def action_open_share(self):
         self.ensure_one()
+        self.check_access('read')
         return {'type': 'ir.actions.act_url', 'url': self.full_url, 'target': 'new'}
 
     def action_regenerate_token(self):
+        self.check_access('write')
         for share in self:
             share.sudo().access_token = uuid.uuid4().hex
         return True
