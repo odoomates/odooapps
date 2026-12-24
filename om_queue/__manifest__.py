@@ -1,6 +1,6 @@
 {
     'name': 'Queue Management and Token Display',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Services',
     'summary': 'Tokens for clinics, banks, service desks, pharmacies and pickup counters: issue and print a ticket, '
                'call the next one from a counter, show "now serving" on a TV with a chime and a voice',
