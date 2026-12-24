@@ -11,7 +11,7 @@ scans and photos by a vision model. Every answer follows a JSON schema that is c
 confidence and flags, and is shown for review: nothing is posted automatically. This module reads bank statements
 into statement lines; its bridges read vendor bills (with Vendor Bill OCR), expense receipts and CVs.
 """,
-    'author': 'Odoo Mates',
+    'author': 'Odoo Mates, Odoo Mates AI Team',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
