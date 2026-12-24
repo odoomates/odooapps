@@ -12,7 +12,7 @@ JSON output, a usage log with cost estimates and daily limits, prompt templates,
 Discuss that looks up records you can see, and the editor text generation through your provider.
 """,
     'sequence': 10,
-    'author': 'Odoo Mates',
+    'author': 'Odoo Mates, Odoo Mates AI Team',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
