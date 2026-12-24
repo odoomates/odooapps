@@ -112,24 +112,25 @@ class DocumentsShare(models.Model):
             if (share.share_type == 'folder' or share.allow_upload) and not share.folder_id:
                 raise ValidationError(self.env._('Choose the folder of the share %s.', share.name))
 
+    def _check_shared_access(self):
+        """ A user shares what they reach only, and asks for the file of a document they edit. """
+        for share in self:
+            share.document_ids.check_access('read')
+            share.request_document_id.check_access('write')
+            if share.folder_id:
+                share.folder_id.check_access('write' if share.allow_upload else 'read')
+
     @api.model_create_multi
     def create(self, vals_list):
         shares = super().create(vals_list)
         if not self.env.su:
-            # a user shares what they reach only
-            for share in shares:
-                share.document_ids.check_access('read')
-                if share.folder_id:
-                    share.folder_id.check_access('write' if share.allow_upload else 'read')
+            shares._check_shared_access()
         return shares
 
     def write(self, vals):
         result = super().write(vals)
-        if not self.env.su and {'document_ids', 'folder_id', 'allow_upload'} & set(vals):
-            for share in self:
-                share.document_ids.check_access('read')
-                if share.folder_id:
-                    share.folder_id.check_access('write' if share.allow_upload else 'read')
+        if not self.env.su and {'document_ids', 'folder_id', 'allow_upload', 'request_document_id'} & set(vals):
+            self._check_shared_access()
         return result
 
     # ------------------------------------------------------------------

@@ -222,6 +222,9 @@ class DocumentsDocument(models.Model):
                                            user=locked[0].lock_uid.name))
         if vals.get('folder_id') and not self.env.su:
             self.env['om.documents.folder'].browse(vals['folder_id']).check_access('write')
+        if vals.get('attachment_id') and not self.env.su:
+            # whoever reads the document reaches its file: only a file the user reads is set
+            self.env['ir.attachment'].browse(vals['attachment_id']).check_access('read')
         return super().write(vals)
 
     def copy_data(self, default=None):
