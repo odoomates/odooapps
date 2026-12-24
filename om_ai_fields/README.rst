@@ -49,6 +49,12 @@ allowed for every user who edits such records and is logged under that user
 in the AI usage, feature ``fields``, within the daily limits of the AI
 settings.
 
+While the AI is paused the queue waits, and *Fill with AI* shows the message of
+the administrator. The privacy rules of the AI engine apply to the record values
+in a prompt: a hidden field is left empty, a masked one is masked, and a record
+the AI may not reach is not filled. An AI field may still fill a field that a
+rule hides: the AI writes the value and never sees the one it replaces.
+
 Server action "Update Fields with AI"
 =====================================
 

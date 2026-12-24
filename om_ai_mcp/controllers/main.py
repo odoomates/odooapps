@@ -116,9 +116,10 @@ class OmMcpController(Controller):
         attachment = env['ir.attachment'].with_user(user).browse(attachment_id).exists()
         try:
             attachment.check_access('read')
+            env['om.ai.tool'].with_user(user)._ai_check_attachment(attachment)
         except AccessError:
             raise NotFound() from None
-        if not attachment or attachment.type != 'binary':
+        if not attachment or attachment.type != 'binary' or env['om.ai']._ai_pause_message(user.company_id):
             raise NotFound()
         stream = env['ir.binary']._get_stream_from(attachment.sudo())
         response = stream.get_response(as_attachment=True)

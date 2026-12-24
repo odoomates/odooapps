@@ -3,7 +3,6 @@ import re
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.fields import Domain
-from odoo.tools.safe_eval import datetime, dateutil, safe_eval, time
 
 from odoo.addons.om_ai.models.om_ai_tool import BLOCKED_MODEL_PREFIXES
 
@@ -52,8 +51,6 @@ UNLISTED_READ_ONLY = ('res.users', 'res.groups', 'res.role', 'mail.template', 's
 # that are not listed
 UNLISTED_SECRET_FIELD = re.compile(
     r'rtoken$|(^|_)pin$|(consumer|device|kiosk|openexchangerates|shared|migration|app)_key')
-
-NO_PROTECTION = {'hidden': frozenset(), 'masked': frozenset(), 'domains': ()}
 
 
 def allowed_operations(line):
@@ -127,7 +124,7 @@ class OmMcpModelAccess(models.Model):
     @api.constrains('model_id', 'hidden_field_ids', 'masked_field_ids', 'record_domain')
     def _check_protection(self):
         for access in self:
-            self._validate_protection(access)
+            self.env['om.ai.privacy.rule']._validate_protection(access)
 
     @api.onchange('model_id')
     def _onchange_model_id(self):
@@ -152,72 +149,18 @@ class OmMcpModelAccess(models.Model):
     # Hidden and masked fields, record filters
     # ------------------------------------------------------------------
     @api.model
-    def _validate_protection(self, line):
-        """Check the fields and the record filter of a permission or a limit line."""
-        line = line.sudo()
-        if (line.hidden_field_ids | line.masked_field_ids).filtered(lambda field: field.model_id != line.model_id):
-            raise ValidationError(self.env._('The hidden and masked fields must be fields of %s.', line.model_id.name))
-        if not line.record_domain or line.model_id.model not in self.env:
-            return
-        try:
-            self.env[line.model_id.model].sudo().search_count(self._eval_record_domain(line.record_domain), limit=1)
-        except Exception as error:
-            raise ValidationError(self.env._('The record filter of %(model)s is not valid: %(error)s',
-                                             model=line.model_id.name, error=error)) from None
-
-    @api.model
-    def _eval_record_domain(self, text):
-        return Domain(safe_eval(text or '[]', {
-            'uid': self.env.uid,
-            'user': self.env.user.sudo(),
-            'company_id': self.env.company.id,
-            'company_ids': self.env.companies.ids,
-            'time': time,
-            'datetime': datetime,
-            'relativedelta': dateutil.relativedelta.relativedelta,
-            'context_today': lambda: fields.Date.context_today(self),
-        }))
-
-    @api.model
-    def _line_protection(self, line):
-        return {
-            'hidden': frozenset(line.hidden_field_ids.mapped('name')),
-            'masked': frozenset(line.masked_field_ids.mapped('name')),
-            'domains': (line.record_domain,) if line.record_domain and line.record_domain.strip() != '[]' else (),
-        }
-
-    @api.model
     @api.ormcache()
     def _protection_data(self):
         """{model: protection} of the active permissions."""
-        return {access.model: dict(self._line_protection(access), reports=access.allow_reports)
+        Rule = self.env['om.ai.privacy.rule']
+        return {access.model: dict(Rule._line_protection(access), reports=access.allow_reports)
                 for access in self.sudo().search([])}
 
     @api.model
-    def _protection(self, model_name):
-        """Hidden fields, masked fields and record filters of a model for this
-        connection: those of the model permission and of the limits together."""
-        parts = [self._protection_data().get(model_name) or NO_PROTECTION]
-        parts += [limit['lines'][model_name] for limit in self.env['om.mcp.limit']._current()
-                  if model_name in limit['lines']]
-        hidden = frozenset().union(*(part['hidden'] for part in parts))
-        return {
-            'hidden': hidden,
-            'masked': frozenset().union(*(part['masked'] for part in parts)) - hidden,
-            'domains': tuple(domain for part in parts for domain in part['domains']),
-        }
-
-    @api.model
-    def _protects_fields(self):
-        """Whether some field of some model is hidden or masked for this connection."""
-        lines = list(self._protection_data().values())
-        for limit in self.env['om.mcp.limit']._current():
-            lines += limit['lines'].values()
-        return any(line['hidden'] or line['masked'] for line in lines)
-
-    @api.model
     def _allows_reports(self, model_name):
-        return not self._protects_fields() or bool((self._protection_data().get(model_name) or {}).get('reports'))
+        if not self.env['om.ai.tool']._ai_protects_fields():
+            return True
+        return bool((self._protection_data().get(model_name) or {}).get('reports'))
 
     def _get_allowed_methods(self):
         self.ensure_one()

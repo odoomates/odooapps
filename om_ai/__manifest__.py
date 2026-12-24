@@ -31,6 +31,7 @@ Discuss that looks up records you can see, and the editor text generation throug
         'views/om_ai_tool_views.xml',
         'views/om_ai_change_views.xml',
         'views/om_ai_usage_views.xml',
+        'views/om_ai_privacy_rule_views.xml',
         'views/res_config_settings_views.xml',
         'views/menus.xml',
     ],

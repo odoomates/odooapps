@@ -19,6 +19,11 @@ HISTORY_SIZE = 20
 MAX_STEPS = 4
 MAX_PRODUCTS = 5
 MAX_TOOL_CHARS = 6000
+# the field behind each value search_products gives, for the privacy rules
+PRODUCT_SOURCES = {
+    'name': 'name', 'code': 'default_code', 'price': 'list_price', 'price_text': 'list_price', 'url': 'website_url',
+    'availability': 'qty_available', 'quantity_in_stock': 'qty_available',
+}
 CURRENCY_MARKS = r'(?:\$|\u20ac|\u00a3|\u20b9|\u00a5|USD|EUR|GBP|INR|AED|SAR|CHF|CAD|AUD|JPY|Rs\.?)'
 NUMBER = r'\d{1,3}(?:[ ,.\u00a0]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?'
 AMOUNT_RE = re.compile(r'(?:%s)\s?(%s)|(%s)\s?(?:%s)' % (CURRENCY_MARKS, NUMBER, NUMBER, CURRENCY_MARKS))
@@ -109,6 +114,12 @@ class OmAiLivechatJob(models.Model):
         # the chat is updated by the messages posted below (its last interest date, in a separate transaction
         # that skips locked chats): lock it first so that both never write it at the same time
         self.env.cr.execute('SELECT id FROM discuss_channel WHERE id = %s FOR NO KEY UPDATE', [channel.id])
+        if self.env['om.ai']._ai_pause_message(self.company_id):
+            # the visitor does not wait for the AI to come back
+            self.state = 'handover'
+            self._handover(agent, reason=self.env._('The AI is paused.'))
+            bot_member.exists()._notify_typing(False)
+            return
         try:
             with self.env.cr.savepoint():
                 self._answer(agent)
@@ -176,12 +187,13 @@ class OmAiLivechatJob(models.Model):
                     _logger.info('Live chat knowledge search by meaning failed: %s', error)
             if not found:
                 found = Chunk._search_text(sources, text, limit=limit)
-            chunks |= found
+            chunks |= found._privacy_allowed()
         return chunks[:limit]
 
     def _tools(self, agent):
         tools = []
-        if agent.tool_products and 'product.template' in self.env:
+        blocked = self.env['om.ai.tool']._ai_model_blocked
+        if agent.tool_products and 'product.template' in self.env and not blocked('product.template'):
             tools.append({
                 'name': 'search_products',
                 'description': 'Search the products for sale by name or code. Returns their current price, '
@@ -190,7 +202,7 @@ class OmAiLivechatJob(models.Model):
                     'query': {'type': 'string', 'description': 'Product name, words of it or its code'},
                 }, 'required': ['query']},
             })
-        if agent.tool_lead and 'crm.lead' in self.env:
+        if agent.tool_lead and 'crm.lead' in self.env and not blocked('crm.lead'):
             tools.append({
                 'name': 'create_lead',
                 'description': 'Create a sales lead when the visitor wants a quote, a call back or to buy, '
@@ -204,7 +216,7 @@ class OmAiLivechatJob(models.Model):
                     'details': {'type': 'string', 'description': 'What the visitor wants'},
                 }, 'required': ['subject']},
             })
-        if agent.tool_ticket and 'om.helpdesk.ticket' in self.env:
+        if agent.tool_ticket and 'om.helpdesk.ticket' in self.env and not blocked('om.helpdesk.ticket'):
             tools.append({
                 'name': 'create_ticket',
                 'description': 'Create a support ticket for a problem the visitor reports, once they gave an '
@@ -278,6 +290,7 @@ class OmAiLivechatJob(models.Model):
             last = step == MAX_STEPS
             result = engine._ai_chat(messages, purpose=agent.purpose, model=agent.ai_model_id or None,
                                      tools=None if last else tools, feature='livechat', max_tokens=800)
+            engine = engine._ai_follow(result)
             text = (result.get('text') or '').strip()
             if not result.get('tool_calls') or last:
                 break
@@ -358,6 +371,10 @@ class OmAiLivechatJob(models.Model):
         query = (query or '').strip()[:100]
         if not query:
             return {'error': 'Give a product name.'}
+        Tool = self.env['om.ai.tool']
+        scope = Tool._ai_scope(Product)
+        if scope is not None:
+            domain &= scope
         products = Product.search(domain & (Domain('name', 'ilike', query) | Domain('default_code', '=ilike', query)),
                                   limit=MAX_PRODUCTS)
         if not products:
@@ -383,7 +400,7 @@ class OmAiLivechatJob(models.Model):
                 item['availability'] = 'in stock' if quantity > 0 else 'out of stock'
                 if agent.show_stock_quantity:
                     item['quantity_in_stock'] = quantity
-            result.append(item)
+            result.append(Tool._ai_protect_row(Product, item, PRODUCT_SOURCES))
         if not result:
             return {'products': [], 'note': 'No product matches. Do not give any price.'}
         return {'products': result, 'note': 'Prices are the current list prices, taxes as on the website.'}

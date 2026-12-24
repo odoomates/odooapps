@@ -189,6 +189,10 @@ class OmMcpServer(models.AbstractModel):
         info['tool'] = name[:100]
         if isinstance(arguments.get('model'), str):
             info['model'] = arguments['model'][:100]
+        paused = self.env['om.ai']._ai_pause_message()
+        if paused:
+            info.update(status='denied', error=paused)
+            return self._mcp_content({'error': paused}, info, is_error=True)
         Tool = self.env['om.ai.tool']
         tool = Tool._mcp_get_tools(read_only=info.get('read_only')).filtered(lambda t: t.code == name)
         if not tool:

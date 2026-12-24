@@ -3,6 +3,7 @@ import json
 import logging
 import re
 import time
+from functools import partial
 
 import requests
 
@@ -14,7 +15,15 @@ from .ai_adapters import error_message, get_adapter
 _logger = logging.getLogger(__name__)
 
 RETRY_STATUS = {408, 425, 429, 500, 502, 503, 504, 529}
+# the key is refused, the account has no credit left or the model is gone: trying
+# again does not help, another model may
+UNAVAILABLE_STATUS = {401, 402, 403, 404}
 MAX_LOG_TEXT = 20000
+
+
+class AiProviderError(UserError):
+    """The provider cannot answer, whatever is asked: the backup model may.
+    It stays inside the engine, callers get a plain UserError."""
 
 
 class OmAi(models.AbstractModel):
@@ -26,10 +35,39 @@ class OmAi(models.AbstractModel):
         result['text']
 
     The result is a dict: text, tool_calls, json, usage, model, model_id,
-    provider, finish_reason.
+    provider, finish_reason, backup.
     """
     _name = 'om.ai'
     _description = 'AI Engine'
+
+    # ------------------------------------------------------------------
+    # Pause
+    # ------------------------------------------------------------------
+    @api.model
+    def _ai_pause_message(self, company=None):
+        """The text to show while the AI of the company is paused, else False."""
+        company = (company or self.env.company).sudo()
+        if not company.om_ai_paused:
+            return False
+        return company.om_ai_pause_message or self.env._(
+            'The AI is paused by an administrator. Please try again later.')
+
+    @api.model
+    def _ai_check_paused(self, company=None):
+        message = self._ai_pause_message(company)
+        if message:
+            raise UserError(message)
+
+    @api.model
+    def _ai_paused_companies(self):
+        """Companies whose AI is paused: queues leave their work waiting."""
+        return self.env['res.company'].sudo().search([('om_ai_paused', '=', True)])
+
+    @api.model
+    def _ai_check_ready(self):
+        """The checks every entry of the engine makes first."""
+        self._ai_check_access()
+        self._ai_check_paused()
 
     # ------------------------------------------------------------------
     # Model selection, access and limits
@@ -72,6 +110,35 @@ class OmAi(models.AbstractModel):
         }
         raise UserError(self.env._('No AI model is set for "%(purpose)s". An administrator can set one in '
                                    'Settings > General Settings > AI.', purpose=labels.get(purpose, purpose)))
+
+    @api.model
+    def _ai_get_backup(self, ai_model, messages, tools=None, json_schema=None):
+        """The backup model of the company when it can do the job of ``ai_model``,
+        else an empty recordset."""
+        company = self.env.company.sudo()
+        backup = company.om_ai_backup_model_id
+        if not backup or backup == ai_model or not backup.active or not backup.provider_id.active:
+            return backup.browse()
+        needs = ['cap_chat']
+        if any(message.get('images') for message in messages):
+            needs.append('cap_vision')
+        if tools or any(message.get('tool_calls') for message in messages):
+            needs.append('cap_tools')
+        if json_schema:
+            needs.append('cap_json')
+        if not all(backup[name] for name in needs):
+            return backup.browse()
+        if ai_model.provider_id._keeps_data_inside() and not backup.provider_id._is_inside() \
+                and not company.om_ai_backup_outside:
+            # what was meant for a local model does not leave without the tick
+            return backup.browse()
+        return backup
+
+    @api.model
+    def _ai_follow(self, result):
+        """The engine for the next step of a conversation: once the backup model
+        answered, it goes on with it instead of waiting for the other one again."""
+        return self.with_context(om_ai_use_backup=True) if result.get('backup') else self
 
     @api.model
     def _ai_check_limits(self, feature=None):
@@ -138,15 +205,15 @@ class OmAi(models.AbstractModel):
                                             timeout=config['timeout'], stream=stream)
             except requests.exceptions.Timeout:
                 if last:
-                    raise UserError(self.env._('%(provider)s did not answer within %(timeout)s seconds.',
-                                               provider=provider.name, timeout=config['timeout'])) from None
+                    raise AiProviderError(self.env._('%(provider)s did not answer within %(timeout)s seconds.',
+                                                     provider=provider.name, timeout=config['timeout'])) from None
                 self._ai_sleep(attempt)
                 continue
             except requests.exceptions.RequestException as error:
                 if last:
-                    raise UserError(self.env._('Could not reach %(provider)s at %(url)s: %(error)s',
-                                               provider=provider.name, url=config['base_url'],
-                                               error=error.__class__.__name__)) from None
+                    raise AiProviderError(self.env._('Could not reach %(provider)s at %(url)s: %(error)s',
+                                                     provider=provider.name, url=config['base_url'],
+                                                     error=error.__class__.__name__)) from None
                 self._ai_sleep(attempt)
                 continue
             if response.status_code < 400:
@@ -159,9 +226,11 @@ class OmAi(models.AbstractModel):
             except ValueError:
                 body = None
             message = error_message(body, (response.text or '')[:500] or response.reason)
-            raise UserError(self.env._('%(provider)s returned an error (%(status)s): %(message)s',
-                                       provider=provider.name, status=response.status_code, message=message))
-        raise UserError(self.env._('%s could not be reached.', provider.name))
+            status = response.status_code
+            error_class = AiProviderError if status in RETRY_STATUS | UNAVAILABLE_STATUS or status >= 500 else UserError
+            raise error_class(self.env._('%(provider)s returned an error (%(status)s): %(message)s',
+                                         provider=provider.name, status=status, message=message))
+        raise AiProviderError(self.env._('%s could not be reached.', provider.name))
 
     @staticmethod
     def _ai_sleep(attempt, retry_after=None):
@@ -216,27 +285,64 @@ class OmAi(models.AbstractModel):
         :param images: images added to the last user message
         :param stream: stream the answer; ``on_delta(text)`` is called for each piece
         :param feature: name of the calling feature, for the usage log
-        :return: dict text, tool_calls, json, usage, model, model_id, provider, finish_reason
+        :return: dict text, tool_calls, json, usage, model, model_id, provider, finish_reason, backup
+
+        When the model cannot answer, the backup model of the company does, if it
+        can do the job: ``backup`` is then True and ``model`` is the one that answered.
         """
-        self._ai_check_access()
+        self._ai_check_ready()
         if images and purpose == 'chat':
             purpose = 'vision'
         ai_model = self._ai_get_model(purpose, model)
-        provider = ai_model.provider_id
         self._ai_check_limits(feature)
         messages = self._ai_normalise_messages(messages, images)
         if isinstance(tools, models.BaseModel):
             tools = tools._to_spec()
+        delivered = []
+
+        def deliver(piece):
+            delivered.append(True)
+            on_delta(piece)
+
+        options = {'tools': tools or None, 'json_schema': json_schema, 'max_tokens': max_tokens,
+                   'temperature': temperature, 'stream': stream}
+        ask = partial(self._ai_ask, messages=messages, options=options, feature=feature,
+                      on_delta=on_delta and deliver)
+        get_backup = partial(self._ai_get_backup, ai_model, messages, tools=tools, json_schema=json_schema)
+        if self.env.context.get('om_ai_use_backup') and (backup := get_backup()):
+            try:
+                return ask(backup, is_backup=True)
+            except AiProviderError as error:
+                raise UserError(error.args[0]) from None
+        try:
+            return ask(ai_model)
+        except AiProviderError as error:
+            problem = error.args[0]
+        # text already shown to the user cannot be taken back: no second answer after it
+        backup = get_backup() if not delivered else None
+        if not backup:
+            raise UserError(problem)
+        try:
+            return ask(backup, is_backup=True)
+        except UserError as error:
+            raise UserError(self.env._(
+                'The AI cannot answer now.\n%(model)s: %(problem)s\n%(backup)s (backup model): %(backup_problem)s',
+                model=ai_model.name, problem=problem, backup=backup.name, backup_problem=error.args[0])) from None
+
+    @api.model
+    def _ai_ask(self, ai_model, messages, options, feature=None, on_delta=None, is_backup=False):
+        """One call to one model, logged."""
+        provider = ai_model.provider_id
+        tools, json_schema, stream = options['tools'], options['json_schema'], options['stream']
         adapter = get_adapter(provider._get_config())
-        url, payload = adapter.chat_request(ai_model.model_id, messages, tools=tools or None,
-                                            json_schema=json_schema, max_tokens=max_tokens,
-                                            temperature=temperature, stream=stream)
+        url, payload = adapter.chat_request(ai_model.model_id, messages, **options)
         company = self.env.company.sudo()
         log = {
             'feature': feature,
             'provider_id': provider.id,
             'model_id': ai_model.id,
             'model_name': ai_model.model_id,
+            'is_backup': is_backup,
         }
         if company.om_ai_log_content:
             log['request_text'] = self._ai_log_text({'messages': messages, 'tools': [t['name'] for t in tools or []]})
@@ -251,6 +357,9 @@ class OmAi(models.AbstractModel):
             except (ValueError, KeyError, TypeError, IndexError, AttributeError) as error:
                 raise UserError(self.env._('%(provider)s sent an answer that could not be read: %(error)s',
                                            provider=provider.name, error=error)) from None
+            except requests.exceptions.RequestException as error:
+                raise AiProviderError(self.env._('The connection to %(provider)s was lost: %(error)s',
+                                                 provider=provider.name, error=error.__class__.__name__)) from None
             finally:
                 response.close()
         except UserError as error:
@@ -269,13 +378,14 @@ class OmAi(models.AbstractModel):
             log['response_text'] = self._ai_log_text(
                 result['text'] or {'tool_calls': result['tool_calls']})
         self._ai_log(log)
-        result.update(model=ai_model.model_id, model_id=ai_model.id, provider=provider.name)
+        result.update(model=ai_model.model_id, model_id=ai_model.id, provider=provider.name, backup=is_backup)
         return result
 
     @api.model
     def _ai_embed(self, texts, model=None, feature=None):
-        """Return one embedding vector (list of floats) per text."""
-        self._ai_check_access()
+        """Return one embedding vector (list of floats) per text. The backup model
+        never does this: the vectors of two models cannot be compared."""
+        self._ai_check_ready()
         single = isinstance(texts, str)
         texts = [texts] if single else list(texts)
         ai_model = self._ai_get_model('embeddings', model)
@@ -299,7 +409,7 @@ class OmAi(models.AbstractModel):
         except UserError as error:
             log.update(status='error', error=str(error.args[0]), duration=time.monotonic() - started)
             self._ai_log(log, separate=True)
-            raise
+            raise UserError(error.args[0]) from None
         log.update(prompt_tokens=usage['prompt_tokens'], total_tokens=usage['total_tokens'],
                    cost=ai_model._estimate_cost(usage['prompt_tokens'], 0), duration=time.monotonic() - started)
         self._ai_log(log)
@@ -311,7 +421,10 @@ class OmAi(models.AbstractModel):
         if not self.env.user.has_group('om_ai.group_ai_manager'):
             raise AccessError(self.env._('Only AI administrators can query providers.'))
         adapter = get_adapter(provider._get_config())
-        response = self._ai_http(provider, adapter, adapter.models_request(), method='GET')
+        try:
+            response = self._ai_http(provider, adapter, adapter.models_request(), method='GET')
+        except AiProviderError as error:
+            raise UserError(error.args[0]) from None
         try:
             return adapter.parse_models(response.json())
         except (ValueError, KeyError, TypeError, AttributeError) as error:
@@ -351,6 +464,7 @@ class OmAi(models.AbstractModel):
             result = engine._ai_chat(conversation, purpose=purpose, model=model,
                                      tools=None if last_step else spec, feature=feature,
                                      max_tokens=max_tokens, temperature=temperature)
+            engine = engine._ai_follow(result)
             for key in usage:
                 usage[key] += result['usage'][key]
             steps += 1
@@ -387,7 +501,7 @@ class OmAi(models.AbstractModel):
     @api.model
     def _ai_confirm_action(self, action):
         """Run a pending action of :meth:`_ai_run_agent` once the user confirmed it."""
-        self._ai_check_access()
+        self._ai_check_ready()
         tool = self.env['om.ai.tool']._get_available(codes=[action['tool']])
         if not tool:
             raise AccessError(self.env._('You may not use the AI tool %s.', action['tool']))

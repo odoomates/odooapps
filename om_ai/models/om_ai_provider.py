@@ -1,4 +1,6 @@
+import ipaddress
 import json
+from urllib.parse import urlsplit
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
@@ -22,6 +24,9 @@ PRESETS = {
     'localai': ('LocalAI (local)', 'openai_compatible', 'http://localhost:8080/v1', False),
     'custom': ('Other OpenAI compatible', 'openai_compatible', '', False),
 }
+
+LOCAL_PRESETS = ('ollama', 'lmstudio', 'vllm', 'localai')
+LOCAL_SUFFIXES = ('.localhost', '.local', '.internal', '.lan', '.home.arpa')
 
 
 class OmAiProvider(models.Model):
@@ -84,7 +89,31 @@ class OmAiProvider(models.Model):
     @api.depends('preset')
     def _compute_is_local(self):
         for provider in self:
-            provider.is_local = provider.preset in ('ollama', 'lmstudio', 'vllm', 'localai')
+            provider.is_local = provider.preset in LOCAL_PRESETS
+
+    def _on_own_network(self):
+        """Whether the address is this machine or one of a private network. A
+        public name is not, even when it leads to a server of the company."""
+        self.ensure_one()
+        try:
+            host = (urlsplit(self.sudo().base_url or '').hostname or '').rstrip('.')
+        except ValueError:
+            return False
+        try:
+            return not ipaddress.ip_address(host).is_global
+        except ValueError:
+            return bool(host) and ('.' not in host or host.endswith(LOCAL_SUFFIXES))
+
+    def _keeps_data_inside(self):
+        """Whether what is sent to this provider was meant to stay on own servers."""
+        self.ensure_one()
+        return self.is_local or self._on_own_network()
+
+    def _is_inside(self):
+        """Whether it is sure that nothing sent to this provider leaves: a local
+        server type (or an unknown one) at a private address."""
+        self.ensure_one()
+        return (self.is_local or self.preset == 'custom') and self._on_own_network()
 
     @api.depends('model_ids')
     def _compute_model_count(self):

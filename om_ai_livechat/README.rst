@@ -51,7 +51,8 @@ The chat goes to an operator of the channel who is online:
 
 * when the visitor writes one of the hand-over words (human, operator...),
 * when the agent is not sure (the knowledge and the tools do not answer),
-* when the answer limit of the chat is reached or the AI fails.
+* when the answer limit of the chat is reached or the AI fails,
+* while an administrator has paused the AI.
 
 Operator hours can be set (time zone, from/to, Monday to Friday). Outside
 them, or when nobody is online, the visitor gets your message and the agent
@@ -69,6 +70,10 @@ Safety
   visitor's message is saved at once.
 * Limits: answers per chat, messages per visitor per hour, characters per
   message, and the token and cost limits of the AI settings.
+* The privacy rules of the AI engine apply to the products, prices and stock
+  the agent looks up, and to the product knowledge: products the AI may not see
+  are not found, and hidden values are left out. A lead or a ticket is not
+  offered when a rule keeps its model away.
 * Every call is logged in the AI usage, feature ``livechat``. *Answers* lists
   each answer with the knowledge parts and the tools used.
 

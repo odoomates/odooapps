@@ -91,7 +91,8 @@ class OmAiTool(models.Model):
     server_action_id = fields.Many2one(
         'ir.actions.server', string='Server Action', ondelete='cascade',
         help='Run this server action as the user. The arguments are in the context key ai_arguments, '
-             'record_ids become the active records.')
+             'record_ids become the active records. Privacy rules decide which model and records it gets, not what '
+             'its own code reads or answers.')
 
     _code_unique = models.Constraint('UNIQUE(code)', 'The tool code must be unique.')
 
@@ -307,6 +308,11 @@ class OmAiTool(models.Model):
         """Hook for modules that limit which records of a model the tools may
         reach. Raise an AccessError to refuse. The record rules of the user
         always apply."""
+        return True
+
+    def _ai_check_attachment(self, attachment):
+        """Hook for modules that keep files away from the tools. Raise an
+        AccessError to refuse. The access rights of the user always apply."""
         return True
 
     def _ai_values(self, Model, values, depth=0):
@@ -819,6 +825,7 @@ class OmAiTool(models.Model):
             Model = self._ai_get_model(tool, attachment.res_model)
             if attachment.res_id:
                 self._ai_check_records(Model.browse(attachment.res_id))
+        self._ai_check_attachment(attachment)
         result = self._ai_attachment_info(attachment)
         if attachment.type == 'url':
             result['url'] = attachment.url

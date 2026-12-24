@@ -112,8 +112,20 @@ On the form of a model permission:
 
 Texts people typed, messages and the content of files are not searched for
 hidden values. Business methods and server actions you allow run as usual.
-These rules apply to the apps connected through MCP, not to the AI Assistant
-inside Odoo, which follows the access rights of the user.
+These rules apply to the apps connected through MCP only.
+
+To keep data away from every AI, the AI Assistant inside Odoo included, use
+*AI > Configuration > Privacy Rules* of the AI Engine. Both apply together: the
+stricter one wins. Printed reports follow the same exception for *Print
+Reports*, so untick it on a model whose reports show what a privacy rule hides.
+
+Pause
+=====
+
+While an AI administrator pauses the AI (*Settings > General Settings > AI*),
+tool calls, resources and download links are refused with the message of the
+administrator, and requests waiting for an approval keep waiting. Apps stay
+connected and keys stay valid.
 
 Limits per app and per user
 ===========================

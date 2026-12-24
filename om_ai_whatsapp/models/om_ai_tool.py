@@ -12,6 +12,53 @@ LEVEL_LABELS = {
     2: 'private data: invoices, balance, addresses',
 }
 
+# for the privacy rules: the models behind the tools, and the field behind
+# each value they give
+CART_MODELS = ('sale.order', 'sale.order.line', 'product.product', 'product.template', 'res.partner')
+TOOL_MODELS = {
+    'wa_search_products': ('product.product', 'product.template'),
+    'wa_product_details': ('product.product', 'product.template'),
+    'wa_set_customer_name': ('res.partner',),
+    'wa_set_email': ('res.partner',),
+    'wa_add_to_cart': CART_MODELS,
+    'wa_view_cart': CART_MODELS,
+    'wa_set_cart_quantity': CART_MODELS,
+    'wa_set_delivery_address': CART_MODELS,
+    'wa_use_saved_address': CART_MODELS,
+    'wa_delivery_options': CART_MODELS,
+    'wa_set_delivery_method': CART_MODELS,
+    'wa_send_quotation': CART_MODELS,
+    'wa_list_orders': ('sale.order',),
+    'wa_order_status': ('sale.order',),
+    'wa_order_payment_link': ('sale.order',),
+    'wa_list_invoices': ('account.move',),
+    'wa_send_invoice': ('account.move',),
+    'wa_open_balance': ('account.move',),
+    'wa_my_addresses': ('res.partner',),
+}
+PRODUCT_SOURCES = {
+    'name': 'display_name', 'code': 'default_code', 'price': 'lst_price', 'price_with_taxes': 'lst_price',
+    'unit': 'uom_id', 'in_stock': 'free_qty', 'available_quantity': 'free_qty',
+}
+ORDER_SOURCES = {
+    'quotation': 'name', 'reference': 'name', 'date': 'date_order', 'status': 'state', 'untaxed': 'amount_untaxed',
+    'taxes': 'amount_tax', 'total': 'amount_total', 'customer_name': 'partner_id.name',
+    'delivery_method': 'carrier_id', 'paid_online': 'amount_paid', 'invoice_status': 'invoice_status',
+    'deliveries': 'picking_ids', 'lines': 'order_line',
+}
+LINE_SOURCES = {
+    'product': 'product_id', 'quantity': 'product_uom_qty', 'unit_price': 'price_unit', 'discount': 'discount',
+    'subtotal': 'price_subtotal', 'delivered': 'qty_delivered',
+}
+DELIVERY_SOURCES = {
+    'reference': 'name', 'status': 'state', 'scheduled': 'scheduled_date', 'done': 'date_done',
+    'tracking_ref': 'carrier_tracking_ref', 'tracking_url': 'carrier_tracking_url', 'carrier': 'carrier_id',
+}
+INVOICE_SOURCES = {
+    'reference': 'name', 'type': 'move_type', 'date': 'invoice_date', 'due_date': 'invoice_date_due',
+    'total': 'amount_total', 'amount_due': 'amount_residual', 'payment_status': 'payment_state',
+}
+
 
 class OmAiTool(models.Model):
     _inherit = 'om.ai.tool'
@@ -34,6 +81,9 @@ class OmAiTool(models.Model):
         if self._om_ai_conversation():
             return tools.filtered(lambda tool: tool.sudo().om_ai_whatsapp)
         return tools.filtered(lambda tool: not tool.sudo().om_ai_whatsapp)
+
+    def _ai_model_names(self):
+        return (*super()._ai_model_names(), *TOOL_MODELS.get(self.sudo().code, ()))
 
     def _om_ai_conversation(self):
         """ The conversation the assistant answers, from the context set by
@@ -126,10 +176,20 @@ class OmAiTool(models.Model):
                 Domain('barcode', '=', word)
         return domain
 
+    def _wa_product_search(self, domain, limit=None):
+        """ The products the privacy rules leave to the AI. """
+        for model, field in (('product.product', None), ('product.template', 'product_tmpl_id')):
+            scope = self._ai_scope(self.env[model])
+            if scope is not None:
+                domain &= Domain(field, 'any', scope) if field else scope
+        return self.env['product.product'].search(domain, limit=limit)
+
     def _wa_product(self, product_id):
         product = self.env['product.product'].browse(int(product_id)).exists() if product_id else None
         if not product or not product.filtered_domain(self._wa_product_domain()):
             raise UserError(self.env._('Unknown product %s: search the products first.', product_id))
+        self._ai_check_records(product)
+        self._ai_check_records(product.product_tmpl_id)
         return product
 
     def _wa_stock(self, product):
@@ -163,7 +223,7 @@ class OmAiTool(models.Model):
             info['in_stock'] = free > 0
             if level >= 1:
                 info['available_quantity'] = free
-        return info
+        return self._ai_protect_row(product, info, PRODUCT_SOURCES)
 
     def _wa_customer(self, required=True):
         partner = self._wa()._om_ai_customer()
@@ -216,9 +276,9 @@ class OmAiTool(models.Model):
                 'subtotal': line.price_subtotal,
                 'is_delivery': bool(getattr(line, 'is_delivery', False)),
             })
-        return {
+        cart = {
             'quotation': order.name,
-            'lines': lines,
+            'lines': self._wa_protect_lines(order, lines),
             'untaxed': order.amount_untaxed,
             'taxes': order.amount_tax,
             'total': order.amount_total,
@@ -228,6 +288,24 @@ class OmAiTool(models.Model):
             'delivery_method': order.carrier_id.name or False,
             'needs_delivery_address': order._om_ai_whatsapp_needs_shipping(),
         }
+        return self._ai_protect_row(order, cart, ORDER_SOURCES)
+
+    def _wa_protect_lines(self, order, lines):
+        """ The lines of an order without the names and values a privacy rule keeps away. """
+        products = order.order_line.filtered(lambda line: not line.display_type).product_id
+        names = {product.display_name: self._ai_display_name(product) for product in products}
+        return [self._ai_protect_row(order.order_line, dict(line, product=names.get(line['product'], line['product'])),
+                                     LINE_SOURCES) for line in lines]
+
+    def _wa_status(self, order, details=False):
+        status = order._om_ai_whatsapp_status(details=details)
+        if status['deliveries']:
+            Picking = self.env['stock.picking']
+            status['deliveries'] = [] if self._ai_model_blocked(Picking._name) else [
+                self._ai_protect_row(Picking, item, DELIVERY_SOURCES) for item in status['deliveries']]
+        if details:
+            status['lines'] = self._wa_protect_lines(order, status['lines'])
+        return self._ai_protect_row(order, status, ORDER_SOURCES)
 
     def _wa_send_document(self, report_ref, record, text):
         """ Send the PDF of ``record`` with ``text`` to the customer. """
@@ -254,6 +332,9 @@ class OmAiTool(models.Model):
     def _wa_scope_search(self, model, domain, level=None, limit=5, order=None):
         conversation = self._wa()
         full = Domain.AND([conversation._om_ai_scope_domain(level), domain])
+        scope = self._ai_scope(self.env[model])
+        if scope is not None:
+            full &= scope
         return self.env[model].search(full, limit=limit, order=order)
 
     # ------------------------------------------------------------
@@ -264,11 +345,11 @@ class OmAiTool(models.Model):
         level = conversation._om_ai_level()
         partner = conversation._om_ai_customer()
         limit = max(1, min(int(limit or 5), MAX_PRODUCTS))
-        products = self.env['product.product'].search(self._wa_product_domain(query), limit=limit)
+        products = self._wa_product_search(self._wa_product_domain(query), limit=limit)
         if not products and query:
             # each word alone, for a customer who wrote more than the name
             domain = Domain.OR([self._wa_product_domain(word) for word in query.split()])
-            products = self.env['product.product'].search(domain, limit=limit)
+            products = self._wa_product_search(domain, limit=limit)
         return {'products': [self._wa_product_info(product, partner, level) for product in products],
                 'note': 'Prices are for one unit, without and with taxes.'}
 
@@ -279,8 +360,9 @@ class OmAiTool(models.Model):
         info['description'] = product.description_sale or False
         variants = product.product_tmpl_id.product_variant_ids - product
         if variants:
-            info['other_variants'] = [{'id': variant.id, 'name': variant.display_name} for variant in variants[:20]]
-        return info
+            info['other_variants'] = [{'id': variant.id, 'name': self._ai_display_name(variant)}
+                                      for variant in variants[:20]]
+        return self._ai_protect_row(product, info, {'description': 'description_sale'})
 
     def _ai_tool_wa_set_customer_name(self, tool, name, language=None):
         """ Make the contact of a new customer, with the WhatsApp number. """
@@ -447,7 +529,9 @@ class OmAiTool(models.Model):
         self._wa_reopen(order)
         order.sudo().write({'partner_shipping_id': shipping.id, 'om_ai_whatsapp_address_set': True})
         result = {'done': True}
-        if conversation._om_ai_level() >= 2:
+        if self._ai_field_rule(partner, 'contact_address'):
+            result['note'] = 'The saved address is used. It is not shown here.'
+        elif conversation._om_ai_level() >= 2:
             result['delivery_address'] = shipping._display_address(without_name=True)
         else:
             result['note'] = 'The saved address is used. It is not shown, as the customer is not verified.'
@@ -528,7 +612,7 @@ class OmAiTool(models.Model):
 
     def _ai_tool_wa_list_orders(self, tool):
         orders = self._wa_scope_search('sale.order', [], limit=5, order='date_order desc, id desc')
-        return {'orders': [order._om_ai_whatsapp_status() for order in orders]}
+        return {'orders': [self._wa_status(order) for order in orders]}
 
     def _wa_find_order(self, reference):
         reference = (reference or '').strip()
@@ -543,8 +627,7 @@ class OmAiTool(models.Model):
 
     def _ai_tool_wa_order_status(self, tool, reference):
         order = self._wa_find_order(reference)
-        status = order._om_ai_whatsapp_status(details=True)
-        return status
+        return self._wa_status(order, details=True)
 
     def _ai_tool_wa_order_payment_link(self, tool, reference):
         conversation = self._wa()
@@ -580,7 +663,7 @@ class OmAiTool(models.Model):
             domain = [*domain, ('payment_state', 'in', ('not_paid', 'partial'))]
         invoices = self._wa_scope_search('account.move', domain, limit=10,
                                          order='invoice_date desc, id desc')
-        return {'invoices': [{
+        return {'invoices': [self._ai_protect_row(move, {
             'reference': move.name,
             'type': 'credit note' if move.move_type == 'out_refund' else 'invoice',
             'date': fields.Date.to_string(move.invoice_date),
@@ -590,7 +673,7 @@ class OmAiTool(models.Model):
             'currency': move.currency_id.name,
             'payment_status': dict(move._fields['payment_state']._description_selection(self.env)).get(
                 move.payment_state),
-        } for move in invoices]}
+        }, INVOICE_SOURCES) for move in invoices]}
 
     def _ai_tool_wa_send_invoice(self, tool, reference):
         reference = (reference or '').strip()
@@ -608,6 +691,8 @@ class OmAiTool(models.Model):
         return {'sent': True, 'note': 'The PDF and the payment link were sent: do not repeat the link.'}
 
     def _ai_tool_wa_open_balance(self, tool):
+        if self._ai_field_rule(self.env['account.move'], 'amount_residual_signed'):
+            raise UserError(self.env._('The balance is not available here: offer a colleague (wa_hand_over).'))
         invoices = self._wa_scope_search(
             'account.move', [*self._wa_invoice_domain(), ('payment_state', 'in', ('not_paid', 'partial'))],
             limit=None)
@@ -621,6 +706,9 @@ class OmAiTool(models.Model):
 
     def _ai_tool_wa_my_addresses(self, tool):
         partner = self._wa_customer().sudo()
+        self._ai_check_records(partner)
+        if self._ai_field_rule(partner, 'contact_address'):
+            raise UserError(self.env._('The addresses are not available here: offer a colleague (wa_hand_over).'))
         addresses = partner | partner.child_ids.filtered(lambda p: p.type in ('delivery', 'invoice'))
         return {'addresses': [{
             'type': address.type if address != partner else 'main',
