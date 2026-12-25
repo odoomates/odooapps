@@ -7,6 +7,7 @@ from odoo import SUPERUSER_ID, http
 from odoo.http import request
 
 from odoo.addons.om_whatsapp.models.om_whatsapp_account import WEBHOOK_PATH
+from odoo.addons.om_whatsapp_base.tools import raise_conflict
 
 _logger = logging.getLogger(__name__)
 
@@ -48,7 +49,8 @@ class OmWhatsappWebhook(http.Controller):
                 try:
                     with env.cr.savepoint():
                         account._meta_process_webhook(change.get('field'), value)
-                except Exception:
+                except Exception as error:
+                    raise_conflict(error)
                     # an answer other than 200 makes Meta send it again and again
                     _logger.exception("WhatsApp webhook of %s not processed", account.name)
         return request.make_response('OK')
