@@ -32,6 +32,9 @@ MEDIA_LABELS = {
 }
 from odoo.tools import plaintext2html
 
+# the ID WhatsApp gives a customer who hides their number: US.1349120865530274
+USER_ID = re.compile(r'^[A-Z]{2}\.[A-Za-z0-9.]+$')
+
 
 class OmWhatsappAccount(models.Model):
     """ A WhatsApp number Odoo sends from. The provider decides how a message
@@ -298,8 +301,17 @@ class OmWhatsappAccount(models.Model):
     # PROVIDER CONTRACT: RECEIVING
     # ------------------------------------------------------------
 
+    @api.model
+    def _om_whatsapp_is_user_id(self, number):
+        """ Whether ``number`` is the user ID of a customer rather than a
+        number: WhatsApp gives it alone when the customer has a username and
+        their number is not known. Their chat has it in place of the number. """
+        return bool(number and USER_ID.match(number.strip()))
+
     def _om_whatsapp_format_number(self, number):
         self.ensure_one()
+        if self._om_whatsapp_is_user_id(number):
+            return number.strip()
         return self._om_whatsapp_clean_number(
             self.env.user._phone_format(number=number, country=self.company_id.country_id) or number)
 
@@ -307,11 +319,20 @@ class OmWhatsappAccount(models.Model):
     def _om_whatsapp_clean_number(self, number):
         """ A number as conversations and messages keep it: the + and the
         digits. Without the phonenumbers library, Odoo leaves a number as
-        typed; +32 470 55 51 23 and +32470555123 are one customer. """
+        typed; +32 470 55 51 23 and +32470555123 are one customer. A user ID
+        stays as it is. """
+        if self._om_whatsapp_is_user_id(number):
+            return number.strip()
         return re.sub(r'(?!^\+)[^\d]', '', number.strip()) if number else number
 
     def _om_whatsapp_find_partner(self, number):
         self.ensure_one()
+        if self._om_whatsapp_is_user_id(number):
+            # the contact made from their chat
+            return self.env['discuss.channel'].sudo().search([
+                ('channel_type', '=', 'om_whatsapp'), ('om_whatsapp_account_id', '=', self.id),
+                ('om_whatsapp_number', '=', number.strip()),
+            ], limit=1).om_whatsapp_partner_id
         Partner = self.env['res.partner'].sudo()
         domain = [('company_id', 'in', [False, self.company_id.id])]
         partner = Partner.search([('phone_sanitized', '=', number), *domain], limit=1)
