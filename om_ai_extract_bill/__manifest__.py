@@ -13,7 +13,7 @@ name, the taxes and the accounts still come from what earlier bills taught, and 
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
-    'images': ['static/description/banner.png'],
+    'images': ['static/description/banner.gif'],
     'depends': ['om_ai_extract', 'om_account_bill_ocr'],
     'data': [
         'views/res_config_settings_views.xml',

@@ -15,7 +15,7 @@ into statement lines; its bridges read vendor bills (with Vendor Bill OCR), expe
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
-    'images': ['static/description/banner.png'],
+    'images': ['static/description/banner.gif'],
     'depends': ['om_ai', 'account'],
     'external_dependencies': {'python': ['pypdf']},
     'data': [

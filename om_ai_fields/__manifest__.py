@@ -15,7 +15,7 @@ take valid values. A server action type "Update Fields with AI" fills several fi
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
-    'images': ['static/description/banner.png'],
+    'images': ['static/description/banner.gif'],
     'depends': ['om_ai', 'base_automation'],
     'data': [
         'security/ir.access.csv',

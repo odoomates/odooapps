@@ -13,7 +13,7 @@ delivery. Works with the carrier connectors that fill the tracking reference.
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
-    'images': ['static/description/banner.png'],
+    'images': ['static/description/banner.gif'],
     'depends': ['om_ai_whatsapp', 'stock_delivery'],
     'data': [
         'views/om_whatsapp_account_views.xml',

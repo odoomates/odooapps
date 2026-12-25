@@ -16,7 +16,7 @@ Discuss that looks up records you can see, and the editor text generation throug
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
-    'images': ['static/description/banner.png'],
+    'images': ['static/description/banner.gif'],
     'depends': ['mail', 'html_editor'],
     'data': [
         'security/security.xml',
