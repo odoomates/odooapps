@@ -9,9 +9,10 @@ from odoo.exceptions import AccessError, UserError
 from odoo.http.router import db_list
 
 from odoo.addons.om_social_base.tools import SecretKeyError, raise_conflict
-from odoo.addons.om_whatsapp.models.om_whatsapp_template import HEADER_TYPES, META_STATES, META_VARIABLE
-from odoo.addons.om_whatsapp.models.om_whatsapp_meta_charge import FREE_SERVICE_MESSAGES
 from odoo.addons.om_whatsapp.tools import MetaApi, MetaApiError
+
+from .om_whatsapp_meta_charge import FREE_SERVICE_MESSAGES
+from .om_whatsapp_template import HEADER_TYPES, META_STATES, META_VARIABLE
 
 _logger = logging.getLogger(__name__)
 
@@ -268,12 +269,13 @@ class OmWhatsappAccount(models.Model):
             account.meta_service_count = count
             account.meta_service_free = FREE_SERVICE_MESSAGES
             if count >= FREE_SERVICE_MESSAGES:
-                account.meta_service_warning = _(
+                account.meta_service_warning = self.env._(
                     "The %(free)s free service messages of this month are used: Meta charges the next ones, until the "
                     "month ends.", free=FREE_SERVICE_MESSAGES)
             elif count >= FREE_SERVICE_MESSAGES * 0.8:
-                account.meta_service_warning = _(
-                    "%(count)s of the %(free)s free service messages of this month are used: Meta charges the ones after.",
+                account.meta_service_warning = self.env._(
+                    "%(count)s of the %(free)s free service messages of this month are used: Meta charges the ones "
+                    "after.",
                     count=count, free=FREE_SERVICE_MESSAGES)
             else:
                 account.meta_service_warning = False
@@ -434,12 +436,12 @@ class OmWhatsappAccount(models.Model):
                       "Send Test Message button of the account shows these steps."),
             131047: _("The contact has not written in the last 24 hours: send an approved template."),
             131062: _("This template cannot go to a WhatsApp user ID: it needs the phone number of the contact."),
-            131050: _("The customer stopped the marketing messages of your business in WhatsApp. Utility templates, and "
-                      "answers within 24 hours of their message, still go."),
-            131042: _("Meta has no working payment method for this WhatsApp account: check it in Meta Business Suite, "
-                      "Billing & payments."),
-            131063: _("Marketing templates are turned off for the Cloud API on this WhatsApp account: turn them on in "
-                      "Meta."),
+            131050: self.env._("The customer stopped the marketing messages of your business in WhatsApp. "
+                               "Utility templates, and answers within 24 hours of their message, still go."),
+            131042: self.env._("Meta has no working payment method for this WhatsApp account: check it in Meta "
+                               "Business Suite, Billing & payments."),
+            131063: self.env._("Marketing templates are turned off for the Cloud API on this WhatsApp account: "
+                               "turn them on in Meta."),
             190: _("The token expired: click Make it Permanent, or connect again with a new token."),
         }
         return hints.get(code)
@@ -738,7 +740,8 @@ class OmWhatsappAccount(models.Model):
         elif field == 'user_preferences':
             for preference in value.get('user_preferences') or []:
                 if preference.get('category') == 'marketing_messages' and preference.get('value') in ('stop', 'resume'):
-                    self._meta_set_optout(preference.get('wa_id'), preference.get('user_id'), preference['value'] == 'stop')
+                    self._meta_set_optout(
+                        preference.get('wa_id'), preference.get('user_id'), preference['value'] == 'stop')
         elif field == 'message_template_status_update':
             template = self.env['om.whatsapp.template'].with_context(active_test=False).search(
                 [('meta_template_id', '=', str(value.get('message_template_id')))], limit=1)
@@ -754,7 +757,8 @@ class OmWhatsappAccount(models.Model):
             if value.get('event') == 'FLAGGED':
                 # Meta names the number itself: its business account may have several
                 number = self._meta_digits(value.get('display_phone_number'))
-                self._meta_siblings().filtered(lambda a: self._meta_digits(a.address) == number).meta_quality_rating = 'RED'
+                accounts = self._meta_siblings().filtered(lambda a: self._meta_digits(a.address) == number)
+                accounts.meta_quality_rating = 'RED'
             self._meta_set_limit(value)
         elif field == 'business_capability_update':
             self._meta_set_limit(value)
@@ -874,7 +878,7 @@ class OmWhatsappAccount(models.Model):
                 # their own number, from the button that asks for it: the conversation goes on with it
                 own = next((p.get('wa_id') or p.get('phone') for p in shared.get('phones') or []), None)
                 number = number or (own and f"+{self._meta_digits(own)}") or False
-                body = _("[Phone number shared] %(number)s", number=number or '')
+                body = self.env._("[Phone number shared] %(number)s", number=number or '')
             else:
                 body = '\n'.join(self._meta_contact_card(card) for card in cards) or f"[{kind}]"
         elif kind in MEDIA_RECEIVED:
@@ -932,7 +936,7 @@ class OmWhatsappAccount(models.Model):
         """ A contact shared by a customer, as a line of text. """
         name = (card.get('name') or {}).get('formatted_name') or ''
         phones = ', '.join(filter(None, (p.get('phone') or p.get('wa_id') for p in card.get('phones') or [])))
-        return _("[Contact] %(card)s", card=': '.join(filter(None, [name, phones])))
+        return self.env._("[Contact] %(card)s", card=': '.join(filter(None, [name, phones])))
 
     def _meta_learn_phone(self, number, user_id):
         """ The customer gave their number: their contact gets it, when it

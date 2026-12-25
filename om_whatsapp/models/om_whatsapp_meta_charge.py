@@ -32,7 +32,7 @@ class OmWhatsappMetaCharge(models.Model):
     _order = 'date desc, id desc'
     _rec_name = 'whatsapp_id'
 
-    account_id = fields.Many2one('om.social.account', string='Account', required=True, ondelete='cascade', index=True)
+    account_id = fields.Many2one('om.social.account', required=True, ondelete='cascade', index=True)
     company_id = fields.Many2one('res.company', related='account_id.company_id', store=True)
     whatsapp_id = fields.Char('Message ID', required=True)
     date = fields.Datetime(required=True, index=True)
@@ -43,8 +43,8 @@ class OmWhatsappMetaCharge(models.Model):
         ('authentication', 'Authentication'),
         ('referral', 'After an Ad'),
         ('other', 'Other'),
-    ], required=True, help="Service: free text and files, within 24 hours of the last message of the customer. The other "
-                           "ones are templates.")
+    ], required=True, help="Service: free text and files, within 24 hours of the last message of the customer. The "
+                           "other ones are templates.")
     charged = fields.Boolean(help="Meta puts this message on its invoice.")
     free_reason = fields.Selection([
         ('free_tier', 'Free Messages of the Month'),

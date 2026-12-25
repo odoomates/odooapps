@@ -31,7 +31,8 @@ HEADER_FILES = {
 # Meta keeps a file 30 days
 MEDIA_KEPT = timedelta(days=25)
 # changing these makes a submitted template one to submit again
-META_FIELDS = {'body', 'report_id', 'meta_name', 'meta_category', 'meta_language', 'meta_footer', 'button_ids', 'meta_header_type'}
+META_FIELDS = {'body', 'report_id', 'meta_name', 'meta_category', 'meta_language', 'meta_footer', 'button_ids',
+               'meta_header_type'}
 # the icon of each button in the preview
 BUTTON_ICONS = {'quick_reply': 'reply', 'url': 'open_in_new', 'phone': 'phone', 'copy_code': 'content_copy',
                 'request_phone': 'phone'}
@@ -95,9 +96,9 @@ class OmWhatsappTemplate(models.Model):
         for template in self:
             template.meta_body = template._meta_text()[0] if template.body else False
 
-    @api.depends('body', 'report_id', 'model', 'account_id.provider', 'meta_footer', 'meta_header_type', 'variable_ids.expression',
-                 'variable_ids.sample', 'button_ids.type', 'button_ids.text', 'button_ids.value', 'button_ids.sequence',
-                 'button_ids.meta_type')
+    @api.depends('body', 'report_id', 'model', 'account_id.provider', 'meta_footer', 'meta_header_type',
+                 'variable_ids.expression', 'variable_ids.sample', 'button_ids.type', 'button_ids.text',
+                 'button_ids.value', 'button_ids.sequence', 'button_ids.meta_type')
     def _compute_preview(self):
         super()._compute_preview()
 
@@ -113,8 +114,8 @@ class OmWhatsappTemplate(models.Model):
             return super()._om_whatsapp_preview_header()
         saved = self._origin
         if self.meta_header_type == 'image' and saved.meta_header_filename:
-            return Markup('<img class="o_om_whatsapp_preview_picture" alt="" src="/web/image/%s/%s/meta_header_file?unique=%s"/>') % (
-                saved._name, saved.id, saved.write_date.timestamp())
+            source = f'/web/image/{saved._name}/{saved.id}/meta_header_file?unique={saved.write_date.timestamp()}'
+            return Markup('<img class="o_om_whatsapp_preview_picture" alt="" src="%s"/>') % source
         return Markup(
             '<div class="o_om_whatsapp_preview_document"><i class="oi" data-icon="%s"></i><span>%s</span></div>') % (
                 'videocam' if self.meta_header_type == 'video' else 'image',
@@ -162,8 +163,8 @@ class OmWhatsappTemplate(models.Model):
 
     def _meta_signature(self):
         self.ensure_one()
-        return (self._meta_text()[0], self._meta_header_format(), self.meta_name, self.meta_category, self.meta_language,
-                self.meta_footer, self._meta_button_signature())
+        return (self._meta_text()[0], self._meta_header_format(), self.meta_name, self.meta_category,
+                self.meta_language, self.meta_footer, self._meta_button_signature())
 
     def _meta_header_format(self):
         """ What is at the top of the message, as Meta names it. """
@@ -249,19 +250,21 @@ class OmWhatsappTemplate(models.Model):
         self.ensure_one()
         content = self.sudo().with_context(bin_size=False).meta_header_file
         if not content:
-            raise UserError(_("Set the picture or the video of the header of %(template)s.", template=self.name))
+            raise UserError(self.env._(
+                "Set the picture or the video of the header of %(template)s.", template=self.name))
         if self.meta_category == 'AUTHENTICATION':
-            raise UserError(_("Meta takes no picture nor video in an authentication template."))
+            raise UserError(self.env._("Meta takes no picture nor video in an authentication template."))
         content = content.content
         mimetype = guess_mimetype(content)
         types, size = HEADER_FILES[self.meta_header_type]
         if mimetype not in types:
             file = self.meta_header_filename or mimetype
             if self.meta_header_type == 'image':
-                raise UserError(_("The picture of the header is a JPEG or a PNG: %(file)s is not.", file=file))
-            raise UserError(_("The video of the header is an MP4 or a 3GP: %(file)s is not.", file=file))
+                raise UserError(self.env._("The picture of the header is a JPEG or a PNG: %(file)s is not.", file=file))
+            raise UserError(self.env._("The video of the header is an MP4 or a 3GP: %(file)s is not.", file=file))
         if len(content) > size:
-            raise UserError(_("The file of the header is too big: %(size)s MB at most.", size=size // (1024 * 1024)))
+            raise UserError(self.env._(
+                "The file of the header is too big: %(size)s MB at most.", size=size // (1024 * 1024)))
         return self.meta_header_filename or 'header', content, mimetype
 
     def _meta_header_media(self, api, phone_number_id):
