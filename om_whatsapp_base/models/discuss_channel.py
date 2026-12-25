@@ -148,11 +148,11 @@ class DiscussChannel(models.Model):
             self.env.user._bus_send('om_whatsapp/action', {'action': action})
         return message
 
-    def _notify_get_recipients(self, message, **kwargs):
+    def _notify_get_recipients(self, message, msg_vals=False, **kwargs):
         """ The users of a conversation get the messages of the contact as
         web push, as in a chat. """
         if self.channel_type != 'om_whatsapp' or message.message_type != 'om_whatsapp':
-            return super()._notify_get_recipients(message, **kwargs)
+            return super()._notify_get_recipients(message, msg_vals=msg_vals, **kwargs)
         members = self.channel_member_ids.sudo().filtered(
             lambda m: m.partner_id != message.author_id and m.partner_id.user_ids and not m.mute_until_dt)
         return [{
