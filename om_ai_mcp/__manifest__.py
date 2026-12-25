@@ -16,7 +16,7 @@ as resources and use prompt templates, always with the rights of the user.
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
-    'images': ['static/description/banner.png'],
+    'images': ['static/description/banner.gif'],
     'depends': ['om_ai'],
     'data': [
         'security/security.xml',

@@ -16,7 +16,7 @@ over at any time from Discuss. Works with every WhatsApp provider of the WhatsAp
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
-    'images': ['static/description/banner.png'],
+    'images': ['static/description/banner.gif'],
     'depends': ['om_ai', 'om_whatsapp_base', 'sale', 'delivery', 'resource'],
     'data': [
         'security/security.xml',

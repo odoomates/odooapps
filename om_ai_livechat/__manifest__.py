@@ -16,7 +16,7 @@ are queued so the visitor never waits on a blocked request, and visitors have ra
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
-    'images': ['static/description/banner.png'],
+    'images': ['static/description/banner.gif'],
     'depends': ['om_ai', 'im_livechat', 'website_livechat'],
     'data': [
         'security/ir.access.csv',

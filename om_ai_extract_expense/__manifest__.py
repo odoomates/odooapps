@@ -13,7 +13,7 @@ vision model, PDFs from their text.
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
-    'images': ['static/description/banner.png'],
+    'images': ['static/description/banner.gif'],
     'depends': ['om_ai_extract', 'hr_expense'],
     'data': [
         'data/hr_expense_data.xml',

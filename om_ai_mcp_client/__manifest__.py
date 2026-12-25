@@ -14,7 +14,7 @@ allowed groups per server and every call in the AI usage log.
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
-    'images': ['static/description/banner.png'],
+    'images': ['static/description/banner.gif'],
     'depends': ['om_ai'],
     'data': [
         'security/ir.access.csv',
