@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_whatsapp_broadcast_launch_view_form" model="ir.ui.view">
+        <field name="name">om.whatsapp.broadcast.launch.form</field>
+        <field name="model">om.whatsapp.broadcast.launch</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="broadcast_id" invisible="1"/>
+                <div class="alert alert-info" role="alert" invisible="template_category != 'MARKETING'">
+                    Meta charges your business for each marketing message delivered.
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="not no_optin_count">
+                    <field name="no_optin_count" class="oe_inline"/> of these contacts have no recorded agreement to get
+                    offers on WhatsApp. Meta asks for it, and so does the law in many countries.
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="not limit_warning">
+                    <field name="limit_warning"/>
+                </div>
+                <group>
+                    <group string="Recipients">
+                        <field name="ready_count"/>
+                    </group>
+                    <group string="Left Out"
+                           invisible="not (no_number_count or invalid_count or duplicate_count or optout_count)">
+                        <field name="no_number_count" invisible="not no_number_count"/>
+                        <field name="invalid_count" invisible="not invalid_count"/>
+                        <field name="duplicate_count" invisible="not duplicate_count"/>
+                        <field name="optout_count" invisible="not optout_count"/>
+                    </group>
+                </group>
+                <group>
+                    <field name="when" widget="radio" options="{'horizontal': true}"/>
+                    <field name="date" invisible="when != 'later'" required="when == 'later'"/>
+                </group>
+                <div class="text-muted" invisible="when != 'later'">
+                    The contacts are the ones the lists and the filter give at that date.
+                </div>
+                <footer>
+                    <button name="action_launch" type="object" string="Send" class="btn-primary"
+                            invisible="when != 'now'" data-hotkey="q"/>
+                    <button name="action_launch" type="object" string="Schedule" class="btn-primary"
+                            invisible="when != 'later'" data-hotkey="q"/>
+                    <button special="cancel" string="Discard" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

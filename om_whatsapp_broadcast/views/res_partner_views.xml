@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_inherit_om_whatsapp_broadcast" model="ir.ui.view">
+        <field name="name">res.partner.form.inherit.om.whatsapp.broadcast</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='sales_purchases']/group" position="inside">
+                <group name="om_whatsapp_optin" string="WhatsApp Marketing"
+                       groups="om_whatsapp_broadcast.group_om_whatsapp_broadcast_user">
+                    <field name="om_whatsapp_optin_date"/>
+                    <field name="om_whatsapp_optin_source"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_res_partner_filter_inherit_om_whatsapp_broadcast" model="ir.ui.view">
+        <field name="name">res.partner.search.inherit.om.whatsapp.broadcast</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <search position="inside">
+                <filter name="om_whatsapp_optin" string="WhatsApp Opt-in"
+                        domain="[('om_whatsapp_optin_date', '!=', False)]"
+                        groups="om_whatsapp_broadcast.group_om_whatsapp_broadcast_user"/>
+            </search>
+        </field>
+    </record>
+</odoo>
