@@ -19,7 +19,12 @@ class ResPartner(models.Model):
         partners = super().create(vals_list)
         if channel_id := self.env.context.get('om_whatsapp_channel_id'):
             channel = self.env['discuss.channel'].sudo().browse(channel_id).exists()
-            partner = partners.filtered(lambda p: p.phone_sanitized == channel.om_whatsapp_number)[:1]
+            number = channel.om_whatsapp_number
+            if channel.om_whatsapp_account_id._om_whatsapp_is_user_id(number):
+                # no number to know them by: the contact of the form, made first
+                partner = partners[:1]
+            else:
+                partner = partners.filtered(lambda p: p.phone_sanitized == number)[:1]
             if channel and partner and not channel.om_whatsapp_partner_id:
                 channel._om_whatsapp_link_partner(partner)
         return partners
