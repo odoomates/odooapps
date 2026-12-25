@@ -8,7 +8,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 from odoo.http.router import db_list
 
-from odoo.addons.om_social_base.tools import SecretKeyError
+from odoo.addons.om_social_base.tools import SecretKeyError, raise_conflict
 from odoo.addons.om_whatsapp.models.om_whatsapp_template import META_STATES, META_VARIABLE
 from odoo.addons.om_whatsapp.tools import MetaApi, MetaApiError
 
@@ -776,7 +776,8 @@ class OmWhatsappAccount(models.Model):
             try:
                 with self.env.cr.savepoint():
                     self._om_whatsapp_button_tapped(received, button['key'], button['text'], document, template)
-            except Exception:
+            except Exception as error:
+                raise_conflict(error)
                 # the message is kept, whatever an extension does of it
                 _logger.exception("WhatsApp button %s of %s not handled", button['key'], self.name)
 
