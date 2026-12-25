@@ -41,6 +41,16 @@ Features
   Meta, checked before they are submitted; shown in the preview, and brought with the templates made in
   Meta. Changing the field of a link, the code or the key of a reply keeps the approval. The buttons go
   with the approved template only: free text has none.
+* A picture (JPEG, PNG) or a video (MP4) at the top of a template, in place of the PDF: sent for the
+  review as a sample, then with each message. Another file of the same kind keeps the approval.
+* The button Ask for the Phone Number, for a customer known by their username only: one tap gives their
+  number, which joins their conversation, and their contact when it has none.
+* Contacts shared by a customer come with their name and numbers.
+* Message Charges: for each message sent, whether Meta charges it, and as what (service, utility,
+  marketing, authentication), by month. The amounts are on the invoice of Meta. Meta gives each number
+  1,000 free service messages a month (free text and files); the account counts them, and warns from 800.
+* A customer who stops the marketing messages of your business in WhatsApp gets no marketing template
+  any more, until they take them again; the other messages still go. Customer Identities shows who.
 * A tapped quick reply comes to the conversation and to the document of the message, as an answer.
 * Meta refusing a message for a moment (its rate limits, a service down): it goes again by itself after
   2, 15 and 60 minutes, and says so. Never after a timeout or a lost connection, nor when a part of it

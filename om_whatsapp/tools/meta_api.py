@@ -12,6 +12,7 @@ GRAPH_URL = 'https://graph.facebook.com'
 # om_whatsapp.graph_version moves to a newer one without a new module
 GRAPH_VERSION = 'v23.0'
 TIMEOUT = 20
+LIMIT_FIELDS = ('whatsapp_business_manager_messaging_limit', 'messaging_limit_tier')
 
 # the limits of Meta that pass by themselves: the calls of the app (4), the
 # messages of the business account (80007) and of the number (130429): nothing
@@ -116,12 +117,27 @@ class MetaApi:
         return self._request('GET', waba_id, params={'fields': 'id,name,currency,timezone_id'})
 
     def get_phone_numbers(self, waba_id):
-        fields = 'id,display_phone_number,verified_name,quality_rating,code_verification_status,messaging_limit_tier'
-        return self._request('GET', f'{waba_id}/phone_numbers', params={'fields': fields}).get('data') or []
+        fields = 'id,display_phone_number,verified_name,quality_rating,code_verification_status'
+        numbers = self._request('GET', f'{waba_id}/phone_numbers', params={'fields': fields}).get('data') or []
+        return [{**number, 'messaging_limit': self.get_messaging_limit(number['id'])} for number in numbers]
 
     def get_phone_number(self, phone_number_id):
-        fields = 'id,display_phone_number,verified_name,quality_rating,code_verification_status,messaging_limit_tier'
-        return self._request('GET', phone_number_id, params={'fields': fields})
+        fields = 'id,display_phone_number,verified_name,quality_rating,code_verification_status'
+        number = self._request('GET', phone_number_id, params={'fields': fields})
+        return {**number, 'messaging_limit': self.get_messaging_limit(phone_number_id)}
+
+    def get_messaging_limit(self, phone_number_id):
+        """ How many customers the business may write to first in a day, or
+        False. The versions of the Graph API have one name of it or the other,
+        and refuse a call with the wrong one: each is asked alone. """
+        for field in LIMIT_FIELDS:
+            try:
+                limit = self._request('GET', phone_number_id, params={'fields': field}).get(field)
+            except MetaApiError:
+                continue
+            if limit:
+                return limit
+        return False
 
     def register_phone_number(self, phone_number_id, pin):
         return self._request('POST', f'{phone_number_id}/register', json={'messaging_product': 'whatsapp', 'pin': pin})

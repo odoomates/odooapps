@@ -1,10 +1,12 @@
 import re
 from contextlib import contextmanager
+from datetime import timedelta
 
 from markupsafe import Markup
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.mimetypes import guess_mimetype
 
 from odoo.addons.om_whatsapp.tools import MetaApiError
 
@@ -19,10 +21,20 @@ META_STATES = [
     ('PAUSED', 'Paused'),
     ('DISABLED', 'Disabled'),
 ]
+# the picture or the video at the top of a template, as Meta names it, and what
+# it takes: the types of file and the most bytes
+HEADER_TYPES = {'IMAGE': 'image', 'VIDEO': 'video'}
+HEADER_FILES = {
+    'image': ({'image/jpeg', 'image/png'}, 5 * 1024 * 1024),
+    'video': ({'video/mp4', 'video/3gpp'}, 16 * 1024 * 1024),
+}
+# Meta keeps a file 30 days
+MEDIA_KEPT = timedelta(days=25)
 # changing these makes a submitted template one to submit again
-META_FIELDS = {'body', 'report_id', 'meta_name', 'meta_category', 'meta_language', 'meta_footer', 'button_ids'}
+META_FIELDS = {'body', 'report_id', 'meta_name', 'meta_category', 'meta_language', 'meta_footer', 'button_ids', 'meta_header_type'}
 # the icon of each button in the preview
-BUTTON_ICONS = {'quick_reply': 'reply', 'url': 'open_in_new', 'phone': 'phone', 'copy_code': 'content_copy'}
+BUTTON_ICONS = {'quick_reply': 'reply', 'url': 'open_in_new', 'phone': 'phone', 'copy_code': 'content_copy',
+                'request_phone': 'phone'}
 # WhatsApp shows three buttons; with more, two and See all options
 PREVIEW_BUTTONS = 3
 
@@ -46,6 +58,18 @@ class OmWhatsappTemplate(models.Model):
              "change the category it finds wrong.")
     meta_language = fields.Char('Language Code', default='en_US',
                                 help="The language of the text, as Meta names it: en_US, en, fr, es, ar, ml...")
+    meta_header_type = fields.Selection(
+        [('image', 'Picture'), ('video', 'Video')], string='Header',
+        help="A picture or a video at the top of the message. A template with a report has its PDF there.")
+    meta_header_file = fields.Binary(
+        'Header File', attachment=True, copy=True,
+        help="Picture: JPEG or PNG, 5 MB at most. Video: MP4 (H.264, AAC), 16 MB at most. Another file of the same "
+             "kind goes without a new approval.")
+    meta_header_filename = fields.Char('Header File Name')
+    # the file at Meta, sent again without uploading it each time
+    meta_header_media_id = fields.Char(readonly=True, copy=False)
+    meta_header_media_date = fields.Datetime(readonly=True, copy=False)
+    meta_header_media_phone = fields.Char(readonly=True, copy=False)
     meta_footer = fields.Char('Footer', help="A short grey line under the text, without fields.")
     meta_status = fields.Selection(META_STATES, string='Meta Status', default='draft', readonly=True, copy=False)
     meta_reason = fields.Char('Reason of Meta', readonly=True, copy=False)
@@ -71,7 +95,7 @@ class OmWhatsappTemplate(models.Model):
         for template in self:
             template.meta_body = template._meta_text()[0] if template.body else False
 
-    @api.depends('body', 'report_id', 'model', 'account_id.provider', 'meta_footer', 'variable_ids.expression',
+    @api.depends('body', 'report_id', 'model', 'account_id.provider', 'meta_footer', 'meta_header_type', 'variable_ids.expression',
                  'variable_ids.sample', 'button_ids.type', 'button_ids.text', 'button_ids.value', 'button_ids.sequence',
                  'button_ids.meta_type')
     def _compute_preview(self):
@@ -83,6 +107,18 @@ class OmWhatsappTemplate(models.Model):
             return super()._om_whatsapp_preview_values(expressions)
         samples = {variable.expression: variable.sample for variable in self.variable_ids if variable.sample}
         return {**super()._om_whatsapp_preview_values([e for e in expressions if e not in samples]), **samples}
+
+    def _om_whatsapp_preview_header(self):
+        if not self.is_meta or self.report_id or not self.meta_header_type:
+            return super()._om_whatsapp_preview_header()
+        saved = self._origin
+        if self.meta_header_type == 'image' and saved.meta_header_filename:
+            return Markup('<img class="o_om_whatsapp_preview_picture" alt="" src="/web/image/%s/%s/meta_header_file?unique=%s"/>') % (
+                saved._name, saved.id, saved.write_date.timestamp())
+        return Markup(
+            '<div class="o_om_whatsapp_preview_document"><i class="oi" data-icon="%s"></i><span>%s</span></div>') % (
+                'videocam' if self.meta_header_type == 'video' else 'image',
+                self.meta_header_filename or self.env._("Header"))
 
     def _om_whatsapp_preview_footer(self):
         if self.is_meta and self.meta_footer:
@@ -106,6 +142,8 @@ class OmWhatsappTemplate(models.Model):
         """ A change of what Meta sees makes a template, approved or in
         review, one to submit again; a change of the fields of Odoo behind {{1}}, {{2}}...
         does not. """
+        if 'meta_header_file' in vals:
+            vals = {**vals, 'meta_header_media_id': False}
         if not (META_FIELDS & set(vals)) or self.env.context.get('om_whatsapp_meta_sync'):
             return super().write(vals)
         with self._meta_watch_changes():
@@ -124,8 +162,15 @@ class OmWhatsappTemplate(models.Model):
 
     def _meta_signature(self):
         self.ensure_one()
-        return (self._meta_text()[0], bool(self.report_id), self.meta_name, self.meta_category, self.meta_language,
+        return (self._meta_text()[0], self._meta_header_format(), self.meta_name, self.meta_category, self.meta_language,
                 self.meta_footer, self._meta_button_signature())
+
+    def _meta_header_format(self):
+        """ What is at the top of the message, as Meta names it. """
+        self.ensure_one()
+        if self.report_id:
+            return 'DOCUMENT'
+        return next((name for name, kind in HEADER_TYPES.items() if kind == self.meta_header_type), False)
 
     def _meta_button_signature(self):
         self.ensure_one()
@@ -194,8 +239,48 @@ class OmWhatsappTemplate(models.Model):
             raise UserError(_("Meta takes 1024 characters at most in the text of a template."))
         if self.meta_footer and EXPRESSION.search(self.meta_footer):
             raise UserError(_("The footer cannot have fields."))
+        if self.meta_header_type and not self.report_id:
+            self._meta_check_header()
         self.button_ids._meta_check()
         return text, expressions
+
+    def _meta_check_header(self):
+        """ Refuse a file Meta refuses. Return (name, content, mimetype). """
+        self.ensure_one()
+        content = self.sudo().with_context(bin_size=False).meta_header_file
+        if not content:
+            raise UserError(_("Set the picture or the video of the header of %(template)s.", template=self.name))
+        if self.meta_category == 'AUTHENTICATION':
+            raise UserError(_("Meta takes no picture nor video in an authentication template."))
+        content = content.content
+        mimetype = guess_mimetype(content)
+        types, size = HEADER_FILES[self.meta_header_type]
+        if mimetype not in types:
+            file = self.meta_header_filename or mimetype
+            if self.meta_header_type == 'image':
+                raise UserError(_("The picture of the header is a JPEG or a PNG: %(file)s is not.", file=file))
+            raise UserError(_("The video of the header is an MP4 or a 3GP: %(file)s is not.", file=file))
+        if len(content) > size:
+            raise UserError(_("The file of the header is too big: %(size)s MB at most.", size=size // (1024 * 1024)))
+        return self.meta_header_filename or 'header', content, mimetype
+
+    def _meta_header_media(self, api, phone_number_id):
+        """ The id at Meta of the file of the header, for the messages of
+        ``phone_number_id``: uploaded once, and again before Meta drops it. """
+        self.ensure_one()
+        template = self.sudo()
+        if template.meta_header_media_id and template.meta_header_media_phone == phone_number_id \
+                and template.meta_header_media_date > fields.Datetime.now() - MEDIA_KEPT:
+            return template.meta_header_media_id
+        media_id = api.upload_media(phone_number_id, *template._meta_check_header())
+        template.with_context(om_whatsapp_meta_sync=True).write({
+            'meta_header_media_id': media_id,
+            'meta_header_media_date': fields.Datetime.now(),
+            'meta_header_media_phone': phone_number_id,
+        })
+        # refused by the database, it is before the message goes
+        template.flush_recordset()
+        return media_id
 
     # ------------------------------------------------------------
     # SUBMIT AND SYNC
@@ -221,6 +306,11 @@ class OmWhatsappTemplate(models.Model):
                 components.append({
                     'type': 'HEADER', 'format': 'DOCUMENT',
                     'example': {'header_handle': [template._meta_sample_handle(api)]},
+                })
+            elif template.meta_header_type:
+                components.append({
+                    'type': 'HEADER', 'format': template._meta_header_format(),
+                    'example': {'header_handle': [api.upload_sample(*template._meta_check_header())]},
                 })
             body = {'type': 'BODY', 'text': text}
             if template.variable_ids:
@@ -279,6 +369,8 @@ class OmWhatsappTemplate(models.Model):
                     button['sample'] = (example or '').removeprefix(META_VARIABLE.sub('', url)) or False
             elif kind == 'PHONE_NUMBER':
                 button.update(type='phone', value=data.get('phone_number'))
+            elif kind == 'REQUEST_CONTACT_INFO':
+                button['type'] = 'request_phone'
             elif kind == 'COPY_CODE':
                 button.update(type='copy_code', value="{{ '1' }}", sample=example)
             else:
@@ -297,10 +389,15 @@ class OmWhatsappTemplate(models.Model):
         footer = (components.get('FOOTER') or {}).get('text') or ''
         return (
             (self._meta_text()[0].strip(), (self.meta_footer or '').strip()) == (text.strip(), footer.strip())
-            and bool(self.report_id) == ((components.get('HEADER') or {}).get('format') == 'DOCUMENT')
+            and self._meta_header_format() == self._meta_known_format((components.get('HEADER') or {}).get('format'))
             and (self.meta_name, self.meta_language, self.meta_category)
             == (data.get('name'), data.get('language'), data.get('category'))
             and self._meta_button_signature() == [Button._meta_signature_of(button) for button in buttons])
+
+    @api.model
+    def _meta_known_format(self, header_format):
+        """ A header Odoo does not make (a text, a place) counts as none. """
+        return header_format if header_format == 'DOCUMENT' or header_format in HEADER_TYPES else False
 
     def action_meta_sync(self):
         """ The status of the templates in Meta, now. """

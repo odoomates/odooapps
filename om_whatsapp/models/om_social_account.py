@@ -9,7 +9,8 @@ from odoo.exceptions import AccessError, UserError
 from odoo.http.router import db_list
 
 from odoo.addons.om_social_base.tools import SecretKeyError, raise_conflict
-from odoo.addons.om_whatsapp.models.om_whatsapp_template import META_STATES, META_VARIABLE
+from odoo.addons.om_whatsapp.models.om_whatsapp_template import HEADER_TYPES, META_STATES, META_VARIABLE
+from odoo.addons.om_whatsapp.models.om_whatsapp_meta_charge import FREE_SERVICE_MESSAGES
 from odoo.addons.om_whatsapp.tools import MetaApi, MetaApiError
 
 _logger = logging.getLogger(__name__)
@@ -26,6 +27,9 @@ MEDIA_KINDS = {
     'audio': ({'audio/aac', 'audio/amr', 'audio/mpeg', 'audio/mp4', 'audio/ogg'}, 16 * 1024 * 1024),
 }
 CAPTIONED = {'image', 'video', 'document'}
+# the error of Meta for a customer who stopped the marketing messages of the business
+MARKETING_STOPPED = 131050
+MAX_CAPTION = 1024
 
 
 def media_kind(attachment):
@@ -36,7 +40,8 @@ def media_kind(attachment):
 
 
 # what the webhook of the app brings
-WEBHOOK_FIELDS = ['messages', 'message_template_status_update', 'phone_number_quality_update', 'account_update']
+WEBHOOK_FIELDS = ['messages', 'message_template_status_update', 'phone_number_quality_update', 'account_update',
+                  'business_capability_update', 'user_preferences']
 WEBHOOK_PATH = '/om_whatsapp/webhook'
 
 
@@ -67,6 +72,11 @@ class OmWhatsappAccount(models.Model):
                                      help="The name of the business shown in WhatsApp, approved by Meta.")
     meta_quality_rating = fields.Char('Quality Rating', readonly=True, copy=False)
     meta_messaging_limit = fields.Char('Messaging Limit', readonly=True, copy=False)
+    meta_service_count = fields.Integer(
+        'Service Messages This Month', compute='_compute_meta_service_count',
+        help="Free text and files sent this month. Meta gives each number some for free, and charges the next ones.")
+    meta_service_free = fields.Integer('Free Service Messages', compute='_compute_meta_service_count')
+    meta_service_warning = fields.Char(compute='_compute_meta_service_count')
     # Odoo makes these two, and the manager may need them in Meta: shown, never exported
     meta_pin = fields.Char(
         'Two-step Verification PIN', compute='_compute_meta_pin', inverse='_inverse_meta_pin',
@@ -250,6 +260,31 @@ class OmWhatsappAccount(models.Model):
         })
         return True
 
+    @api.depends('provider')
+    def _compute_meta_service_count(self):
+        counts = self.env['om.whatsapp.meta.charge'].sudo()._service_messages_this_month(self._origin)
+        for account in self:
+            count = counts.get(account._origin.id, 0)
+            account.meta_service_count = count
+            account.meta_service_free = FREE_SERVICE_MESSAGES
+            if count >= FREE_SERVICE_MESSAGES:
+                account.meta_service_warning = _(
+                    "The %(free)s free service messages of this month are used: Meta charges the next ones, until the "
+                    "month ends.", free=FREE_SERVICE_MESSAGES)
+            elif count >= FREE_SERVICE_MESSAGES * 0.8:
+                account.meta_service_warning = _(
+                    "%(count)s of the %(free)s free service messages of this month are used: Meta charges the ones after.",
+                    count=count, free=FREE_SERVICE_MESSAGES)
+            else:
+                account.meta_service_warning = False
+
+    def action_meta_charges(self):
+        self.ensure_one()
+        return {
+            **self.env['ir.actions.act_window']._for_xml_id('om_whatsapp.om_whatsapp_meta_charge_action'),
+            'domain': [('account_id', '=', self.id)],
+        }
+
     def action_meta_check(self):
         """ Check the connection again: the token, the number, the webhook. """
         self.ensure_one()
@@ -291,6 +326,8 @@ class OmWhatsappAccount(models.Model):
                 webhook = next((s for s in subscriptions if s.get('object') == 'whatsapp_business_account'), {})
                 if webhook.get('callback_url') != self.meta_webhook_url:
                     problems.append(_("The webhook of the app is not this Odoo: connect again."))
+                else:
+                    self._meta_complete_webhook(api, webhook)
             else:
                 problems.append(self._meta_unreachable_message())
         except MetaApiError as error:
@@ -360,8 +397,36 @@ class OmWhatsappAccount(models.Model):
             'context': {'default_account_id': self.id, 'default_step': 'test'},
         }
 
+    def _meta_complete_webhook(self, api, webhook):
+        """ Have Meta post what this version of the module reads too, for an
+        account connected before. What else the app gets, it keeps. """
+        self.ensure_one()
+        known = [field.get('name') for field in webhook.get('fields') or []]
+        missing = [name for name in WEBHOOK_FIELDS if name not in known]
+        if known and missing:
+            api.set_webhook(webhook['callback_url'], self.sudo()._meta_webhook_token(), known + missing)
+
+    def _meta_refresh_quietly(self):
+        """ Once a day: the quality and the limit of the number, and what
+        Meta posts to the webhook. Meta not answering is only logged. """
+        self.ensure_one()
+        try:
+            with self.env.cr.savepoint():
+                api = self._meta_api()
+                if self.meta_phone_number_id:
+                    self._meta_write_number(api.get_phone_number(self.meta_phone_number_id))
+                webhook = next((s for s in api.get_webhook() if s.get('object') == 'whatsapp_business_account'), {})
+                if webhook.get('callback_url') == self.meta_webhook_url:
+                    self._meta_complete_webhook(api, webhook)
+        except (MetaApiError, SecretKeyError) as error:
+            _logger.info("WhatsApp number of %s not refreshed: %s", self.name, error)
+
     def _meta_explain(self, error):
         """ The words of Meta, with what to do for the errors met while trying. """
+        hint = self._meta_hint(error.code)
+        return f"{error} {hint}" if hint else str(error)
+
+    def _meta_hint(self, code):
         hints = {
             131030: _("While you use the test number of Meta, it sends only to the numbers of its list. In your app: "
                       "WhatsApp › API Setup, open the To list, Manage phone number list, Add phone number; Meta sends a "
@@ -369,10 +434,15 @@ class OmWhatsappAccount(models.Model):
                       "Send Test Message button of the account shows these steps."),
             131047: _("The contact has not written in the last 24 hours: send an approved template."),
             131062: _("This template cannot go to a WhatsApp user ID: it needs the phone number of the contact."),
+            131050: _("The customer stopped the marketing messages of your business in WhatsApp. Utility templates, and "
+                      "answers within 24 hours of their message, still go."),
+            131042: _("Meta has no working payment method for this WhatsApp account: check it in Meta Business Suite, "
+                      "Billing & payments."),
+            131063: _("Marketing templates are turned off for the Cloud API on this WhatsApp account: turn them on in "
+                      "Meta."),
             190: _("The token expired: click Make it Permanent, or connect again with a new token."),
         }
-        hint = hints.get(error.code)
-        return f"{error} {hint}" if hint else str(error)
+        return hints.get(code)
 
     def _meta_take_number(self, phone_number_id, display_number):
         """ A number is the number of one account. An archived account
@@ -393,7 +463,7 @@ class OmWhatsappAccount(models.Model):
             'meta_phone_number_id': number.get('id'),
             'meta_verified_name': number.get('verified_name'),
             'meta_quality_rating': number.get('quality_rating'),
-            'meta_messaging_limit': number.get('messaging_limit_tier'),
+            'meta_messaging_limit': number.get('messaging_limit'),
             'address': number.get('display_phone_number') or self.address,
         })
 
@@ -513,12 +583,18 @@ class OmWhatsappAccount(models.Model):
         attachments = message.attachment_ids
         payloads = []
         if template and template._meta_ready(self) and record:
+            if template.meta_category == 'MARKETING' and self._meta_opted_out(notification.om_social_address):
+                raise UserError(self._meta_hint(MARKETING_STOPPED))
             components = []
             if template.report_id and attachments:
                 header, attachments = attachments[0], attachments[1:]
                 media_id = api.upload_media(self.meta_phone_number_id, header.name, header.raw, header.mimetype)
                 components.append({'type': 'header', 'parameters': [
                     {'type': 'document', 'document': {'id': media_id, 'filename': header.name}}]})
+            elif template.meta_header_type:
+                kind = template.meta_header_type
+                components.append({'type': 'header', 'parameters': [
+                    {'type': kind, kind: {'id': template._meta_header_media(api, self.meta_phone_number_id)}}]})
             if parameters := template._meta_parameters(record):
                 components.append({'type': 'body', 'parameters': [{'type': 'text', 'text': value} for value in parameters]})
             components += template._meta_button_components(record)
@@ -528,6 +604,11 @@ class OmWhatsappAccount(models.Model):
         else:
             self._meta_check_window(notification.om_social_address)
             text = message._om_social_text()
+            if template.meta_header_type and template.meta_header_file:
+                media = {'id': template._meta_header_media(api, self.meta_phone_number_id)}
+                if text and len(text) <= MAX_CAPTION:
+                    media['caption'], text = text, ''
+                payloads.append({**to, 'type': template.meta_header_type, template.meta_header_type: media})
         for attachment in attachments:
             kind = media_kind(attachment)
             media_id = api.upload_media(self.meta_phone_number_id, attachment.name, attachment.raw, attachment.mimetype)
@@ -653,6 +734,11 @@ class OmWhatsappAccount(models.Model):
                 self._meta_receive_message(message, (contact.get('profile') or {}).get('name'), contact=contact)
             for status in value.get('statuses') or []:
                 self._meta_receive_status(status)
+                self.env['om.whatsapp.meta.charge'].sudo()._record_status(self, status)
+        elif field == 'user_preferences':
+            for preference in value.get('user_preferences') or []:
+                if preference.get('category') == 'marketing_messages' and preference.get('value') in ('stop', 'resume'):
+                    self._meta_set_optout(preference.get('wa_id'), preference.get('user_id'), preference['value'] == 'stop')
         elif field == 'message_template_status_update':
             template = self.env['om.whatsapp.template'].with_context(active_test=False).search(
                 [('meta_template_id', '=', str(value.get('message_template_id')))], limit=1)
@@ -665,12 +751,57 @@ class OmWhatsappAccount(models.Model):
                 # made in Meta, it comes to Odoo with the others; changed in Odoo since, the sync compares them
                 self._meta_sync_templates_quietly()
         elif field == 'phone_number_quality_update':
-            self.sudo().write({
-                'meta_quality_rating': value.get('event') or self.meta_quality_rating,
-                'meta_messaging_limit': value.get('current_limit') or self.meta_messaging_limit,
-            })
+            if value.get('event') == 'FLAGGED':
+                # Meta names the number itself: its business account may have several
+                number = self._meta_digits(value.get('display_phone_number'))
+                self._meta_siblings().filtered(lambda a: self._meta_digits(a.address) == number).meta_quality_rating = 'RED'
+            self._meta_set_limit(value)
+        elif field == 'business_capability_update':
+            self._meta_set_limit(value)
         else:
             _logger.info("WhatsApp webhook %s of %s: %s", field, self.name, value)
+
+    @staticmethod
+    def _meta_digits(number):
+        return ''.join(char for char in number or '' if char.isdigit())
+
+    def _meta_siblings(self):
+        """ The accounts of the numbers of the same business account of Meta. """
+        self.ensure_one()
+        if not self.meta_waba_id:
+            return self.sudo()
+        return self.sudo().search([('provider', '=', 'meta'), ('meta_waba_id', '=', self.meta_waba_id)]) | self.sudo()
+
+    def _meta_set_limit(self, value):
+        """ The daily limit, one for all the numbers of the business: as
+        Meta names it (TIER_2K), or a number of customers. """
+        limit = value.get('max_daily_conversations_per_business') or value.get('current_limit')
+        if limit:
+            self._meta_siblings().meta_messaging_limit = str(limit)
+
+    def _meta_set_optout(self, phone, user_id, stopped):
+        """ The customer stopped the marketing messages of the business in
+        WhatsApp, or takes them again. """
+        self.ensure_one()
+        address = self._om_social_format_address(f'+{phone}') if phone else False
+        if not address and not user_id:
+            return
+        Identity = self.env['om.social.identity']
+        identities = (Identity._om_social_search(self.channel, user_ref=user_id) if user_id else Identity) \
+            | (Identity._om_social_search(self.channel, address=address) if address else Identity)
+        if not identities and stopped:
+            identities = Identity._om_social_get(
+                self.channel, address=address, user_ref=user_id, partner=self._om_social_find_partner(address, user_id))
+        identities._om_whatsapp_set_optout(stopped)
+
+    def _meta_opted_out(self, number):
+        """ Whether the customer of ``number`` (or of the user ID it is)
+        stopped the marketing messages in WhatsApp. """
+        self.ensure_one()
+        is_user = self._om_social_is_user_ref(number)
+        identities = self.env['om.social.identity']._om_social_search(
+            self.channel, address=False if is_user else number, user_ref=number if is_user else False)
+        return any(identity.om_whatsapp_optout_date for identity in identities)
 
     def _meta_change_user_id(self, previous, new):
         """ WhatsApp gave the customer of the user ID ``previous`` the user ID
@@ -687,7 +818,10 @@ class OmWhatsappAccount(models.Model):
             return
         reasons = []
         for error in status.get('errors') or []:
-            reasons.append((error.get('error_data') or {}).get('details') or error.get('message') or error.get('title') or '')
+            reason = (error.get('error_data') or {}).get('details') or error.get('message') or error.get('title') or ''
+            reasons.append(' '.join(filter(None, [reason, self._meta_hint(error.get('code'))])))
+            if error.get('code') == MARKETING_STOPPED:
+                self._meta_set_optout(status.get('recipient_id'), status.get('recipient_user_id'), True)
         self._om_social_update_status(status['id'], state, '; '.join(filter(None, reasons)) or False)
 
     def _meta_receive_message(self, message, profile_name=None, contact=None):
@@ -733,6 +867,16 @@ class OmWhatsappAccount(models.Model):
             place = ' '.join(filter(None, [location.get('name'), location.get('address')]))
             body = _("[Location] %(place)s https://maps.google.com/?q=%(lat)s,%(long)s",
                      place=place, lat=location.get('latitude'), long=location.get('longitude'))
+        elif kind == 'contacts':
+            cards = message.get('contacts') or []
+            shared = next((c for c in cards if c.get('origin') == 'contact_request'), None)
+            if shared:
+                # their own number, from the button that asks for it: the conversation goes on with it
+                own = next((p.get('wa_id') or p.get('phone') for p in shared.get('phones') or []), None)
+                number = number or (own and f"+{self._meta_digits(own)}") or False
+                body = _("[Phone number shared] %(number)s", number=number or '')
+            else:
+                body = '\n'.join(self._meta_contact_card(card) for card in cards) or f"[{kind}]"
         elif kind in MEDIA_RECEIVED:
             media = message.get(kind) or {}
             body = media.get('caption') or ''
@@ -766,6 +910,8 @@ class OmWhatsappAccount(models.Model):
             profile_name=profile_name or False,
             voice=voice and bool(attachments),
         )
+        if received and kind == 'contacts' and shared and number:
+            self._meta_learn_phone(number, user_id)
         if received and button:
             address = self._om_social_format_address(number) if number else False
             document = self._om_social_find_document(address, quoted_id, user_ref=user_id)
@@ -780,6 +926,22 @@ class OmWhatsappAccount(models.Model):
                 raise_conflict(error)
                 # the message is kept, whatever an extension does of it
                 _logger.exception("WhatsApp button %s of %s not handled", button['key'], self.name)
+
+    @api.model
+    def _meta_contact_card(self, card):
+        """ A contact shared by a customer, as a line of text. """
+        name = (card.get('name') or {}).get('formatted_name') or ''
+        phones = ', '.join(filter(None, (p.get('phone') or p.get('wa_id') for p in card.get('phones') or [])))
+        return _("[Contact] %(card)s", card=': '.join(filter(None, [name, phones])))
+
+    def _meta_learn_phone(self, number, user_id):
+        """ The customer gave their number: their contact gets it, when it
+        has none. """
+        self.ensure_one()
+        number = self._om_social_format_address(number)
+        partner = self._om_social_find_partner(number, user_id).sudo()
+        if partner and not partner.phone:
+            partner.phone = number
 
     def _om_social_receive_values(self):
         values = super()._om_social_receive_values()
@@ -824,6 +986,7 @@ class OmWhatsappAccount(models.Model):
         """ Once a day, what the webhook may have missed: the templates made
         in Meta, and the status of the others. """
         for account in self.search([('provider', '=', 'meta'), ('meta_state', '=', 'connected')]):
+            account._meta_refresh_quietly()
             account._meta_sync_templates_quietly()
             if self.env.context.get('cron_id'):
                 self.env.cr.commit()
@@ -860,10 +1023,13 @@ class OmWhatsappAccount(models.Model):
                       and data.get('rejected_reason') or False, 'meta_category': data.get('category')}
             components = {c.get('type'): c for c in data.get('components') or []}
             buttons = (components.get('BUTTONS') or {}).get('buttons') or []
+            header_type = HEADER_TYPES.get((components.get('HEADER') or {}).get('format'), False)
             if template := known.get(data.get('id')):
                 if template.meta_status == 'draft' and not template._meta_is_reviewed(data):
                     # changed in Odoo: Meta speaks of the text before, the new one waits for its submission
                     continue
+                if header_type and not template.report_id and template.meta_header_type != header_type:
+                    values['meta_header_type'] = header_type
                 if buttons and not template.button_ids:
                     values['button_ids'] = [fields.Command.create(b) for b in Template._meta_button_values(buttons)]
                 template.write(values)
@@ -880,6 +1046,7 @@ class OmWhatsappAccount(models.Model):
                 'meta_template_id': data.get('id'),
                 'meta_waba_id': self.meta_waba_id,
                 'meta_footer': (components.get('FOOTER') or {}).get('text'),
+                'meta_header_type': header_type,
                 # {{1}} until a field is set in its place, e.g. {{ object.partner_id.name }}
                 'body': META_VARIABLE.sub(lambda match: "{{ '%s' }}" % match.group(1), text),
                 'button_ids': [fields.Command.create(button) for button in Template._meta_button_values(buttons)],

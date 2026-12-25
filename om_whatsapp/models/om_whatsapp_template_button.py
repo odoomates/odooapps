@@ -5,10 +5,13 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 # the button types of Odoo, as Meta names them
-META_TYPES = {'quick_reply': 'QUICK_REPLY', 'url': 'URL', 'phone': 'PHONE_NUMBER', 'copy_code': 'COPY_CODE'}
+META_TYPES = {'quick_reply': 'QUICK_REPLY', 'url': 'URL', 'phone': 'PHONE_NUMBER', 'copy_code': 'COPY_CODE',
+              'request_phone': 'REQUEST_CONTACT_INFO'}
+# the buttons whose label WhatsApp writes itself
+NO_LABEL = ('copy_code', 'request_phone')
 # the limits of Meta
 MAX_BUTTONS = 10
-MAX_PER_TYPE = {'url': 2, 'phone': 1, 'copy_code': 1}
+MAX_PER_TYPE = {'url': 2, 'phone': 1, 'copy_code': 1, 'request_phone': 1}
 MAX_TEXT = 25
 MAX_URL = 2000
 MAX_PHONE = 20
@@ -21,8 +24,8 @@ PLACEHOLDER = re.compile(r"^'\d*'$")
 
 
 class OmWhatsappTemplateButton(models.Model):
-    """ A button under a template of Meta: a quick reply, a link, a call or
-    a code to copy. A link may end with a field, and a code may be one. """
+    """ A button under a template of Meta: a quick reply, a link, a call, a
+    code to copy or the phone number of the customer. A link may end with a field, and a code may be one. """
     _name = 'om.whatsapp.template.button'
     _description = 'WhatsApp Template Button'
     _order = 'sequence, id'
@@ -34,9 +37,11 @@ class OmWhatsappTemplateButton(models.Model):
         ('url', 'Link'),
         ('phone', 'Call'),
         ('copy_code', 'Copy Code'),
+        ('request_phone', 'Ask for the Phone Number'),
         ('other', 'Made in Meta'),
     ], required=True, default='quick_reply')
-    text = fields.Char('Label', help="At most 25 characters. WhatsApp writes the one of Copy Code itself.")
+    text = fields.Char('Label', help="At most 25 characters. WhatsApp writes the one of Copy Code and of Ask for the "
+                                "Phone Number itself.")
     value = fields.Char(
         'Link, Number or Code',
         help="Link: https://..., which may end with one field: https://example.com/orders/{{ object.name }}. "
@@ -74,7 +79,11 @@ class OmWhatsappTemplateButton(models.Model):
 
     def _label(self):
         self.ensure_one()
-        return self.text or (self.env._("Copy offer code") if self.type == 'copy_code' else self.meta_type or '')
+        if self.type == 'copy_code':
+            return self.text or self.env._("Copy offer code")
+        if self.type == 'request_phone':
+            return self.env._("Share phone number")
+        return self.text or self.meta_type or ''
 
     def _meta_signature(self):
         """ What Meta approves of the button: not the code, the key, nor the
@@ -88,6 +97,8 @@ class OmWhatsappTemplateButton(models.Model):
             return ('PHONE_NUMBER', self.text, re.sub(r'\D', '', self.value or ''))
         if self.type == 'copy_code':
             return ('COPY_CODE', '', '')
+        if self.type == 'request_phone':
+            return ('REQUEST_CONTACT_INFO', '', '')
         return (self.meta_type, self.text or '', '')
 
     @api.model
@@ -98,7 +109,7 @@ class OmWhatsappTemplateButton(models.Model):
             return (kind, data.get('text'), re.sub(r'\{\{\s*1\s*\}\}', '{{1}}', data.get('url') or ''))
         if kind == 'PHONE_NUMBER':
             return (kind, data.get('text'), re.sub(r'\D', '', data.get('phone_number') or ''))
-        if kind == 'COPY_CODE':
+        if kind in ('COPY_CODE', 'REQUEST_CONTACT_INFO'):
             return (kind, '', '')
         return (kind, data.get('text') or '', '')
 
@@ -137,7 +148,7 @@ class OmWhatsappTemplateButton(models.Model):
             raise UserError(self.env._(
                 "The button %(button)s (%(type)s) was made in Meta: change this template there.",
                 button=label, type=self.meta_type))
-        if self.type != 'copy_code':
+        if self.type not in NO_LABEL:
             if not self.text:
                 raise UserError(self.env._("A button has no label."))
             if len(self.text) > MAX_TEXT or EXPRESSION.search(self.text):
@@ -197,6 +208,8 @@ class OmWhatsappTemplateButton(models.Model):
         definition = {'type': META_TYPES[self.type]}
         if self.type == 'copy_code':
             return {**definition, 'example': (self.sample if self._expression() else self.value.strip())[:MAX_CODE]}
+        if self.type == 'request_phone':
+            return definition
         definition['text'] = self.text
         if self.type == 'url':
             definition['url'] = self._meta_signature()[2]

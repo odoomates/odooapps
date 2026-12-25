@@ -66,7 +66,8 @@ class FakeMeta:
             if method == 'POST':
                 self.webhook = dict(data)
                 return {'success': True}
-            return {'data': [{'object': 'whatsapp_business_account', 'callback_url': self.webhook['callback_url']}]
+            return {'data': [{'object': 'whatsapp_business_account', 'callback_url': self.webhook['callback_url'],
+                              'fields': [{'name': name} for name in self.webhook['fields'].split(',')]}]
                     if self.webhook else []}
         if app:
             raise MetaApiError('An access token of a user or system user is needed', 200)
@@ -96,6 +97,8 @@ class FakeMeta:
             return {'success': True}
         number = next((n for n in self.numbers if path.startswith(n['id'])), None)
         if number and path == number['id']:
+            if params['fields'] == 'whatsapp_business_manager_messaging_limit':
+                raise MetaApiError('(#100) Tried accessing nonexisting field', 100)
             return number
         if number and path.endswith('/register'):
             self.registered[number['id']] = json['pin']

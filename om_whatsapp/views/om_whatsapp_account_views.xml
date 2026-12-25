@@ -36,6 +36,9 @@
                                 or (meta_state == 'error' and meta_status_message == meta_secret_problem)">
                     <field name="meta_secret_problem" class="text-break"/>
                 </div>
+                <div class="alert alert-warning" role="alert" invisible="provider != 'meta' or not meta_service_warning">
+                    <field name="meta_service_warning"/>
+                </div>
                 <div class="alert alert-info" role="alert" invisible="provider != 'meta' or meta_state != 'draft'">
                     Save the account, then click <b>Connect to Meta</b>: a few small steps, each with a button to the right
                     page of Meta, and Odoo does the rest.
@@ -52,6 +55,13 @@
                             <field name="meta_verified_name"/>
                             <field name="meta_quality_rating"/>
                             <field name="meta_messaging_limit"/>
+                            <label for="meta_service_count"/>
+                            <div>
+                                <field name="meta_service_count" class="oe_inline"/> of
+                                <field name="meta_service_free" class="oe_inline"/> free
+                                <button name="action_meta_charges" type="object" string="Message Charges" class="btn-link p-0 ms-2"
+                                        groups="om_whatsapp_base.group_om_whatsapp_manager"/>
+                            </div>
                             <field name="meta_checked_on"/>
                         </group>
                         <group string="Meta">

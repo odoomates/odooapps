@@ -380,7 +380,7 @@ class OmWhatsappMetaSetup(models.TransientModel):
                         'display_phone_number': number.get('display_phone_number'),
                         'verified_name': number.get('verified_name'),
                         'quality_rating': number.get('quality_rating'),
-                        'messaging_limit': number.get('messaging_limit_tier'),
+                        'messaging_limit': number.get('messaging_limit'),
                         'verification_status': number.get('code_verification_status'),
                     })
         except MetaApiError as error:
