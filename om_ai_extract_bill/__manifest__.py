@@ -1,6 +1,6 @@
 {
     'name': 'AI Vendor Bill Reading - Bill OCR with Your Own AI',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting',
     'summary': 'Read vendor bills with your own AI model in Vendor Bill OCR: an AI engine next to the reading on '
                'your server, for PDFs, scans and photos, with confidence and flags, never posted automatically',

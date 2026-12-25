@@ -1,6 +1,6 @@
 {
     'name': 'AI Expense Receipts - Read Receipts with Your Own AI',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Human Resources/Expenses',
     'summary': 'Read expense receipts with your own AI model: merchant, date, total, currency, taxes and expense '
                'category filled on the draft expense, with confidence and flags, never submitted automatically',

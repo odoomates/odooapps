@@ -1,6 +1,6 @@
 {
     'name': 'AI Live Chat Agent - Your Own AI Answers Website Visitors',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Website/Live Chat',
     'summary': 'An AI agent answers the live chat visitors of your website from your FAQ, texts, website pages '
                'and products, gives live prices and stock, creates leads and helpdesk tickets and hands over to '

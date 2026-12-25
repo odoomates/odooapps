@@ -1,6 +1,6 @@
 {
     'name': 'AI CV Reading - Fill Applicants from CVs with Your Own AI',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Human Resources/Recruitment',
     'summary': 'Read CVs with your own AI model: name, email, phone, LinkedIn, degree, availability, tags and a '
                'summary of experience, education, skills and languages filled on the applicant for review',

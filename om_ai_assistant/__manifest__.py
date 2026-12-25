@@ -1,6 +1,6 @@
 {
     'name': 'AI Assistant for Every Record - Ask, Draft and Update',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Productivity',
     'summary': 'A side panel with your own AI beside every form and list: ask about the record, summarise, find what '
                'is missing, draft a reply, and update records after you check each change, with undo',

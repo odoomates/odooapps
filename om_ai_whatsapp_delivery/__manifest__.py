@@ -1,6 +1,6 @@
 {
     'name': 'WhatsApp AI Sales Assistant - Shipping Messages',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Sales/Sales',
     'summary': 'Shipping messages on WhatsApp: when the delivery of an order taken by the WhatsApp AI assistant is '
                'validated, the customer gets the carrier and the tracking link in their WhatsApp conversation',
