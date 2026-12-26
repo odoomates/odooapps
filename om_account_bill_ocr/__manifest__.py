@@ -17,7 +17,6 @@ its bills are booked.
     'license': 'LGPL-3',
     'support': 'odoomates@gmail.com',
     'depends': ['account'],
-    'external_dependencies': {'python': ['pypdf']},
     'data': [
         'security/ir.access.csv',
         'views/account_move_views.xml',
