@@ -15,6 +15,8 @@
         'data/ir_cron.xml',
         'wizard/om_whatsapp_meta_setup_views.xml',
         'wizard/om_whatsapp_composer_views.xml',
+        'views/om_whatsapp_meta_charge_views.xml',
+        'views/om_social_identity_views.xml',
         'views/om_whatsapp_account_views.xml',
         'views/om_whatsapp_template_views.xml',
     ],

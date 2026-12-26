@@ -23,15 +23,16 @@
             <page name="body" position="inside">
                 <div class="mt-4" invisible="not is_meta">
                     <label for="button_ids" class="fw-bold"/>
-                    <div class="text-muted">At most 10, the quick replies side by side; 2 links, 1 call, 1 code.
+                    <div class="text-muted">At most 10, the quick replies side by side; 2 links, 1 call, 1 code. Ask for the Phone Number
+                        gives the number of a customer known by their username only.
                         A link may end with a field: https://example.com/orders/{{ object.name }}. A tapped quick
                         reply comes to the conversation and the document, with its key for automation rules.</div>
                     <field name="button_ids">
                         <list editable="bottom">
                             <field name="sequence" widget="handle"/>
                             <field name="type"/>
-                            <field name="text" readonly="type == 'copy_code'" placeholder="e.g. Confirm"/>
-                            <field name="value" readonly="type in ('quick_reply', 'other')"
+                            <field name="text" readonly="type in ('copy_code', 'request_phone')" placeholder="e.g. Confirm"/>
+                            <field name="value" readonly="type in ('quick_reply', 'request_phone', 'other')"
                                    required="type in ('url', 'phone', 'copy_code')"/>
                             <field name="sample" readonly="type not in ('url', 'copy_code')" optional="show"/>
                             <field name="key" readonly="type != 'quick_reply'" optional="show"/>
@@ -47,6 +48,11 @@
                             <field name="meta_name"/>
                             <field name="meta_category"/>
                             <field name="meta_language"/>
+                            <field name="meta_header_type" invisible="report_id"/>
+                            <field name="meta_header_filename" invisible="1"/>
+                            <field name="meta_header_file" filename="meta_header_filename"
+                                   invisible="report_id or not meta_header_type"
+                                   options="{'accepted_file_extensions': '.jpg,.jpeg,.png,.mp4,.3gp'}"/>
                             <field name="meta_footer"/>
                         </group>
                         <group>

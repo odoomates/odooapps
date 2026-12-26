@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_whatsapp_meta_charge_view_list" model="ir.ui.view">
+        <field name="name">om.whatsapp.meta.charge.list</field>
+        <field name="model">om.whatsapp.meta.charge</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="date"/>
+                <field name="account_id"/>
+                <field name="category"/>
+                <field name="charged"/>
+                <field name="free_reason"/>
+                <field name="whatsapp_id" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_meta_charge_view_pivot" model="ir.ui.view">
+        <field name="name">om.whatsapp.meta.charge.pivot</field>
+        <field name="model">om.whatsapp.meta.charge</field>
+        <field name="arch" type="xml">
+            <pivot string="Message Charges">
+                <field name="date" type="row" interval="month"/>
+                <field name="category" type="row"/>
+                <field name="charged" type="col"/>
+                <field name="message_count" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_meta_charge_view_graph" model="ir.ui.view">
+        <field name="name">om.whatsapp.meta.charge.graph</field>
+        <field name="model">om.whatsapp.meta.charge</field>
+        <field name="arch" type="xml">
+            <graph string="Message Charges" stacked="1">
+                <field name="date" interval="month"/>
+                <field name="category"/>
+                <field name="message_count" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_meta_charge_view_search" model="ir.ui.view">
+        <field name="name">om.whatsapp.meta.charge.search</field>
+        <field name="model">om.whatsapp.meta.charge</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="account_id"/>
+                <field name="whatsapp_id"/>
+                <filter name="charged" string="Charged" domain="[('charged', '=', True)]"/>
+                <filter name="free" string="Free" domain="[('charged', '=', False)]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <filter name="group_account" string="Account" context="{'group_by': 'account_id'}"/>
+                <filter name="group_category" string="Category" context="{'group_by': 'category'}"/>
+                <filter name="group_reason" string="Why Free" context="{'group_by': 'free_reason'}"/>
+                <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_meta_charge_action" model="ir.actions.act_window">
+        <field name="name">Message Charges</field>
+        <field name="res_model">om.whatsapp.meta.charge</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No message counted yet</p>
+            <p>Meta tells, with the status of each message, whether it charges it and as what. The amounts are on the
+                invoice of Meta: they depend on the country of the customer.</p>
+        </field>
+    </record>
+
+    <menuitem id="om_whatsapp_menu_meta_charges" name="Message Charges" parent="om_whatsapp_base.om_whatsapp_menu_root"
+              action="om_whatsapp_meta_charge_action" groups="om_whatsapp_base.group_om_whatsapp_manager" sequence="40"/>
+</odoo>

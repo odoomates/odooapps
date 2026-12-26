@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_social_identity_view_list_inherit_meta" model="ir.ui.view">
+        <field name="name">om.social.identity.list.inherit.meta</field>
+        <field name="model">om.social.identity</field>
+        <field name="inherit_id" ref="om_social_base.om_social_identity_view_list"/>
+        <field name="arch" type="xml">
+            <field name="profile_name" position="after">
+                <field name="om_whatsapp_optout_date" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="om_social_identity_view_search_inherit_meta" model="ir.ui.view">
+        <field name="name">om.social.identity.search.inherit.meta</field>
+        <field name="model">om.social.identity</field>
+        <field name="inherit_id" ref="om_social_base.om_social_identity_view_search"/>
+        <field name="arch" type="xml">
+            <filter name="no_contact" position="after">
+                <filter name="marketing_stopped" string="Marketing Stopped"
+                        domain="[('om_whatsapp_optout_date', '!=', False)]"/>
+            </filter>
+        </field>
+    </record>
+</odoo>
