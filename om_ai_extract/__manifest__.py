@@ -17,7 +17,6 @@ into statement lines; its bridges read vendor bills (with Vendor Bill OCR), expe
     'license': 'LGPL-3',
     'images': ['static/description/banner.gif'],
     'depends': ['om_ai', 'account'],
-    'external_dependencies': {'python': ['pypdf']},
     'data': [
         'security/ir.access.csv',
         'wizard/om_ai_extract_statement_views.xml',

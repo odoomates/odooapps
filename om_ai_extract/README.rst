@@ -9,7 +9,7 @@ How documents are read
 ======================
 
 * PDFs with text are read from their text (pdftotext when installed, else
-  pypdf) by the chat model.
+  the PDF library of Odoo) by the chat model.
 * Photos, and scanned PDFs (pages turned into images with poppler-utils), are
   read by the vision model.
 * The AI answers with JSON following a schema. The answer is checked in code:
