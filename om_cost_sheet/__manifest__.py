@@ -1,0 +1,25 @@
+{
+    'name': 'Cost Sheet and Job Estimate',
+    'version': '20.0.1.0.0',
+    'category': 'Sales/Sales',
+    'summary': 'Work out the cost and the selling price of a job before the quotation: materials, labour, machines, '
+               'subcontracting, wastage, overheads, markup or margin, quantity breaks, revisions and approval',
+    'author': 'Odoo Mates',
+    'maintainer': 'Odoo Mates',
+    'support': 'odoomates@gmail.com',
+    'license': 'LGPL-3',
+    'depends': ['sale_management'],
+    'data': [
+        'security/om_cost_sheet_security.xml',
+        'security/ir.access.csv',
+        'data/om_cost_sheet_data.xml',
+        'report/om_cost_sheet_report.xml',
+        'wizard/om_cost_sheet_quote_views.xml',
+        'views/om_cost_sheet_views.xml',
+        'views/sale_order_views.xml',
+        'views/res_config_settings_views.xml',
+        'views/om_cost_sheet_menus.xml',
+    ],
+    'demo': ['demo/om_cost_sheet_demo.xml'],
+    'images': ['static/description/banner.gif'],
+}
