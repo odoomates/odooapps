@@ -11,13 +11,12 @@ and the lines of its table when they add up. Everything is read on your own serv
 scans and the photos with Tesseract. Each bill posted teaches the module where the vendor prints its fields and how
 its bills are booked.
     """,
-    'sequence': '1',
+    'sequence': 1,
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'license': 'LGPL-3',
     'support': 'odoomates@gmail.com',
     'depends': ['account'],
-    'external_dependencies': {'python': ['pypdf']},
     'data': [
         'security/ir.access.csv',
         'views/account_move_views.xml',

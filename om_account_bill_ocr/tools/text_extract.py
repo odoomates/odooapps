@@ -1,8 +1,8 @@
 """ The text of a bill: the text layer of a PDF when it has one, else the text read by Tesseract.
 
 Everything runs on the server, with no external service: pdftotext (poppler-utils) keeps the layout of the
-columns, pypdf is the fallback when it is not installed, and the scans and the photos are read by the
-tesseract-ocr package, the pages of a scanned PDF turned into images by pdftoppm. """
+columns, the PDF library of Odoo is the fallback when it is not installed, and the scans and the photos are
+read by the tesseract-ocr package, the pages of a scanned PDF turned into images by pdftoppm. """
 import io
 import logging
 import shutil
@@ -11,7 +11,8 @@ import tempfile
 from pathlib import Path
 
 from PIL import Image
-from pypdf import PdfReader
+
+from odoo.tools.pdf import PdfReader
 
 _logger = logging.getLogger(__name__)
 
@@ -54,14 +55,57 @@ def _pdf_text_layer(raw):
                 result = _run(['pdftotext', '-layout', '-l', str(MAX_PAGES), '-enc', 'UTF-8', str(path), '-'])
                 return result.stdout.decode('utf-8', 'replace')
             except (subprocess.SubprocessError, OSError):
-                _logger.info("pdftotext could not read the bill, falling back on pypdf", exc_info=True)
+                _logger.info("pdftotext could not read the bill, falling back on the PDF library", exc_info=True)
     try:
         reader = PdfReader(io.BytesIO(raw))
         pages = reader.pages[:MAX_PAGES]
-        return '\n\f'.join(page.extract_text(extraction_mode='layout') or '' for page in pages)
+        return '\n\f'.join(_page_text(page) for page in pages)
     except Exception:  # noqa: BLE001 any broken PDF is a bill without text
-        _logger.info("pypdf could not read the bill", exc_info=True)
+        _logger.info("the PDF library could not read the bill", exc_info=True)
         return ''
+
+
+def _page_text(page):
+    """ The text of a page, the columns kept in place. """
+    try:
+        return page.extract_text(extraction_mode='layout') or ''
+    except TypeError:
+        return _page_text_by_position(page)
+
+
+def _page_text_by_position(page):
+    """ The text of a page laid out from the position of each piece of text, for a PDF library without a layout
+    mode: the pieces on the same height make a line, each at the column of its horizontal position. """
+    pieces = []
+
+    def visit(text, cm, tm, _font, size):
+        if text and text.strip():
+            x = tm[4] * cm[0] + tm[5] * cm[2] + cm[4]
+            y = tm[4] * cm[1] + tm[5] * cm[3] + cm[5]
+            pieces.append((y, x, text.replace('\n', ' '), size or 10))
+
+    try:
+        page.extract_text(visitor_text=visit)
+    except TypeError:
+        return page.extract_text() or ''
+    if not pieces:
+        return ''
+    # a character takes about half the size of its font
+    char_width = max(sorted(size for _y, _x, _text, size in pieces)[len(pieces) // 2] * 0.5, 1)
+    rows = []
+    for y, x, text, _size in sorted(pieces, key=lambda piece: (-piece[0], piece[1])):
+        if rows and abs(rows[-1][0] - y) < 3:
+            rows[-1][1].append((x, text))
+        else:
+            rows.append((y, [(x, text)]))
+    lines = []
+    for _y, row in rows:
+        line = ''
+        for x, text in sorted(row):
+            column = int(x / char_width)
+            line += ' ' * max(column - len(line), 1 if line else 0) + text.strip()
+        lines.append(line)
+    return '\n'.join(lines)
 
 
 def _page_count(raw):

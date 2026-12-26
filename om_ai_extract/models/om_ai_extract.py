@@ -10,10 +10,10 @@ from pathlib import Path
 
 from markupsafe import Markup, escape
 from PIL import Image
-from pypdf import PdfReader
 
 from odoo import api, models
 from odoo.exceptions import UserError
+from odoo.tools.pdf import PdfReader
 
 _logger = logging.getLogger(__name__)
 
@@ -89,13 +89,21 @@ class OmAiExtract(models.AbstractModel):
                         capture_output=True, timeout=TIMEOUT, check=True)
                     return result.stdout.decode('utf-8', 'replace')
                 except (subprocess.SubprocessError, OSError):
-                    _logger.info('pdftotext could not read the document, using pypdf', exc_info=True)
+                    _logger.info('pdftotext could not read the document, using the PDF library', exc_info=True)
         try:
             reader = PdfReader(io.BytesIO(raw))
-            return '\n\f'.join(page.extract_text(extraction_mode='layout') or '' for page in reader.pages[:MAX_PAGES])
+            return '\n\f'.join(self._pdf_page_text(page) for page in reader.pages[:MAX_PAGES])
         except Exception:  # noqa: BLE001 - a broken PDF is a PDF without text
-            _logger.info('pypdf could not read the document', exc_info=True)
+            _logger.info('the PDF library could not read the document', exc_info=True)
             return ''
+
+    @api.model
+    def _pdf_page_text(self, page):
+        try:
+            return page.extract_text(extraction_mode='layout') or ''
+        except TypeError:
+            # the older PDF library has no layout mode
+            return page.extract_text() or ''
 
     @api.model
     def _pdf_images(self, raw):

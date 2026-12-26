@@ -11,7 +11,7 @@ Requirements
 
 * Odoo 20.0 Community Edition, the ``account`` module.
 * The PDFs with a text layer (made by an invoicing software) need nothing more. ``pdftotext`` of
-  ``poppler-utils`` keeps their columns best; ``pypdf``, which Odoo ships, is used without it.
+  ``poppler-utils`` keeps their columns best; the PDF library Odoo ships is used without it.
 * The scans and the photos are read by Tesseract::
 
     sudo apt install tesseract-ocr poppler-utils
