@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_crm_response_view_search" model="ir.ui.view">
+        <field name="name">om.crm.response.search</field>
+        <field name="model">om.crm.response</field>
+        <field name="arch" type="xml">
+            <search string="Reply Times">
+                <field name="lead_id"/>
+                <field name="user_id"/>
+                <field name="team_id"/>
+                <field name="rule_id"/>
+                <filter string="My Leads" name="mine" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter string="Waiting" name="waiting" domain="[('state', '=', 'waiting')]"/>
+                <filter string="Answered" name="answered" domain="[('state', '=', 'answered')]"/>
+                <filter string="Late" name="late" domain="['|', ('late', '=', True), '&amp;', ('state', '=', 'waiting'), ('due_date', '&lt;', 'now')]"/>
+                <separator/>
+                <filter string="First Answers" name="first" domain="[('kind', '=', 'first')]"/>
+                <filter string="Next Answers" name="next" domain="[('kind', '=', 'next')]"/>
+                <separator/>
+                <filter string="Waiting Since" name="start_date" date="start_date"/>
+                <group>
+                    <filter string="Salesperson" name="group_user" context="{'group_by': 'user_id'}"/>
+                    <filter string="Sales Team" name="group_team" context="{'group_by': 'team_id'}"/>
+                    <filter string="Target" name="group_rule" context="{'group_by': 'rule_id'}"/>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Answered By" name="group_answer_kind" context="{'group_by': 'answer_kind'}"/>
+                    <filter string="Waiting Since" name="group_start_date" context="{'group_by': 'start_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_crm_response_view_list" model="ir.ui.view">
+        <field name="name">om.crm.response.list</field>
+        <field name="model">om.crm.response</field>
+        <field name="arch" type="xml">
+            <list string="Reply Times" create="0" edit="0" delete="0" action="action_open_lead" type="object"
+                  decoration-danger="state == 'waiting' and (late or due_date and due_date &lt; now)">
+                <field name="lead_id"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="team_id" optional="show"/>
+                <field name="kind" optional="show"/>
+                <field name="start_date"/>
+                <field name="due_date"/>
+                <field name="state" column_invisible="context.get('om_response_waiting')" widget="badge" decoration-success="state == 'answered'"
+                       decoration-info="state == 'waiting'" decoration-warning="state == 'paused'"/>
+                <field name="late" column_invisible="context.get('om_response_waiting')" optional="show"/>
+                <field name="answer_date" column_invisible="context.get('om_response_waiting')" optional="show"/>
+                <field name="answer_kind" column_invisible="context.get('om_response_waiting')" optional="show"/>
+                <field name="answer_user_id" column_invisible="context.get('om_response_waiting')" optional="hide"/>
+                <field name="answer_hours" column_invisible="context.get('om_response_waiting')" widget="float_time" avg="Average Reply Time"/>
+                <field name="rule_id" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_crm_response_view_pivot" model="ir.ui.view">
+        <field name="name">om.crm.response.pivot</field>
+        <field name="model">om.crm.response</field>
+        <field name="arch" type="xml">
+            <pivot string="Reply Times" sample="1">
+                <field name="team_id" type="row"/>
+                <field name="user_id" type="row"/>
+                <field name="answer_hours" type="measure" widget="float_time"/>
+                <field name="on_time" type="measure"/>
+                <field name="used_hours" invisible="1"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="om_crm_response_view_graph" model="ir.ui.view">
+        <field name="name">om.crm.response.graph</field>
+        <field name="model">om.crm.response</field>
+        <field name="arch" type="xml">
+            <graph string="Reply Times" sample="1">
+                <field name="user_id"/>
+                <field name="answer_hours" type="measure" widget="float_time"/>
+                <field name="used_hours" invisible="1"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="om_crm_response_action_waiting" model="ir.actions.act_window">
+        <field name="name">Waiting for an Answer</field>
+        <field name="res_model">om.crm.response</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('state', '=', 'waiting'), ('rule_id', '!=', False)]</field>
+        <field name="context">{'om_response_waiting': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nobody waits for an answer</p>
+            <p>The leads with a reply-time target show here until the customer gets an answer.</p>
+        </field>
+    </record>
+
+    <record id="om_crm_response_action_report" model="ir.actions.act_window">
+        <field name="name">Reply Times</field>
+        <field name="res_model">om.crm.response</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="domain">[('rule_id', '!=', False)]</field>
+        <field name="context">{'search_default_answered': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No answer yet</p>
+            <p>How long the customers waited, by sales team and salesperson, in working hours.</p>
+        </field>
+    </record>
+</odoo>
