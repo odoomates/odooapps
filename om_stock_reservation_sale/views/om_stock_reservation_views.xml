@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_stock_reservation_hold_form_sale" model="ir.ui.view">
+        <field name="name">om.stock.reservation.hold.form.sale</field>
+        <field name="model">om.stock.reservation.hold</field>
+        <field name="inherit_id" ref="om_stock_reservation.view_om_stock_reservation_hold_form"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="sale_order_id" invisible="not sale_order_id"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_om_stock_reservation_keep_list_sale" model="ir.ui.view">
+        <field name="name">om.stock.reservation.keep.list.sale</field>
+        <field name="model">om.stock.reservation.keep</field>
+        <field name="inherit_id" ref="om_stock_reservation.view_om_stock_reservation_keep_list"/>
+        <field name="arch" type="xml">
+            <field name="picking_type_ids" position="before">
+                <field name="team_ids" widget="many2many_tags" options="{'no_create': True}"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_om_stock_reservation_keep_form_sale" model="ir.ui.view">
+        <field name="name">om.stock.reservation.keep.form.sale</field>
+        <field name="model">om.stock.reservation.keep</field>
+        <field name="inherit_id" ref="om_stock_reservation.view_om_stock_reservation_keep_form"/>
+        <field name="arch" type="xml">
+            <field name="picking_type_ids" position="before">
+                <field name="team_ids" widget="many2many_tags" options="{'no_create': True}"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_om_stock_reservation_rule_list_sale" model="ir.ui.view">
+        <field name="name">om.stock.reservation.rule.list.sale</field>
+        <field name="model">om.stock.reservation.rule</field>
+        <field name="inherit_id" ref="om_stock_reservation.view_om_stock_reservation_rule_list"/>
+        <field name="arch" type="xml">
+            <field name="partner_category_ids" position="after">
+                <field name="team_ids" widget="many2many_tags" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount_min" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_om_stock_reservation_rule_form_sale" model="ir.ui.view">
+        <field name="name">om.stock.reservation.rule.form.sale</field>
+        <field name="model">om.stock.reservation.rule</field>
+        <field name="inherit_id" ref="om_stock_reservation.view_om_stock_reservation_rule_form"/>
+        <field name="arch" type="xml">
+            <field name="partner_category_ids" position="after">
+                <field name="team_ids" widget="many2many_tags" placeholder="All sales teams"/>
+                <field name="currency_id" invisible="1"/>
+                <field name="amount_min"/>
+            </field>
+        </field>
+    </record>
+</odoo>
