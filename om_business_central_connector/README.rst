@@ -8,8 +8,8 @@ dimensions, customers, vendors, opening balances, open invoices, history, items,
 locations, checked against Business Central before anything is posted. It has no
 code, menu or data yet.
 
-It depends only on ``mail`` today. It will depend on the shared migration base
-(``om_migration_base``) once that module is available.
+It depends only on ``mail`` today. It will depend on the shared connector base
+(``om_account_connector_base``) once that module is available.
 
 This module is in beta. The parts listed below are **planned and not available
 yet**: they will be added one by one, in the order users ask for them.
