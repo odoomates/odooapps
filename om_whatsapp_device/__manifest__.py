@@ -1,6 +1,6 @@
 {
     'name': 'WhatsApp Connector QR',
-    'version': '16.0.1.0.2',
+    'version': '16.0.1.0.3',
     'author': 'Odoo Mates',
     'category': 'Marketing',
     'description': 'Link your WhatsApp to Odoo with a QR code, as a linked device, and send and receive from the server, '
