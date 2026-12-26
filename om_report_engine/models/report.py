@@ -142,8 +142,9 @@ class OmReport(models.AbstractModel):
             if not report._report_name or (app and report._report_app != app):
                 continue
             if report._om_report_available() and report._om_has_access():
-                reports.append(report)
-        return sorted(reports, key=lambda r: (r._report_sequence, str(r._report_name)))
+                # the name is translated here, where the language is known, also in a scheduled action
+                reports.append((report._report_sequence, str(report._report_name), report))
+        return [report for _sequence, _name, report in sorted(reports, key=lambda item: item[:2])]
 
     @api.model
     def _om_get_report_model(self, name):
