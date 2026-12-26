@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_vat" model="ir.actions.report">
+        <field name="name">VAT Return (65)</field>
+        <field name="model">om.l10n.hu.vat</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_hu_vat.report_vat</field>
+        <field name="print_report_name">'%s - %s' % (object.name, object.company_id.name)</field>
+        <field name="binding_model_id" ref="model_om_l10n_hu_vat"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_vat_document">
+        <t t-call="web.external_layout">
+            <t t-call="accounting_pdf_reports.report_style"/>
+            <div class="page o_om_report">
+                <h2>VAT Return <span t-field="o.name"/></h2>
+                <div class="row" id="informations">
+                    <div class="col"><strong>Company</strong> <span t-field="o.company_id.name"/></div>
+                    <div class="col"><strong>Tax Number</strong> <span t-out="o.vat or ''"/></div>
+                    <div class="col"><strong>Period</strong> <span t-field="o.date_from"/> - <span t-field="o.date_to"/></div>
+                    <div class="col"><strong>Due Date</strong> <span t-field="o.date_due"/></div>
+                    <div class="col"><strong>Status</strong> <span t-field="o.state"/></div>
+                </div>
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Line</th>
+                            <th>Description</th>
+                            <th class="text-end">Of which (a)</th>
+                            <th class="text-end">Base (b)</th>
+                            <th class="text-end">Tax (c)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="o._hu_print_lines()" t-as="section">
+                            <tr><td/><td colspan="4"><strong t-out="section[0]"/></td></tr>
+                            <tr t-foreach="section[1]" t-as="line" t-att-class="'o_om_total' if not line.is_input else None">
+                                <td t-out="line.box"/>
+                                <td t-out="line.name"/>
+                                <td class="text-end"><t t-if="line.has_adjustment" t-out="o._hu_amount(line.adjustment)"/></td>
+                                <td class="text-end"><t t-if="line.has_base" t-out="o._hu_amount(line.base)"/></td>
+                                <td class="text-end"><t t-if="line.has_tax" t-out="o._hu_amount(line.tax)"/></td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+                <p t-if="o.refund_requested">
+                    <strong>Ground of the Refund</strong> <span t-field="o.refund_ground"/>
+                    <br/>
+                    <strong>Payment of the Refund</strong> <span t-field="o.refund_payment"/>
+                </p>
+                <t t-set="partners" t-value="o._hu_partner_totals()"/>
+                <t t-if="partners">
+                    <h3>Purchase invoices per supplier (2665M)</h3>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Tax Number</th>
+                                <th>Supplier</th>
+                                <th>Sheet</th>
+                                <th class="text-end">Invoices</th>
+                                <th class="text-end">Base (b)</th>
+                                <th class="text-end">Tax (c)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="partners" t-as="partner">
+                                <td t-out="partner['number']"/>
+                                <td t-out="partner['partner']"/>
+                                <td t-out="'02-K' if partner['sheet'] == '02K' else '02'"/>
+                                <td class="text-end" t-out="partner['count']"/>
+                                <td class="text-end" t-out="o._hu_amount(partner['base'])"/>
+                                <td class="text-end" t-out="o._hu_amount(partner['tax'])"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                </t>
+                <p class="text-muted">
+                    Lines of form 65 of 2026, amounts in thousand HUF. A working paper to fill in the form of NAV: nothing
+                    is sent from Odoo.
+                </p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_vat">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="om_l10n_hu_vat.report_vat_document" t-lang="o.env.lang"/>
+            </t>
+        </t>
+    </template>
+
+</odoo>
