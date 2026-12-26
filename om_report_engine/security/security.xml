@@ -23,4 +23,21 @@
         <field name="model_id" ref="model_om_report_fold"/>
         <field name="domain_force">[('user_id', '=', user.id)]</field>
     </record>
+    <record id="om_report_schedule_rule_user" model="ir.rule">
+        <field name="name">Scheduled reports: the own ones</field>
+        <field name="model_id" ref="model_om_report_schedule"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[Command.link(ref('base.group_user'))]"/>
+    </record>
+    <record id="om_report_schedule_rule_system" model="ir.rule">
+        <field name="name">Scheduled reports: all of them for an administrator</field>
+        <field name="model_id" ref="model_om_report_schedule"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[Command.link(ref('base.group_system'))]"/>
+    </record>
+    <record id="om_report_schedule_rule" model="ir.rule">
+        <field name="name">Scheduled reports multi-company</field>
+        <field name="model_id" ref="model_om_report_schedule"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>
