@@ -1,6 +1,4 @@
 import hashlib
-import io
-import logging
 import re
 from collections import Counter, defaultdict
 from datetime import date, timedelta
@@ -18,8 +16,6 @@ from ..tools import (
     ACCOUNTING_VOUCHER_TYPES, TallyClient, TallyConnectionError, TallyXmlError, iter_tally_objects, read_tally_objects,
     tally_due_date,
 )
-
-_logger = logging.getLogger(__name__)
 
 # tag of Tally XML -> staging model
 MASTER_MODELS = {
@@ -48,8 +44,6 @@ COUNTRIES = {
 }
 GSTIN = re.compile(r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$')
 TRN = re.compile(r'^[0-9]{15}$')
-# records staged at once when reading in the background
-READ_CHUNK = 500
 
 
 class OmTallyImport(models.Model):
@@ -57,18 +51,14 @@ class OmTallyImport(models.Model):
     step of the import. """
     _name = 'om.tally.import'
     _description = 'Tally Import'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
-    _order = 'id desc'
+    _inherit = 'om.account.connector.import.mixin'
+
+    _connector_source = 'Tally'
+    _connector_log_model = 'om.tally.log'
+    _connector_read_cron = 'om_tally_base.ir_cron_om_tally_read'
+    _connector_read_errors = (TallyXmlError, TallyConnectionError)
 
     name = fields.Char(required=True, default=lambda self: self.env._("New Tally Import"), tracking=True)
-    active = fields.Boolean(default=True)
-    company_id = fields.Many2one('res.company', string='Odoo Company', required=True,
-                                 default=lambda self: self.env.company, tracking=True)
-    currency_id = fields.Many2one(related='company_id.currency_id')
-    state = fields.Selection([
-        ('draft', 'Connect'),
-        ('analyzed', 'Analyze'),
-    ], default='draft', required=True, tracking=True, copy=False)
 
     # source
     source_type = fields.Selection([
@@ -127,23 +117,8 @@ class OmTallyImport(models.Model):
     read_background = fields.Boolean(string='Read in the Background',
                                      help="Read Tally in a background job, one file or one month at a time: for big "
                                           "companies. You can close the browser meanwhile.")
-    read_state = fields.Selection([
-        ('idle', 'Not Started'),
-        ('queued', 'Waiting'),
-        ('running', 'Reading'),
-        ('done', 'Done'),
-        ('error', 'Error'),
-    ], string='Background Reading', default='idle', required=True, readonly=True, copy=False)
-    read_queue = fields.Json(readonly=True, copy=False)
-    read_offset = fields.Integer(readonly=True, copy=False,
-                                 help="The records of the current file already read: the job resumes after them.")
-    read_total = fields.Integer(readonly=True, copy=False)
-    read_step_ratio = fields.Float(readonly=True, copy=False, help="How far the current step is, from 0 to 1.")
-    read_progress = fields.Float(string='Reading Progress', compute='_compute_read_progress')
-    read_message = fields.Char(string='Reading Status', readonly=True, copy=False)
     last_alter_id = fields.Integer(string='Last Alter ID', readonly=True, copy=False,
                                    help="The highest Alter ID read from Tally: the next sync reads what came after.")
-    last_read = fields.Datetime(string='Last Read', readonly=True, copy=False)
 
     # staging
     group_ids = fields.One2many('om.tally.group', 'import_id', string='Groups')
@@ -195,17 +170,6 @@ class OmTallyImport(models.Model):
             record.tax_number_label = {'in': 'GSTIN', 'ae': 'TRN', 'sa': 'VAT Number', 'bh': 'VAT Number'}.get(
                 record.tally_country, self.env._("Tax Number"))
 
-    @api.depends('read_total', 'read_queue', 'read_state', 'read_step_ratio')
-    def _compute_read_progress(self):
-        for record in self:
-            if record.read_state == 'done':
-                record.read_progress = 100.0
-            elif record.read_total:
-                done = record.read_total - len(record.read_queue or []) + (record.read_step_ratio or 0.0)
-                record.read_progress = 100.0 * done / record.read_total
-            else:
-                record.read_progress = 0.0
-
     def _compute_counts(self):
         def count(model, extra=None):
             domain = Domain('import_id', 'in', self.ids) & Domain(extra or [])
@@ -249,14 +213,6 @@ class OmTallyImport(models.Model):
     # ------------------------------------------------------------------------------------------------------------
     # helpers
 
-    def _om_tally_log(self, message, level='info', step=None):
-        self.ensure_one()
-        self.env['om.tally.log'].sudo().create({
-            'import_id': self.id, 'message': message, 'level': level, 'step': step,
-        })
-        if level == 'error':
-            _logger.warning("Tally import %s: %s", self.id, message)
-
     def _om_tally_client(self):
         self.ensure_one()
         if not self.host:
@@ -290,7 +246,7 @@ class OmTallyImport(models.Model):
         for tag, model in MASTER_MODELS.items():
             records = objects.get(tag) or []
             if records:
-                counts[tag] = self._om_tally_stage_masters(model, records)
+                counts[tag] = self.env[model]._connector_stage(self, records)
         vouchers = self.env['om.tally.voucher']
         if objects.get('VOUCHER'):
             vouchers = self._om_tally_stage_vouchers(objects['VOUCHER'])
@@ -301,7 +257,7 @@ class OmTallyImport(models.Model):
             self.last_alter_id = max(alter_ids)
         self.last_read = fields.Datetime.now()
         if counts:
-            self._om_tally_log(self.env._("Read: %s", ", ".join(f"{tag.lower()} {count}" for tag, count in
+            self._connector_log(self.env._("Read: %s", ", ".join(f"{tag.lower()} {count}" for tag, count in
                                                                  sorted(counts.items()))), step='read')
         return vouchers
 
@@ -310,38 +266,6 @@ class OmTallyImport(models.Model):
         if values.get('name') and not self.tally_company_name:
             updates['tally_company_name'] = values['name']
         self.write(updates)
-
-    def _om_tally_stage_masters(self, model, records):
-        Model = self.env[model].with_context(active_test=False)
-        existing = Model.search([('import_id', '=', self.id)])
-        by_guid = {record.guid: record for record in existing if record.guid}
-        by_name = {record.name: record for record in existing}
-        allowed = set(Model._fields) - {'id', 'import_id', 'company_id'}
-        to_create = []
-        for values in records:
-            record = by_guid.get(values.get('guid')) or by_name.get(values['name'])
-            if values.get('action') == 'delete':
-                if record:
-                    record.unlink()
-                continue
-            vals = {key: value for key, value in values.items() if key in allowed}
-            if model == 'om.tally.ledger':
-                vals['bill_ids'] = [Command.clear()] + [Command.create(bill) for bill in values.get('bills', [])]
-            if model == 'om.tally.stock.item':
-                vals['opening_ids'] = [Command.clear()] + [
-                    Command.create({key: value for key, value in opening.items()})
-                    for opening in values.get('openings', [])]
-            if record:
-                if values.get('alter_id') and record.alter_id and values['alter_id'] < record.alter_id:
-                    continue
-                record.write(vals)
-            else:
-                vals['import_id'] = self.id
-                to_create.append(vals)
-                by_name[values['name']] = True
-        if to_create:
-            Model.create(to_create)
-        return len(records)
 
     def _om_tally_currency(self, name):
         """ The currency of Odoo of a symbol (or name) Tally writes, or nothing: the one of the company, or unknown. """
@@ -400,7 +324,7 @@ class OmTallyImport(models.Model):
         guids = [values['guid'] for values in records if values.get('guid')]
         existing = Voucher.search([('import_id', '=', self.id), ('guid', 'in', guids)]) if guids else Voucher
         by_guid = {voucher.guid: voucher for voucher in existing}
-        to_create, changed = [], Voucher
+        to_create, changed = {}, Voucher
         for values in records:
             if not values.get('date'):
                 continue
@@ -420,12 +344,14 @@ class OmTallyImport(models.Model):
                     vals['state'] = 'staged'
                 voucher.write(vals)
                 changed |= voucher
-            elif not values['is_deleted']:
-                vals = self._om_tally_voucher_vals(values)
-                vals['import_id'] = self.id
-                to_create.append(vals)
-                by_guid[values['guid']] = True
-        created = Voucher.create(to_create) if to_create else Voucher
+                continue
+            # the same voucher twice in the data: the newest is kept
+            pending = to_create.get(values['guid'])
+            if values['is_deleted']:
+                to_create.pop(values['guid'], None)
+            elif not pending or (values.get('alter_id') or 0) >= (pending['alter_id'] or 0):
+                to_create[values['guid']] = dict(self._om_tally_voucher_vals(values), import_id=self.id)
+        created = Voucher.create(list(to_create.values())) if to_create else Voucher
         return created | changed
 
     def _om_tally_link(self):
@@ -525,13 +451,6 @@ class OmTallyImport(models.Model):
     # ------------------------------------------------------------------------------------------------------------
     # reading the sources
 
-    def _om_tally_attachment_stream(self, attachment):
-        """ A binary stream of an attachment, read piece by piece from the file store. """
-        raw = attachment.raw
-        if hasattr(raw, 'open'):
-            return raw.open()
-        return io.BytesIO(bytes(raw or b''))
-
     def _om_tally_files_to_read(self, only_new=True):
         self.ensure_one()
         if not self.file_ids:
@@ -546,14 +465,14 @@ class OmTallyImport(models.Model):
         self.ensure_one()
         for attachment in self._om_tally_files_to_read(only_new):
             try:
-                with self._om_tally_attachment_stream(attachment) as stream:
+                with self._connector_attachment_stream(attachment) as stream:
                     objects = read_tally_objects(stream)
             except TallyXmlError as error:
-                self._om_tally_log(self.env._("%(file)s cannot be read: %(error)s", file=attachment.name,
+                self._connector_log(self.env._("%(file)s cannot be read: %(error)s", file=attachment.name,
                                               error=error), level='error', step='read')
                 continue
             if objects['errors']:
-                self._om_tally_log(self.env._("%(file)s: Tally reports %(errors)s", file=attachment.name,
+                self._connector_log(self.env._("%(file)s: Tally reports %(errors)s", file=attachment.name,
                                               errors="; ".join(objects['errors'][:5])), level='warning', step='read')
             self._om_tally_stage(objects)
             self.read_file_ids = [Command.link(attachment.id)]
@@ -567,7 +486,7 @@ class OmTallyImport(models.Model):
             details = client.company_details(self.tally_company_name)
         except TallyConnectionError as error:
             details = []
-            self._om_tally_log(self.env._("The details of the company were not read: %s", error), 'warning', 'read')
+            self._connector_log(self.env._("The details of the company were not read: %s", error), 'warning', 'read')
         if details:
             self._om_tally_stage_company(details[0])
         return self.tally_company_name
@@ -604,10 +523,7 @@ class OmTallyImport(models.Model):
             queue = [{'kind': 'masters', 'name': self.env._("Masters")}] + [
                 {'kind': 'month', 'from': str(date_from), 'to': str(date_to), 'name': date_from.strftime('%b %Y')}
                 for date_from, date_to in self._om_tally_months()]
-        self.write({'read_queue': queue, 'read_total': len(queue), 'read_offset': 0, 'read_state': 'queued',
-                    'read_message': self.env._("Waiting for the background job.")})
-        self._om_tally_log(self.env._("Reading in the background: %s steps.", len(queue)), step='read')
-        self.env.ref('om_tally_base.ir_cron_om_tally_read')._trigger()
+        self._connector_start_reading(queue)
 
     def _om_tally_stage_chunk(self, chunk):
         objects = defaultdict(list)
@@ -615,38 +531,16 @@ class OmTallyImport(models.Model):
             objects[tag].append(values)
         self._om_tally_stage(objects)
 
-    def _om_tally_read_step(self, step):
+    def _connector_read_step(self, step):
         """ Read one step; False when the time of the job ran out (the step resumes from read_offset). """
-        Cron = self.env['ir.cron']
         if step['kind'] == 'file':
             attachment = self.env['ir.attachment'].browse(step['id']).exists()
             if not attachment:
                 return True
-            skip, chunk, read = self.read_offset, [], 0
-            with self._om_tally_attachment_stream(attachment) as stream:
-                for tag, values in iter_tally_objects(stream):
-                    if tag == 'current_company':
-                        if not self.tally_company_name:
-                            self.tally_company_name = values
-                        continue
-                    if tag == 'errors':
-                        self._om_tally_log(self.env._("%(file)s: Tally reports %(errors)s", file=attachment.name,
-                                                      errors="; ".join(values[:5])), 'warning', 'read')
-                        continue
-                    read += 1
-                    if read <= skip:
-                        continue
-                    chunk.append((tag, values))
-                    if len(chunk) >= READ_CHUNK:
-                        self._om_tally_stage_chunk(chunk)
-                        ratio = min(stream.tell() / attachment.file_size, 0.99) if attachment.file_size else 0.0
-                        self.write({'read_offset': read, 'read_step_ratio': ratio, 'read_message': self.env._(
-                            "%(file)s: %(count)s records read", file=attachment.name, count=read)})
-                        chunk = []
-                        if Cron._commit_progress(0) <= 0:
-                            return False
-            if chunk:
-                self._om_tally_stage_chunk(chunk)
+            with self._connector_attachment_stream(attachment) as stream:
+                if not self._connector_read_records(self._om_tally_records(stream, attachment),
+                                                    self._om_tally_stage_chunk, attachment, stream):
+                    return False
             self.read_file_ids = [Command.link(attachment.id)]
             return True
         client = self._om_tally_client()
@@ -658,51 +552,26 @@ class OmTallyImport(models.Model):
         self._om_tally_stage(objects)
         return True
 
+    def _om_tally_records(self, stream, attachment):
+        """ The records of a file one by one; the company and the errors Tally writes in it are handled here. """
+        for tag, values in iter_tally_objects(stream):
+            if tag == 'current_company':
+                if not self.tally_company_name:
+                    self.tally_company_name = values
+            elif tag == 'errors':
+                self._connector_log(self.env._("%(file)s: Tally reports %(errors)s", file=attachment.name,
+                                               errors="; ".join(values[:5])), 'warning', 'read')
+            else:
+                yield tag, values
+
     @api.model
     def _cron_om_tally_read(self):
-        Cron = self.env['ir.cron']
-        for record in self.search([('read_state', 'in', ('queued', 'running'))]):
-            record.read_state = 'running'
-            while record.read_queue:
-                step = record.read_queue[0]
-                try:
-                    # each chunk is committed: an error undoes the current chunk only
-                    finished = record._om_tally_read_step(step)
-                except (TallyXmlError, TallyConnectionError, UserError) as error:
-                    self.env.cr.rollback()
-                    self.env.invalidate_all()
-                    record.write({'read_state': 'error', 'read_message': str(error)})
-                    record._om_tally_log(self.env._("Reading %(step)s failed: %(error)s", step=step.get('name'),
-                                                    error=error), 'error', 'read')
-                    Cron._commit_progress(0)
-                    break
-                if not finished:
-                    return
-                record.write({'read_queue': record.read_queue[1:], 'read_offset': 0, 'read_step_ratio': 0.0,
-                              'read_message': self.env._(
-                    "%s read.", step.get('name'))})
-                if Cron._commit_progress(1, remaining=len(record.read_queue or [])) <= 0:
-                    return
-            if record.read_state == 'running' and not record.read_queue:
-                record._om_tally_finish_read()
-                record.write({'read_state': 'done', 'read_message': self.env._("Everything was read.")})
-                Cron._commit_progress(0)
+        self._connector_cron_read()
 
-    def _om_tally_finish_read(self):
+    def _connector_finish_read(self):
         if self.tally_company_name and self.name == self.env._("New Tally Import"):
             self.name = self.tally_company_name
-        self.action_analyze()
-        self._om_tally_after_read()
-
-    def _om_tally_after_read(self):
-        """ Hook: a reading of the source finished. """
-        return True
-
-    def action_resume_reading(self):
-        for record in self.filtered(lambda r: r.read_state == 'error' and r.read_queue):
-            record.write({'read_state': 'queued', 'read_message': self.env._("Waiting for the background job.")})
-        self.env.ref('om_tally_base.ir_cron_om_tally_read')._trigger()
-        return True
+        return super()._connector_finish_read()
 
     def _om_tally_set_remote_companies(self, companies):
         self.remote_company_ids = [Command.clear()] + [Command.create({
@@ -897,13 +766,13 @@ class OmTallyImport(models.Model):
         try:
             companies = self._om_tally_client().companies()
         except TallyConnectionError as error:
-            self._om_tally_log(str(error), 'error', 'connect')
+            self._connector_log(str(error), 'error', 'connect')
             raise UserError(str(error)) from error
         if not companies:
             raise UserError(self.env._("Tally answers, but no company is open in it: open the company in Tally."))
         self._om_tally_set_remote_companies(companies)
-        self._om_tally_log(self.env._("Connected to Tally: %s", ", ".join(c['name'] for c in companies)),
-                           step='connect')
+        self._connector_log(self.env._("Connected to Tally: %s", ", ".join(c['name'] for c in companies)),
+                            step='connect')
         return {
             'type': 'ir.actions.client', 'tag': 'display_notification',
             'params': {'type': 'success', 'title': self.env._("Connected"),
@@ -917,8 +786,7 @@ class OmTallyImport(models.Model):
         is read in the background. Files already read are left out unless all are read again. """
         for record in self:
             new_only = record.state != 'draft' if only_new is None else only_new
-            if record.read_state in ('queued', 'running'):
-                raise UserError(self.env._("Tally is being read in the background already."))
+            record._connector_check_not_reading()
             if record.read_background:
                 record._om_tally_start_background_read(only_new=new_only)
                 continue
@@ -929,7 +797,7 @@ class OmTallyImport(models.Model):
                     record._om_tally_read_direct()
             except TallyConnectionError as error:
                 raise UserError(str(error)) from error
-            record._om_tally_finish_read()
+            record._connector_finish_read()
         return True
 
     def action_read_all_again(self):
@@ -939,9 +807,8 @@ class OmTallyImport(models.Model):
         for record in self:
             record._om_tally_link()
             record._om_tally_compute_problems()
-            if record.state == 'draft':
-                record.state = 'analyzed'
-            record._om_tally_log(self.env._("Analyzed: %(ledgers)s ledgers, %(vouchers)s vouchers, %(problems)s "
+            super(OmTallyImport, record).action_analyze()
+            record._connector_log(self.env._("Analyzed: %(ledgers)s ledgers, %(vouchers)s vouchers, %(problems)s "
                                             "problems.", ledgers=record.ledger_count, vouchers=record.voucher_count,
                                             problems=record.problem_count), step='analyze')
         return True
@@ -952,60 +819,47 @@ class OmTallyImport(models.Model):
                                                          'om.tally.remote.company']:
                 self.env[model].search([('import_id', '=', record.id)]).unlink()
             self.env['om.tally.period'].search([('import_id', '=', record.id)]).unlink()
-            record.write({'state': 'draft', 'last_alter_id': 0, 'read_file_ids': [Command.clear()],
-                          'read_state': 'idle', 'read_queue': False, 'read_offset': 0, 'read_total': 0,
-                          'read_message': False})
-            record._om_tally_log(self.env._("The data read from Tally was cleared."), step='read')
+            record.write({**record._connector_reset_reading(), 'last_alter_id': 0,
+                          'read_file_ids': [Command.clear()]})
+            record._connector_log(self.env._("The data read from Tally was cleared."), step='read')
         return True
-
-    def action_back_to_connect(self):
-        self.write({'state': 'draft'})
-        return True
-
-    def _om_tally_open(self, model, name, domain=None, context=None):
-        self.ensure_one()
-        return {
-            'type': 'ir.actions.act_window', 'name': name, 'res_model': model, 'view_mode': 'list,form',
-            'domain': [('import_id', '=', self.id)] + (domain or []),
-            'context': dict({'default_import_id': self.id}, **(context or {})),
-        }
 
     def action_open_groups(self):
-        return self._om_tally_open('om.tally.group', self.env._("Groups"))
+        return self._connector_open('om.tally.group', self.env._("Groups"))
 
     def action_open_ledgers(self):
-        return self._om_tally_open('om.tally.ledger', self.env._("Ledgers"),
-                                   [('role', 'not in', ('receivable', 'payable'))])
+        return self._connector_open('om.tally.ledger', self.env._("Ledgers"),
+                                    [('role', 'not in', ('receivable', 'payable'))])
 
     def action_open_parties(self):
-        return self._om_tally_open('om.tally.ledger', self.env._("Parties"),
-                                   [('role', 'in', ('receivable', 'payable'))])
+        return self._connector_open('om.tally.ledger', self.env._("Parties"),
+                                    [('role', 'in', ('receivable', 'payable'))])
 
     def action_open_vouchers(self):
-        action = self._om_tally_open('om.tally.voucher', self.env._("Vouchers"))
+        action = self._connector_open('om.tally.voucher', self.env._("Vouchers"))
         action['view_mode'] = 'list,pivot,graph,form'
         return action
 
     def action_open_voucher_types(self):
-        return self._om_tally_open('om.tally.voucher.type', self.env._("Voucher Types"))
+        return self._connector_open('om.tally.voucher.type', self.env._("Voucher Types"))
 
     def action_open_cost_centres(self):
-        return self._om_tally_open('om.tally.cost.centre', self.env._("Cost Centres"))
+        return self._connector_open('om.tally.cost.centre', self.env._("Cost Centres"))
 
     def action_open_stock_items(self):
-        return self._om_tally_open('om.tally.stock.item', self.env._("Stock Items"))
+        return self._connector_open('om.tally.stock.item', self.env._("Stock Items"))
 
     def action_open_godowns(self):
-        return self._om_tally_open('om.tally.godown', self.env._("Godowns"))
+        return self._connector_open('om.tally.godown', self.env._("Godowns"))
 
     def action_open_units(self):
-        return self._om_tally_open('om.tally.unit', self.env._("Units"))
+        return self._connector_open('om.tally.unit', self.env._("Units"))
 
     def action_open_currencies(self):
-        return self._om_tally_open('om.tally.currency', self.env._("Currencies"))
+        return self._connector_open('om.tally.currency', self.env._("Currencies"))
 
     def action_open_problems(self):
-        return self._om_tally_open('om.tally.problem', self.env._("Problems"))
+        return self._connector_open('om.tally.problem', self.env._("Problems"))
 
     def action_open_mappings(self):
         self.ensure_one()
@@ -1025,7 +879,7 @@ class OmTallyImport(models.Model):
             try:
                 record._om_tally_fetch_changes()
             except (TallyConnectionError, UserError) as error:
-                record._om_tally_log(self.env._("Sync failed: %s", error), 'error', 'sync')
+                record._connector_log(self.env._("Sync failed: %s", error), 'error', 'sync')
             self.env['ir.cron']._commit_progress(1)
 
     def _om_tally_fetch_changes(self):
@@ -1037,7 +891,7 @@ class OmTallyImport(models.Model):
         objects, _data = client.vouchers_altered_after(self.tally_company_name, last.alter_id or 0)
         vouchers = self._om_tally_stage(objects)
         self._om_tally_link()
-        self._om_tally_log(self.env._("Sync: %s new or changed vouchers.", len(vouchers)), step='sync')
+        self._connector_log(self.env._("Sync: %s new or changed vouchers.", len(vouchers)), step='sync')
         if vouchers:
             self._om_tally_after_sync(vouchers)
         return vouchers

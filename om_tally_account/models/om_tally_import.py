@@ -1,4 +1,3 @@
-import logging
 import re
 from collections import defaultdict
 from datetime import date, timedelta
@@ -8,8 +7,6 @@ from dateutil.relativedelta import relativedelta
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
-
-_logger = logging.getLogger(__name__)
 
 GST_HEADS = [
     ('integrated tax', 'IGST'), ('igst', 'IGST'), ('central tax', 'CGST'), ('cgst', 'CGST'),
@@ -21,15 +18,6 @@ HEAD_SHARES = {'IGST': 1.0, 'CGST': 0.5, 'SGST': 0.5, 'UTGST': 0.5}
 PERCENT = re.compile(r'(\d+(?:\.\d+)?)\s*%')
 SALE_WORDS = ('output', 'sale', 'payable', 'collected')
 PURCHASE_WORDS = ('input', 'purchase', 'receivable', 'itc', 'paid')
-# first codes of the new accounts when the chart has no account of that type
-DEFAULT_CODES = {
-    'asset_receivable': '121100', 'asset_cash': '101500', 'asset_current': '110100', 'asset_non_current': '160100',
-    'asset_prepayments': '140100', 'asset_fixed': '150100', 'liability_payable': '211100',
-    'liability_credit_card': '218100', 'liability_current': '230100', 'liability_non_current': '250100',
-    'equity': '301100', 'equity_unaffected': '999900', 'income': '400100', 'income_other': '420100',
-    'expense': '600100', 'expense_other': '640100', 'expense_depreciation': '660100',
-    'expense_direct_cost': '500100', 'off_balance': '900100',
-}
 INVOICE_TYPES = {'Sales': 'out_invoice', 'Credit Note': 'out_refund', 'Purchase': 'in_invoice',
                  'Debit Note': 'in_refund'}
 GST_TREATMENTS = {
@@ -48,7 +36,11 @@ def _digits(text):
 
 
 class OmTallyImport(models.Model):
-    _inherit = 'om.tally.import'
+    _name = 'om.tally.import'
+    _inherit = ['om.tally.import', 'om.account.connector.posting.mixin']
+
+    _connector_check_model = 'om.tally.check.line'
+    _connector_post_cron = 'om_tally_account.ir_cron_om_tally_post'
 
     state = fields.Selection(selection_add=[
         ('mapped', 'Map'),
@@ -63,9 +55,9 @@ class OmTallyImport(models.Model):
     ], string='Import', default='opening', required=True, tracking=True,
         help="Opening balances: one opening entry as on the cut-over date, with the open bills. Full history: "
              "the opening entry at the first date, then every voucher until the last date.")
-    cutover_date = fields.Date(string='Cut-over Date', tracking=True,
-                               help="Odoo starts on this day: the opening entry is dated the day before. For the "
-                                    "full history, the first day of the vouchers to import.")
+    cutover_date = fields.Date(tracking=True,
+                               help="Odoo starts on this day: the opening entry is dated the day before. For the full "
+                                    "history, the first day of the vouchers to import.")
     history_date_to = fields.Date(string='Import Vouchers Until', help="Empty: all the vouchers read.")
     history_method = fields.Selection([
         ('period', 'Split by Period'),
@@ -84,22 +76,13 @@ class OmTallyImport(models.Model):
              "Invoices, bills and payments: Sales and Purchase vouchers become invoices and bills, notes become "
              "refunds, receipts and payments are posted in the bank or cash journal and reconciled with the bills "
              "named in Tally.")
-    opening_journal_id = fields.Many2one('account.journal', string='Opening Journal',
-                                         domain="[('company_id', '=', company_id), ('type', '=', 'general')]")
     import_journal_id = fields.Many2one('account.journal', string='Journal of the Vouchers',
                                         domain="[('company_id', '=', company_id)]",
                                         help="The journal of the vouchers whose voucher type has no journal.")
-    difference_account_id = fields.Many2one('account.account', string='Opening Difference Account',
-                                            domain="[('company_ids', 'in', company_id)]",
-                                            help="Takes the difference in opening balances of Tally (and the "
+    difference_account_id = fields.Many2one(help="Takes the difference in opening balances of Tally (and the "
                                                  "Stock-in-Hand ledger when it is left out).")
-    suspense_account_id = fields.Many2one('account.account', string='Suspense Account',
-                                          domain="[('company_ids', 'in', company_id)]",
-                                          help="Takes the amounts of the skipped ledgers and of unbalanced "
-                                               "vouchers when you accept the differences.")
-    accept_difference = fields.Boolean(string='Accept the Differences',
-                                       help="Post even though the check shows differences: they go to the suspense "
-                                            "account.")
+    suspense_account_id = fields.Many2one(help="Takes the amounts of the skipped ledgers and of unbalanced vouchers "
+                                               "when you accept the differences.")
     fallback_partner_id = fields.Many2one('res.partner', string='Partner of the Skipped Parties')
     exclude_stock_in_hand = fields.Boolean(
         string='Leave Stock-in-Hand Out',
@@ -114,13 +97,11 @@ class OmTallyImport(models.Model):
         readonly=True, copy=False,
         help="The opening entry holds the income and expenses of its financial year only; those of the years before "
              "are in the retained earnings.")
-    opening_move_id = fields.Many2one('account.move', string='Opening Entry', readonly=True, copy=False)
     check_line_ids = fields.One2many('om.tally.check.line', 'import_id', string='Trial Balance Check')
     check_difference = fields.Monetary(string='Difference to Explain', compute='_compute_check_difference',
                                        help="The differences between Tally and what Odoo will hold, not explained "
                                             "by the options chosen.")
-    check_date = fields.Datetime(string='Checked On', readonly=True, copy=False)
-    post_batch_size = fields.Integer(string='Vouchers per Batch', default=200)
+    post_batch_size = fields.Integer(string='Vouchers per Batch')
     post_total = fields.Integer(string='Vouchers to Import', compute='_compute_post_progress')
     post_done = fields.Integer(string='Vouchers Imported', compute='_compute_post_progress')
     post_error = fields.Integer(string='Vouchers in Error', compute='_compute_post_progress')
@@ -179,40 +160,7 @@ class OmTallyImport(models.Model):
                 lambda l: l.partner_action == 'create'))
 
     # ------------------------------------------------------------------------------------------------------------
-    # defaults of the company
-
-    def _om_tally_default_partner_account(self, role):
-        self.ensure_one()
-        field = 'property_account_receivable_id' if role == 'receivable' else 'property_account_payable_id'
-        partner = self.env['res.partner'].with_company(self.company_id)
-        account = partner.new({})[field]
-        if not account:
-            account = self.env['account.account'].search([
-                ('company_ids', 'in', self.company_id.id),
-                ('account_type', '=', 'asset_receivable' if role == 'receivable' else 'liability_payable'),
-                ('non_trade', '=', False)], limit=1)
-        return account
-
-    def _om_tally_accounts(self):
-        return self.env['account.account'].with_company(self.company_id).search(
-            [('company_ids', 'in', self.company_id.id)])
-
-    def _om_tally_uses_codes(self, accounts):
-        return sum(1 for account in accounts if account.code) * 2 > len(accounts)
-
-    def _om_tally_new_code(self, account_type, accounts, used):
-        """ A free code after the highest code of the type, if the chart uses codes. """
-        if not self._om_tally_uses_codes(accounts):
-            return False
-        codes = sorted((account.code for account in accounts if account.account_type == account_type and account.code
-                        and account.code.isdigit()), key=lambda code: (len(code), code))
-        Account = self.env['account.account'].with_company(self.company_id)
-        if codes:
-            code = Account._search_new_account_code(codes[-1], cache=set(used) | {codes[-1]})
-        else:
-            code = Account._search_new_account_code(DEFAULT_CODES.get(account_type, '999000'), cache=set(used))
-        used.add(code)
-        return code
+    # taxes
 
     def _om_tally_tax_direction(self, ledger):
         name = ledger.name.lower()
@@ -278,31 +226,25 @@ class OmTallyImport(models.Model):
     def action_analyze(self):
         res = super().action_analyze()
         for record in self:
-            record._om_tally_account_defaults()
+            record._connector_account_defaults()
         return res
 
-    def _om_tally_account_defaults(self):
-        accounts = self._om_tally_accounts()
+    def _connector_account_defaults(self):
         if not self.cutover_date:
             self.cutover_date = self.books_from
-        if not self.difference_account_id:
-            self.difference_account_id = accounts.filtered(lambda a: a.account_type == 'equity_unaffected')[:1] or \
-                accounts.filtered(lambda a: a.account_type == 'equity')[:1]
-        if not self.suspense_account_id:
-            self.suspense_account_id = accounts.filtered(
-                lambda a: 'suspense' in (a.name or '').lower() and a.account_type == 'liability_current')[:1]
+        return super()._connector_account_defaults()
 
     def action_propose_mapping(self):
         for record in self:
             record._om_tally_propose_mapping()
-            record._om_tally_log(self.env._("Mapping proposed for %s ledgers.", len(record.ledger_ids)), step='map')
+            record._connector_log(self.env._("Mapping proposed for %s ledgers.", len(record.ledger_ids)), step='map')
         return True
 
     def _om_tally_propose_mapping(self):
         self.ensure_one()
         env, company = self.env, self.company_id
         Mapping = env['om.tally.mapping']
-        accounts = self._om_tally_accounts()
+        accounts = self._connector_accounts()
         by_name = {}
         by_norm = defaultdict(list)
         for account in accounts:
@@ -311,19 +253,19 @@ class OmTallyImport(models.Model):
         used = set(accounts.mapped('code'))
         journals = env['account.journal'].search([('company_id', '=', company.id), ('type', 'in', ('bank', 'cash'))])
         unaffected = accounts.filtered(lambda a: a.account_type == 'equity_unaffected')[:1]
-        self._om_tally_account_defaults()
+        self._connector_account_defaults()
 
         def same_class(account, account_type):
             return account.account_type.split('_')[0] == (account_type or '').split('_')[0]
 
         for ledger in self.ledger_ids.filtered(lambda l: l.role not in ('receivable', 'payable') and not l.is_applied):
             vals = {'account_id': False, 'account_action': 'create', 'match_note': False, 'new_account_code': False}
-            account = Mapping._om_tally_find(company, 'ledger', ledger.guid, 'account.account')
+            account = Mapping._connector_find(company, 'ledger', ledger.guid, 'account.account')
             note = env._("Imported before") if account else False
             if not account and ledger.role == 'pl':
                 account, note = unaffected, env._("Current year earnings")
             if ledger.role in ('bank', 'cash'):
-                journal = Mapping._om_tally_find(company, 'journal', ledger.guid, 'account.journal')
+                journal = Mapping._connector_find(company, 'journal', ledger.guid, 'account.journal')
                 if not journal and ledger.bank_account_number:
                     number = _norm(ledger.bank_account_number)
                     journal = journals.filtered(lambda j: _norm(j.bank_account_number) == number)[:1]
@@ -364,7 +306,7 @@ class OmTallyImport(models.Model):
                 vals.update({'account_id': account.id, 'account_action': 'link', 'match_note': note})
             else:
                 account_type = vals.get('account_type') or ledger.account_type
-                vals['new_account_code'] = self._om_tally_new_code(account_type, accounts, used)
+                vals['new_account_code'] = self._connector_new_code(account_type, accounts, used)
             ledger.write(vals)
         self._om_tally_propose_partners()
         self._om_tally_propose_analytic()
@@ -378,9 +320,9 @@ class OmTallyImport(models.Model):
         Partner = env['res.partner'].with_context(active_test=False)
         Mapping = env['om.tally.mapping']
         company_domain = [('company_id', 'in', (False, company.id))]
-        defaults = {role: self._om_tally_default_partner_account(role) for role in ('receivable', 'payable')}
+        defaults = {role: self._connector_default_partner_account(role) for role in ('receivable', 'payable')}
         for ledger in self.ledger_ids.filtered(lambda l: l.role in ('receivable', 'payable') and not l.is_applied):
-            partner = Mapping._om_tally_find(company, 'party', ledger.guid, 'res.partner')
+            partner = Mapping._connector_find(company, 'party', ledger.guid, 'res.partner')
             note = partner and env._("Imported before")
             tax_number = ledger.gstin or ledger.vat_number
             if not partner and tax_number:
@@ -417,7 +359,7 @@ class OmTallyImport(models.Model):
             if not category.analytic_plan_id:
                 category.analytic_plan_id = Plan.search([('name', '=ilike', category.name)], limit=1)
         for centre in self.cost_centre_ids:
-            account = env['om.tally.mapping']._om_tally_find(self.company_id, 'cost_centre', centre.guid,
+            account = env['om.tally.mapping']._connector_find(self.company_id, 'cost_centre', centre.guid,
                                                               'account.analytic.account')
             if not account:
                 domain = [('name', '=ilike', centre.name), ('company_id', 'in', (False, self.company_id.id))]
@@ -444,23 +386,8 @@ class OmTallyImport(models.Model):
     # creating and linking the Odoo records
 
     def _om_tally_ensure_journals(self):
-        Journal = self.env['account.journal']
-        company = self.company_id
-        for field, code, name in (('opening_journal_id', 'TLYOP', self.env._("Opening Balances (Tally)")),
-                                  ('import_journal_id', 'TALLY', self.env._("Tally Vouchers"))):
-            if not self[field]:
-                journal = Journal.search([('company_id', '=', company.id), ('code', '=', code)], limit=1)
-                self[field] = journal or Journal.create({'name': name, 'code': code, 'type': 'general',
-                                                         'company_id': company.id})
-
-    def _om_tally_journal_code(self, name):
-        Journal = self.env['account.journal']
-        base = (re.sub(r'[^A-Z0-9]', '', (name or '').upper()) or 'BNK')[:3]
-        for index in range(1, 100):
-            code = f'{base}{index}'[:5]
-            if not Journal.search_count([('company_id', '=', self.company_id.id), ('code', '=', code)]):
-                return code
-        return False
+        self._connector_ensure_journal('opening_journal_id', 'TLYOP', self.env._("Opening Balances (Tally)"))
+        self._connector_ensure_journal('import_journal_id', 'TALLY', self.env._("Tally Vouchers"))
 
     def _om_tally_partner_vals(self, ledger):
         env = self.env
@@ -506,7 +433,7 @@ class OmTallyImport(models.Model):
             with self.env.cr.savepoint():
                 partner = Partner.create(vals)
         except (ValidationError, UserError) as error:
-            self._om_tally_log(self.env._("%(party)s: the tax number %(vat)s was refused (%(error)s), the partner is "
+            self._connector_log(self.env._("%(party)s: the tax number %(vat)s was refused (%(error)s), the partner is "
                                           "made without it.", party=ledger.name, vat=vals.get('vat'), error=error),
                                'warning', 'map')
             vals.pop('vat', None)
@@ -548,20 +475,20 @@ class OmTallyImport(models.Model):
             elif centre.analytic_action == 'link' and not centre.analytic_account_id:
                 errors.append(env._("Cost centre %s: choose the analytic account to link.", centre.name))
             if centre.analytic_account_id:
-                Mapping._om_tally_set(self, 'cost_centre', centre.guid or centre.name, centre.analytic_account_id,
-                                      centre.name, centre.alter_id)
+                Mapping._connector_set(self, 'cost_centre', centre.guid or centre.name, centre.analytic_account_id,
+                                       centre.name, centre.alter_id)
         if self.cost_centre_ids and not env.user.has_group('analytic.group_analytic_accounting'):
-            self._om_tally_log(env._("The cost centres became analytic accounts: enable Analytic Accounting in the "
+            self._connector_log(env._("The cost centres became analytic accounts: enable Analytic Accounting in the "
                                      "settings of Accounting to see them."), 'warning', 'map')
         # ledgers of the chart
         for ledger in self.ledger_ids.filtered(lambda l: l.role not in ('receivable', 'payable')):
             if ledger.role in ('bank', 'cash') and ledger.journal_action != 'skip' and ledger.account_action != 'skip':
                 journal = ledger.journal_id
                 if ledger.journal_action == 'create' and not journal:
-                    journal = Mapping._om_tally_find(company, 'journal', ledger.guid, 'account.journal')
+                    journal = Mapping._connector_find(company, 'journal', ledger.guid, 'account.journal')
                     if not journal:
                         vals = {'name': ledger.name, 'type': ledger.role, 'company_id': company.id,
-                                'code': self._om_tally_journal_code(ledger.name)}
+                                'code': self._connector_journal_code(ledger.name)}
                         if ledger.account_action == 'link' and ledger.account_id:
                             vals['default_account_id'] = ledger.account_id.id
                         if ledger.role == 'bank' and ledger.bank_account_number:
@@ -573,8 +500,8 @@ class OmTallyImport(models.Model):
                 elif ledger.journal_action == 'link' and not journal:
                     errors.append(env._("%s: choose the journal to link.", ledger.name))
                     continue
-                Mapping._om_tally_set(self, 'journal', ledger.guid or ledger.name, journal, ledger.name,
-                                      ledger.alter_id)
+                Mapping._connector_set(self, 'journal', ledger.guid or ledger.name, journal, ledger.name,
+                                       ledger.alter_id)
                 ledger.write({'journal_id': journal.id, 'account_id': journal.default_account_id.id,
                               'account_action': 'link', 'journal_action': 'link'})
             if ledger.account_action == 'link':
@@ -582,7 +509,7 @@ class OmTallyImport(models.Model):
                     errors.append(env._("%s: choose the account to link, or create one.", ledger.name))
                     continue
             elif ledger.account_action == 'create':
-                account = Mapping._om_tally_find(company, 'ledger', ledger.guid, 'account.account')
+                account = Mapping._connector_find(company, 'ledger', ledger.guid, 'account.account')
                 if not account:
                     vals = {
                         'name': ledger.new_account_name or ledger.name,
@@ -597,8 +524,8 @@ class OmTallyImport(models.Model):
                               'match_note': env._("Created")})
             else:
                 continue
-            Mapping._om_tally_set(self, 'ledger', ledger.guid or ledger.name, ledger.account_id, ledger.name,
-                                  ledger.alter_id)
+            Mapping._connector_set(self, 'ledger', ledger.guid or ledger.name, ledger.account_id, ledger.name,
+                                   ledger.alter_id)
             ledger.is_applied = True
         # parties
         if self.party_ledger_ids.filtered(lambda l: l.partner_action == 'skip') and not self.fallback_partner_id:
@@ -609,7 +536,7 @@ class OmTallyImport(models.Model):
                 errors.append(env._("%s: choose the partner to link, or create one.", ledger.name))
                 continue
             if ledger.partner_action == 'create' and not ledger.partner_id:
-                partner = Mapping._om_tally_find(company, 'party', ledger.guid, 'res.partner') or \
+                partner = Mapping._connector_find(company, 'party', ledger.guid, 'res.partner') or \
                     self._om_tally_create_partner(ledger)
                 ledger.write({'partner_id': partner.id, 'partner_action': 'link',
                               'partner_match_note': env._("Created")})
@@ -619,16 +546,16 @@ class OmTallyImport(models.Model):
                     'property_account_payable_id'
                 if ledger.account_id and partner[field] != ledger.account_id:
                     partner[field] = ledger.account_id
-                Mapping._om_tally_set(self, 'party', ledger.guid or ledger.name, partner, ledger.name,
-                                      ledger.alter_id)
+                Mapping._connector_set(self, 'party', ledger.guid or ledger.name, partner, ledger.name,
+                                       ledger.alter_id)
             if not ledger.account_id:
-                ledger.account_id = self._om_tally_default_partner_account(ledger.role)
+                ledger.account_id = self._connector_default_partner_account(ledger.role)
             ledger.is_applied = True
         if errors:
             raise UserError("\n".join(errors[:30]))
         if not self.difference_account_id:
             raise UserError(env._("Choose the account of the opening difference."))
-        self._om_tally_log(env._("Accounts, journals, partners and analytic accounts created and linked."), step='map')
+        self._connector_log(env._("Accounts, journals, partners and analytic accounts created and linked."), step='map')
 
     # ------------------------------------------------------------------------------------------------------------
     # balances of Tally
@@ -760,12 +687,12 @@ class OmTallyImport(models.Model):
         """ (account, partner) a ledger posts to; no account for a skipped ledger. """
         if ledger.role in ('receivable', 'payable'):
             partner = self.fallback_partner_id if ledger.partner_action == 'skip' else ledger.partner_id
-            return ledger.account_id or self._om_tally_default_partner_account(ledger.role), partner
+            return ledger.account_id or self._connector_default_partner_account(ledger.role), partner
         if ledger.account_action == 'skip':
             return self.env['account.account'], self.env['res.partner']
         return ledger.account_id, self.env['res.partner']
 
-    def _om_tally_moves(self):
+    def _connector_moves(self):
         return self.opening_move_id | self.voucher_ids.move_id | self.voucher_ids.transfer_move_id
 
     # ------------------------------------------------------------------------------------------------------------
@@ -815,7 +742,7 @@ class OmTallyImport(models.Model):
         """ {(bank ledger id, outstanding account): amount} taken off the banks: what is posted, else what will be. """
         moved = defaultdict(float)
         if verify:
-            lines = {line.id: line for line in self._om_tally_moves().line_ids}
+            lines = {line.id: line for line in self._connector_moves().line_ids}
             ledgers = {ledger.guid or ledger.name: ledger for ledger in self.ledger_ids}
             for mapping in self.env['om.tally.mapping'].search([
                     ('company_id', '=', self.company_id.id), ('tally_type', '=', 'uncleared'),
@@ -915,15 +842,6 @@ class OmTallyImport(models.Model):
                 record.state = 'checked'
         return True
 
-    def _om_tally_ensure_suspense(self):
-        if self.accept_difference and not self.suspense_account_id:
-            vals = {'name': self.env._("Tally Suspense"), 'account_type': 'liability_current',
-                    'company_ids': [Command.link(self.company_id.id)]}
-            code = self._om_tally_new_code('liability_current', self._om_tally_accounts(), set())
-            if code:
-                vals['code'] = code
-            self.suspense_account_id = self.env['account.account'].create(vals)
-
     def _om_tally_compute_check(self, verify=False):
         """ Trial balance per Odoo account: Tally's balance, what the import posts (or posted, to verify), and
         what Odoo already holds. """
@@ -931,7 +849,7 @@ class OmTallyImport(models.Model):
         env, currency = self.env, self.currency_id
         if not self.cutover_date:
             raise UserError(env._("Enter the cut-over date."))
-        self._om_tally_ensure_suspense()
+        self._connector_ensure_suspense()
         if self.scope == 'opening':
             end = self.cutover_date
         elif self.history_method == 'period' and self.voucher_date_to:
@@ -985,7 +903,7 @@ class OmTallyImport(models.Model):
             target['tally_balance'] -= self.opening_difference
             target['ledgers'].add(env._("Difference in opening balances"))
         if verify:
-            moves = self._om_tally_moves()
+            moves = self._connector_moves()
             for account, balance in env['account.move.line']._read_group(
                     [('move_id', 'in', moves.ids), ('parent_state', '=', 'posted')], ['account_id'], ['balance:sum']):
                 row(account.id, account)['posted_balance'] += balance
@@ -1018,35 +936,14 @@ class OmTallyImport(models.Model):
                 target['posted_balance'] += unbalanced
         if excluded_total and self.difference_account_id.id in rows:
             rows[self.difference_account_id.id]['note'] = env._("Includes the Stock-in-Hand left out")
-        # what Odoo holds already on these accounts, outside this import
-        account_ids = [values['account_id'] for values in rows.values() if values['account_id']]
-        own_moves = self._om_tally_moves().ids
-        existing = dict(env['account.move.line']._read_group(
-            [('account_id', 'in', account_ids), ('parent_state', '=', 'posted'), ('company_id', '=', self.company_id.id),
-             ('date', '<', self.cutover_date), ('move_id', 'not in', own_moves)],
-            ['account_id'], ['balance:sum'])) if account_ids else {}
-        self.check_line_ids.unlink()
-        vals_list = []
         for values in rows.values():
-            account = env['account.account'].browse(values['account_id'])
-            difference = currency.round(values['tally_balance'] - values['posted_balance'])
-            explained = values['is_explained']
-            if account == self.difference_account_id and excluded_total:
-                explained = currency.is_zero(difference + excluded_total)
-            if currency.is_zero(values['tally_balance']) and currency.is_zero(values['posted_balance']):
-                continue
-            vals_list.append({
-                'import_id': self.id, 'account_id': account.id, 'label': values['label'],
-                'ledger_names': ", ".join(sorted(values['ledgers']))[:500],
-                'tally_balance': currency.round(values['tally_balance']),
-                'posted_balance': currency.round(values['posted_balance']),
-                'existing_balance': currency.round(existing.get(account, 0.0)) if account else 0.0,
-                'note': values['note'], 'is_explained': explained,
-            })
-        env['om.tally.check.line'].create(vals_list)
-        self.check_date = fields.Datetime.now()
-        self._om_tally_log(env._("Trial balance %(what)s: %(rows)s accounts, difference to explain %(diff)s.",
-                                 what=env._("verified") if verify else env._("checked"), rows=len(vals_list),
+            values['ledger_names'] = ", ".join(sorted(values.pop('ledgers')))[:500]
+            if values['account_id'] == self.difference_account_id.id and excluded_total:
+                difference = currency.round(values['tally_balance'] - values['posted_balance'])
+                values['is_explained'] = currency.is_zero(difference + excluded_total)
+        count = self._connector_store_check(rows.values())
+        self._connector_log(env._("Trial balance %(what)s: %(rows)s accounts, difference to explain %(diff)s.",
+                                 what=env._("verified") if verify else env._("checked"), rows=count,
                                  diff=f"{self.check_difference:,.2f}"), step='check')
 
     # ------------------------------------------------------------------------------------------------------------
@@ -1061,7 +958,7 @@ class OmTallyImport(models.Model):
                 raise UserError(self.env._(
                     "Tally and Odoo differ by %s: fix the mapping, or accept the differences (they go to the "
                     "suspense account).", f"{record.check_difference:,.2f}"))
-            record._om_tally_ensure_suspense()
+            record._connector_ensure_suspense()
             record._om_tally_post_opening()
             # vouchers of later periods stay to import
             to_skip = record.voucher_ids.filtered(lambda v: v.state == 'staged' and (
@@ -1069,44 +966,19 @@ class OmTallyImport(models.Model):
                 or (record.scope == 'opening' and not record.sync_enabled)))
             to_skip.write({'state': 'skipped'})
             record.state = 'posting'
-            record._om_tally_log(self.env._("Posting started: %s vouchers to import.", record.post_total), step='post')
-            record._om_tally_trigger_posting()
+            record._connector_log(self.env._("Posting started: %s vouchers to import.", record.post_total), step='post')
+            record._connector_trigger_posting()
         return True
-
-    def _om_tally_trigger_posting(self):
-        self.env.ref('om_tally_account.ir_cron_om_tally_post')._trigger()
 
     def _om_tally_uncleared_name(self, line):
         voucher = line.voucher_id
         return ' '.join(filter(None, [voucher.display_number, voucher.party_name, line.instrument_number]))
 
-    def _om_tally_move_line_vals(self, line):
-        amount = line['amount']
-        vals = {
-            'account_id': line['account'].id,
-            'partner_id': line['partner'].id if line.get('partner') else False,
-            'name': line.get('name') or '/',
-            'debit': amount if amount > 0 else 0.0,
-            'credit': -amount if amount < 0 else 0.0,
-        }
-        if line.get('date_maturity'):
-            vals['date_maturity'] = line['date_maturity']
-        foreign = line.get('currency')
-        account_currency = line['account'].currency_id
-        if foreign and foreign.round(line['amount_currency']) * amount > 0:
-            vals.update(currency_id=foreign.id, amount_currency=foreign.round(line['amount_currency']))
-        elif account_currency and account_currency != self.currency_id:
-            # a revaluation in Tally: it moves the amount in the currency of the company only
-            vals.update(currency_id=account_currency.id, amount_currency=0.0)
-        if line.get('analytic'):
-            vals['analytic_distribution'] = line['analytic']
-        return vals
-
     def _om_tally_post_opening(self):
         self.ensure_one()
         Mapping = self.env['om.tally.mapping']
         key = f'opening|{self.tally_company_guid or self.tally_company_name}|{self.cutover_date}'
-        move = self.opening_move_id or Mapping._om_tally_find(self.company_id, 'opening', key, 'account.move')
+        move = self.opening_move_id or Mapping._connector_find(self.company_id, 'opening', key, 'account.move')
         if move:
             self.opening_move_id = move
             self.opening_results_closed = self.opening_results_closed or bool(self.search_count(
@@ -1116,19 +988,12 @@ class OmTallyImport(models.Model):
         lines = [line for line in lines if not self.currency_id.is_zero(line['amount'])]
         if not lines:
             return self.env['account.move']
-        move = self.env['account.move'].create({
-            'move_type': 'entry',
-            'journal_id': self.opening_journal_id.id,
-            'date': self.cutover_date - timedelta(days=1),
-            'ref': self.env._("Opening balances from Tally: %s", self.tally_company_name or self.name),
-            'company_id': self.company_id.id,
-            'line_ids': [Command.create(self._om_tally_move_line_vals(line)) for line in lines],
-        })
-        move.action_post()
+        move = self._connector_create_opening(
+            lines, self.env._("Opening balances from Tally: %s", self.tally_company_name or self.name))
         self._om_tally_register_bills(move.line_ids.sorted('id'), lines)
-        Mapping._om_tally_set(self, 'opening', key, move, move.ref)
+        Mapping._connector_set(self, 'opening', key, move, move.ref)
         self.write({'opening_move_id': move.id, 'opening_results_closed': True})
-        self._om_tally_log(self.env._("Opening entry %(move)s posted with %(lines)s lines.", move=move.name,
+        self._connector_log(self.env._("Opening entry %(move)s posted with %(lines)s lines.", move=move.name,
                                       lines=len(lines)), step='post')
         return move
 
@@ -1158,43 +1023,27 @@ class OmTallyImport(models.Model):
         Mapping = self.env['om.tally.mapping']
         for move_line, line in zip(move_lines, lines, strict=False):
             if line.get('uncleared'):
-                Mapping._om_tally_set(self, 'uncleared', f"{line['ledger'].guid or line['ledger'].name}|{move_line.id}",
-                                      move_line, move_line.name)
+                key = f"{line['ledger'].guid or line['ledger'].name}|{move_line.id}"
+                Mapping._connector_set(self, 'uncleared', key, move_line, move_line.name)
             for bill_type, bill_name in line.get('bills') or ([line['bill']] if line.get('bill') else []):
                 if not bill_name:
                     continue
                 if bill_type in ('new', 'advance'):
                     key = self._om_tally_bill_key(line['ledger'], bill_name, line.get('bill_date') or move_line.date)
-                    known = Mapping._om_tally_find(self.company_id, 'bill', key, 'account.move.line')
+                    known = Mapping._connector_find(self.company_id, 'bill', key, 'account.move.line')
                 else:
                     known = self._om_tally_find_bill(line['ledger'], bill_name, move_line)
                 if not known and bill_type in ('new', 'advance'):
-                    Mapping._om_tally_set(self, 'bill', key, move_line, f"{line['ledger'].name}: {bill_name}")
+                    Mapping._connector_set(self, 'bill', key, move_line, f"{line['ledger'].name}: {bill_name}")
                 elif known and known != move_line:
-                    if self._om_tally_reconcile(known, move_line, bill_name) and not move_line.reconciled:
+                    if self._connector_reconcile(known, move_line, bill_name) and not move_line.reconciled:
                         # paid too much, or at another currency rate: the rest is what a later entry of the bill settles
                         key = self._om_tally_bill_key(line['ledger'], bill_name, known.date)
-                        Mapping._om_tally_set(self, 'bill', f"{key}|rest", move_line,
-                                              f"{line['ledger'].name}: {bill_name}")
+                        Mapping._connector_set(self, 'bill', f"{key}|rest", move_line,
+                                               f"{line['ledger'].name}: {bill_name}")
                 elif not known:
-                    self._om_tally_log(self.env._("%(party)s: bill %(bill)s was not found to reconcile.",
+                    self._connector_log(self.env._("%(party)s: bill %(bill)s was not found to reconcile.",
                                                   party=line['ledger'].name, bill=bill_name), 'warning', 'post')
-
-    def _om_tally_reconcile(self, bill_line, move_line, bill_name):
-        if bill_line.account_id != move_line.account_id or not bill_line.account_id.reconcile:
-            return False
-        if bill_line.reconciled or move_line.reconciled or \
-                (bill_line.amount_residual > 0) == (move_line.amount_residual > 0):
-            return False
-        try:
-            with self.env.cr.savepoint():
-                # the exchange differences are the entries made in Tally: none is added
-                (bill_line | move_line).with_context(no_exchange_difference=True).reconcile()
-        except (UserError, ValidationError) as error:
-            self._om_tally_log(self.env._("Bill %(bill)s not reconciled: %(error)s", bill=bill_name, error=error),
-                               'warning', 'post')
-            return False
-        return True
 
     def _om_tally_analytic(self, line):
         """ The analytic distribution of a ledger entry, from its cost centre allocations. """
@@ -1271,7 +1120,7 @@ class OmTallyImport(models.Model):
             'ref': self._om_tally_voucher_ref(voucher),
             'narration': voucher.narration or False,
             'company_id': self.company_id.id,
-            'line_ids': [Command.create(self._om_tally_move_line_vals(line)) for line in lines],
+            'line_ids': [Command.create(self._connector_move_line_vals(line)) for line in lines],
         })
         move.action_post()
         self._om_tally_register_bills(move.line_ids.sorted('id'), lines)
@@ -1591,7 +1440,7 @@ class OmTallyImport(models.Model):
         closing = transfer.line_ids.filtered(lambda move_line: move_line.account_id == term_line.account_id)
         (term_line | closing).with_context(no_exchange_difference=True).reconcile()
         voucher.transfer_move_id = transfer
-        self.env['om.tally.mapping']._om_tally_set(
+        self.env['om.tally.mapping']._connector_set(
             self, 'voucher', f'{voucher.guid}|transfer', transfer, voucher.display_number)
         return transfer.line_ids - closing
 
@@ -1632,10 +1481,10 @@ class OmTallyImport(models.Model):
         reasons = [voucher.review_reason] if voucher.review_reason else []
         voucher.write({'needs_review': True, 'review_reason': "\n".join(reasons + [reason])})
 
-    def _om_tally_post_voucher(self, voucher):
+    def _connector_post_document(self, voucher):
         Mapping = self.env['om.tally.mapping']
         voucher.write({'needs_review': False, 'review_reason': False})
-        move = Mapping._om_tally_find(self.company_id, 'voucher', voucher.guid, 'account.move')
+        move = Mapping._connector_find(self.company_id, 'voucher', voucher.guid, 'account.move')
         if not move:
             if self.history_mode == 'documents':
                 move = self._om_tally_post_document(voucher)
@@ -1651,54 +1500,37 @@ class OmTallyImport(models.Model):
                         "are imported.", name))
             if not move:
                 move = self._om_tally_post_exact(voucher)
-            Mapping._om_tally_set(self, 'voucher', voucher.guid, move, voucher.display_number, voucher.alter_id)
-        transfer = Mapping._om_tally_find(self.company_id, 'voucher', f'{voucher.guid}|transfer', 'account.move')
+            Mapping._connector_set(self, 'voucher', voucher.guid, move, voucher.display_number, voucher.alter_id)
+        transfer = Mapping._connector_find(self.company_id, 'voucher', f'{voucher.guid}|transfer', 'account.move')
         voucher.write({'state': 'posted', 'move_id': move.id, 'error_message': False,
                        'transfer_move_id': transfer.id if transfer else False})
         return move
 
-    def _om_tally_vouchers_to_post(self, limit=None):
+    def _connector_documents_to_post(self, limit=None):
         vouchers = self.env['om.tally.voucher'].search([
             ('import_id', '=', self.id), ('state', '=', 'staged'), ('is_accounting', '=', True),
             ('date', '>=', self.cutover_date)], order='date, id')
         vouchers = vouchers.filtered(self._om_tally_in_scope)
         return vouchers[:limit] if limit else vouchers
 
-    def _om_tally_post_batch(self, limit=None):
-        """ Post up to limit vouchers; each in its own savepoint, an error marks the voucher only. """
-        self.ensure_one()
-        vouchers = self._om_tally_vouchers_to_post(limit or self.post_batch_size or 200)
-        for voucher in vouchers:
-            try:
-                with self.env.cr.savepoint():
-                    self._om_tally_post_voucher(voucher)
-            except Exception as error:  # pylint: disable=broad-except
-                _logger.info("Tally voucher %s not imported: %s", voucher.id, error)
-                voucher.write({'state': 'error', 'error_message': str(error)})
-        if not self._om_tally_vouchers_to_post(1):
-            self.state = 'done'
-            self._om_tally_period_imported()
-            self._om_tally_log(self.env._("Posting finished: %(done)s vouchers imported, %(errors)s in error, "
-                                          "%(reviews)s to review. Set the lock date to %(date)s in the accounting "
-                                          "settings once checked.",
-                                          done=self.post_done, errors=self.post_error, reviews=self.review_count,
-                                          date=self.cutover_date - timedelta(days=1)), step='post')
-        return len(vouchers)
+    def _connector_posting_done(self):
+        res = super()._connector_posting_done()
+        self._om_tally_period_imported()
+        self._connector_log(self.env._("Posting finished: %(done)s vouchers imported, %(errors)s in error, "
+                                       "%(reviews)s to review. Set the lock date to %(date)s in the accounting "
+                                       "settings once checked.",
+                                       done=self.post_done, errors=self.post_error, reviews=self.review_count,
+                                       date=self.cutover_date - timedelta(days=1)), step='post')
+        return res
 
     @api.model
     def _cron_om_tally_post(self):
-        Cron = self.env['ir.cron']
-        for record in self.search([('state', '=', 'posting')]):
-            while record.state == 'posting':
-                processed = record.with_company(record.company_id)._om_tally_post_batch()
-                remaining = len(record._om_tally_vouchers_to_post())
-                if Cron._commit_progress(processed, remaining=remaining) <= 0:
-                    return
+        self._connector_cron_post()
 
     def action_post_now(self):
         """ Post the next batch at once, without waiting for the scheduled job. """
         for record in self.filtered(lambda r: r.state == 'posting'):
-            record._om_tally_post_batch()
+            record._connector_post_batch()
         return True
 
     def action_verify(self):
@@ -1710,13 +1542,13 @@ class OmTallyImport(models.Model):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window', 'name': self.env._("Entries from Tally"), 'res_model': 'account.move',
-            'view_mode': 'list,form', 'domain': [('id', 'in', self._om_tally_moves().ids)],
+            'view_mode': 'list,form', 'domain': [('id', 'in', self._connector_moves().ids)],
         }
 
     def action_open_reviews(self):
         self.ensure_one()
-        return self._om_tally_open('om.tally.voucher', self.env._("Vouchers to Review"),
-                                   [('import_id', '=', self.id), ('needs_review', '=', True)])
+        return self._connector_open('om.tally.voucher', self.env._("Vouchers to Review"),
+                                    [('import_id', '=', self.id), ('needs_review', '=', True)])
 
     def action_open_errors(self):
         action = self.action_open_vouchers()
@@ -1731,8 +1563,8 @@ class OmTallyImport(models.Model):
         date_to = self.voucher_date_to or (max(dates) if dates else self.cutover_date)
         return max(self.voucher_date_from or self.cutover_date, self.cutover_date), date_to
 
-    def _om_tally_after_read(self):
-        res = super()._om_tally_after_read()
+    def _connector_after_read(self):
+        res = super()._connector_after_read()
         for record in self.filtered(lambda r: r.scope == 'history' and r.history_method == 'period'
                                     and r.cutover_date):
             date_from, date_to = record._om_tally_current_period()
@@ -1759,7 +1591,7 @@ class OmTallyImport(models.Model):
                 'state': 'analyzed',
             })
             record.check_line_ids.unlink()
-            record._om_tally_log(self.env._("Next period: %(start)s to %(end)s.", start=date_from,
+            record._connector_log(self.env._("Next period: %(start)s to %(end)s.", start=date_from,
                                             end=record.voucher_date_to), step='read')
         return True
 
@@ -1806,18 +1638,18 @@ class OmTallyImport(models.Model):
                 with env.cr.savepoint():
                     company.vat = self.tally_gstin
             except (ValidationError, UserError):
-                self._om_tally_log(env._("The tax number %s of the company was refused: enter it by hand.",
+                self._connector_log(env._("The tax number %s of the company was refused: enter it by hand.",
                                          self.tally_gstin), 'warning', 'connect')
         env.user.company_ids = [Command.link(company.id)]
         ChartTemplate = env['account.chart.template']
         template = ChartTemplate._guess_chart_template(country) if country else 'generic_coa'
         if template not in ChartTemplate._get_chart_template_mapping():
-            self._om_tally_log(env._("Install the accounting localization of %s for its chart of accounts and "
+            self._connector_log(env._("Install the accounting localization of %s for its chart of accounts and "
                                      "taxes: the generic chart was loaded.", country.name or '-'), 'warning', 'connect')
             template = 'generic_coa'
         ChartTemplate.try_loading(template, company, install_demo=False)
         self.company_id = company
-        self._om_tally_log(env._("Odoo company %s made from the Tally company.", company.name), step='connect')
+        self._connector_log(env._("Odoo company %s made from the Tally company.", company.name), step='connect')
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 
     def action_back_to_mapping(self):
@@ -1829,9 +1661,9 @@ class OmTallyImport(models.Model):
         if self.sync_enabled and self.state in ('done', 'posting'):
             changed = vouchers.filtered('is_changed')
             if changed:
-                self._om_tally_log(self.env._("%s imported vouchers were changed in Tally: check them.", len(changed)),
-                                   'warning', 'sync')
-            if self._om_tally_vouchers_to_post(1):
+                self._connector_log(self.env._("%s imported vouchers were changed in Tally: check them.", len(changed)),
+                                    'warning', 'sync')
+            if self._connector_documents_to_post(1):
                 self.state = 'posting'
-                self._om_tally_trigger_posting()
+                self._connector_trigger_posting()
         return res

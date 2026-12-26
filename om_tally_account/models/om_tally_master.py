@@ -165,5 +165,5 @@ class OmTallyVoucher(models.Model):
         self.filtered(lambda v: v.state == 'error').write({'state': 'staged', 'error_message': False})
         imports = self.import_id.filtered(lambda i: i.state == 'done')
         imports.write({'state': 'posting'})
-        imports._om_tally_trigger_posting()
+        imports._connector_trigger_posting()
         return True
