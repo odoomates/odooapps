@@ -1,6 +1,6 @@
 {
     'name': 'WhatsApp Connector Meta',
-    'version': '1.0.2',
+    'version': '1.0.3',
     'author': 'Odoo Mates',
     'category': 'Marketing',
     'description': 'Send and receive WhatsApp messages in Odoo through the official WhatsApp Cloud API of Meta: '
