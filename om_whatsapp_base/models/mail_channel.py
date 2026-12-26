@@ -108,6 +108,7 @@ class MailChannel(models.Model):
         saving it links them. """
         self.ensure_one()
         self.om_whatsapp_account_id._om_whatsapp_check_user()
+        number = self.om_whatsapp_number
         return {
             'type': 'ir.actions.act_window',
             'name': _("Create Contact"),
@@ -116,7 +117,7 @@ class MailChannel(models.Model):
             'target': 'new',
             'context': {
                 'default_name': self.om_whatsapp_profile_name or self.om_whatsapp_number,
-                'default_phone': self.om_whatsapp_number,
+                'default_phone': False if self.om_whatsapp_account_id._om_whatsapp_is_user_id(number) else number,
                 'om_whatsapp_channel_id': self.id,
             },
         }

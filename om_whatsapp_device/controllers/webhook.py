@@ -7,6 +7,7 @@ from werkzeug.exceptions import NotFound
 from odoo import SUPERUSER_ID, http
 from odoo.http import request
 
+from odoo.addons.om_whatsapp_base.tools import raise_conflict
 from odoo.addons.om_whatsapp_device.models.om_whatsapp_account import WEBHOOK_PATH
 
 _logger = logging.getLogger(__name__)
@@ -40,6 +41,7 @@ class OmWhatsappDeviceWebhook(http.Controller):
                         account._device_write_state(item)
                     else:
                         account._om_whatsapp_receive_item(item)
-            except Exception:
+            except Exception as error:
+                raise_conflict(error)
                 _logger.exception("WhatsApp Bridge: %s %s of %s not recorded", item.get('kind'), item.get('id'), account.name)
         return 'OK'
