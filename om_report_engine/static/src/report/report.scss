@@ -946,7 +946,9 @@
     // ---------------------------------------------------------- overview
     .o_omr_overview {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+        // the page scrolls, the cards keep their height; one column on a phone
+        grid-template-columns: repeat(auto-fill, minmax(#{"min(22rem, 100%)"}, 1fr));
+        grid-auto-rows: max-content;
         gap: 1rem;
         padding: 1rem 0;
         overflow-y: auto;
