@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <record id="om_rental_planning_slot_salesman" model="ir.rule">
+        <field name="name">Planning slot: rental bookings for salespeople</field>
+        <field name="model_id" ref="om_planning.model_om_planning_slot"/>
+        <field name="groups" eval="[Command.link(ref('sales_team.group_sale_salesman'))]"/>
+        <field name="domain_force">['|', ('rental_line_id', '!=', False), ('material_resource_ids.rental_product_tmpl_ids', '!=', False)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+</odoo>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="portal_my_orders_rental" inherit_id="sale.portal_my_orders" name="Rental Period in My Orders">
+        <xpath expr="//thead//th[@name='order_total']" position="before">
+            <th class="text-end" name="order_rental_period">Rental Period</th>
+        </xpath>
+        <xpath expr="//td[@name='order_amount_total']" position="before">
+            <td class="text-end" name="order_rental_period">
+                <t t-if="order.is_rental_order and order.rental_start_date">
+                    <span t-field="order.rental_start_date" t-options="{'widget': 'datetime', 'date_only': True, 'tz_name': order._om_rental_price_tz()}"/>
+                    -
+                    <span t-field="order.rental_return_date" t-options="{'widget': 'datetime', 'date_only': True, 'tz_name': order._om_rental_price_tz()}"/>
+                    <span t-if="order.is_late" class="badge rounded-pill text-bg-danger ms-1">Late</span>
+                </t>
+            </td>
+        </xpath>
+    </template>
+
+    <template id="sale_order_portal_content_rental" inherit_id="sale.sale_order_portal_content" name="Rental Period on the Order">
+        <xpath expr="//tbody[@id='sale_info_table']/tr[1]" position="after">
+            <t t-if="sale_order.is_rental_order and sale_order.rental_start_date">
+                <tr name="rental_pickup">
+                    <th class="ps-0 pb-0">Pickup:</th>
+                    <td class="w-100 pb-0 text-wrap"><span t-field="sale_order.rental_start_date" t-options='{"widget": "datetime", "hide_seconds": True, "tz_name": sale_order._om_rental_price_tz()}'/></td>
+                </tr>
+                <tr name="rental_return">
+                    <th class="ps-0 pb-0">Return:</th>
+                    <td class="w-100 pb-0 text-wrap"><span t-field="sale_order.rental_return_date" t-options='{"widget": "datetime", "hide_seconds": True, "tz_name": sale_order._om_rental_price_tz()}'/></td>
+                </tr>
+                <tr t-if="sale_order.rental_status" name="rental_status">
+                    <th class="ps-0 pb-0">Rental:</th>
+                    <td class="w-100 pb-0 text-wrap"><span class="badge rounded-pill text-bg-info" t-field="sale_order.rental_status"/></td>
+                </tr>
+            </t>
+        </xpath>
+    </template>
+
+</odoo>
