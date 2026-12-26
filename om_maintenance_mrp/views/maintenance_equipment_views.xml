@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="hr_equipment_view_form" model="ir.ui.view">
+        <field name="name">maintenance.equipment.form.om_maintenance_mrp</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="inherit_id" ref="om_maintenance_plan.hr_equipment_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='service_info_group']/group[last()]" position="inside">
+                <field name="workcenter_id" groups="mrp.group_mrp_user"/>
+            </xpath>
+            <xpath expr="//field[@name='counter_ids']/list/field[@name='type_id']" position="after">
+                <field name="feed" optional="show" placeholder="Typed by a person"/>
+                <field name="feed_factor" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

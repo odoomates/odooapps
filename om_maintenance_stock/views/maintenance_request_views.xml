@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="stock_move_view_list_maintenance" model="ir.ui.view">
+        <field name="name">stock.move.list.om_maintenance_stock</field>
+        <field name="model">stock.move</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="date"/>
+                <field name="reference"/>
+                <field name="maintenance_request_id"/>
+                <field name="product_id"/>
+                <field name="lot_ids" widget="many2many_tags" groups="stock.group_production_lot"/>
+                <field name="location_id"/>
+                <field name="location_dest_id"/>
+                <field name="quantity"/>
+                <field name="uom_id" groups="uom.group_uom"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="hr_equipment_request_view_form" model="ir.ui.view">
+        <field name="name">maintenance.request.form.om_maintenance_stock</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="om_maintenance_plan.hr_equipment_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='part_ids']" position="before">
+                <field name="has_stock_parts" invisible="1"/>
+                <field name="has_consumed_parts" invisible="1"/>
+                <div class="d-flex gap-2 mb-2" invisible="not has_stock_parts"
+                    groups="stock.group_stock_user,maintenance.group_equipment_manager">
+                    <button name="action_reserve_parts" type="object" string="Reserve" class="btn-secondary"
+                        invisible="state in ['done', 'cancelled']"/>
+                    <button name="action_fill_planned_parts" type="object" string="Use All Planned" class="btn-secondary"
+                        invisible="state in ['done', 'cancelled']"/>
+                    <button name="action_consume_parts" type="object" string="Consume Parts" class="btn-primary"
+                        invisible="state in ['done', 'cancelled']"/>
+                    <button name="action_return_parts" type="object" string="Return Parts" class="btn-secondary"
+                        invisible="not has_consumed_parts"/>
+                    <button name="action_view_part_moves" type="object" string="Stock Moves" class="btn-link"/>
+                </div>
+                <group invisible="not has_stock_parts">
+                    <group>
+                        <field name="parts_location_id" groups="stock.group_stock_multi_locations"
+                            readonly="state in ['done', 'cancelled']"/>
+                    </group>
+                    <group>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="parts_cost" groups="maintenance.group_equipment_manager"/>
+                    </group>
+                </group>
+            </xpath>
+            <xpath expr="//field[@name='part_ids']" position="attributes">
+                <attribute name="readonly">state in ['done', 'cancelled']</attribute>
+            </xpath>
+            <xpath expr="//field[@name='part_ids']/list/field[@name='name']" position="before">
+                <field name="product_id" readonly="consumed_qty"/>
+            </xpath>
+            <xpath expr="//field[@name='part_ids']/list/field[@name='name']" position="attributes">
+                <attribute name="string">Description</attribute>
+                <attribute name="placeholder">Part without stock</attribute>
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//field[@name='part_ids']/list/field[@name='unit']" position="replace">
+                <field name="tracking" column_invisible="1"/>
+                <field name="uom_id" groups="uom.group_uom" widget="many2one_uom" options="{'no_create': True}"
+                    invisible="not product_id" required="product_id" readonly="consumed_qty"/>
+                <field name="unit" string="Other Unit" invisible="product_id" optional="hide"/>
+                <field name="free_qty" invisible="not product_id" optional="show" width="80px"/>
+                <field name="reserved_qty" invisible="not product_id" optional="hide"/>
+                <field name="lot_ids" widget="many2many_tags" options="{'no_create': True}"
+                    invisible="not product_id or not tracking" groups="stock.group_production_lot" optional="show"/>
+                <field name="use_qty" invisible="not product_id" width="80px"/>
+                <field name="consumed_qty" invisible="not product_id" width="70px"/>
+                <field name="status" widget="badge" width="120px" decoration-danger="status == 'missing'"
+                    decoration-info="status == 'available'" decoration-warning="status == 'reserved'"
+                    decoration-success="status == 'used'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="hr_equipment_request_view_tree" model="ir.ui.view">
+        <field name="name">maintenance.request.list.om_maintenance_stock</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="om_maintenance_plan.hr_equipment_request_view_tree"/>
+        <field name="arch" type="xml">
+            <field name="check_progress" position="after">
+                <field name="parts_status" widget="badge" decoration-danger="parts_status == 'missing'"
+                    decoration-success="parts_status == 'used'" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="parts_cost" groups="maintenance.group_equipment_manager" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>

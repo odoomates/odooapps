@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="hr_equipment_request_view_form" model="ir.ui.view">
+        <field name="name">maintenance.request.form.om_maintenance_mrp</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="om_maintenance_plan.hr_equipment_request_view_form"/>
+        <field name="arch" type="xml">
+            <button name="action_add_reading" position="before">
+                <button name="action_unblock_workcenter" type="object" string="Unblock Work Center" groups="mrp.group_mrp_user"
+                    invisible="workcenter_state != 'blocked' or state == 'cancelled'"/>
+            </button>
+            <xpath expr="//field[@name='equipment_id']" position="attributes">
+                <attribute name="required">not workcenter_id</attribute>
+            </xpath>
+            <xpath expr="//sheet/div[hasclass('d-flex')]" position="before">
+                <div class="alert alert-warning mb-2" role="alert" invisible="not workcenter_conflict_count" groups="mrp.group_mrp_user">
+                    <field name="workcenter_conflict_count" class="oe_inline"/> work order(s) are already planned during this maintenance.
+                    <button name="action_view_workcenter_conflicts" type="object" string="View Work Orders" class="btn-link p-0"/>
+                </div>
+            </xpath>
+            <field name="schedule_date" position="after">
+                <field name="workcenter_state" invisible="1"/>
+                <field name="workcenter_id" invisible="equipment_id and not workcenter_id" readonly="equipment_id"
+                    force_save="1" groups="mrp.group_mrp_user"/>
+                <field name="workcenter_id" invisible="1" groups="!mrp.group_mrp_user"/>
+                <field name="block_workcenter" invisible="not workcenter_id"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>

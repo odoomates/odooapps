@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="hr_equipment_view_form" model="ir.ui.view">
+        <field name="name">maintenance.equipment.form.om_maintenance_stock</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="inherit_id" ref="om_maintenance_plan.hr_equipment_view_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <field name="currency_id" invisible="1"/>
+                <button name="action_view_parts" type="object" class="oe_stat_button" icon="payments"
+                    groups="maintenance.group_equipment_manager" invisible="not parts_cost">
+                    <field name="parts_cost" widget="statinfo" string="Cost of Parts"/>
+                </button>
+            </div>
+        </field>
+    </record>
+
+</odoo>
