@@ -1,0 +1,707 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* om_account_connector_base
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 06:32+0000\n"
+"PO-Revision-Date: 2026-12-26 06:32+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: om_account_connector_base
+#. odoo-python
+#: code:addons/om_account_connector_base/models/om_account_connector_import.py:0
+msgid "%(file)s: %(count)s records read"
+msgstr ""
+
+#. module: om_account_connector_base
+#. odoo-python
+#: code:addons/om_account_connector_base/models/om_account_connector_posting.py:0
+msgid "%s Suspense"
+msgstr ""
+
+#. module: om_account_connector_base
+#. odoo-python
+#: code:addons/om_account_connector_base/models/om_account_connector_import.py:0
+msgid "%s is being read in the background already."
+msgstr ""
+
+#. module: om_account_connector_base
+#. odoo-python
+#: code:addons/om_account_connector_base/models/om_account_connector_import.py:0
+msgid "%s read."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.module.module,description:base.module_om_account_connector_base
+msgid ""
+"===========================\n"
+" Accounting Connector Base\n"
+"===========================\n"
+"\n"
+"The shared base of the Odoo Mates accounting connectors. One way to bring a\n"
+"company from its old accounting system or ERP into Odoo: read, analyze, map,\n"
+"check against the source, then post.\n"
+"\n"
+"It is installed with a connector, such as the Tally Connector\n"
+"(``om_tally_connector``), and adds no menu of its own.\n"
+"\n"
+"What it holds\n"
+"=============\n"
+"\n"
+"* **Import record**: One import per company of the old system, with its Odoo\n"
+"  company, its steps and its history of changes.\n"
+"* **Reading in the background**: Big files are read piece by piece and saved as\n"
+"  they go. A reading that stops goes on where it was, and shows its progress.\n"
+"* **Staging**: What the source sends is kept apart until you import it. Read\n"
+"  again, a record is updated, never doubled, and an older version never replaces\n"
+"  a newer one.\n"
+"* **Source ID registry**: Each source record stays linked to the Odoo record\n"
+"  made from it, so importing again makes no duplicate, even after a rename.\n"
+"* **Problems and log**: What to look at before importing, sorted by importance,\n"
+"  with a link to the record; and a log of every step.\n"
+"* **Opening entry**: Posted the day before the cut-over date, in its own\n"
+"  journal, with the difference on the account you choose.\n"
+"* **Trial balance check**: The balance of the old system next to what Odoo will\n"
+"  hold, account by account, before anything is posted and again after.\n"
+"* **Posting by batch**: Documents are posted in the background. One that fails\n"
+"  is marked with its reason and does not stop the others.\n"
+"* **Accounts and journals**: New accounts take the next free code of their type;\n"
+"  journals are found by their code or made once.\n"
+"* **Payments and bills**: A payment is reconciled with its bill when both are\n"
+"  open on the same account; if it cannot be, the log says why.\n"
+"* **Several currencies**: Amounts in another currency are kept as the old system\n"
+"  had them, with no exchange entry added.\n"
+"\n"
+"Planned (not available yet)\n"
+"===========================\n"
+"\n"
+"* **Matching with confidence**: A match chain you choose (tax number, e-mail,\n"
+"  phone, name) with a score; never on the name alone.\n"
+"* **Hybrid history**: Opening balances plus the documents of a date window you\n"
+"  choose, per kind of document.\n"
+"* **Sign-off report**: Counts, trial balance, open receivables and payables and\n"
+"  tax totals, in one report to sign.\n"
+"\n"
+"For developers\n"
+"==============\n"
+"\n"
+"The models are abstract: a connector makes its own from them, with its own\n"
+"tables.\n"
+"\n"
+"* ``om.account.connector.import.mixin``: the import. Set ``_connector_source``,\n"
+"  ``_connector_log_model`` and ``_connector_read_cron``, queue the reading with\n"
+"  ``_connector_start_reading`` and read one step in ``_connector_read_step``.\n"
+"* ``om.account.connector.staging.mixin``: a record read; ``_connector_stage`` writes a list\n"
+"  of them without duplicates.\n"
+"* ``om.account.connector.mapping.mixin``: source record to Odoo record;\n"
+"  ``_connector_find`` and ``_connector_set``.\n"
+"* ``om.account.connector.log.mixin`` and\n"
+"  ``om.account.connector.problem.mixin``.\n"
+"* ``om.account.connector.posting.mixin``: inherited by the import of the connector. Give\n"
+"  the documents left in ``_connector_documents_to_post``, import one in\n"
+"  ``_connector_post_document``, and return the entries made in\n"
+"  ``_connector_moves``.\n"
+"* ``om.account.connector.check.mixin``: a line of the trial balance check;\n"
+"  ``_connector_store_check`` writes the lines.\n"
+"\n"
+"Credits\n"
+"=======\n"
+"\n"
+"Odoo Mates, odoomates@gmail.com\n"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_check_mixin__is_explained
+msgid "A difference that comes from an option you chose."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_check_mixin__abs_difference
+msgid "Abs Difference"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_posting_mixin__accept_difference
+msgid "Accept the Differences"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_check_mixin__label
+msgid "Account"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.module.module,shortdesc:base.module_om_account_connector_base
+msgid "Accounting Connector Base"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model,name:om_account_connector_base.model_om_account_connector_problem_mixin
+msgid "Accounting Connector Data Problem"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model,name:om_account_connector_base.model_om_account_connector_import_mixin
+msgid "Accounting Connector Import"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model,name:om_account_connector_base.model_om_account_connector_log_mixin
+msgid "Accounting Connector Log"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model,name:om_account_connector_base.model_om_account_connector_mapping_mixin
+msgid "Accounting Connector Mapping"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model,name:om_account_connector_base.model_om_account_connector_posting_mixin
+msgid "Accounting Connector Posting"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model,name:om_account_connector_base.model_om_account_connector_staging_mixin
+msgid "Accounting Connector Staging Record"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model,name:om_account_connector_base.model_om_account_connector_check_mixin
+msgid "Accounting Connector Trial Balance Check"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__message_needaction
+msgid "Action Needed"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__active
+msgid "Active"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__activity_ids
+msgid "Activities"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__activity_exception_decoration
+msgid "Activity Exception Decoration"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__activity_plans_ids
+msgid "Activity Plans"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__activity_state
+msgid "Activity State"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__activity_type_icon
+msgid "Activity Type Icon"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_check_mixin__existing_balance
+msgid "Already in Odoo"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_account_connector_import_mixin__state__analyzed
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_tally_import__state__analyzed
+msgid "Analyze"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__message_attachment_count
+msgid "Attachment Count"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__read_state
+msgid "Background Reading"
+msgstr ""
+
+#. module: om_account_connector_base
+#. odoo-python
+#: code:addons/om_account_connector_base/models/om_account_connector_posting.py:0
+msgid "Bill %(bill)s not reconciled: %(error)s"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_problem_mixin__category
+msgid "Category"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_posting_mixin__check_date
+msgid "Checked On"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_mapping_mixin__company_id
+msgid "Company"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_account_connector_import_mixin__state__draft
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_tally_import__state__draft
+msgid "Connect"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_check_mixin__currency_id
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__currency_id
+msgid "Currency"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_posting_mixin__cutover_date
+msgid "Cut-over Date"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_log_mixin__date
+msgid "Date"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_check_mixin__difference
+msgid "Difference"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_check_mixin__display_name
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__display_name
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_log_mixin__display_name
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_mapping_mixin__display_name
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_posting_mixin__display_name
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_problem_mixin__display_name
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_staging_mixin__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_posting_mixin__post_batch_size
+msgid "Documents per Batch"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_account_connector_import_mixin__read_state__done
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_tally_import__read_state__done
+msgid "Done"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_account_connector_import_mixin__read_state__error
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_account_connector_log_mixin__level__error
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_account_connector_problem_mixin__level__error
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_tally_import__read_state__error
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_tally_log__level__error
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_tally_problem__level__error
+msgid "Error"
+msgstr ""
+
+#. module: om_account_connector_base
+#. odoo-python
+#: code:addons/om_account_connector_base/models/om_account_connector_import.py:0
+msgid "Everything was read."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_check_mixin__is_explained
+msgid "Explained"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__message_follower_ids
+msgid "Followers"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__message_partner_ids
+msgid "Followers (Partners)"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__has_message
+msgid "Has Message"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_import_mixin__read_step_ratio
+msgid "How far the current step is, from 0 to 1."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_check_mixin__id
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__id
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_log_mixin__id
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_mapping_mixin__id
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_posting_mixin__id
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_problem_mixin__id
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_staging_mixin__id
+msgid "ID"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__activity_exception_icon
+msgid "Icon"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_import_mixin__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_import_mixin__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_import_mixin__message_has_error
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_import_mixin__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_account_connector_log_mixin__level__info
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_account_connector_problem_mixin__level__info
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_tally_log__level__info
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_tally_problem__level__info
+msgid "Info"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__message_is_follower
+msgid "Is Follower"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__last_read
+msgid "Last Read"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_log_mixin__level
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_problem_mixin__level
+msgid "Level"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_problem_mixin__level_sequence
+msgid "Level Sequence"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_import_mixin__activity_type_icon
+msgid "Material Symbols icon e.g. checklist"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_log_mixin__message
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_problem_mixin__message
+msgid "Message"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__message_has_error
+msgid "Message Delivery error"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__message_ids
+msgid "Messages"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_problem_mixin__res_model
+msgid "Model"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_staging_mixin__name
+msgid "Name"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__activity_summary
+msgid "Next Activity Summary"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__activity_type_id
+msgid "Next Activity Type"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_account_connector_import_mixin__read_state__idle
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_tally_import__read_state__idle
+msgid "Not Started"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_check_mixin__note
+msgid "Note"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__message_needaction_counter
+msgid "Number of Actions"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__message_has_error_counter
+msgid "Number of errors"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_import_mixin__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_import_mixin__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_check_mixin__account_id
+msgid "Odoo Account"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__company_id
+msgid "Odoo Company"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_mapping_mixin__res_model
+msgid "Odoo Model"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_mapping_mixin__record_ref
+msgid "Odoo Record"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_mapping_mixin__res_id
+msgid "Odoo Record ID"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_check_mixin__posted_balance
+msgid "Odoo after Import"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_posting_mixin__cutover_date
+msgid "Odoo starts on this day: the opening entry is dated the day before."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_posting_mixin__difference_account_id
+msgid "Opening Difference Account"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_posting_mixin__opening_move_id
+msgid "Opening Entry"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_posting_mixin__opening_journal_id
+msgid "Opening Journal"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_posting_mixin__accept_difference
+msgid ""
+"Post even though the check shows differences: they go to the suspense "
+"account."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__read_offset
+msgid "Read Offset"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__read_queue
+msgid "Read Queue"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__read_step_ratio
+msgid "Read Step Ratio"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__read_total
+msgid "Read Total"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__read_background
+msgid "Read in the Background"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_import_mixin__read_background
+msgid ""
+"Read the source in a background job, step by step: for big companies. You "
+"can close the browser meanwhile."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_account_connector_import_mixin__read_state__running
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_tally_import__read_state__running
+msgid "Reading"
+msgstr ""
+
+#. module: om_account_connector_base
+#. odoo-python
+#: code:addons/om_account_connector_base/models/om_account_connector_import.py:0
+msgid "Reading %(step)s failed: %(error)s"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__read_progress
+msgid "Reading Progress"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__read_message
+msgid "Reading Status"
+msgstr ""
+
+#. module: om_account_connector_base
+#. odoo-python
+#: code:addons/om_account_connector_base/models/om_account_connector_import.py:0
+msgid "Reading in the background: %s steps."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_problem_mixin__res_id
+msgid "Record ID"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__activity_user_id
+msgid "Responsible User"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__message_has_sms_error
+msgid "SMS Delivery error"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.module.module,summary:base.module_om_account_connector_base
+msgid ""
+"Shared base of the Odoo Mates accounting connectors: reading in the "
+"background, staging, source ID registry, opening entry, trial balance check "
+"and posting by batch"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_import_mixin__state
+msgid "State"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_import_mixin__activity_state
+msgid ""
+"Status based on activities\n"
+"Overdue: Due date is already passed\n"
+"Today: Activity date is today\n"
+"Planned: Future activities."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_log_mixin__step
+msgid "Step"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_posting_mixin__suspense_account_id
+msgid "Suspense Account"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_posting_mixin__suspense_account_id
+msgid ""
+"Takes the amounts left out of the import when you accept the differences."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_posting_mixin__difference_account_id
+msgid "Takes the difference in the opening balances of the source."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_import_mixin__read_offset
+msgid ""
+"The records of the current file already read: the job resumes after them."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_import_mixin__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,field_description:om_account_connector_base.field_om_account_connector_log_mixin__user_id
+msgid "User"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_account_connector_import_mixin__read_state__queued
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_tally_import__read_state__queued
+msgid "Waiting"
+msgstr ""
+
+#. module: om_account_connector_base
+#. odoo-python
+#: code:addons/om_account_connector_base/models/om_account_connector_import.py:0
+msgid "Waiting for the background job."
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_account_connector_log_mixin__level__warning
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_account_connector_problem_mixin__level__warning
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_tally_log__level__warning
+#: model:ir.model.fields.selection,name:om_account_connector_base.selection__om_tally_problem__level__warning
+msgid "Warning"
+msgstr ""
+
+#. module: om_account_connector_base
+#: model:ir.model.fields,help:om_account_connector_base.field_om_account_connector_check_mixin__existing_balance
+msgid ""
+"What Odoo holds on this account before the cut-over date, outside this "
+"import: not zero means the account was already used."
+msgstr ""
