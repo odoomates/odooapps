@@ -20,7 +20,8 @@ class OmInventoryReport(models.AbstractModel):
         for company in self.env.companies:
             products = self.env['product.product'].with_company(company).with_context(
                 allowed_company_ids=company.ids, active_test=False)
-            dated = bool(at and at.date() <= today)
+            # up to now, whatever the time zone: the current valuation, as on the product
+            dated = bool(at and at < fields.Datetime.now())
             if dated:
                 products = products.with_context(to_date=at)
             products = products.browse(product_ids)
@@ -29,10 +30,15 @@ class OmInventoryReport(models.AbstractModel):
             standard = products.filtered(lambda p: p.cost_method == 'standard' and not p.lot_valuated)
             unit_costs = {p.id: p.standard_price for p in standard}
             if dated and standard:
-                for product, product_value in standard._get_last_product_value(at).items():
+                # the cost a product was created with is not a cost of the date for Odoo
+                dated_values = standard.with_context(exclude_min_valuation_date=True)._get_last_product_value(at)
+                for product, product_value in dated_values.items():
                     unit_costs[product.id] = product_value.value
-            for product in products - standard:
-                unit_costs[product.id] = product.avg_cost
+            valued = products - standard
+            for product, stocked in zip(valued, valued._with_valuation_context(), strict=True):
+                # from the value itself: the average cost is rounded to the currency
+                quantity = stocked.qty_available
+                unit_costs[product.id] = product.total_value / quantity if quantity else product.avg_cost
             for product_id, cost in unit_costs.items():
                 if company.currency_id != target:
                     cost = company.currency_id._convert(cost, target, self.env.company, today)
