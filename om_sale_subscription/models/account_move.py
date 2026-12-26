@@ -15,3 +15,11 @@ class AccountMove(models.Model):
             for move in posted.filtered(lambda m: m.subscription_id and m.move_type == 'out_invoice'):
                 move.subscription_id.sudo()._subscription_after_invoice_post(move)
         return posted
+
+    def _filter_subscription_payment_unconfirmed(self):
+        """Invoices charged to the saved payment method of their subscription, without a final result yet."""
+        return self.filtered(lambda move: any(
+            (tx.state == 'draft' and tx.operation == 'offline' and tx.subscription_id)
+            or (tx.state == 'done' and not tx.is_post_processed)
+            for tx in move.sudo().transaction_ids
+        ))

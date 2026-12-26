@@ -391,7 +391,8 @@ class SaleOrder(models.Model):
         if not plan.invoice_in_advance or not period_end or period_end <= date:
             # Periods invoiced at their end already include the new quantities at the next invoice.
             return {'subscription_prorate_ratio': 0.0}
-        period_start = max(period_end - plan._get_billing_delta(), self.subscription_start_date or date)
+        period_start = max(self._subscription_shift_date(period_end, -plan._get_billing_delta()),
+                           self.subscription_start_date or date)
         total_days = (period_end - period_start).days or 1
         ratio = min(max((period_end - date).days / total_days, 0.0), 1.0)
         return {
@@ -478,15 +479,45 @@ class SaleOrder(models.Model):
     # Invoicing
     # ------------------------------------------------------------
 
+    def _subscription_shift_date(self, date, delta):
+        """Move `date` by `delta`. A subscription started on one of the last days of a month goes back to
+        that day after a shorter month: January 31, February 28, March 31."""
+        self.ensure_one()
+        shifted = date + delta
+        start = self.subscription_start_date
+        is_month_end = (date + relativedelta(days=1)).day == 1
+        if (start and (delta.months or delta.years) and is_month_end and start.day > date.day
+                and self._subscription_follows_start_day(date)):
+            shifted += relativedelta(day=start.day)
+        return shifted
+
+    def _subscription_follows_start_day(self, date):
+        """Whether the period invoiced before `date` began on the day of the month of the start date. When it
+        did not, the subscription is billed on another day, which is kept."""
+        self.ensure_one()
+        in_advance = self.subscription_plan_id.invoice_in_advance
+        # The day invoiced: the start of the period, or the day after its end.
+        shift = relativedelta(days=0 if in_advance else 1)
+        fname = 'subscription_period_start' if in_advance else 'subscription_period_end'
+        last_invoice = self.env['account.move'].sudo().search([
+            ('subscription_id', '=', self.id),
+            (fname, '<', date - shift),
+        ], order=f'{fname} desc', limit=1)
+        if not last_invoice:
+            return True
+        billed = last_invoice[fname] + shift
+        return billed == billed + relativedelta(day=self.subscription_start_date.day)
+
     def _subscription_get_period(self):
         self.ensure_one()
         plan = self.subscription_plan_id
         delta = plan._get_billing_delta()
         next_date = self.subscription_next_invoice_date
-        start = next_date if plan.invoice_in_advance else next_date - delta
+        start = next_date if plan.invoice_in_advance else self._subscription_shift_date(next_date, -delta)
         if self.subscription_start_date and start < self.subscription_start_date:
             start = self.subscription_start_date
-        end = (next_date + delta if plan.invoice_in_advance else next_date) - relativedelta(days=1)
+        end = self._subscription_shift_date(next_date, delta) if plan.invoice_in_advance else next_date
+        end -= relativedelta(days=1)
         if self.subscription_end_date and end >= self.subscription_end_date:
             end = self.subscription_end_date - relativedelta(days=1)
         return start, end
@@ -504,29 +535,33 @@ class SaleOrder(models.Model):
             return False
         if not limit:
             return True
-        start = next_date if self.subscription_plan_id.invoice_in_advance else (
-            next_date - self.subscription_plan_id._get_billing_delta())
+        start = next_date if self.subscription_plan_id.invoice_in_advance else self._subscription_shift_date(
+            next_date, -self.subscription_plan_id._get_billing_delta())
         return start < limit
+
+    def _subscription_get_lines_to_invoice(self):
+        self.ensure_one()
+        return self.order_line.filtered(
+            lambda line: not line.display_type and not line.is_downpayment
+            and (line.product_uom_qty if line.subscription_recurring else line.qty_to_invoice > 0))
 
     def _subscription_prepare_invoice(self):
         self.ensure_one()
         start, end = self._subscription_get_period()
         lang = self.partner_invoice_id.lang or self.env.lang
-        period_text = self.env._(
+        period_text = self.with_context(lang=lang).env._(
             '%(start)s to %(end)s',
             start=format_date(self.env, start, lang_code=lang),
             end=format_date(self.env, end, lang_code=lang),
         )
         line_commands = []
-        for line in self.order_line.filtered(lambda l: not l.display_type and not l.is_downpayment):
+        for line in self._subscription_get_lines_to_invoice():
             if line.subscription_recurring:
-                if not line.product_uom_qty:
-                    continue
                 line_commands.append(Command.create(line._prepare_invoice_line(
                     quantity=line.product_uom_qty,
                     name='\n'.join(part for part in (line.name, period_text) if part),
                 )))
-            elif line.qty_to_invoice > 0:
+            else:
                 line_commands.append(Command.create(line._prepare_invoice_line()))
         if not line_commands:
             return False
@@ -546,8 +581,10 @@ class SaleOrder(models.Model):
             values = order._subscription_prepare_invoice()
             if not values:
                 continue
+            next_date = order._subscription_shift_date(
+                order.subscription_next_invoice_date, order.subscription_plan_id._get_billing_delta())
             invoice = order._create_account_invoices([values])
-            order.subscription_next_invoice_date += order.subscription_plan_id._get_billing_delta()
+            order.subscription_next_invoice_date = next_date
             order.message_post(body=self.env._('Invoice %(invoice)s created for %(start)s to %(end)s.',
                                                invoice=invoice._get_html_link(),
                                                start=format_date(self.env, values['subscription_period_start']),
@@ -579,7 +616,7 @@ class SaleOrder(models.Model):
         except Exception:  # noqa: BLE001
             _logger.exception('Could not send the invoice %s of subscription %s', invoice.name, self.name)
         self._subscription_reconcile_payments(invoice)
-        if self.subscription_token_id:
+        if self.subscription_token_id and not self.env.context.get('subscription_charge_later'):
             self._subscription_charge_invoice(invoice)
 
     def _subscription_reconcile_payments(self, invoice):
@@ -596,11 +633,20 @@ class SaleOrder(models.Model):
 
     def _subscription_charge_invoice(self, invoice):
         """Charge the saved payment method of the subscription for `invoice`."""
+        tx = self._subscription_create_transaction(invoice)
+        if tx:
+            tx._charge_with_token()
+        return tx
+
+    def _subscription_create_transaction(self, invoice):
+        """Prepare the payment of `invoice` with the saved payment method, without charging it yet."""
         self.ensure_one()
         token = self.subscription_token_id.sudo()
         if not token.active or invoice.state != 'posted' or invoice.payment_state not in ('not_paid', 'partial'):
             return self.env['payment.transaction']
-        pending = invoice.sudo().transaction_ids.filtered(lambda tx: tx.state in ('draft', 'pending', 'authorized'))
+        pending = invoice.sudo().transaction_ids.filtered(
+            lambda tx: tx.state in ('draft', 'pending', 'authorized')
+            or (tx.state == 'done' and not tx.is_post_processed))
         if pending:
             return self.env['payment.transaction']
         TX = self.env['payment.transaction'].sudo()
@@ -616,7 +662,7 @@ class SaleOrder(models.Model):
             'invoice_ids': [Command.set(invoice.ids)],
             'subscription_id': self.id,
         })
-        tx._charge_with_token()
+        tx._ensure_provider_is_active()
         return tx
 
     def _subscription_payment_succeeded(self, tx):
@@ -673,18 +719,42 @@ class SaleOrder(models.Model):
     @api.model
     def _cron_subscription_process(self):
         today = fields.Date.context_today(self)
-        self._subscription_process_end_of_term(today)
-        self._subscription_process_invoices(today)
-        self._subscription_process_retries(today)
-        self._subscription_process_unpaid(today)
+        for step in (
+            self._subscription_process_end_of_term,
+            self._subscription_process_invoices,
+            self._subscription_process_end_of_term,  # Closes the subscriptions whose last period is now invoiced.
+            self._subscription_process_retries,
+            self._subscription_process_unconfirmed_payments,
+            self._subscription_process_unpaid,
+        ):
+            if not step(today):
+                break  # Out of time: the scheduled action runs again for the rest.
 
     def _subscription_run_safe(self, method, *args):
-        for order in self:
+        """Run `method` on each order, then charge the payment transaction it returns, if any.
+
+        The scheduled action commits before and after each charge: an interruption never loses the invoice
+        and the transaction of a payment that is already charged, so it is not charged again.
+
+        :return: False when the scheduled action has no time left for the remaining orders.
+        """
+        in_cron = self.env.context.get('ir_cron_progress_id')
+        for count, order in enumerate(self, start=1):
             try:
                 with self.env.cr.savepoint():
-                    method(order, *args)
+                    tx = method(order, *args)
+                if tx:
+                    if in_cron:
+                        self.env['ir.cron']._commit_progress()
+                    with self.env.cr.savepoint():
+                        tx._charge_with_token()
             except Exception:  # noqa: BLE001
                 _logger.exception('Subscription %s: %s failed', order.name, method.__name__)
+            if in_cron:
+                remaining = len(self) - count
+                if not self.env['ir.cron']._commit_progress(1, remaining=remaining) and remaining:
+                    return False
+        return True
 
     @api.model
     def _subscription_process_end_of_term(self, today):
@@ -692,31 +762,47 @@ class SaleOrder(models.Model):
             ('is_subscription', '=', True),
             ('subscription_state', 'in', ACTIVE_STATES),
             ('subscription_end_date', '!=', False),
-        ])
+        ]).filtered(lambda o: o._subscription_needs_end_of_term(today))
 
         def process(order, today):
+            if not order._subscription_needs_end_of_term(today):
+                return
             plan = order.subscription_plan_id
             if order.subscription_end_date <= today:
                 if plan.end_behaviour == 'renew':
                     delta = plan._get_duration_delta() or plan._get_billing_delta()
                     end = order.subscription_end_date
                     while end <= today:
-                        end += delta
+                        end = order._subscription_shift_date(end, delta)
                     order.subscription_end_date = end
                     order.message_post(body=self.env._('Renewed automatically until %(date)s.',
                                                        date=format_date(self.env, end)))
                 else:
                     reason = self.env.ref('om_sale_subscription.close_reason_end_of_term', raise_if_not_found=False)
                     order._subscription_close(reason=reason)
-            elif plan.end_behaviour == 'quotation' and \
-                    order.subscription_end_date - relativedelta(days=plan.renewal_notice_days) <= today and \
-                    not order.subscription_child_ids.filtered(
-                        lambda o: o.subscription_type == 'renewal' and o.state != 'cancel'):
+            else:
                 renewal = order._subscription_create_renewal()
                 renewal._subscription_send_mail('om_sale_subscription.mail_template_subscription_renewal')
                 renewal.filtered(lambda o: o.state == 'draft').action_quotation_sent()
 
-        orders._subscription_run_safe(process, today)
+        return orders._subscription_run_safe(process, today)
+
+    def _subscription_needs_end_of_term(self, today):
+        self.ensure_one()
+        plan = self.subscription_plan_id
+        end = self.subscription_end_date
+        if self.subscription_state not in ACTIVE_STATES or not end:
+            return False
+        if end <= today:
+            # Its last period is invoiced before the subscription is closed.
+            return plan.end_behaviour == 'renew' or not (
+                self._subscription_is_due(today) and self._subscription_get_lines_to_invoice())
+        return (
+            plan.end_behaviour == 'quotation'
+            and end - relativedelta(days=plan.renewal_notice_days) <= today
+            and not self.subscription_child_ids.filtered(
+                lambda o: o.subscription_type == 'renewal' and o.state != 'cancel')
+        )
 
     @api.model
     def _subscription_process_invoices(self, today):
@@ -726,13 +812,17 @@ class SaleOrder(models.Model):
             ('subscription_next_invoice_date', '<=', today),
         ]).filtered(lambda o: o._subscription_is_due(today))
 
-        def process(order, today):  # noqa: ARG001
+        def process(order, today):
+            if not order._subscription_is_due(today):
+                return None  # Invoiced by someone else since the search.
             invoice = order._subscription_create_invoices()
-            if invoice and order.subscription_plan_id.invoice_mode == 'posted':
-                # Posting sends the invoice and charges it, see account.move._post().
-                invoice.action_post()
+            if not invoice or order.subscription_plan_id.invoice_mode != 'posted':
+                return None
+            # Posting sends the invoice, see account.move._post().
+            invoice.with_context(subscription_charge_later=True).action_post()
+            return order._subscription_create_transaction(invoice) if order.subscription_token_id else None
 
-        orders._subscription_run_safe(process, today)
+        return orders._subscription_run_safe(process, today)
 
     @api.model
     def _subscription_process_retries(self, today):
@@ -743,13 +833,44 @@ class SaleOrder(models.Model):
             ('subscription_token_id', '!=', False),
         ])
 
-        def process(order, today):  # noqa: ARG001
-            invoice = order._subscription_unpaid_invoices()[:1]
+        def process(order, today):
+            if not order.subscription_payment_retry_date or order.subscription_payment_retry_date > today:
+                return None
+            invoices = order._subscription_unpaid_invoices()
+            invoice = (invoices - invoices._filter_subscription_payment_unconfirmed())[:1]
             order.subscription_payment_retry_date = False
-            if invoice:
-                order._subscription_charge_invoice(invoice)
+            return order._subscription_create_transaction(invoice) if invoice else None
 
-        orders._subscription_run_safe(process, today)
+        return orders._subscription_run_safe(process, today)
+
+    @api.model
+    def _subscription_process_unconfirmed_payments(self, today):
+        """Ask the responsible, once per payment, to check the payments whose result never arrived."""
+        transactions = self.env['payment.transaction']._get_subscription_unconfirmed()
+
+        def process(order):
+            for tx in transactions.filtered(lambda tx: tx.subscription_id == order):
+                order._subscription_request_payment_check(tx)
+
+        return transactions.subscription_id._subscription_run_safe(process)
+
+    def _subscription_request_payment_check(self, tx):
+        self.ensure_one()
+        user = self.user_id or self.team_id.user_id or tx.invoice_ids.invoice_user_id[:1]
+        order = self.with_context(lang=user.lang or self.env.lang)
+        order.activity_schedule(
+            'mail.mail_activity_data_todo',
+            summary=order.env._('Check payment %(ref)s', ref=tx.reference),
+            note=order.env._(
+                'The result of the payment %(ref)s of %(amount)s for %(invoice)s is unknown: the customer may have '
+                'been charged. Look it up at the payment provider. If it was paid, register the payment on the '
+                'invoice. If not, ask the customer to pay the invoice online, or close the subscription. This '
+                'payment is not tried again and the subscription is not closed for this invoice automatically.',
+                ref=tx.reference, amount=tx.currency_id.format(tx.amount),
+                invoice=', '.join(tx.invoice_ids.mapped('name'))),
+            **({'user_id': user.id} if user else {}),
+        )
+        tx.with_context(payment_safe_write=True).subscription_check_requested = True
 
     @api.model
     def _subscription_process_unpaid(self, today):
@@ -759,14 +880,22 @@ class SaleOrder(models.Model):
             ('subscription_plan_id.auto_close_days', '>', 0),
         ])
         if not orders:
-            return
+            return True
         invoices = orders._subscription_unpaid_invoices()
+        invoices -= invoices._filter_subscription_payment_unconfirmed()  # The customer may have paid them.
         reason = self.env.ref('om_sale_subscription.close_reason_unpaid', raise_if_not_found=False)
+        to_close = self.browse()
         for order in orders:
             oldest = invoices.filtered(lambda inv, order=order: inv.subscription_id == order)[:1]
             due = oldest.invoice_date_due or oldest.invoice_date
             if due and due + relativedelta(days=order.subscription_plan_id.auto_close_days) < today:
-                order._subscription_run_safe(lambda o, r: o._subscription_close(reason=r), reason)
+                to_close |= order
+
+        def process(order, reason):
+            if order.subscription_state in ACTIVE_STATES:
+                order._subscription_close(reason=reason)
+
+        return to_close._subscription_run_safe(process, reason)
 
     # ------------------------------------------------------------
     # Portal

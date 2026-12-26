@@ -1,4 +1,6 @@
-from odoo import fields, models
+from dateutil.relativedelta import relativedelta
+
+from odoo import api, fields, models
 from odoo.fields import Command
 
 
@@ -7,6 +9,23 @@ class PaymentTransaction(models.Model):
 
     subscription_id = fields.Many2one('sale.order', readonly=True,
                                       index='btree_not_null')
+    subscription_check_requested = fields.Boolean(
+        string='Payment Check Requested', readonly=True, copy=False,
+        help='The responsible of the subscription was asked to check this payment, whose result is unknown.')
+
+    @api.model
+    def _get_subscription_unconfirmed(self):
+        """Charges of saved payment methods whose result did not arrive, not reported yet."""
+        transactions = self.sudo().search([
+            ('subscription_id', '!=', False),
+            ('operation', '=', 'offline'),
+            ('state', '=', 'draft'),
+            ('subscription_check_requested', '=', False),
+            ('create_date', '<', fields.Datetime.now() - relativedelta(hours=1)),
+        ])
+        waiting = self.env['payment.data'].sudo().search([
+            ('transaction_id', 'in', transactions.ids), ('errored', '=', False)])
+        return transactions - waiting.transaction_id
 
     def _post_process(self):
         for tx in self:
