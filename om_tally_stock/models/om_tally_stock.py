@@ -95,7 +95,7 @@ class OmTallyImport(models.Model):
         uoms = env['uom.uom'].search([])
         uom_by_name = {_norm(uom.name): uom for uom in uoms}
         for unit in self.unit_ids:
-            uom = Mapping._om_tally_find(company, 'unit', unit.guid, 'uom.uom')
+            uom = Mapping._connector_find(company, 'unit', unit.guid, 'uom.uom')
             if not uom:
                 for name in (unit.name, unit.formal_name, (unit.uqc or '').split('-')[-1]):
                     uom = uom_by_name.get(_norm(UNIT_NAMES.get((name or '').strip().lower(), name)))
@@ -105,12 +105,12 @@ class OmTallyImport(models.Model):
         Category = env['product.category']
         for record in list(self.stock_group_ids) + list(self.stock_category_ids):
             tally_type = 'stock_group' if record._name == 'om.tally.stock.group' else 'stock_category'
-            category = Mapping._om_tally_find(company, tally_type, record.guid, 'product.category') or \
+            category = Mapping._connector_find(company, tally_type, record.guid, 'product.category') or \
                 Category.search([('name', '=ilike', record.name)], limit=1)
             record.write({'categ_id': category.id, 'categ_action': 'link' if category else 'create'})
         main = self.stock_warehouse_id.lot_stock_id
         for godown in self.godown_ids:
-            location = Mapping._om_tally_find(company, 'godown', godown.guid, 'stock.location')
+            location = Mapping._connector_find(company, 'godown', godown.guid, 'stock.location')
             if not location and (godown.reserved_name == 'Main Location' or godown.name == 'Main Location'):
                 location = main
             if not location:
@@ -122,7 +122,7 @@ class OmTallyImport(models.Model):
         company_domain = [('company_id', 'in', (False, company.id))]
         has_hsn = 'l10n_in_hsn_code' in Product._fields and self.tally_country == 'in'
         for item in self.stock_item_ids.filtered(lambda i: not (i.product_id and i.product_action == 'link')):
-            product = Mapping._om_tally_find(company, 'stock_item', item.guid, 'product.product')
+            product = Mapping._connector_find(company, 'stock_item', item.guid, 'product.product')
             note = product and env._("Imported before")
             if not product and item.part_number:
                 product = Product.search(company_domain + [('default_code', '=ilike', item.part_number)], limit=1)
@@ -161,20 +161,20 @@ class OmTallyImport(models.Model):
         errors = []
         for unit in self.unit_ids:
             if unit.uom_action == 'create' and not unit.uom_id:
-                unit.uom_id = Mapping._om_tally_find(company, 'unit', unit.guid, 'uom.uom') or \
+                unit.uom_id = Mapping._connector_find(company, 'unit', unit.guid, 'uom.uom') or \
                     env['uom.uom'].create({'name': unit.name})
             elif unit.uom_action == 'link' and not unit.uom_id:
                 errors.append(env._("Unit %s: choose the unit to link.", unit.name))
             if unit.uom_id:
-                Mapping._om_tally_set(self, 'unit', unit.guid or unit.name, unit.uom_id, unit.name, unit.alter_id)
+                Mapping._connector_set(self, 'unit', unit.guid or unit.name, unit.uom_id, unit.name, unit.alter_id)
         source = self.stock_group_ids if self.stock_category_source == 'group' else self.stock_category_ids
         tally_type = 'stock_group' if self.stock_category_source == 'group' else 'stock_category'
         for record in source.sorted(lambda r: len(r.parent_id) and 1 or 0):
             if record.categ_action == 'create' and not record.categ_id:
-                record.categ_id = Mapping._om_tally_find(company, tally_type, record.guid, 'product.category') or \
+                record.categ_id = Mapping._connector_find(company, tally_type, record.guid, 'product.category') or \
                     env['product.category'].create({'name': record.name, 'parent_id': record.parent_id.categ_id.id})
             if record.categ_id:
-                Mapping._om_tally_set(self, tally_type, record.guid or record.name, record.categ_id, record.name)
+                Mapping._connector_set(self, tally_type, record.guid or record.name, record.categ_id, record.name)
         tags = self.stock_category_ids if self.stock_category_source == 'group' else self.stock_group_ids
         Tag = env['product.tag']
         tag_by_name = {}
@@ -185,14 +185,14 @@ class OmTallyImport(models.Model):
                                                                              limit=1)
         for godown in self.godown_ids:
             if godown.location_action == 'create' and not godown.location_id:
-                godown.location_id = Mapping._om_tally_find(company, 'godown', godown.guid, 'stock.location') or \
+                godown.location_id = Mapping._connector_find(company, 'godown', godown.guid, 'stock.location') or \
                     env['stock.location'].create({
                         'name': godown.name, 'usage': 'internal', 'company_id': company.id,
                         'location_id': (godown.parent_id.location_id or warehouse.view_location_id).id})
             elif godown.location_action == 'link' and not godown.location_id:
                 errors.append(env._("Godown %s: choose the location to link.", godown.name))
             if godown.location_id:
-                Mapping._om_tally_set(self, 'godown', godown.guid or godown.name, godown.location_id, godown.name)
+                Mapping._connector_set(self, 'godown', godown.guid or godown.name, godown.location_id, godown.name)
         Product = env['product.product'].with_company(company)
         has_hsn = 'l10n_in_hsn_code' in Product._fields and self.tally_country == 'in'
         for item in self.stock_item_ids:
@@ -200,7 +200,7 @@ class OmTallyImport(models.Model):
                 errors.append(env._("Stock item %s: choose the product to link.", item.name))
                 continue
             if item.product_action == 'create' and not item.product_id:
-                product = Mapping._om_tally_find(company, 'stock_item', item.guid, 'product.product')
+                product = Mapping._connector_find(company, 'stock_item', item.guid, 'product.product')
                 if not product:
                     group = item.stock_group_id if self.stock_category_source == 'group' else item.stock_category_id
                     tag = tag_by_name.get(item.category_name if self.stock_category_source == 'group'
@@ -228,8 +228,8 @@ class OmTallyImport(models.Model):
                 item.write({'product_id': product.id, 'product_action': 'link',
                             'product_match_note': env._("Created")})
             if item.product_id:
-                Mapping._om_tally_set(self, 'stock_item', item.guid or item.name, item.product_id, item.name,
-                                      item.alter_id)
+                Mapping._connector_set(self, 'stock_item', item.guid or item.name, item.product_id, item.name,
+                                       item.alter_id)
         if errors:
             raise UserError("\n".join(errors[:30]))
 
@@ -270,7 +270,7 @@ class OmTallyImport(models.Model):
         env = self.env
         Mapping = env['om.tally.mapping']
         key = f'opening_stock|{self.tally_company_guid or self.tally_company_name}|{self.cutover_date}'
-        if Mapping._om_tally_find(self.company_id, 'opening_stock', key, 'res.company'):
+        if Mapping._connector_find(self.company_id, 'opening_stock', key, 'res.company'):
             self.stock_opening_done = True
             return
         Quant = env['stock.quant'].with_company(self.company_id).with_context(inventory_mode=True)
@@ -281,12 +281,12 @@ class OmTallyImport(models.Model):
                 product.with_company(self.company_id).standard_price = item.opening_value / item.opening_quantity
             lot = env['stock.lot']
             if lot_name and product.tracking:
-                lot = Mapping._om_tally_find(self.company_id, 'batch', f'{item.guid}|{lot_name}', 'stock.lot') or \
+                lot = Mapping._connector_find(self.company_id, 'batch', f'{item.guid}|{lot_name}', 'stock.lot') or \
                     env['stock.lot'].search([('product_id', '=', product.id), ('name', '=', lot_name),
                                              ('company_id', 'in', (False, self.company_id.id))], limit=1) or \
                     env['stock.lot'].create({'product_id': product.id, 'name': lot_name,
                                              'company_id': self.company_id.id})
-                Mapping._om_tally_set(self, 'batch', f'{item.guid}|{lot_name}', lot, f'{item.name}: {lot_name}')
+                Mapping._connector_set(self, 'batch', f'{item.guid}|{lot_name}', lot, f'{item.name}: {lot_name}')
             quant = Quant.search([('product_id', '=', product.id), ('location_id', '=', location.id),
                                   ('lot_id', '=', lot.id)], limit=1)
             if quant:
@@ -298,6 +298,6 @@ class OmTallyImport(models.Model):
             quants |= quant
         if quants:
             quants.with_context(inventory_name=env._("Opening stock from Tally")).action_apply_inventory()
-        Mapping._om_tally_set(self, 'opening_stock', key, self.company_id, env._("Opening stock"))
+        Mapping._connector_set(self, 'opening_stock', key, self.company_id, env._("Opening stock"))
         self.stock_opening_done = True
-        self._om_tally_log(env._("Opening stock set for %s lines.", len(quants)), step='post')
+        self._connector_log(env._("Opening stock set for %s lines.", len(quants)), step='post')
