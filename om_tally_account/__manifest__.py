@@ -1,6 +1,6 @@
 {
     'name': 'Tally Connector Accounting',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Accounting/Accounting',
     'summary': 'Import from Tally: chart of accounts mapping, parties, journals, taxes, cost centres, opening '
                'balances with open bills, full voucher history, trial balance check',

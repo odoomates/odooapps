@@ -1,6 +1,6 @@
 {
     'name': 'Tally Connector Inventory',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Inventory/Inventory',
     'summary': 'Import from Tally: units, stock groups and categories, stock items as products, godowns as '
                'locations, batches as lots, opening stock at the value of Tally',
