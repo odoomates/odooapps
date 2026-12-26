@@ -103,6 +103,7 @@ class DiscussChannel(models.Model):
         saving it links them. """
         self.ensure_one()
         self.om_whatsapp_account_id._om_whatsapp_check_user()
+        number = self.om_whatsapp_number
         return {
             'type': 'ir.actions.act_window',
             'name': _("Create Contact"),
@@ -111,7 +112,7 @@ class DiscussChannel(models.Model):
             'target': 'new',
             'context': {
                 'default_name': self.om_whatsapp_profile_name or self.om_whatsapp_number,
-                'default_phone': self.om_whatsapp_number,
+                'default_phone': False if self.om_whatsapp_account_id._om_whatsapp_is_user_id(number) else number,
                 'om_whatsapp_channel_id': self.id,
             },
         }
@@ -147,11 +148,11 @@ class DiscussChannel(models.Model):
             self.env.user._bus_send('om_whatsapp/action', {'action': action})
         return message
 
-    def _notify_get_recipients(self, message, **kwargs):
+    def _notify_get_recipients(self, message, msg_vals=False, **kwargs):
         """ The users of a conversation get the messages of the contact as
         web push, as in a chat. """
         if self.channel_type != 'om_whatsapp' or message.message_type != 'om_whatsapp':
-            return super()._notify_get_recipients(message, **kwargs)
+            return super()._notify_get_recipients(message, msg_vals=msg_vals, **kwargs)
         members = self.channel_member_ids.sudo().filtered(
             lambda m: m.partner_id != message.author_id and m.partner_id.user_ids and not m.mute_until_dt)
         return [{
