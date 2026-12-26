@@ -1,6 +1,6 @@
 {
     'name': 'AI Document Reading - Bills, Statements, Receipts and CVs',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Accounting',
     'summary': 'Read documents with your own AI model: bank statements from PDFs and images into statement '
                'lines, and with the bridges vendor bills, expense receipts and CVs, checked in code and shown for '
