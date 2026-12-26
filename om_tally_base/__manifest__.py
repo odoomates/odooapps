@@ -12,7 +12,7 @@
     'support': 'odoomates@gmail.com',
     'license': 'LGPL-3',
     'images': ['static/description/banner.png'],
-    'depends': ['mail'],
+    'depends': ['om_account_connector_base'],
     'data': [
         'security/om_tally_groups.xml',
         'security/ir.access.csv',

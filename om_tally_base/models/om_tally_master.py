@@ -1,4 +1,5 @@
 from odoo import api, fields, models
+from odoo.fields import Command
 
 from ..tools import PREDEFINED_GROUPS, PREDEFINED_VOUCHER_TYPES
 
@@ -7,12 +8,14 @@ class OmTallyStagingMixin(models.AbstractModel):
     """ A record read from Tally, kept as Tally sends it until the user imports it. """
     _name = 'om.tally.staging.mixin'
     _description = 'Tally Staging Record'
-    _order = 'name'
+    _inherit = 'om.account.connector.staging.mixin'
+
+    _connector_key_field = 'guid'
+    _connector_version_field = 'alter_id'
 
     import_id = fields.Many2one('om.tally.import', string='Tally Import', required=True, ondelete='cascade',
                                 index=True)
     company_id = fields.Many2one(related='import_id.company_id', store=True)
-    name = fields.Char(required=True, index=True)
     guid = fields.Char(string='Tally GUID', index=True, readonly=True)
     alter_id = fields.Integer(string='Alter ID', readonly=True,
                               help="Tally raises it each time the record changes: the sync reads only what changed.")
@@ -182,6 +185,12 @@ class OmTallyLedger(models.Model):
             [('ledger_id', 'in', self.ids)], ['ledger_id'], ['__count']))
         for ledger in self:
             ledger.voucher_line_count = counts.get(ledger, 0)
+
+    @api.model
+    def _connector_stage_vals(self, values, allowed):
+        vals = super()._connector_stage_vals(values, allowed)
+        vals['bill_ids'] = [Command.clear()] + [Command.create(bill) for bill in values.get('bills', [])]
+        return vals
 
     def action_open_voucher_lines(self):
         self.ensure_one()
@@ -363,6 +372,12 @@ class OmTallyStockItem(models.Model):
     opening_value = fields.Monetary(readonly=True)
     opening_rate = fields.Float(readonly=True, digits=(16, 4))
     opening_ids = fields.One2many('om.tally.stock.item.opening', 'item_id', string='Opening Stock')
+
+    @api.model
+    def _connector_stage_vals(self, values, allowed):
+        vals = super()._connector_stage_vals(values, allowed)
+        vals['opening_ids'] = [Command.clear()] + [Command.create(opening) for opening in values.get('openings', [])]
+        return vals
 
 
 class OmTallyStockItemOpening(models.Model):
