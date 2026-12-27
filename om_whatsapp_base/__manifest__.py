@@ -1,6 +1,6 @@
 {
     'name': 'WhatsApp Connector Base',
-    'version': '1.1.2',
+    'version': '1.1.3',
     'author': 'Odoo Mates',
     'category': 'Marketing',
     'description': 'WhatsApp templates, composer and message log for any document, ready for any WhatsApp provider.',
