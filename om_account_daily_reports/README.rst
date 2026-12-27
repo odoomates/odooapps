@@ -23,7 +23,8 @@ Features
 * Show all accounts, only the ones with movements or only the ones whose
   balance is not zero.
 * The journals of the current company are proposed by default in the three
-  wizards.
+  wizards: those of the statutory ledger, or of the ledger you choose when some
+  journals have a ledger of their own.
 * The report wizards are available to the accounting readonly group and to the
   accounting manager group.
 

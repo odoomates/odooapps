@@ -66,6 +66,12 @@ class OmDynamicReportCashFlow(models.AbstractModel):
     def _om_default_options(self):
         return {**super()._om_default_options(), 'debit_credit': False}
 
+    @api.model
+    def _odr_ledger_used(self, options):
+        # the indirect method shows every journal of the ledger, whichever are chosen
+        return super()._odr_ledger_used(
+            {**options, 'journal_ids': []} if options.get('method') == 'indirect' else options)
+
     # ------------------------------------------------------------------
     # Figures
     # ------------------------------------------------------------------
@@ -92,6 +98,7 @@ class OmDynamicReportCashFlow(models.AbstractModel):
                 'date_to': options['date_to'],
                 'target_move': options['target_move'],
                 'journal_ids': options['journal_ids'],
+                'ledger': options.get('ledger'),
             })
             merged = self._odr_merge_cash_flow(merged, cash_flow, company)
         return merged
@@ -119,7 +126,7 @@ class OmDynamicReportCashFlow(models.AbstractModel):
         when, and only when, its entry changes the other accounts the other way: the statement adds
         up to the change of the cash. Depreciation is added back in the operating activities and
         taken out of the fixed assets, where its accumulated depreciation is."""
-        # the change of the cash comes from every entry, whichever journal it is in
+        # the change of the cash comes from every entry of the ledger, whichever journal it is in
         all_journals = {**options, 'journal_ids': []}
         domain = self._odr_domain(all_journals)
         movements = self._odr_sums(domain + self._odr_period_domain(options), 'account_id', flow=True)
@@ -293,9 +300,7 @@ class OmDynamicReportCashFlow(models.AbstractModel):
         domain = [('company_id', 'in', self._odr_company_ids()), ('account_id.account_type', '=', 'asset_cash'),
                   ('parent_state', '=', 'posted') if options['target_move'] == 'posted'
                   else ('parent_state', 'in', ('draft', 'posted'))]
-        if options['journal_ids']:
-            domain.append(('journal_id', 'in', options['journal_ids']))
-        return domain
+        return domain + self._odr_journals_domain(options)
 
     @api.model
     def _om_line_action(self, options, line_id):

@@ -3,7 +3,7 @@ from odoo import fields, models, api, _
 
 class AccountBankBookReport(models.TransientModel):
     _name = "account.bankbook.report"
-    _inherit = "om.report.company.notice"
+    _inherit = ["om.report.company.notice", "om.report.ledger"]
     _description = "Bank Book Report"
 
     def _get_default_account_ids(self):
@@ -26,8 +26,7 @@ class AccountBankBookReport(models.TransientModel):
                                     ('all', 'All Entries')], string='Target Moves', required=True,
                                    default='posted')
     journal_ids = fields.Many2many('account.journal', string='Journals', required=True,
-                                   default=lambda self: self.env['account.journal'].search(
-                                       [('company_id', '=', self.env.company.id)]))
+                                   default=lambda self: self._default_journal_ids())
     account_ids = fields.Many2many('account.account', 'account_account_bankbook_report', 'report_line_id',
                                    'account_id', 'Accounts', default=_get_default_account_ids)
 
@@ -44,8 +43,20 @@ class AccountBankBookReport(models.TransientModel):
                                           'to display the amount of debit/credit/balance that precedes the '
                                           'filter you\'ve set.')
 
+    def _get_ledger_company_ids(self):
+        return self.env.company.ids
+
+    def _default_journal_ids(self):
+        return self.env['account.journal'].search(
+            [('company_id', '=', self.env.company.id)] + self._get_ledger_journal_domain())
+
+    @api.onchange('ledger')
+    def _onchange_ledger(self):
+        self.journal_ids = self._default_journal_ids()
+
     def _build_comparison_context(self, data):
         result = {}
+        result['om_ledger'] = data['form'].get('ledger') or 'statutory'
         result['journal_ids'] = 'journal_ids' in data['form'] and data['form'][
             'journal_ids'] or False
         result['state'] = 'target_move' in data['form'] and data['form'][
@@ -57,7 +68,7 @@ class AccountBankBookReport(models.TransientModel):
 
     def check_report(self):
         data = {}
-        data['form'] = self.read(['target_move', 'date_from', 'date_to', 'journal_ids', 'account_ids',
+        data['form'] = self.read(['target_move', 'date_from', 'date_to', 'journal_ids', 'ledger', 'account_ids',
                                   'sortby', 'initial_balance', 'display_account'])[0]
         comparison_context = self._build_comparison_context(data)
         data['form']['comparison_context'] = comparison_context

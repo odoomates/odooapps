@@ -409,6 +409,30 @@ class TestTaxClosing(AccountTestInvoicingCommon):
         self.assertEqual(self._account_lines(april, receivable), [-50.0])
         self.assertEqual(self._owed(april), 10.0)
 
+    def test_separate_ledger_not_closed(self):
+        """ The tax of a separate ledger stays out of the closing and of the credit carried forward. """
+        self.env.company.om_tax_carry_credit = True
+        ledger = self.env['account.journal.group'].create({'name': 'Tax adjustments'})
+        self._invoice('in_invoice', self.tax_purchase_a, 1000.0, '2025-03-10')
+        journal = self.company_data['default_journal_purchase'].copy({'journal_group_id': ledger.id})
+        bill = self._invoice('in_invoice', self.tax_purchase_a, 600.0, '2025-03-10').copy({
+            'journal_id': journal.id, 'invoice_date': '2025-03-10', 'date': '2025-03-10'})
+        bill.action_post()
+        march = self._close('2025-03-01', '2025-03-31')
+        receivable = self._closing_accounts[1]
+        self.assertEqual(self._account_lines(march, receivable), [240.0], 'the bills of the statutory journals')
+        adjustment = self.env['account.move'].create({
+            'move_type': 'entry', 'date': '2025-04-05',
+            'journal_id': self.company_data['default_journal_misc'].copy({'journal_group_id': ledger.id}).id,
+            'line_ids': [Command.create({'name': 'x', 'account_id': receivable.id, 'balance': 70.0}),
+                         Command.create({'name': 'x', 'account_id': self._closing_accounts[0].id, 'balance': -70.0})],
+        })
+        adjustment.action_post()
+        self._invoice('out_invoice', self.tax_sale_a, 2000.0, '2025-04-10')
+        april = self._close('2025-04-01', '2025-04-30')
+        self.assertEqual(self._account_lines(april, receivable), [-240.0])
+        self.assertEqual(self._owed(april), 60.0)
+
     def test_tax_due_rounded(self):
         gain, loss = self.env['account.account'].create([
             {'code': 'TAXGAIN', 'name': 'Tax Rounding Gain', 'account_type': 'income_other'},

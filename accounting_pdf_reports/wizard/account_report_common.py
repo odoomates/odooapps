@@ -35,9 +35,47 @@ class ReportCompanyNotice(models.AbstractModel):
         )
 
 
+class ReportLedger(models.AbstractModel):
+    _name = "om.report.ledger"
+    _description = "Ledger a report shows"
+
+    ledger = fields.Selection(
+        selection='_get_ledger_selection', required=True, default='statutory',
+        help="Statutory ledger: the journals without a ledger. A ledger: its journals alone. All ledgers: every "
+             "journal. The journals can be changed afterwards.")
+    has_ledgers = fields.Boolean(readonly=True, default=lambda self: self._has_ledgers())
+
+    def _get_ledger_company_ids(self):
+        """ :return: the ids of the companies whose ledgers the user chooses from """
+        return self._get_report_companies().ids
+
+    @api.model
+    def _get_ledger_choices(self):
+        return self.env['account.journal']._om_ledger_choices(self._get_ledger_company_ids())
+
+    @api.model
+    def _get_ledger_selection(self):
+        return self._get_ledger_choices() or [('statutory', self.env._("Statutory ledger"))]
+
+    @api.model
+    def _has_ledgers(self):
+        return bool(self._get_ledger_choices())
+
+    def _get_ledger_journal_domain(self):
+        """ :return: the domain of the journals of the ledger chosen """
+        return self.env['account.journal']._om_ledger_domain(
+            self.ledger or self.env.context.get('default_ledger'), field='id')
+
+    def _add_missing_default_values(self, values):
+        # the default journals are those of the ledger given
+        if values.get('ledger'):
+            self = self.with_context(default_ledger=values['ledger'])
+        return super()._add_missing_default_values(values)
+
+
 class AccountCommonReport(models.TransientModel):
     _name = "account.common.report"
-    _inherit = "om.report.company.notice"
+    _inherit = ["om.report.company.notice", "om.report.ledger"]
     _description = "Account Common Report"
 
     company_id = fields.Many2one('res.company', string='Company', required=True, readonly=True,
@@ -58,21 +96,23 @@ class AccountCommonReport(models.TransientModel):
 
     @api.model
     def _default_journal_ids(self):
-        return self.env['account.journal'].search([('company_id', 'in', self._get_report_companies().ids)])
+        return self.env['account.journal'].search(
+            [('company_id', 'in', self._get_report_companies().ids)] + self._get_ledger_journal_domain())
 
-    @api.onchange('company_id')
+    @api.onchange('company_id', 'ledger')
     def _onchange_company_id(self):
         if self._report_all_companies:
             self.journal_ids = self._default_journal_ids()
         elif self.company_id:
             self.journal_ids = self.env['account.journal'].search(
-                [('company_id', 'child_of', self.company_id.id)])
+                [('company_id', 'child_of', self.company_id.id)] + self._get_ledger_journal_domain())
         else:
-            self.journal_ids = self.env['account.journal'].search([])
+            self.journal_ids = self.env['account.journal'].search(self._get_ledger_journal_domain())
 
     def _build_contexts(self, data):
         result = {}
         result['journal_ids'] = 'journal_ids' in data['form'] and data['form']['journal_ids'] or False
+        result['om_ledger'] = data['form'].get('ledger') or 'statutory'
         result['state'] = 'target_move' in data['form'] and data['form']['target_move'] or ''
         result['date_from'] = data['form']['date_from'] or False
         result['date_to'] = data['form']['date_to'] or False
@@ -99,7 +139,7 @@ class AccountCommonReport(models.TransientModel):
         data = {}
         data['ids'] = self.env.context.get('active_ids', [])
         data['model'] = self.env.context.get('active_model', 'ir.ui.menu')
-        data['form'] = self.read(['date_from', 'date_to', 'journal_ids', 'target_move', 'company_id'])[0]
+        data['form'] = self.read(['date_from', 'date_to', 'journal_ids', 'target_move', 'company_id', 'ledger'])[0]
         used_context = self._build_contexts(data)
         data['form']['used_context'] = dict(used_context, lang=get_lang(self.env).code)
         return self.with_context(discard_logo_check=True)._print_report(data)

@@ -90,6 +90,7 @@ class OmDynamicReportStatement(models.AbstractModel):
         return self._odr_aged()._om_normalize_options({
             'date_preset': 'custom', 'date_to': options['date_to'], 'target_move': options['target_move'],
             'partner_ids': options['partner_ids'], 'partner_category_ids': options['partner_category_ids'],
+            'ledger': options.get('ledger'),
         })
 
     @api.model
@@ -105,7 +106,7 @@ class OmDynamicReportStatement(models.AbstractModel):
             domain.append(('partner_id', 'in', options['partner_ids']))
         if options['partner_category_ids']:
             domain.append(('partner_id.category_id', 'in', options['partner_category_ids']))
-        return domain
+        return domain + self._odr_journals_domain(options)
 
     @api.model
     def _odr_split(self, amount):

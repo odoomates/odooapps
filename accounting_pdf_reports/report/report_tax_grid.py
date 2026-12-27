@@ -88,6 +88,7 @@ class _Evaluator:
         self.date_to = fields.Date.to_date(options['date_to'])
         self.target_move = options.get('target_move', 'posted')
         self.journal_ids = context.get('journal_ids') or []
+        self.ledger = context.get('om_ledger')
         self.country = report.country_id or self.company.account_fiscal_country_id
         self.cache = {}
         self.computing = set()
@@ -126,8 +127,7 @@ class _Evaluator:
             domain &= Domain('parent_state', '=', 'posted')
         else:
             domain &= Domain('parent_state', '!=', 'cancel')
-        if self.journal_ids:
-            domain &= Domain('journal_id', 'in', self.journal_ids)
+        domain &= Domain(self.env['account.journal']._om_ledger_domain(self.ledger, self.journal_ids))
         if self.report.only_tax_exigible:
             # a cash basis tax is due when it is paid, on its cash basis entry
             domain &= MoveLine._get_tax_exigible_domain()

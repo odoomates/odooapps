@@ -73,7 +73,7 @@ class OmL10nInProfitLoss(models.AbstractModel):
             'date_preset': 'custom', 'date_to': options['date_to'], 'division': options.get('division'),
             'target_move': options.get('target_move'), 'first_note': options.get('first_note'),
             'presentation_currency': options.get('presentation_currency'),
-            'journal_ids': options.get('journal_ids') or [],
+            'journal_ids': options.get('journal_ids') or [], 'ledger': options.get('ledger'),
         })
         return balance_sheet._om_prepare(bs_options)._om_compute_cached(bs_options)['next_note']
 

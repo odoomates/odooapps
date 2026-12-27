@@ -14,6 +14,12 @@ Features
 * The Balance Sheet is always computed at its end date (As of): the wizard
   asks for no start date, and so do the Balance Sheet pages and the total assets
   of the Annual Report.
+* The reports show the statutory ledger: the entries of the journals with a
+  ledger of their own (IFRS, tax, adjustments) are not counted. When a company
+  keeps such journals, the Ledger choice shows one ledger alone or all of them;
+  the journals you pick yourself are always shown.
+* The closing of a tax period and the tax report by tax grid cover the
+  statutory ledger too.
 * Compare a financial report with another date range and optionally print the
   debit and credit columns next to the balance.
 * Print a Cash Flow Statement split into operating, investing and financing

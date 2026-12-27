@@ -110,9 +110,7 @@ class OmDynamicReportAged(models.AbstractModel):
             domain.append(('partner_id.category_id', 'in', options['partner_category_ids']))
         if options['account_ids']:
             domain.append(('account_id', 'in', options['account_ids']))
-        if options['journal_ids']:
-            domain.append(('journal_id', 'in', options['journal_ids']))
-        return domain
+        return domain + self._odr_journals_domain(options)
 
     @api.model
     def _odr_matched_until(self, line_ids, date, side):
@@ -207,6 +205,7 @@ class OmDynamicReportAged(models.AbstractModel):
             if partner_id:
                 links.append(self._om_link('om.dynamic.report.partner.ledger', self.env._("Open Partner Ledger"), {
                     'partner_ids': [partner_id], 'target_move': options['target_move'],
+                    'ledger': options.get('ledger'),
                     'result_selection': 'customer' if 'asset_receivable' in self._odr_account_types else 'supplier',
                     'date_preset': 'custom', 'date_to': options['date_to'],
                     'date_from': str(self._odr_fiscal_year_start(options['date_to'])),

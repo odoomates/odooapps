@@ -54,6 +54,7 @@ class AccountingReport(models.TransientModel):
     def _build_comparison_context(self, data):
         result = {}
         result['journal_ids'] = 'journal_ids' in data['form'] and data['form']['journal_ids'] or False
+        result['om_ledger'] = data['form'].get('ledger') or 'statutory'
         result['state'] = 'target_move' in data['form'] and data['form']['target_move'] or ''
         # the comparison context replaces the main one, so it must carry the companies too
         result['company_id'] = self.company_id.id or False
@@ -70,7 +71,7 @@ class AccountingReport(models.TransientModel):
         res = super().check_report()
         data = {}
         data['form'] = self.read(['account_report_id', 'date_from_cmp', 'date_to_cmp', 'journal_ids',
-                                  'filter_cmp', 'target_move'])[0]
+                                  'filter_cmp', 'target_move', 'ledger'])[0]
         for field in ['account_report_id']:
             if isinstance(data['form'][field], tuple):
                 data['form'][field] = data['form'][field][0]

@@ -34,6 +34,8 @@ class OmIfrsReport(models.AbstractModel):
     _report_section = 'ifrs'
     # the unit of the amounts is a setting of the company, printed in the title of the statements
     _report_rounding = False
+    # the adjustments booked in a ledger of their own (the IFRS ledger) are part of the statements
+    _odr_ledger = 'all'
 
     @api.model
     def _om_sections(self):

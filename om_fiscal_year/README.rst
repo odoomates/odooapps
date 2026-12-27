@@ -20,6 +20,9 @@ Features
   and stores the account on the company. A company with branches closes with
   them: one entry per company, so that the balance sheet of each branch shows
   its retained earnings; a branch does not close a fiscal year on its own.
+* The entries of the journals with a ledger of their own (IFRS, tax,
+  adjustments) are not part of the closing, and the closing entry cannot be
+  posted in one of them.
 * Optionally set the global lock date to the end of the year when it is
   closed.
 * Reopen a closed fiscal year: the closing entries are reversed and the year

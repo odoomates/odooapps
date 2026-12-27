@@ -69,9 +69,8 @@ class ReportCashFlow(models.AbstractModel):
     def _get_line_domain(self, form, company):
         states = ('posted',) if form['target_move'] == 'posted' else ('draft', 'posted')
         domain = Domain('company_id', 'child_of', company.id) & Domain('parent_state', 'in', states)
-        if form.get('journal_ids'):
-            domain &= Domain('journal_id', 'in', form['journal_ids'])
-        return domain
+        return domain & Domain(self.env['account.journal']._om_ledger_domain(
+            form.get('ledger'), form.get('journal_ids')))
 
     @api.model
     def _classify(self, account):
@@ -212,6 +211,8 @@ class ReportCashFlow(models.AbstractModel):
         return {
             'company_id': company_id,
             'company_ids': used_context.get('company_ids') or False,
+            'om_ledger': used_context.get('om_ledger') or False,
+            'journal_ids': used_context.get('journal_ids') or False,
             'fx_rate_date': form['date_to'],
             'fx_period_start': form['date_from'],
         }

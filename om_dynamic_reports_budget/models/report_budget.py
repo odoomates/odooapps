@@ -24,6 +24,7 @@ class OmDynamicReportBudget(models.AbstractModel):
     """
     _name = 'om.dynamic.report.budget'
     _inherit = 'om.dynamic.report'
+    _odr_ledger = False
     _description = 'Dynamic Budget Report'
 
     _report_name = 'Budget'

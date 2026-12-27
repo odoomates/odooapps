@@ -73,13 +73,15 @@ class AccountFiscalYear(models.Model):
     def _get_unallocated_earnings_domain(self):
         """ Journal items whose balance is not yet allocated to the retained earnings at the end of the
         fiscal year: the income and expense of this year and of the previous ones, and the unaffected
-        earnings account where the earlier closings were recorded. """
+        earnings account where the earlier closings were recorded. The journals of a separate ledger (IFRS, tax,
+        adjustments) stay out: they are not part of the statutory accounts being closed. """
         self.ensure_one()
         domain = [
             ('company_id', 'child_of', self.company_id.id),
             ('parent_state', '=', 'posted'),
             ('date', '<=', self.date_to),
             ('account_id.include_initial_balance', '=', False),
+            ('journal_id.journal_group_id', '=', False),
         ]
         if self._closing_moves():
             domain.append(('move_id', 'not in', self._closing_moves().ids))
@@ -135,6 +137,10 @@ class AccountFiscalYear(models.Model):
             raise UserError('\n'.join(issues))
         if closing_date < self.date_to:
             raise UserError(_('The closing entry cannot be dated before the end of the fiscal year.'))
+        if journal.sudo().journal_group_id:
+            raise UserError(self.env._(
+                'The journal %s belongs to a separate ledger: close the fiscal year in a journal of the statutory '
+                'ledger.', journal.display_name))
         company = self.company_id
         unaffected_earnings_account = unaffected_earnings_account or company.get_unaffected_earnings_account()
         if unaffected_earnings_account.account_type != 'equity_unaffected':

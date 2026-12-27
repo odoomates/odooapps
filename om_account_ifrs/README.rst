@@ -28,6 +28,8 @@ Features
   nature or by function, labels in the language of the user or in English and
   a second language side by side. The unit of the amounts is the one of the
   dynamic reports.
+* **Ledgers**: the statements count every journal, the adjustments kept in a
+  ledger of their own included; the Ledger choice shows one ledger alone.
 * **Checks**: the statements say when the assets and the equity and
   liabilities differ, when the cash at the end of the Statement of Cash Flows
   is not the cash of the Statement of Financial Position, and which accounts

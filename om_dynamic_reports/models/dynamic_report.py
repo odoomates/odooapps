@@ -34,6 +34,9 @@ class OmDynamicReport(models.AbstractModel):
     _report_rounding = True
     # the report splits its amounts in the columns of a horizontal group
     _odr_horizontal = False
+    # the ledger the report opens with (see _om_ledger_domain of account.journal), False for a report that is
+    # not one of journal items: it has no choice of a ledger
+    _odr_ledger = 'statutory'
 
     @api.model
     def _om_engine_choices(self):
@@ -154,8 +157,38 @@ class OmDynamicReport(models.AbstractModel):
                                                  ['all', self.env._("All entries")]]}
 
     # ------------------------------------------------------------------
-    # Journal items
+    # Ledgers
     # ------------------------------------------------------------------
+
+    @api.model
+    def _om_all_choices(self):
+        choices = super()._om_all_choices()
+        ledgers = self._odr_ledger and self.env['account.journal']._om_ledger_choices(
+            self.env['account.move.line']._branch_ids(self.env.companies.ids))
+        if ledgers:
+            choices.append({'key': 'ledger', 'label': self.env._("Ledger"), 'icon': 'receipt_long', 'menu': 'bar',
+                            'default': self._odr_ledger, 'summary': False,
+                            'choices': [list(ledger) for ledger in ledgers]})
+        return choices
+
+    @api.model
+    def _odr_ledger_used(self, options):
+        """Whether the ledger chosen selects the journal items: the journals chosen win over it."""
+        return bool(options.get('ledger')) and not options.get('journal_ids')
+
+    @api.model
+    def _odr_journals_domain(self, options, field='journal_id'):
+        """The journals the options select: those chosen, else those of the ledger."""
+        return self.env['account.journal']._om_ledger_domain(
+            options.get('ledger') or self._odr_ledger, options.get('journal_ids'), field)
+
+    @api.model
+    def om_get_report(self, options=None, expanded=None, auto_unfold=False):
+        report = super().om_get_report(options, expanded, auto_unfold)
+        if not self._odr_ledger_used(report['options']):
+            # the ledger says nothing about the figures shown
+            report['choices'] = [choice for choice in report['choices'] if choice['key'] != 'ledger']
+        return report
 
     # ------------------------------------------------------------------
     # Companies and currencies
@@ -259,6 +292,9 @@ class OmDynamicReport(models.AbstractModel):
             summary.insert(1, (self.env._("Companies"), ', '.join(companies.mapped('name'))))
         if self._odr_converts():
             summary.insert(2 if len(companies) > 1 else 1, (self.env._("Currency"), self._odr_rates_label(options)))
+        if self._odr_ledger_used(options):
+            ledgers = next(spec['choices'] for spec in self._om_all_choices() if spec['key'] == 'ledger')
+            summary.append((self.env._("Ledger"), dict(ledgers)[options['ledger']]))
         # the options that print nothing at their default, so that the files of a report that does not use them
         # stay as they were
         for spec in self._om_all_choices():
@@ -281,8 +317,7 @@ class OmDynamicReport(models.AbstractModel):
             domain.append(('date', '<=', date_to))
         if before:
             domain.append(('date', '<', before))
-        if options.get('journal_ids'):
-            domain.append(('journal_id', 'in', options['journal_ids']))
+        domain += self._odr_journals_domain(options)
         if options.get('account_ids'):
             domain.append(('account_id', 'in', options['account_ids']))
         if options.get('account_tag_ids'):
@@ -473,8 +508,7 @@ class OmDynamicReport(models.AbstractModel):
             return False
         domain = [('company_id', 'in', self._odr_company_ids()), ('general_account_id', '=', account.id)]
         domain += date_domain + columns[column_key] + (extra_domain or [])
-        if options.get('journal_ids'):
-            domain.append(('journal_id', 'in', options['journal_ids']))
+        domain += self._odr_journals_domain(options)
         action = self.env['ir.actions.act_window']._for_xml_id('analytic.account_analytic_line_action_entries')
         action.update({'name': name, 'domain': domain, 'context': {'create': False}, 'target': 'current'})
         action.pop('path', None)
@@ -536,6 +570,9 @@ class OmDynamicReport(models.AbstractModel):
         period."""
         filters = [str(spec['label']) for spec in self._om_filters() if options.get(spec['key'])]
         warnings = []
+        if self._odr_ledger_used(options) and options['ledger'] != 'statutory':
+            warnings.append(self.env._(
+                "The report does not show the statutory ledger alone: the closing covers only the statutory ledger."))
         if filters:
             warnings.append(self.env._(
                 "The report is filtered (%(filters)s): the closing covers all the journals, partners and analytic "
@@ -600,8 +637,7 @@ class OmDynamicReport(models.AbstractModel):
         are those of the posted entries. ``by_partner``: {(account id, partner id or False): ...}."""
         domain = [('company_id', 'in', self._odr_company_ids()), ('general_account_id', '!=', False)]
         domain += date_domain + column_domain
-        if options.get('journal_ids'):
-            domain.append(('journal_id', 'in', options['journal_ids']))
+        domain += self._odr_journals_domain(options)
         result = {}
         groupbys = ['general_account_id', 'company_id'] + (['partner_id'] if by_partner else [])
         groupbys += ['date:month'] if flow else []

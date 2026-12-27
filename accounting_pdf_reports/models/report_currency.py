@@ -314,10 +314,16 @@ class ReportCurrency(models.AbstractModel):
 
     @api.model
     def _fx_summary(self, flows=False):
-        """[(label, value)] of the companies and the currency of a report, when it covers several
-        companies or converts amounts: what the header of the PDF reports prints."""
+        """[(label, value)] of the ledger, the companies and the currency of a report, when a company keeps
+        separate ledgers, it covers several companies or converts amounts: what the header of the PDF reports
+        prints."""
         summary = []
         companies = self._fx_companies()
+        context = self.env.context
+        ledger = context.get('om_ledger') and self.env['account.journal']._om_ledger_label(
+            companies.ids, context['om_ledger'], context.get('journal_ids'))
+        if ledger:
+            summary.append((self.env._("Ledger"), ledger))
         if self._fx_several_companies():
             roots = companies.filtered(lambda company: not (company.parent_ids - company) & companies)
             summary.append((self.env._("Companies"), ', '.join(roots.mapped('name'))))
