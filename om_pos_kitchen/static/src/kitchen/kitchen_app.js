@@ -5,6 +5,7 @@ import { deserializeDateTime, formatDateTime } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
 import { ConnectionLostError } from "@web/core/network/rpc";
 import { registry } from "@web/core/registry";
+import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 import { keyAction, keyName } from "./keys";
@@ -59,6 +60,7 @@ export class KitchenApp extends Component {
             muted: browser.localStorage.getItem(MUTE_KEY) === "1",
             soundsLocked: true,
             offlineSince: null,
+            loginLost: false,
             banner: null,
             failures: [],
             refused: [],
@@ -197,6 +199,8 @@ export class KitchenApp extends Component {
     onError(error) {
         if (error instanceof ConnectionLostError) {
             this.goOffline();
+        } else if (this.isLoginLost(error)) {
+            this.loseLogin("expired");
         } else {
             // refused, but the server is there
             this.state.offlineSince = null;
@@ -208,8 +212,37 @@ export class KitchenApp extends Component {
         return error?.data?.message || error?.message || String(error);
     }
 
+    /** Whether tapping goes on without the server, for one reason or the other. */
+    get isPaused() {
+        return Boolean(this.state.offlineSince || this.state.loginLost);
+    }
+
+    get userName() {
+        return user.name;
+    }
+
+    isLoginLost(error) {
+        return error?.exceptionName === "odoo.http.session.SessionExpiredException";
+    }
+
+    /** The server is there, but not for this user: the taps wait until he is logged in again, here or in another
+     *  window of the browser. */
+    loseLogin(reason) {
+        this.state.offlineSince = null;
+        this.state.loginLost = reason;
+        this.retryLater();
+    }
+
+    login() {
+        browser.location.reload();
+    }
+
     goOffline() {
         this.state.offlineSince ??= Date.now();
+        this.retryLater();
+    }
+
+    retryLater() {
         browser.clearTimeout(this.retry);
         this.retry = browser.setTimeout(
             () => (this.state.view === "board" ? this.reload() : this.restoreScreen()),
@@ -277,11 +310,12 @@ export class KitchenApp extends Component {
                 await this.openScreen(screenId);
             }
         } catch (error) {
-            if (!(error instanceof ConnectionLostError)) {
+            const isLost = error instanceof ConnectionLostError;
+            if (!isLost && !this.isLoginLost(error)) {
                 throw error;
             }
             this.openSavedScreen(asked || stored);
-            this.goOffline();
+            this.onError(error);
         }
     }
 
@@ -379,6 +413,15 @@ export class KitchenApp extends Component {
 
     setBoard(board) {
         this.lastRead = Date.now();
+        if (board.user_id !== user.userId) {
+            // somebody else logged in, in another window of this browser
+            this.loseLogin("other");
+            return;
+        }
+        if (this.state.loginLost) {
+            this.state.loginLost = false;
+            this.showBanner("success", _t("You are logged in again. All orders were read again."));
+        }
         this.setClock(board.now);
         this.state.screen = board.screen;
         this.state.oldTickets = board.old_tickets;
@@ -394,7 +437,7 @@ export class KitchenApp extends Component {
         const { taps } = this;
         browser.clearTimeout(this.boardTimer);
         this.boardTimer = browser.setTimeout(() => {
-            if (!this.state.offlineSince) {
+            if (!this.isPaused) {
                 taps.saveBoard({
                     screen: this.state.screen, tickets: this.base,
                     oldTickets: this.state.oldTickets, clockOffset: this.clockOffset,
@@ -451,7 +494,7 @@ export class KitchenApp extends Component {
     /** Taps that wait are only worth a word when the connection is lost or slow. */
     get showsWaiting() {
         const { count, since } = this.state.waiting;
-        return count > 0 && Boolean(this.state.offlineSince || this.state.now - since > SLOW);
+        return count > 0 && (this.isPaused || this.state.now - since > SLOW);
     }
 
     get stages() {
@@ -663,7 +706,7 @@ export class KitchenApp extends Component {
     /** Send the taps that wait, in their order. */
     flush() {
         const { taps } = this;
-        if (this.flushing === taps || this.state.offlineSince || !taps?.items.length) {
+        if (this.flushing === taps || this.isPaused || !taps?.items.length) {
             return;
         }
         this.flushing = taps;
@@ -698,6 +741,14 @@ export class KitchenApp extends Component {
             this.reload();
             return true;
         }
+        const { sent, tries } = tap;
+        const waitForLogin = (reason) => {
+            // the server did not look at it
+            Object.assign(tap, { sent, tries });
+            taps.save(tap);
+            this.loseLogin(reason);
+            return false;
+        };
         const wasLate = Date.now() - tap.at > SLOW;
         tap.sent = true;
         tap.tries = (tap.tries || 0) + 1;
@@ -706,6 +757,9 @@ export class KitchenApp extends Component {
         try {
             data = await this.call("send_tap", [taps.screenId, taps.payload(tap)]);
         } catch (error) {
+            if (this.isLoginLost(error)) {
+                return waitForLogin("expired");
+            }
             const isLost = error instanceof ConnectionLostError;
             if (isLost && tap.tries < MAX_TRIES) {
                 this.goOffline();
@@ -720,6 +774,9 @@ export class KitchenApp extends Component {
                 this.reload();
             }
             return true;
+        }
+        if (data.other_user) {
+            return waitForLogin("other");
         }
         taps.remove(tap);
         const skipped = Object.entries(data.skipped).map(([lineId, reason]) =>
@@ -847,7 +904,7 @@ export class KitchenApp extends Component {
 
     /** The last finished card, for a keyboard: the server knows which one it is. */
     async recallLast() {
-        if (this.state.offlineSince) {
+        if (this.isPaused) {
             this.showBanner("warning", _t("Finished orders cannot be brought back without connection."));
             return;
         }

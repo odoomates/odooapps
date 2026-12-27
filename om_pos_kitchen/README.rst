@@ -62,6 +62,8 @@ Limits
   orders.
 * Without connection no new order arrives, and finished orders, the speed of the
   day and the choice of another screen are not available. Undo works.
+* When the login expired in the meantime, the taps wait until the same user is
+  logged in again on that device. The login of somebody else does not send them.
 * A tap waits for its own screen and user, and is not sent when it is older than
   6 hours.
 * The page itself opens again without connection only when Odoo is reached over

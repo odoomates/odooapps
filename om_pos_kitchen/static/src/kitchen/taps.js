@@ -86,6 +86,7 @@ export class KitchenTaps {
     payload(tap) {
         return {
             uuid: tap.uuid,
+            user_id: user.userId,
             ago: Math.max(0, (Date.now() - tap.at) / 1000),
             moves: tap.moves || [],
             seen: tap.seen || [],

@@ -27,8 +27,9 @@
             <div t-else="" class="o_om_kitchen_empty">
                 <i class="oi" data-icon="tv"/>
                 <p t-if="this.state.offlineSince">No connection. Trying again...</p>
+                <p t-elif="this.state.loginLost"><button class="btn btn-light" t-on-click="() => this.login()">Log in</button></p>
                 <p t-else="">There is no kitchen screen yet.</p>
-                <p t-if="!this.state.offlineSince" class="fs-5">A Point of Sale administrator adds them in Point of Sale, Configuration, Kitchen Screens.</p>
+                <p t-if="!this.isPaused" class="fs-5">A Point of Sale administrator adds them in Point of Sale, Configuration, Kitchen Screens.</p>
             </div>
         </div>
     </t>
@@ -36,6 +37,7 @@
     <t t-name="om_pos_kitchen.Board">
         <header class="o_om_kitchen_header d-flex align-items-center gap-2 px-2">
             <button class="btn o_om_kitchen_switch d-flex align-items-center gap-2" title="Change screen"
+                    t-att-disabled="!!this.state.loginLost"
                     t-on-click="() => this.chooseScreen()">
                 <span class="text-truncate" t-out="this.state.screen.name"/>
                 <i class="oi" data-icon="arrow_drop_down"/>
@@ -55,7 +57,7 @@
                 <i class="oi" data-icon="undo"/>
             </button>
             <button class="btn o_om_kitchen_icon o_om_kitchen_recent_button" title="Finished orders" aria-label="Finished orders"
-                    t-att-disabled="!!this.state.offlineSince" t-on-click="() => this.openRecent()">
+                    t-att-disabled="this.isPaused" t-on-click="() => this.openRecent()">
                 <i class="oi" data-icon="history"/>
             </button>
             <button class="btn o_om_kitchen_icon o_om_kitchen_summary_button" title="Dishes to make" aria-label="Dishes to make"
@@ -63,7 +65,7 @@
                 <i class="oi" data-icon="format_list_numbered"/>
             </button>
             <button class="btn o_om_kitchen_icon o_om_kitchen_statistics_button" title="Speed of the kitchen" aria-label="Speed of the kitchen"
-                    t-att-disabled="!!this.state.offlineSince" t-on-click="() => this.state.statistics = true">
+                    t-att-disabled="this.isPaused" t-on-click="() => this.state.statistics = true">
                 <i class="oi" data-icon="bar_chart"/>
             </button>
             <button class="btn o_om_kitchen_icon o_om_kitchen_help_button" title="Keyboard" aria-label="Keyboard"
@@ -86,6 +88,16 @@
             <i class="oi" data-icon="warning"/>
             <span>No connection since <t t-out="this.offlineTime"/>: new orders are not shown. Go on tapping:
                 it is kept on this device and sent when the connection is back.</span>
+        </div>
+        <div t-elif="this.state.loginLost" class="o_om_kitchen_banner o_om_kitchen_banner_danger o_om_kitchen_login" role="alert">
+            <i class="oi" data-icon="warning"/>
+            <span class="flex-grow-1">
+                <t t-if="this.state.loginLost === 'other'">Another user logged in on this device.</t>
+                <t t-else="">You are logged out.</t>
+                New orders are not shown. Log in again as <b t-out="this.userName"/>.
+                <t t-if="this.state.waiting.count">Taps that wait on this device and are sent after that: <b t-out="this.state.waiting.count"/></t>
+            </span>
+            <button class="btn btn-light text-nowrap" data-available-offline="1" t-on-click="() => this.login()">Log in</button>
         </div>
         <div t-if="this.state.banner" class="o_om_kitchen_banner" role="status"
              t-att-class="'o_om_kitchen_banner_' + this.state.banner.type" t-on-click="() => this.state.banner = null">
@@ -110,7 +122,7 @@
         </div>
         <div t-if="this.state.oldTickets" class="o_om_kitchen_banner o_om_kitchen_banner_warning">
             <span class="flex-grow-1"><b t-out="this.state.oldTickets"/> orders are older than 12 hours.</span>
-            <button class="btn btn-light o_om_kitchen_clear" t-att-disabled="!!this.state.offlineSince" t-on-click="() => this.finishOld()">Clear them</button>
+            <button class="btn btn-light o_om_kitchen_clear" t-att-disabled="this.isPaused" t-on-click="() => this.finishOld()">Clear them</button>
         </div>
 
         <div t-if="this.categories.length > 1 or this.state.categoryId" class="o_om_kitchen_categories d-flex gap-2 px-3 py-2">
@@ -159,7 +171,7 @@
                                 <t t-foreach="ticket.lines" t-as="line" t-key="line.id"><t t-if="line_index">, </t><t t-out="this.quantity(line.quantity)"/> <t t-out="line.name"/></t>
                             </div>
                         </div>
-                        <button class="btn btn-light text-nowrap" t-att-disabled="!!this.state.offlineSince" t-on-click="() => this.recall(ticket)">
+                        <button class="btn btn-light text-nowrap" t-att-disabled="this.isPaused" t-on-click="() => this.recall(ticket)">
                             <i class="oi" data-icon="undo"/> Bring back
                         </button>
                     </div>

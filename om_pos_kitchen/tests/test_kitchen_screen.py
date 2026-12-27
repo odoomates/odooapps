@@ -158,6 +158,8 @@ class TestKitchenScreen(KitchenCommon):
         tap = {'uuid': "lost", 'ago': 5, 'moves': [
             [burger.id, self.todo.id, self.preparing.id], [pizza.id, self.todo.id, self.preparing.id]]}
         kitchen = self.kitchen.with_user(self.cook)
+        self.assertEqual(kitchen.send_tap({**tap, 'user_id': self.env.uid}), {'other_user': True})
+        self.assertEqual(burger.stage_id, self.todo, "The tap of somebody else waits for him.")
         skipped = kitchen.send_tap(tap)['skipped']
         self.assertEqual(skipped, {str(pizza.id): 'changed'})
         self.assertEqual((burger.stage_id, pizza.stage_id), (self.preparing, self.ready))

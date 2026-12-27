@@ -200,6 +200,7 @@ class OmPosKitchenScreen(models.Model):
             },
             'tickets': tickets._kitchen_data(),
             'old_tickets': len(tickets._filtered_old()),
+            'user_id': self.env.uid,
             'now': self._now(),
         }
 
@@ -306,10 +307,13 @@ class OmPosKitchenScreen(models.Model):
         """ One tap of a tablet, maybe made while it had no connection. The same tap can be sent again: it has an
         effect once, and gets the same answer.
 
-        :param tap: `uuid`; `ago`, the seconds since the tap; `highlighted`, the dishes seen as new or changed; and
-            either `moves`, like `move_lines`, or `seen`, a list of (dish, cancelled quantity seen).
+        :param tap: `uuid`; `user_id`, who tapped: a tap is never received in the name of somebody else; `ago`, the
+            seconds since the tap; `highlighted`, the dishes seen as new or changed; and either `moves`, like
+            `move_lines`, or `seen`, a list of (dish, cancelled quantity seen).
         :return: the cards that changed, and in `skipped` why dishes were left alone, by dish
         """
+        if tap.get('user_id', self.env.uid) != self.env.uid:
+            return {'other_user': True}
         screen = self._check_kitchen()
         received = self.env['om.pos.kitchen.tap'].sudo()._receive(str(tap['uuid']))
         moves, seen = tap.get('moves') or [], tap.get('seen') or []
