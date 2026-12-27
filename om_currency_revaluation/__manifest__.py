@@ -11,7 +11,7 @@ The difference with the amounts in the books is posted as one adjustment entry, 
 unrealized loss account, and reversed at the start of the next period: nothing is gained or lost until the invoices
 are paid. Required by IAS 21 and by most local rules at the closing of a period.
     """,
-    'sequence': '1',
+    'sequence': 1,
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'license': 'LGPL-3',
