@@ -22,7 +22,8 @@ class OmRentalOrderWizardLine(models.TransientModel):
         'stock.lot', 'om_rental_wizard_line_available_lot_rel', 'line_id', 'lot_id',
         compute='_compute_available_lot_ids')
     lot_ids = fields.Many2many(
-        'stock.lot', 'om_rental_wizard_line_lot_rel', 'line_id', 'lot_id', string="Serial Numbers", compute='_compute_lot_ids', store=True, readonly=False,
+        'stock.lot', 'om_rental_wizard_line_lot_rel', 'line_id', 'lot_id', string="Serial Numbers",
+        compute='_compute_lot_ids', store=True, readonly=False,
         domain="[('id', 'in', available_lot_ids)]")
 
     @api.depends('sale_line_id', 'wizard_id.mode')
@@ -100,6 +101,8 @@ class OmRentalOrderWizardLine(models.TransientModel):
         else:
             lot = lots[:1]
             available = Quant._get_available_quantity(product, source, lot_id=lot or None)
+            if mode == 'return' and lot:
+                available = min(available, sol._om_rental_moved_out_qty(lot))
             if product.uom_id.compare(available, qty) < 0:
                 raise UserError(self.env._(
                     "Only %(available)s %(uom)s of %(product)s are available in %(location)s.",
