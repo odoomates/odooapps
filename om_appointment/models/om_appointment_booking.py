@@ -9,7 +9,7 @@ except ImportError:
     vobject = None
 
 from odoo import SUPERUSER_ID, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.fields import Command, Domain
 from odoo.tools import email_normalize, format_date, format_time, formataddr, plaintext2html
 from odoo.tools.misc import clean_context
@@ -88,7 +88,7 @@ class OmAppointmentBooking(models.Model):
     event_id = fields.Many2one(
         'calendar.event', string="Meeting", readonly=True, copy=False, index='btree_not_null', ondelete='set null'
     )
-    video_url = fields.Char(related='event_id.videocall_location', string="Video Link")
+    video_url = fields.Char(compute='_compute_video_url', string="Video Link")
     access_token = fields.Char(
         default=lambda self: secrets.token_urlsafe(24),
         required=True,
@@ -172,6 +172,12 @@ class OmAppointmentBooking(models.Model):
                 )
             )
 
+    @api.depends('event_id.videocall_location')
+    def _compute_video_url(self):
+        for booking in self:
+            # sudo: whoever reads the booking gets the link of its saved meeting
+            booking.video_url = booking._origin.sudo().event_id.videocall_location
+
     @api.depends('access_token')
     def _compute_customer_url(self):
         for booking in self:
@@ -192,8 +198,19 @@ class OmAppointmentBooking(models.Model):
     # CRUD: the meeting and the emails follow the booking
     # ------------------------------------------------------------------
 
+    def _check_event_vals(self, vals):
+        """The booking makes its own meeting: nobody chooses it."""
+        if not self.env.su and 'event_id' in vals:
+            raise AccessError(self.env._("The meeting of a booking is set by the booking itself."))
+
     @api.model_create_multi
     def create(self, vals_list):
+        if not self.env.su:
+            for vals in vals_list:
+                if vals.get('event_id'):
+                    self._check_event_vals(vals)
+            # no default value either
+            vals_list = [{**vals, 'event_id': False} for vals in vals_list]
         # the person booked gets the email of the appointment, not the one of an assignment
         self = self.with_context(mail_auto_subscribe_no_notify=True)
         Resource = self.env['om.appointment.resource']
@@ -213,6 +230,7 @@ class OmAppointmentBooking(models.Model):
         return bookings
 
     def write(self, vals):
+        self._check_event_vals(vals)
         self = self.with_context(mail_auto_subscribe_no_notify=True)
         before = {
             booking.id: {

@@ -69,3 +69,8 @@ class OmAppointmentAnswer(models.Model):
     # the question as the customer read it, kept when the question changes later
     name = fields.Char(string="Question", required=True)
     value = fields.Text(string="Answer")
+
+    def write(self, vals):
+        if vals.get('booking_id'):
+            self.env['om.appointment.booking'].browse(vals['booking_id']).check_access('write')
+        return super().write(vals)
