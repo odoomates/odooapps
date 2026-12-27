@@ -126,7 +126,7 @@ class SignShareVisit(models.Model):
             'email_to': me.email,
             'body_html': body,
             'auto_delete': True,
-        })
+        }).send_after_commit()
         return True
 
     # ------------------------------------------------------------------
@@ -182,10 +182,10 @@ class SignShareVisit(models.Model):
             'company_id': company.id,
         }))
         signer = sign_request.signer_ids.filtered(lambda signer: signer.template_role_id == role)
-        # the visitor confirmed their email already
-        signer.write({'code_verified': True})
         visit.request_id = sign_request
         sign_request.action_send()
+        # the visitor confirmed their email already
+        signer.write({'code_verified': True})
         sign_request.message_post(
             body=self.env._('Made from the shared link by %(name)s (%(email)s).', name=visit.name, email=visit.email),
             subtype_xmlid='mail.mt_note')

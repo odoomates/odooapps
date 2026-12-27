@@ -13,6 +13,7 @@ from odoo.tools.binary import BinaryBytes
 from odoo.tools.mail import single_email_re
 from odoo.tools.mimetypes import guess_mimetype
 
+from .new_values import with_new_values
 from .sign_template import AUTO_TYPES, IMAGE_TYPES
 
 CODE_MINUTES = 10  # how long an email code stays valid
@@ -27,6 +28,10 @@ DATA_URI = re.compile(r'^data:image/[a-z+.-]+;base64,', re.IGNORECASE)
 PROTECTED_FIELDS = {'state', 'signed_name', 'signature', 'date_signed', 'decline_reason', 'date_invited',
                     'date_reminded', 'date_opened', 'access_token', 'code_hash', 'code_expiry', 'code_attempts',
                     'code_verified'}
+# what a new signer holds of them; their secrets are set apart, no user reads them
+NEW_VALUES = {'state': 'waiting', 'signed_name': False, 'signature': False, 'date_signed': False,
+              'decline_reason': False, 'date_invited': False, 'date_reminded': False, 'date_opened': False,
+              'code_verified': False}
 
 
 class SignRequestSigner(models.Model):
@@ -76,10 +81,22 @@ class SignRequestSigner(models.Model):
         requests = self.env['sign.request'].browse({vals.get('request_id') for vals in vals_list} - {None})
         if not self.env.su and any(request.state != 'draft' for request in requests):
             raise UserError(self.env._('The request is sent: cancel it and send another one to change its signers.'))
+        vals_list, by_hand = with_new_values(self, vals_list, NEW_VALUES)
+        if by_hand:
+            raise UserError(self.env._('A signature is given by its signer, not changed by hand.'))
         signers = super().create(vals_list)
         for signer in signers.sudo():
-            signer.access_token = uuid.uuid4().hex
+            signer.write({'access_token': uuid.uuid4().hex, 'code_hash': False, 'code_expiry': False,
+                          'code_attempts': 0})
+        if not self.env.su:
+            signers._check_request()
         return signers
+
+    def _check_request(self):
+        """ The signers of a request follow its access rights, and change while it is a draft. """
+        self.request_id.check_access('write')
+        if any(request.state != 'draft' for request in self.request_id):
+            raise UserError(self.env._('The request is sent: cancel it and send another one to change its signers.'))
 
     def write(self, vals):
         if not self.env.su:
@@ -88,7 +105,10 @@ class SignRequestSigner(models.Model):
             if any(signer.request_id.state != 'draft' for signer in self):
                 raise UserError(self.env._('The request is sent: cancel it and send another one to change its '
                                            'signers.'))
-        return super().write(vals)
+        result = super().write(vals)
+        if not self.env.su and 'request_id' in vals:
+            self._check_request()
+        return result
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_sent(self):
@@ -99,6 +119,11 @@ class SignRequestSigner(models.Model):
         self.ensure_one()
         return '%s/sign/%s/%s' % (self.get_base_url(), self.id, self.sudo().access_token)
 
+    def _get_open_url(self):
+        """ The link kept in the messages: it opens the signing page for the signer only, once logged in. """
+        self.ensure_one()
+        return '%s/sign/open/%s' % (self.get_base_url(), self.id)
+
     def _check_token(self, token):
         self.ensure_one()
         return bool(token) and consteq(self.sudo().access_token or '', token)
@@ -108,10 +133,14 @@ class SignRequestSigner(models.Model):
     # ------------------------------------------------------------------
 
     def _notify(self, template, subject, **values):
+        """ Notify the signer. Their secret link is in the email only: the message, which its author reads too,
+        keeps the link that asks to log in. """
         self.ensure_one()
+        open_url = self._get_open_url()
         body = self.env['ir.qweb']._render(template, {
-            'signer': self, 'sign_request': self.request_id, 'sign_url': self._get_sign_url(), **values})
-        self.request_id.sudo().message_notify(
+            'signer': self, 'sign_request': self.request_id, 'sign_url': open_url, **values})
+        sign_request = self.request_id.sudo().with_context(om_sign_email_links={open_url: self._get_sign_url()})
+        sign_request.message_notify(
             partner_ids=self.partner_id.ids, subject=subject, body=body,
             email_layout_xmlid='mail.mail_notification_light')
 
@@ -164,10 +193,25 @@ class SignRequestSigner(models.Model):
         code = self._generate_code()
         me.write({'code_hash': self._hash_code(code), 'code_attempts': 0,
                   'code_expiry': now + timedelta(minutes=CODE_MINUTES)})
-        self._notify('om_sign.mail_sign_code', self.env._('Your code to sign %s', self.request_id.name), code=code,
-                     minutes=CODE_MINUTES)
+        self._email_code(code)
         self.env['sign.log']._log(self.request_id, 'code_sent', signer=self)
         return True
+
+    def _email_code(self, code):
+        """ By email only, without a message: nobody else reads the code. """
+        self.ensure_one()
+        sign_request = self.request_id.sudo()
+        body = self.env['ir.qweb']._render('om_sign.mail_sign_code', {
+            'signer': self, 'sign_request': sign_request, 'code': code, 'minutes': CODE_MINUTES})
+        self.env['mail.mail'].sudo().create({
+            'subject': self.env._('Your code to sign %s', sign_request.name),
+            'email_from': sign_request.company_id.email_formatted or sign_request.requested_by_id.email_formatted,
+            'email_to': self.partner_id.email_formatted,
+            'body_html': self.env['mail.render.mixin']._render_encapsulate(
+                'mail.mail_notification_light', body, context_record=sign_request,
+                add_context={'message': self.env['mail.message'].sudo().new({'body': body})}),
+            'auto_delete': True,
+        }).send_after_commit()
 
     def _verify_code(self, code):
         """ :return: whether `code` is the one emailed, still valid """

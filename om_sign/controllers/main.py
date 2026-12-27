@@ -81,6 +81,14 @@ class SignPortal(CustomerPortal):
         signer._opened()
         return self._page(signer)
 
+    @http.route('/sign/open/<int:signer_id>', type='http', auth='user', website=True, sitemap=False)
+    def sign_open(self, signer_id, **kwargs):
+        """ The link of the messages: the signing page of the signer who is logged in. """
+        signer = request.env['sign.request.signer'].sudo().browse(signer_id).exists()
+        if not signer or signer.partner_id != request.env.user.partner_id or signer.request_id.state == 'draft':
+            raise NotFound()
+        return request.redirect('/sign/%s/%s' % (signer.id, signer.access_token))
+
     @http.route('/sign/<int:signer_id>/<string:token>/document', type='http', auth='public', sitemap=False)
     def sign_document(self, signer_id, token, **kwargs):
         """ The PDF to sign, or the signed one once everyone signed. """

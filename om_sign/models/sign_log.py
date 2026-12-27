@@ -43,10 +43,13 @@ class SignLog(models.Model):
             'request_id': request.id,
             'signer_id': signer.id if signer else False,
             'event': event,
+            'date': fields.Datetime.now(),
             'partner_id': (signer.partner_id if signer else self.env.user.partner_id).id,
             'user_id': self.env.user.id if not self.env.user._is_public() else False,
             'document_hash': document_hash,
             'note': note,
+            'ip': False,
+            'user_agent': False,
         }
         if http_request:
             values.update(ip=http_request.httprequest.remote_addr,
