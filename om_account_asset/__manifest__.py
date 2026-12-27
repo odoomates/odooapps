@@ -11,7 +11,7 @@
     'summary': 'Odoo 12 Assets Management',
     'category': 'Accounting',
     'sequence': 32,
-    'images': ['static/description/assets.gif'],
+    'images': ['static/description/banner.gif'],
     'data': [
         'security/account_asset_security.xml',
         'security/ir.model.access.csv',
