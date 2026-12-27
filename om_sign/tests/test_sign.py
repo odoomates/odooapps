@@ -35,6 +35,9 @@ class TestSign(SignCommon, TransactionCase):
         self.assertEqual((customer.state, witness.state), ('to_sign', 'waiting'))
         self.assertTrue(self.notified(sign_request, self.customer), 'the customer is asked by email')
         self.assertFalse(self.notified(sign_request, self.witness), 'the witness waits for the customer')
+        body = self.notified(sign_request, self.customer).body
+        self.assertIn('/sign/open/%s' % customer.id, body)
+        self.assertNotIn(customer.sudo().access_token, body, 'the secret link is in the email only')
         pdf = base64.b64decode(sign_request.document_file)
         self.assertEqual(sign_request.document_hash, hashlib.sha256(pdf).hexdigest())
 
@@ -161,6 +164,7 @@ class TestSign(SignCommon, TransactionCase):
         with patch.object(type(signer), '_generate_code', return_value='123456'):
             self.assertTrue(signer._send_code())
             self.assertFalse(signer._send_code(), 'one code a minute')
+        self.assertNotIn('123456', ''.join(self.notified(sign_request, self.customer).mapped('body')))
         self.assertFalse(signer._verify_code('000000'))
         self.assertTrue(signer._verify_code(' 123456 '))
         self.assertFalse(signer._verify_code('123456'), 'a code is used once')
