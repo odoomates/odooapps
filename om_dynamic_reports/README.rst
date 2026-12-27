@@ -176,6 +176,9 @@ On screen
   everything.
 * Saved views: keep the filters and columns under a name, open one by default,
   share it with the other users.
+* **Scheduled Reports**: a saved view sent by email every day, week or month, as
+  PDF, Excel or CSV; set up by the administrators (Settings), in the menu under
+  Dynamic Reports or from the saved views of a report.
 * PDF in the layout of the company (A4 landscape), Excel with real numbers,
   dates and foldable groups, and CSV; with the lines unfolded on screen, or all
   of them.
