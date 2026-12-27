@@ -1,6 +1,6 @@
 {
     'name': 'Kitchen Screen for Point of Sale',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Sales/Point of Sale',
     'summary': 'Kitchen, bar and counter screens for the Point of Sale: a card per order, stages with one tap, '
                'live changes and cancellations, works without connection, keyboard and bump bar, speed per day',
