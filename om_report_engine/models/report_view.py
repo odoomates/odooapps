@@ -1,4 +1,5 @@
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
 # what a saved view keeps besides the options the report declares; the dates
 # are kept as the preset only when it is a relative one ("this month" stays
@@ -22,6 +23,11 @@ class OmReportView(models.Model):
     is_default = fields.Boolean("Default", help="Opened when the report is opened.")
     company_id = fields.Many2one('res.company', default=lambda self: self.env.company, required=True,
                                  ondelete='cascade')
+
+    def write(self, vals):
+        if 'report_model' in vals and any(view.report_model != vals['report_model'] for view in self):
+            raise UserError(self.env._("A saved view stays with its report: save a new one."))
+        return super().write(vals)
 
     @api.model
     def _om_clean_options(self, report, options):

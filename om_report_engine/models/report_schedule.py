@@ -3,13 +3,14 @@ import logging
 from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
 
 
 class OmReportSchedule(models.Model):
-    """A saved view of a report sent by email at a regular interval, as a PDF, Excel or CSV file."""
+    """A saved view of a report sent by email at a regular interval, as a PDF, Excel or CSV file.
+    It runs with the rights of its user: only the administrators (Settings) manage them."""
     _name = 'om.report.schedule'
     _description = 'Scheduled Report'
     _order = 'next_date, id'
@@ -40,13 +41,6 @@ class OmReportSchedule(models.Model):
             report = self.env.get(schedule.report_model) if schedule.report_model else None
             schedule.report_name = report._om_report_title() if report is not None \
                 and getattr(report, '_report_name', False) else schedule.report_model
-
-    @api.constrains('user_id')
-    def _check_user_id(self):
-        # a report runs with the rights of its user: only an administrator sends one as someone else
-        if not self.env.user.has_group('base.group_system') and not self.env.su:
-            if any(schedule.user_id != self.env.user for schedule in self):
-                raise ValidationError(self.env._("A scheduled report runs as the user who creates it."))
 
     @api.onchange('view_id')
     def _onchange_view_id(self):
