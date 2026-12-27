@@ -126,7 +126,7 @@ class SignShareVisit(models.Model):
             'email_to': me.email,
             'body_html': body,
             'auto_delete': True,
-        })
+        }).send_after_commit()
         return True
 
     # ------------------------------------------------------------------

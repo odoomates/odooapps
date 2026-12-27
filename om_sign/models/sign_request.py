@@ -313,6 +313,12 @@ class SignRequest(models.Model):
                     'document_filename': self.sign_template_id.document_filename}
         return {}
 
+    def _notify_by_email_render_layout(self, *args, **kwargs):
+        body = super()._notify_by_email_render_layout(*args, **kwargs)
+        for open_url, sign_url in (self.env.context.get('om_sign_email_links') or {}).items():
+            body = body.replace(open_url, sign_url)
+        return body
+
     def _notify_cc_sent(self):
         """ Tell the copy recipients the document is sent for signature, each with their link to follow it. """
         self.ensure_one()
