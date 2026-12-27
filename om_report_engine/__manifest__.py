@@ -1,6 +1,6 @@
 {
     'name': 'Dynamic Report Engine',
-    'version': '19.0.1.1.3',
+    'version': '19.0.1.1.4',
     'category': 'Productivity',
     'summary': 'Engine of the Odoo Mates dynamic reports: build on-screen reports with filters, folding, '
                'drill-down, key figures, charts, saved views sent by email and PDF, Excel and CSV export, '
