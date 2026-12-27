@@ -3,7 +3,7 @@
     'version': '13.0.3.0.0',
     'category': 'Tutorials',
     'summary': 'Odoo 13 Development Tutorials For Beginners',
-    'sequence': '10',
+    'sequence': 10,
     'license': 'AGPL-3',
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
