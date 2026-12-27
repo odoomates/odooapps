@@ -1,4 +1,5 @@
 from odoo.exceptions import UserError
+from odoo.service.model import call_kw
 from odoo.tests import TransactionCase, tagged
 
 
@@ -73,15 +74,36 @@ class TestStudio(TransactionCase):
         self.assertEqual([child['name'] for child in menus['children']], ["Vehicle", "Configuration"])
 
     def test_a_button_waits_for_its_approval(self):
-        manager = self.env.ref('base.group_system')
+        boss, clerk = self.env['res.users'].create([
+            {'name': name, 'login': login, 'group_ids': [(4, self.env.ref('base.group_partner_manager').id)]}
+            for name, login in (("Boss", 'boss_pen'), ("Clerk", 'clerk_pen'))])
         self.studio.studio_approval_save('res.partner', {
-            'button_name': 'action_archive', 'button_type': 'object', 'group_id': manager.id})
+            'button_name': 'action_archive', 'button_type': 'object', 'user_id': boss.id})
         partner = self.env['res.partner'].create({'name': "Approve me"})
         Rule = self.env['om.pen.approval.rule']
-        self.assertTrue(Rule._blocked_action('res.partner', 'action_archive', partner.ids, 'object'))
-        status = Rule.approval_status('res.partner', partner.id, 'action_archive', 'object')
-        user = self.env['res.users'].create({'name': "Clerk", 'login': 'clerk_pen'})
+        rule_id = Rule.approval_status('res.partner', partner.id, 'action_archive', 'object')['rules'][0]['id']
+
+        def archive(user):
+            call_kw(self.env['res.partner'].with_user(user), 'action_archive', [partner.ids], {})
+
         with self.assertRaises(UserError):
-            Rule.with_user(user).approval_decide(status['rules'][0]['id'], partner.id, True)
-        Rule.approval_decide(status['rules'][0]['id'], partner.id, True)
-        self.assertFalse(Rule._blocked_action('res.partner', 'action_archive', partner.ids, 'object'))
+            archive(clerk)
+        with self.assertRaises(UserError):
+            Rule.with_user(clerk).approval_decide(rule_id, partner.id, True)
+        Rule.with_user(boss).approval_decide(rule_id, partner.id, True)
+        with self.assertRaises(UserError, msg="not on one's own approval"):
+            archive(boss)
+        partner.message_post(body="A note changes nothing")
+        archive(clerk)
+        self.assertFalse(partner.active)
+
+        partner.action_unarchive()
+        with self.assertRaises(UserError, msg="an approval counts once"):
+            archive(clerk)
+        Rule.with_user(boss).approval_decide(rule_id, partner.id, True)
+        partner.phone = '123'
+        with self.assertRaises(UserError, msg="the partner changed since"):
+            archive(clerk)
+        self.assertTrue(partner.active)
+        partner.action_archive()
+        self.assertFalse(partner.active, "the code of a flow does not wait")
