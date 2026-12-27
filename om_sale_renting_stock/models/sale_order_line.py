@@ -37,20 +37,28 @@ class SaleOrderLine(models.Model):
         return self.order_id.warehouse_id
 
     def _om_rental_out_lots(self):
-        """Serials picked up and not returned yet."""
+        """Serials and lots picked up and not (completely) returned yet."""
         self.ensure_one()
-        return self.rental_pickedup_lot_ids - self.rental_returned_lot_ids
+        if self.product_id.tracking != 'lot':
+            return self.rental_pickedup_lot_ids - self.rental_returned_lot_ids
+        uom = self.product_id.uom_id
+        return self.rental_pickedup_lot_ids.filtered(
+            lambda lot: uom.compare(self._om_rental_moved_out_qty(lot), 0) > 0)
 
-    def _om_rental_moved_out_qty(self):
-        """Quantity moved to the rental location and not moved back yet, in the product unit."""
+    def _om_rental_moved_out_qty(self, lot=None):
+        """Quantity (of the lot) moved to the rental location and not moved back yet, in the product unit."""
         self.ensure_one()
         rental_location = self._rental_get_warehouse().rental_location_id
         qty = 0.0
         for move in self.rental_move_ids.filtered(lambda m: m.state == 'done'):
+            move_lines = move.move_line_ids
+            if lot:
+                move_lines = move_lines.filtered(lambda ml: ml.lot_id == lot)
+            moved = sum(move_lines.mapped('quantity_product_uom'))
             if move.location_dest_id == rental_location:
-                qty += move.quantity_product_uom
+                qty += moved
             elif move.location_id == rental_location:
-                qty -= move.quantity_product_uom
+                qty -= moved
         return qty
 
     def _om_rental_available_lots(self):
@@ -70,6 +78,6 @@ class SaleOrderLine(models.Model):
             busy_stop = self.product_id._rental_get_busy_stop(self.rental_return_date)
             others = self.product_id._rental_get_booked_lines(
                 self.rental_start_date, busy_stop, exclude_line=self,
-                company=self.company_id or self.order_id.company_id)
+                company=self.company_id or self.order_id.company_id, warehouse=warehouse)
             lots -= others.filtered(lambda line: not line.qty_picked_up).rental_lot_ids
         return lots

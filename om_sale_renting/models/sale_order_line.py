@@ -4,6 +4,8 @@ from datetime import timedelta
 from odoo import api, fields, models
 from odoo.tools.misc import format_amount, format_datetime
 
+from .rental_pricing import elapsed_hours, local_time
+
 RENTAL_LINE_STATUS = [
     ('draft', "Quotation"),
     ('reserved', "Reserved"),
@@ -90,7 +92,7 @@ class SaleOrderLine(models.Model):
             else:
                 line.rental_line_status = 'reserved'
 
-    @api.depends('is_rental', 'product_id', 'rental_start_date', 'rental_return_date')
+    @api.depends('is_rental', 'product_id', 'rental_start_date', 'rental_return_date', 'order_id.user_id')
     def _compute_rental_duration_label(self):
         for line in self:
             line.rental_duration_label = line._om_rental_charged_label() if line.is_rental else False
@@ -141,13 +143,14 @@ class SaleOrderLine(models.Model):
             pricelist=order.pricelist_id, currency=self.currency_id or order.currency_id,
             company=self.company_id or order.company_id or self.env.company,
             date=fields.Date.to_date(order.date_order) if order.date_order else None,
+            tz=order._om_rental_price_tz(),
         )
 
     def _get_display_price(self):
         if self._om_rental_priced():
             price = self._om_rental_best_price()['price']
             if price is not None:
-                return price
+                return self.product_id.uom_id._compute_price(price, self.product_uom_id)
         return super()._get_display_price()
 
     def _om_rental_charged_label(self):
@@ -157,7 +160,8 @@ class SaleOrderLine(models.Model):
         best = self._om_rental_best_price()
         if best['combination']:
             return self.product_id.product_tmpl_id._om_rental_combination_label(best['combination'])
-        return self._om_rental_format_span(self.rental_start_date, self.rental_return_date)
+        return self._om_rental_format_span(
+            self.rental_start_date, self.rental_return_date, self.order_id._om_rental_price_tz())
 
     def _get_rental_pricing_description(self):
         """Short rental pricing note used by the order emails of Sales and eCommerce."""
@@ -170,10 +174,11 @@ class SaleOrderLine(models.Model):
             price=format_amount(self.env, self.price_unit, self.currency_id or self.order_id.currency_id))
 
     @api.model
-    def _om_rental_format_span(self, start, stop):
+    def _om_rental_format_span(self, start, stop, tz=None):
         if not start or not stop or stop <= start:
             return False
-        hours = math.ceil((stop - start).total_seconds() / 3600 - 1e-6)
+        clock = local_time(stop, tz) - local_time(start, tz)
+        hours = math.ceil(clock.total_seconds() / 3600 - 1e-6)
         days, hours = divmod(hours, 24)
         Pricing = self.env['om.rental.pricing']
         parts = []
@@ -331,9 +336,23 @@ class SaleOrderLine(models.Model):
     # Pickup and return
     # ------------------------------------------------------------
 
+    def _om_rental_open_qty(self, mode):
+        """Quantity still to pick up or to return."""
+        self.ensure_one()
+        if mode == 'pickup':
+            return self.product_uom_qty - self.qty_picked_up
+        return self.qty_picked_up - self.qty_returned
+
     def _om_rental_late_hours(self, when=None):
         self.ensure_one()
         when = when or fields.Datetime.now()
         if not self.rental_return_date or when <= self.rental_return_date:
             return 0.0
-        return (when - self.rental_return_date).total_seconds() / 3600
+        real_hours = (when - self.rental_return_date).total_seconds() / 3600
+        if not self.product_id.rental_extra_day_price:
+            return real_hours
+        # late days are those of the clock, a part of a day charged by the hour counts its real hours
+        hours = elapsed_hours(self.rental_return_date, when, self.order_id._om_rental_price_tz())
+        if hours < 24 and self.product_id.rental_extra_hour_price:
+            return min(real_hours, 24.0)
+        return hours

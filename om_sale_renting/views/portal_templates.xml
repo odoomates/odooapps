@@ -8,9 +8,9 @@
         <xpath expr="//td[@name='order_delivery_status']" position="before">
             <td class="text-end" name="order_rental_period">
                 <t t-if="order.is_rental_order and order.rental_start_date">
-                    <span t-field="order.rental_start_date" t-options="{'widget': 'date'}"/>
+                    <span t-field="order.rental_start_date" t-options="{'widget': 'datetime', 'date_only': True, 'tz_name': order._om_rental_price_tz()}"/>
                     -
-                    <span t-field="order.rental_return_date" t-options="{'widget': 'date'}"/>
+                    <span t-field="order.rental_return_date" t-options="{'widget': 'datetime', 'date_only': True, 'tz_name': order._om_rental_price_tz()}"/>
                     <span t-if="order.is_late" class="badge rounded-pill text-bg-danger ms-1">Late</span>
                 </t>
             </td>
@@ -22,9 +22,9 @@
             <t t-if="sale_order.is_rental_order and sale_order.rental_start_date">
                 <span>&#183;</span>
                 <span class="fw-bold">Rental:
-                    <span t-field="sale_order.rental_start_date" t-options='{"widget": "datetime", "hide_seconds": True}'/>
+                    <span t-field="sale_order.rental_start_date" t-options='{"widget": "datetime", "hide_seconds": True, "tz_name": sale_order._om_rental_price_tz()}'/>
                     -
-                    <span t-field="sale_order.rental_return_date" t-options='{"widget": "datetime", "hide_seconds": True}'/>
+                    <span t-field="sale_order.rental_return_date" t-options='{"widget": "datetime", "hide_seconds": True, "tz_name": sale_order._om_rental_price_tz()}'/>
                 </span>
                 <span t-if="sale_order.rental_status" class="badge rounded-pill text-bg-info" t-field="sale_order.rental_status"/>
             </t>
