@@ -1,6 +1,6 @@
 {
     'name': 'Planning - Employees',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Services/Planning',
     'summary': 'Plan employees: working schedules, departments and managers in the planning, '
                'schedules emailed to employees, open shift claims and switches approved by their manager',

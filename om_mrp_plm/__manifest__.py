@@ -1,6 +1,6 @@
 {
     'name': 'Engineering Changes and BoM Revisions',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Supply Chain/Manufacturing',
     'summary': 'Revisions of bills of materials and their operations: proposed changes with approvals, comparison '
                'old / new, effective date, one revision in use at a time, where used through all levels',
