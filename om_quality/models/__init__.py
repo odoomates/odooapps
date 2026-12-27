@@ -1,3 +1,4 @@
+from . import om_quality_document_mixin
 from . import om_quality_team
 from . import om_quality_reason
 from . import om_quality_template
@@ -6,7 +7,6 @@ from . import om_quality_check
 from . import om_quality_measure
 from . import om_quality_alert
 from . import om_quality_action
-from . import om_quality_document_mixin
 from . import om_quality_dashboard
 from . import res_company
 from . import res_config_settings

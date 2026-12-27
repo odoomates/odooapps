@@ -309,6 +309,7 @@ class BankFeedCardSettlement(models.Model):
     def action_confirm(self):
         """ Book the suggested settlements as transfers between the bank and the card journals """
         self.env['bank.feed.connection']._check_manager()
+        self.check_access('write')
         for settlement in self.sudo():
             settlement._book()
         return True
@@ -316,6 +317,7 @@ class BankFeedCardSettlement(models.Model):
     def action_dismiss(self):
         """ Not a settlement: forget the suggestion or the notice, the debit is not suggested again """
         self.env['bank.feed.connection']._check_manager()
+        self.check_access('write')
         for settlement in self.sudo():
             if settlement.state == 'done':
                 raise UserError(self.env._('Undo the booked settlement %s instead.', settlement.display_name))
@@ -326,6 +328,7 @@ class BankFeedCardSettlement(models.Model):
         """ Undo a booked settlement: both statement lines go back to the suspense account, the line created on
         the card journal is removed """
         self.env['bank.feed.connection']._check_manager()
+        self.check_access('write')
         for settlement in self.sudo().filtered(lambda settlement: settlement.state == 'done'):
             card_line = settlement.card_line_id
             (settlement.bank_line_id | card_line).action_undo_reconciliation()

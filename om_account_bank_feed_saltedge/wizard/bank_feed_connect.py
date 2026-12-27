@@ -17,14 +17,15 @@ SALTEDGE_PAGES = {
 class BankFeedConnectWizard(models.TransientModel):
     _inherit = 'bank.feed.connect.wizard'
 
-    saltedge_app_id = fields.Char(related='company_id.saltedge_app_id', readonly=False,
+    # read with the rights of the user: the keys of the companies they reach only
+    saltedge_app_id = fields.Char(related='company_id.saltedge_app_id', readonly=False, related_sudo=False,
                                   groups=SALTEDGE_CREDENTIAL_GROUPS)
-    saltedge_secret = fields.Char(related='company_id.saltedge_secret', readonly=False,
+    saltedge_secret = fields.Char(related='company_id.saltedge_secret', readonly=False, related_sudo=False,
                                   groups=SALTEDGE_CREDENTIAL_GROUPS)
     saltedge_private_key = fields.Char(related='company_id.saltedge_private_key', readonly=False,
-                                       groups=SALTEDGE_CREDENTIAL_GROUPS)
+                                       related_sudo=False, groups=SALTEDGE_CREDENTIAL_GROUPS)
     saltedge_include_fake = fields.Boolean(related='company_id.saltedge_include_fake', readonly=False,
-                                           groups=SALTEDGE_CREDENTIAL_GROUPS)
+                                           related_sudo=False, groups=SALTEDGE_CREDENTIAL_GROUPS)
     saltedge_check = fields.Html(readonly=True, sanitize=False)
     saltedge_link_product = fields.Char(compute='_compute_saltedge_links')
     saltedge_link_partner_program = fields.Char(compute='_compute_saltedge_links')

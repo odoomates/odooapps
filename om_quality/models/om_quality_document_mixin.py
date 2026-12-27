@@ -1,5 +1,52 @@
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.fields import Domain
+
+
+class OmQualityLinkMixin(models.AbstractModel):
+    """ A record about a document, whose name it shows: linked to a document its user reads. """
+    _name = 'om.quality.link.mixin'
+    _description = 'Linked to a Document'
+
+    def _can_link(self, document):
+        """ Whether the user links these records to `document`: they read it, or another check or non-conformance
+        of it already, e.g. the check they do again. """
+        return document.has_access('read') or any(self.env[model].search_count([
+            ('res_model', '=', document._name), ('res_id', '=', document.id),
+        ], limit=1) for model in ('om.quality.check', 'om.quality.alert'))
+
+    def _check_link(self, res_model, res_id):
+        """ Checked before the records are saved: a link made by the same call does not count. """
+        if res_model and res_id and res_model in self.env:
+            document = self.env[res_model].browse(res_id).exists()
+            if document and not self._can_link(document):
+                document.check_access('read')
+
+    def _linked_document_name(self):
+        """ :return: the name of the document, on a form not saved yet when the user may link it """
+        self.ensure_one()
+        document, saved = self._get_document(), self._origin
+        if not document:
+            return False
+        if not self.id and (saved.res_model, saved.res_id) != (self.res_model, self.res_id) \
+                and not self.sudo(False)._can_link(document.sudo(False)):
+            return False
+        return document.sudo().display_name
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if not self.env.su:
+            defaults = self.default_get(['res_model', 'res_id'])
+            for link in {(values.get('res_model'), values.get('res_id'))
+                         for values in ({**defaults, **vals} for vals in vals_list)}:
+                self._check_link(*link)
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if not self.env.su and {'res_model', 'res_id'} & set(vals):
+            for link in {(vals.get('res_model', record.res_model), vals.get('res_id', record.res_id))
+                         for record in self}:
+                self._check_link(*link)
+        return super().write(vals)
 
 
 class OmQualityDocumentMixin(models.AbstractModel):

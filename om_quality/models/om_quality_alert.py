@@ -12,7 +12,7 @@ ALERT_PRIORITY = [
 class OmQualityAlert(models.Model):
     _name = 'om.quality.alert'
     _description = 'Non-conformance'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['mail.thread', 'mail.activity.mixin', 'om.quality.link.mixin']
     _order = 'priority desc, id desc'
     _check_company_auto = True
     _rec_names_search = ['name', 'number']
@@ -82,8 +82,7 @@ class OmQualityAlert(models.Model):
     @api.depends('res_model', 'res_id')
     def _compute_document_name(self):
         for alert in self:
-            document = alert._get_document()
-            alert.document_name = document.sudo().display_name if document else False
+            alert.document_name = alert._linked_document_name()
 
     @api.depends('team_id')
     def _compute_stage_id(self):

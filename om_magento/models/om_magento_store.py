@@ -961,6 +961,7 @@ class OmMagentoStore(models.Model):
         return None
 
     def action_mag_new_webhook_secret(self):
+        self.check_access('write')
         for store in self:
             store.sudo().webhook_secret = secrets.token_urlsafe(32)
         return True

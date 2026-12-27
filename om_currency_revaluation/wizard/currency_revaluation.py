@@ -1,7 +1,7 @@
 from dateutil.relativedelta import relativedelta
 
-from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo import SUPERUSER_ID, _, api, fields, models
+from odoo.exceptions import AccessError, UserError
 from odoo.tools import SQL, format_list
 from odoo.tools.misc import format_date
 
@@ -97,6 +97,9 @@ class CurrencyRevaluation(models.TransientModel):
         if not self.date or not self.company_id:
             return []
         company = self.company_id
+        # the journal items are read as superuser
+        if self.env.uid != SUPERUSER_ID and company not in self.env.user.company_ids:
+            raise AccessError(self.env._("You cannot revalue the accounts of another company."))
         company_currency = self.company_currency_id
         lines = self.env['account.move.line'].sudo().search(self._revaluation_domain())
         groups = {}

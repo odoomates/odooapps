@@ -19,7 +19,7 @@ CHECK_STATES = [
 class OmQualityCheck(models.Model):
     _name = 'om.quality.check'
     _description = 'Quality Check'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['mail.thread', 'mail.activity.mixin', 'om.quality.link.mixin']
     _order = 'id desc'
     _check_company_auto = True
 
@@ -111,8 +111,7 @@ class OmQualityCheck(models.Model):
     @api.depends('res_model', 'res_id')
     def _compute_document_name(self):
         for check in self:
-            document = check._get_document()
-            check.document_name = document.sudo().display_name if document else False
+            check.document_name = check._linked_document_name()
 
     @api.model
     def _selection_document_model(self):
