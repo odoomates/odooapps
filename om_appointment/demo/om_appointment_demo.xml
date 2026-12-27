@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <record id="group_appointment_user" model="res.groups">
+        <field name="user_ids" eval="[Command.link(ref('base.user_demo'))]"/>
+    </record>
+
+    <record id="resource_room_1" model="om.appointment.resource">
+        <field name="name">Blue Room</field>
+        <field name="capacity">6</field>
+        <field name="description">Second floor, screen and whiteboard</field>
+    </record>
+    <record id="resource_room_2" model="om.appointment.resource">
+        <field name="name">Garden Room</field>
+        <field name="capacity">12</field>
+        <field name="description">Ground floor, projector and daylight</field>
+    </record>
+    <record id="resource_class" model="om.appointment.resource">
+        <field name="name">Workshop</field>
+        <field name="capacity">8</field>
+    </record>
+
+    <record id="type_consultation" model="om.appointment.type">
+        <field name="name">First Consultation</field>
+        <field name="sequence">1</field>
+        <field name="color">4</field>
+        <field name="duration">0.5</field>
+        <field name="location_type">online</field>
+        <field name="user_id" ref="base.user_admin"/>
+        <field name="user_ids" eval="[Command.set([ref('base.user_admin'), ref('base.user_demo')])]"/>
+        <field name="tz">Europe/Brussels</field>
+        <field name="buffer_after">15</field>
+        <field name="description" type="html"><p>Tell us about your project and get a first answer to your questions. Free of charge.</p></field>
+        <field name="confirmation_message" type="html"><p>Please test your camera and microphone before the call.</p></field>
+        <field name="is_published" eval="True"/>
+    </record>
+    <record id="question_topic" model="om.appointment.question">
+        <field name="type_id" ref="type_consultation"/>
+        <field name="name">What is it about?</field>
+        <field name="question_type">select</field>
+        <field name="choices">A new project
+An existing project
+Something else</field>
+        <field name="required" eval="True"/>
+    </record>
+    <record id="question_details" model="om.appointment.question">
+        <field name="type_id" ref="type_consultation"/>
+        <field name="name">Tell us more</field>
+        <field name="question_type">text</field>
+        <field name="sequence">20</field>
+    </record>
+
+    <record id="type_call" model="om.appointment.type">
+        <field name="name">Call Back</field>
+        <field name="sequence">2</field>
+        <field name="color">2</field>
+        <field name="duration">0.25</field>
+        <field name="slot_step">15</field>
+        <field name="location_type">phone</field>
+        <field name="assign_method">auto</field>
+        <field name="user_id" ref="base.user_admin"/>
+        <field name="user_ids" eval="[Command.set([ref('base.user_admin'), ref('base.user_demo')])]"/>
+        <field name="tz">Europe/Brussels</field>
+        <field name="is_published" eval="True"/>
+    </record>
+
+    <record id="type_room" model="om.appointment.type">
+        <field name="name">Meeting Room</field>
+        <field name="sequence">3</field>
+        <field name="color">10</field>
+        <field name="duration">2</field>
+        <field name="location_type">address</field>
+        <field name="location_id" ref="base.main_partner"/>
+        <field name="book_with">resource</field>
+        <field name="user_id" ref="base.user_admin"/>
+        <field name="resource_ids" eval="[Command.set([ref('resource_room_1'), ref('resource_room_2')])]"/>
+        <field name="ask_seats" eval="True"/>
+        <field name="max_seats">12</field>
+        <field name="buffer_after">30</field>
+        <field name="needs_approval" eval="True"/>
+        <field name="tz">Europe/Brussels</field>
+        <field name="is_published" eval="True"/>
+    </record>
+
+    <record id="type_class" model="om.appointment.type">
+        <field name="name">Pottery Class</field>
+        <field name="sequence">4</field>
+        <field name="color">3</field>
+        <field name="duration">1.5</field>
+        <field name="slot_step">90</field>
+        <field name="location_type">address</field>
+        <field name="location_id" ref="base.main_partner"/>
+        <field name="book_with">resource</field>
+        <field name="user_id" ref="base.user_admin"/>
+        <field name="resource_ids" eval="[Command.set([ref('resource_class')])]"/>
+        <field name="share_slots" eval="True"/>
+        <field name="ask_seats" eval="True"/>
+        <field name="max_seats">4</field>
+        <field name="tz">Europe/Brussels</field>
+        <field name="is_published" eval="True"/>
+    </record>
+
+</odoo>
