@@ -9,7 +9,7 @@ The Follow-ups and Cash Forecast dashboard of the Finance section: the overdue r
 payables, the receipts and payments due in the next six months, the overdue balance by follow-up level and
 the cash forecast items.
     """,
-    'sequence': '1',
+    'sequence': 1,
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'license': 'LGPL-3',
