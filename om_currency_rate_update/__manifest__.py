@@ -11,7 +11,7 @@ official rates of a central bank (36 countries, among them the United Kingdom, S
 Arabia, the UAE, Turkey, Poland, Brazil, Canada, Australia and Singapore), with a backup source for the currencies the
 main one does not quote.
     """,
-    'sequence': '1',
+    'sequence': 1,
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'license': 'LGPL-3',
