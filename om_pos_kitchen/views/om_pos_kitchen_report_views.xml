@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_pos_kitchen_report_view_pivot" model="ir.ui.view">
+        <field name="name">om.pos.kitchen.report.pivot</field>
+        <field name="model">om.pos.kitchen.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Kitchen Speed" sample="1">
+                <field name="ready_date" type="row" interval="day"/>
+                <field name="quantity" type="measure"/>
+                <field name="minutes" type="measure"/>
+                <field name="slowest" type="measure"/>
+                <field name="late" type="measure" widget="percentage"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="om_pos_kitchen_report_view_graph" model="ir.ui.view">
+        <field name="name">om.pos.kitchen.report.graph</field>
+        <field name="model">om.pos.kitchen.report</field>
+        <field name="arch" type="xml">
+            <graph string="Kitchen Speed" type="bar" sample="1">
+                <field name="ready_date" interval="day"/>
+                <field name="minutes" type="measure"/>
+                <field name="late" widget="percentage"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="om_pos_kitchen_report_view_list" model="ir.ui.view">
+        <field name="name">om.pos.kitchen.report.list</field>
+        <field name="model">om.pos.kitchen.report</field>
+        <field name="arch" type="xml">
+            <list string="Kitchen Speed">
+                <field name="ready_date"/>
+                <field name="screen_id"/>
+                <field name="ticket_id"/>
+                <field name="product_id"/>
+                <field name="quantity" sum="Dishes"/>
+                <field name="minutes" avg="Average"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_pos_kitchen_report_view_search" model="ir.ui.view">
+        <field name="name">om.pos.kitchen.report.search</field>
+        <field name="model">om.pos.kitchen.report</field>
+        <field name="arch" type="xml">
+            <search string="Kitchen Speed">
+                <field name="screen_id"/>
+                <field name="product_id"/>
+                <field name="category_id"/>
+                <filter name="late" string="Late" domain="[('late', '=', 1)]"/>
+                <separator/>
+                <filter name="ready_date" string="Ready On" date="ready_date"/>
+                <group>
+                    <filter name="group_day" string="Day" context="{'group_by': 'ready_date:day'}"/>
+                    <filter name="group_hour" string="Hour of the Day" context="{'group_by': 'hour'}"/>
+                    <filter name="group_screen" string="Screen" context="{'group_by': 'screen_id'}"/>
+                    <filter name="group_config" string="Point of Sale" context="{'group_by': 'config_id'}"/>
+                    <filter name="group_category" string="Category" context="{'group_by': 'category_id'}"/>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_pos_kitchen_report" model="ir.actions.act_window">
+        <field name="name">Kitchen Speed</field>
+        <field name="res_model">om.pos.kitchen.report</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No dish was ready yet</p>
+            <p>The time is measured from the moment a dish was sent until it was ready on its kitchen screen.</p>
+        </field>
+    </record>
+
+    <record id="om_pos_kitchen_stage_report_view_pivot" model="ir.ui.view">
+        <field name="name">om.pos.kitchen.stage.report.pivot</field>
+        <field name="model">om.pos.kitchen.stage.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Kitchen Speed by Stage" sample="1">
+                <field name="ready_date" type="row" interval="day"/>
+                <field name="stage_id" type="col"/>
+                <field name="minutes" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="om_pos_kitchen_stage_report_view_graph" model="ir.ui.view">
+        <field name="name">om.pos.kitchen.stage.report.graph</field>
+        <field name="model">om.pos.kitchen.stage.report</field>
+        <field name="arch" type="xml">
+            <graph string="Kitchen Speed by Stage" type="bar" stacked="1" sample="1">
+                <field name="ready_date" interval="day"/>
+                <field name="stage_id"/>
+                <field name="minutes" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="om_pos_kitchen_stage_report_view_search" model="ir.ui.view">
+        <field name="name">om.pos.kitchen.stage.report.search</field>
+        <field name="model">om.pos.kitchen.stage.report</field>
+        <field name="arch" type="xml">
+            <search string="Kitchen Speed by Stage">
+                <field name="screen_id"/>
+                <field name="product_id"/>
+                <field name="stage_id"/>
+                <filter name="ready_date" string="Ready On" date="ready_date"/>
+                <group>
+                    <filter name="group_day" string="Day" context="{'group_by': 'ready_date:day'}"/>
+                    <filter name="group_screen" string="Screen" context="{'group_by': 'screen_id'}"/>
+                    <filter name="group_stage" string="Stage" context="{'group_by': 'stage_id'}"/>
+                    <filter name="group_category" string="Category" context="{'group_by': 'category_id'}"/>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_pos_kitchen_stage_report" model="ir.actions.act_window">
+        <field name="name">Kitchen Speed by Stage</field>
+        <field name="res_model">om.pos.kitchen.stage.report</field>
+        <field name="view_mode">pivot,graph</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No dish was ready yet</p>
+            <p>The minutes the dishes spent in each stage of their kitchen screen.</p>
+        </field>
+    </record>
+</odoo>

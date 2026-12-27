@@ -1,4 +1,4 @@
-from collections import defaultdict
+from datetime import UTC, datetime, time, timedelta
 from uuid import uuid4
 
 from odoo import api, fields, models
@@ -7,7 +7,20 @@ from odoo.fields import Domain
 from odoo.tools import SQL
 
 RECENT_LIMIT = 30
+PRODUCT_LIMIT = 50
 OLD_HOURS = 12
+# the values of KeyboardEvent.key
+DEFAULT_KEYS = {
+    'next_card': 'ArrowRight',
+    'previous_card': 'ArrowLeft',
+    'next_dish': 'ArrowDown',
+    'previous_dish': 'ArrowUp',
+    'next_stage': 'Enter',
+    'undo': 'Backspace',
+    'recall': 'r',
+    'summary': 'd',
+    'help': '?',
+}
 
 
 class OmPosKitchenScreen(models.Model):
@@ -36,6 +49,15 @@ class OmPosKitchenScreen(models.Model):
     notify_pos = fields.Boolean(
         string="Ready Message", default=True,
         help="Tell the Point of Sale when dishes reach a stage marked as ready.")
+    key_next_card = fields.Char(string="Next Order", help="Empty: arrow right.")
+    key_previous_card = fields.Char(string="Previous Order", help="Empty: arrow left.")
+    key_next_dish = fields.Char(string="Next Dish", help="Empty: arrow down.")
+    key_previous_dish = fields.Char(string="Previous Dish", help="Empty: arrow up.")
+    key_next_stage = fields.Char(string="Next Stage", help="Empty: Enter.")
+    key_undo = fields.Char(string="Undo", help="Empty: Backspace.")
+    key_recall = fields.Char(string="Bring Back Last Order", help="Empty: R.")
+    key_summary = fields.Char(string="Dishes to Make", help="Empty: D.")
+    key_help = fields.Char(string="Show the Keys", help="Empty: ?")
     access_token = fields.Char(
         copy=False, readonly=True, groups='base.group_system', default=lambda self: str(uuid4()))
     open_ticket_count = fields.Integer(string="Open Orders", compute='_compute_open_ticket_count')
@@ -82,9 +104,26 @@ class OmPosKitchenScreen(models.Model):
             if screen.config_ids.company_id - screen.company_id:
                 raise ValidationError(self.env._("The Points of Sale of %s belong to another company.", screen.name))
 
+    @api.constrains(*(f'key_{action}' for action in DEFAULT_KEYS))
+    def _check_keys(self):
+        for screen in self:
+            used = {}
+            for action, key in screen._keys().items():
+                other = used.setdefault(key.lower(), action)
+                if other != action:
+                    raise ValidationError(self.env._(
+                        "The key %(key)s is used for %(action)s and for %(other)s.", key=key,
+                        action=self._fields[f'key_{action}']._description_string(self.env),
+                        other=self._fields[f'key_{other}']._description_string(self.env)))
+
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
+
+    def _keys(self):
+        """ The key of each action of the keyboard or bump bar. """
+        self.ensure_one()
+        return {action: self[f'key_{action}'] or default for action, default in DEFAULT_KEYS.items()}
 
     def _shown_category_ids(self):
         """ The categories of the screen with their subcategories; None when all are shown. """
@@ -154,12 +193,14 @@ class OmPosKitchenScreen(models.Model):
                 'warning_minutes': screen.warning_minutes,
                 'late_minutes': screen.late_minutes,
                 'configs': screen.config_ids.mapped('name'),
+                'keys': screen._keys(),
                 'stages': [
                     {'id': stage.id, 'name': stage.name, 'is_ready': stage.is_ready} for stage in screen.stage_ids
                 ],
             },
             'tickets': tickets._kitchen_data(),
             'old_tickets': len(tickets._filtered_old()),
+            'user_id': self.env.uid,
             'now': self._now(),
         }
 
@@ -204,34 +245,41 @@ class OmPosKitchenScreen(models.Model):
             user saw is left alone: somebody else moved it first.
         """
         screen = self._check_kitchen()
+        tickets, skipped = screen._move_lines(moves, fields.Datetime.now())
+        data = self.get_tickets(tickets.ids)
+        data['skipped'] = len(skipped)
+        return data
+
+    def _move_lines(self, moves, moment, seen_highlights=None):
+        """ :param moment: when the cook tapped
+            :param seen_highlights: the dishes the cook saw as new or changed; None when it is not known
+            :return: the cards of these dishes, and {dish: why it was left alone} """
+        self.ensure_one()
         moves = {int(line_id): (seen, new) for line_id, seen, new in moves}
-        stages = {stage.id: stage for stage in screen.stage_ids}
-        last_stage = screen.stage_ids[-1:]
-        by_stage = defaultdict(self.env['om.pos.kitchen.line'].sudo)
-        skipped = 0
-        lines = screen._lock_lines(moves)
+        stages = {stage.id: stage for stage in self.stage_ids}
+        lines = self._lock_lines(moves)
+        skipped = dict.fromkeys(moves.keys() - set(lines.ids), 'cancelled')
+        ready = lines.browse()
+        moved = False
         for line in lines:
             seen, new = moves[line.id]
-            if line.stage_id.id != seen or new not in stages or line.quantity <= 0:
-                skipped += 1
+            if line.quantity <= 0:
+                skipped[line.id] = 'cancelled'
+            elif line.stage_id.id != seen or new not in stages:
+                skipped[line.id] = 'changed'
             elif seen != new:
-                by_stage[new] |= line
-        now = fields.Datetime.now()
-        ready = self.env['om.pos.kitchen.line'].sudo()
-        for stage_id, stage_lines in by_stage.items():
-            stage = stages[stage_id]
-            if stage.is_ready:
-                # coming back from a later stage is a correction, not news for the waiter
-                ready |= stage_lines.filtered(lambda line, stage=stage: line.stage_id._is_before(stage))
-            stage_lines.write({
-                'stage_id': stage.id, 'stage_date': now, 'done': stage == last_stage, 'highlight': False,
-            })
+                stage = stages[new]
+                if stage.is_ready and line.stage_id._is_before(stage):
+                    # coming back from a later stage is a correction, not news for the waiter
+                    ready |= line
+                # a change that came after the tap was not seen yet
+                line._set_stage(
+                    stage, moment, keep_highlight=seen_highlights is not None and line.id not in seen_highlights)
+                moved = True
         tickets = lines.ticket_id
-        if by_stage:
-            tickets._kitchen_changed(ready_lines=ready if screen.notify_pos else None)
-        data = self.get_tickets(tickets.ids)
-        data['skipped'] = skipped
-        return data
+        if moved:
+            tickets._kitchen_changed(ready_lines=ready if self.notify_pos else None)
+        return tickets, skipped
 
     def acknowledge(self, line_ids):
         """ The kitchen has seen what was cancelled, reduced or changed. """
@@ -242,6 +290,52 @@ class OmPosKitchenScreen(models.Model):
         tickets._kitchen_changed()
         return self.get_tickets(tickets.ids)
 
+    def _acknowledge_seen(self, seen, seen_highlights):
+        """ :param seen: {dish: cancelled quantity the cook saw}. What was cancelled since then stays shown. """
+        self.ensure_one()
+        lines = self._lock_lines(seen)
+        for line in lines:
+            left = max(line.cancelled - seen[line.id], 0)
+            line.write({
+                'cancelled': left,
+                'highlight': line.highlight and (bool(left) or line.id not in seen_highlights),
+            })
+        lines.ticket_id._kitchen_changed()
+        return lines.ticket_id
+
+    def send_tap(self, tap):
+        """ One tap of a tablet, maybe made while it had no connection. The same tap can be sent again: it has an
+        effect once, and gets the same answer.
+
+        :param tap: `uuid`; `user_id`, who tapped: a tap is never received in the name of somebody else; `ago`, the
+            seconds since the tap; `highlighted`, the dishes seen as new or changed; and either `moves`, like
+            `move_lines`, or `seen`, a list of (dish, cancelled quantity seen).
+        :return: the cards that changed, and in `skipped` why dishes were left alone, by dish
+        """
+        if tap.get('user_id', self.env.uid) != self.env.uid:
+            return {'other_user': True}
+        screen = self._check_kitchen()
+        received = self.env['om.pos.kitchen.tap'].sudo()._receive(str(tap['uuid']))
+        moves, seen = tap.get('moves') or [], tap.get('seen') or []
+        if not received:
+            known = received.search([('name', '=', str(tap['uuid']))])
+            line_ids = [int(line_id) for line_id, *_values in moves + seen]
+            lines = self.env['om.pos.kitchen.line'].sudo().search(
+                [('screen_id', '=', screen.id), ('id', 'in', line_ids)])
+            return {**self.get_tickets(lines.ticket_id.ids), 'skipped': known.skipped or {}}
+        ago = min(max(float(tap.get('ago') or 0), 0), OLD_HOURS * 3600)
+        highlighted = {int(line_id) for line_id in tap.get('highlighted') or []}
+        skipped = {}
+        if moves:
+            tickets, skipped = screen._move_lines(
+                moves, fields.Datetime.now() - timedelta(seconds=int(ago)), seen_highlights=highlighted)
+        else:
+            tickets = screen._acknowledge_seen(
+                {int(line_id): float(cancelled) for line_id, cancelled in seen}, highlighted)
+        if skipped:
+            received.skipped = {str(line_id): reason for line_id, reason in skipped.items()}
+        return {**self.get_tickets(tickets.ids), 'skipped': received.skipped or {}}
+
     def finish_old(self):
         """ Clear the cards that were forgotten, such as those of the day before. """
         screen = self._check_kitchen()
@@ -249,6 +343,90 @@ class OmPosKitchenScreen(models.Model):
             [('screen_id', '=', screen.id), ('is_open', '=', True)])._filtered_old()
         tickets._finish()
         return self.get_board()
+
+    # ------------------------------------------------------------------
+    # Screen: speed of a day
+    # ------------------------------------------------------------------
+
+    def get_statistics(self, day=False):
+        """ How fast the kitchen was on a day, in the time zone of the user, and on the day before. """
+        screen = self._check_kitchen()
+        self.env['om.pos.kitchen.line'].flush_model()
+        today = fields.Date.context_today(self)
+        day = min(fields.Date.to_date(day) or today, today)
+        start, end = screen._day_bounds(day)
+        dishes = SQL(
+            """ FROM om_pos_kitchen_line line
+               WHERE line.screen_id = %(screen)s AND line.quantity > 0
+                 AND line.ready_date >= %(start)s AND line.ready_date < %(end)s """,
+            screen=screen.id, start=start, end=end)
+        hour = SQL(
+            "EXTRACT(HOUR FROM line.ready_date AT TIME ZONE 'UTC' AT TIME ZONE %s)::int", str(self.env.tz))
+        measures = SQL(
+            """ SUM(line.quantity) AS dishes, COALESCE(SUM(line.quantity) FILTER (WHERE line.is_late), 0) AS late,
+                AVG(line.ready_minutes) FILTER (WHERE line.is_timed) AS average,
+                PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY line.ready_minutes)
+                    FILTER (WHERE line.is_timed) AS slowest """)
+        stage_minutes = dict(self.env.execute_query(SQL(
+            """ SELECT minutes.key::int, AVG(minutes.value::float)
+                  FROM (SELECT line.stage_minutes %s AND line.is_timed) line,
+                       jsonb_each_text(line.stage_minutes) minutes
+              GROUP BY minutes.key """, dishes)))
+        return {
+            'day': fields.Date.to_string(day),
+            'today': fields.Date.to_string(today),
+            'totals': screen._speed_totals(day),
+            'previous': screen._speed_totals(day - timedelta(days=1)),
+            'hours': self.env.execute_query_dict(SQL(
+                "SELECT %s AS hour, %s %s GROUP BY 1 ORDER BY 1", hour, measures, dishes)),
+            'products': self.env.execute_query_dict(SQL(
+                "SELECT line.product_id AS id, MAX(line.name) AS name, %s %s "
+                "GROUP BY line.product_id, CASE WHEN line.product_id IS NULL THEN line.name END "
+                "ORDER BY dishes DESC, name LIMIT %s", measures, dishes, PRODUCT_LIMIT)),
+            'stages': [
+                {'id': stage.id, 'name': stage.name, 'average': stage_minutes[stage.id]}
+                for stage in screen.stage_ids if stage.id in stage_minutes
+            ],
+        }
+
+    def _day_bounds(self, day):
+        """ The start and the end of a day of the user, in UTC. """
+        return tuple(
+            datetime.combine(date, time.min, tzinfo=self.env.tz).astimezone(UTC).replace(tzinfo=None)
+            for date in (day, day + timedelta(days=1)))
+
+    def _speed_totals(self, day):
+        """ A card is done with its last dish, and as slow as its slowest one. """
+        self.ensure_one()
+        start, end = self._day_bounds(day)
+        [totals] = self.env.execute_query_dict(SQL(
+            """ WITH cards AS (
+                    SELECT MAX(line.ready_date) AS ready_date, BOOL_OR(line.is_late) AS late,
+                           MAX(line.ready_minutes) FILTER (WHERE line.is_timed) AS minutes
+                      FROM om_pos_kitchen_line line
+                     WHERE line.quantity > 0 AND line.ticket_id IN (
+                               SELECT ticket_id FROM om_pos_kitchen_line
+                                WHERE screen_id = %(screen)s AND ready_date >= %(start)s AND ready_date < %(end)s)
+                  GROUP BY line.ticket_id
+                    HAVING BOOL_AND(line.ready_date IS NOT NULL OR COALESCE(line.done, FALSE))
+                ), orders AS (
+                    SELECT COUNT(*) AS orders, COUNT(*) FILTER (WHERE late) AS late_orders,
+                           AVG(minutes) AS order_average,
+                           PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY minutes) AS order_slowest
+                      FROM cards
+                     WHERE ready_date >= %(start)s AND ready_date < %(end)s
+                ), dishes AS (
+                    SELECT COALESCE(SUM(quantity), 0) AS dishes,
+                           COALESCE(SUM(quantity) FILTER (WHERE is_late), 0) AS late_dishes,
+                           AVG(ready_minutes) FILTER (WHERE is_timed) AS dish_average,
+                           PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY ready_minutes)
+                               FILTER (WHERE is_timed) AS dish_slowest
+                      FROM om_pos_kitchen_line
+                     WHERE screen_id = %(screen)s AND quantity > 0
+                           AND ready_date >= %(start)s AND ready_date < %(end)s
+                )
+                SELECT * FROM orders, dishes """, screen=self.id, start=start, end=end))
+        return totals
 
     def action_open_screen(self):
         self.ensure_one()

@@ -3,7 +3,7 @@
     'version': '20.0.1.0.0',
     'category': 'Sales/Point of Sale',
     'summary': 'Kitchen, bar and counter screens for the Point of Sale: a card per order, stages with one tap, '
-               'live changes and cancellations, late orders in red, dishes to make, ready message to the waiter',
+               'live changes and cancellations, works without connection, keyboard and bump bar, speed per day',
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
@@ -13,6 +13,7 @@
         'security/om_pos_kitchen_groups.xml',
         'security/ir.access.csv',
         'views/om_pos_kitchen_screen_views.xml',
+        'views/om_pos_kitchen_report_views.xml',
         'views/om_pos_kitchen_menus.xml',
     ],
     'assets': {

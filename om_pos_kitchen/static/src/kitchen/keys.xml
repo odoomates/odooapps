@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="om_pos_kitchen.KeyField">
+        <span t-if="this.props.readonly" t-out="this.value or this.props.placeholder"/>
+        <div t-else="" class="d-flex align-items-center">
+            <input type="text" class="o_input" autocomplete="off" t-att-id="this.props.id" t-att-value="this.value" readonly="readonly"
+                   t-att-placeholder="this.props.placeholder" t-on-keydown="(ev) => this.onKeydown(ev)"/>
+            <button t-if="this.value" type="button" class="btn btn-link p-0" title="Use the standard key" aria-label="Use the standard key"
+                    t-on-click="() => this.clear()">
+                <i class="oi" data-icon="close"/>
+            </button>
+        </div>
+    </t>
+</templates>
