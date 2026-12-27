@@ -43,6 +43,24 @@ class OmWhatsappComposer(models.TransientModel):
     recipient_valid_count = fields.Integer(compute='_compute_recipient_counts')
     recipient_invalid_count = fields.Integer(compute='_compute_recipient_counts')
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        composers = super().create(vals_list)
+        composers._check_records_access()
+        return composers
+
+    def write(self, vals):
+        result = super().write(vals)
+        if {'res_model', 'res_ids', 'template_id'} & set(vals):
+            self._check_records_access()
+        return result
+
+    def onchange(self, values, field_names, fields_spec):
+        names = [name for name in ('res_model', 'res_ids', 'template_id') if name not in values]
+        defaults = {} if field_names else self.default_get(names)
+        self.new({**defaults, **values}, origin=self)._check_records_access()
+        return super().onchange(values, field_names, fields_spec)
+
     @api.depends('res_ids')
     def _compute_res_count(self):
         for composer in self:
@@ -97,6 +115,17 @@ class OmWhatsappComposer(models.TransientModel):
         if not self.res_model or self.res_model not in self.env:
             return self.env['res.partner']
         return self.env[self.res_model].browse(self._get_res_ids()).exists()
+
+    def _check_records_access(self):
+        """ The composer shows the customer of the documents, and the text of
+        the template filled in from the documents of its kind: who writes the
+        message must be able to read them. """
+        for composer in self:
+            composer._get_records().check_access('read')
+            template = composer.template_id._origin
+            template.check_access('read')
+            if template and template.model != composer.res_model:
+                self.env[template.model].browse(composer._get_res_ids()).exists().check_access('read')
 
     # ------------------------------------------------------------
     # SENDING
