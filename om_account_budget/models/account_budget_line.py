@@ -97,6 +97,14 @@ class AccountBudgetLine(models.Model):
         return ('journal', accounts, *period)
 
     @api.model
+    def _get_ledger_domain(self):
+        """ The items of the statutory ledger: those of the journals without a ledger. Empty when no journal has
+        one. """
+        journals = self.env['account.journal'].sudo().with_context(active_test=False).search(
+            [('journal_group_id', '!=', False)])
+        return [('journal_id', 'not in', journals.ids)] if journals else []
+
+    @api.model
     def _get_practical_amount_domain(self, key):
         """ The items the actual amounts of the lines with this key are counted from; the analytic accounts of the
         lines are left to the caller.
@@ -110,6 +118,7 @@ class AccountBudgetLine(models.Model):
                 ('date', '>=', date_from),
                 ('date', '<=', date_to),
                 ('company_id', 'in', [company_id, False]),
+                *self._get_ledger_domain(),
             ]
             if accounts:
                 domain.append(('general_account_id', 'in', list(accounts)))
@@ -128,6 +137,7 @@ class AccountBudgetLine(models.Model):
             ('date', '<=', date_to),
             ('company_id', '=', company_id),
             ('parent_state', '=', 'posted'),
+            *self._get_ledger_domain(),
         ]
 
     def _get_practical_items(self):
@@ -464,6 +474,7 @@ class AccountBudgetLine(models.Model):
                                 ('date', '<=', self.date_to),
                                 ('company_id', '=', self.company_id.id),
                                 ('parent_state', '=', 'posted')]
+        action['domain'] += self._get_ledger_domain()
         return action
 
     def _get_period_chunks(self, period_months):
