@@ -171,6 +171,12 @@ msgstr ""
 "%s cambio(s) eliminado(s) del borrador. Publique la vista para aplicar."
 
 #. module: om_pen
+#. odoo-javascript
+#: code:addons/om_pen/static/src/approval_action.js:0
+msgid "%s has been asked."
+msgstr "Se le ha pedido a %s."
+
+#. module: om_pen
 #. odoo-python
 #: code:addons/om_pen/models/om_pen_view.py:0
 msgid "%s has no currency field, so a Money field cannot be added to it."
@@ -234,10 +240,39 @@ msgstr ""
 "%s ya no está en esta vista, por lo que el movimiento no se puede aplicar."
 
 #. module: om_pen
+#. odoo-javascript
+#: code:addons/om_pen/static/src/approval_action.js:0
+msgid ""
+"%s more records need an approval too: they come here once these are "
+"approved."
+msgstr ""
+"%s registros más también necesitan una aprobación: aparecen aquí cuando "
+"estos estén aprobados."
+
+#. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid "%s needs an approval first:"
+msgstr "%s necesita primero una aprobación:"
+
+#. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid "%s needs an approval: start it from the record to approve."
+msgstr ""
+"%s necesita una aprobación: inícielo desde el registro que se debe aprobar."
+
+#. module: om_pen
 #. odoo-python
 #: code:addons/om_pen/models/om_pen_studio.py:0
 msgid "%s views cannot be added here."
 msgstr "No se pueden añadir %s vistas aquí."
+
+#. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid "%s was changed in the meantime: check it again before you approve."
+msgstr "%s se modificó mientras tanto: revíselo de nuevo antes de aprobar."
 
 #. module: om_pen
 #. odoo-javascript
@@ -253,6 +288,12 @@ msgid ""
 "                Languages are added from Settings."
 msgstr ""
 ", en cada idioma instalado. Los idiomas se agregan desde Configuración."
+
+#. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid "- and %s more"
+msgstr "- y %s más"
 
 #. module: om_pen
 #. odoo-python
@@ -747,8 +788,19 @@ msgstr "Un monto en la moneda de la empresa"
 #. module: om_pen
 #. odoo-python
 #: code:addons/om_pen/models/om_pen_approval.py:0
+msgid "An approval is valid for at least one day."
+msgstr "Una aprobación es válida al menos un día."
+
+#. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
 msgid "An approval rule needs a group or a user to approve."
 msgstr "Una regla de aprobación necesita un grupo o un usuario para aprobar."
+
+#. module: om_pen
+#: model:ir.model.fields,help:om_pen.field_om_pen_approval_rule__validity_days
+msgid "An approval that is not used within this time has to be given again."
+msgstr "Una aprobación que no se usa en este plazo se debe dar de nuevo."
 
 #. module: om_pen
 #. odoo-python
@@ -842,10 +894,50 @@ msgid "Approved By User"
 msgstr "Aprobado por el usuario"
 
 #. module: om_pen
+#: model:ir.model.fields,field_description:om_pen.field_om_pen_approval_entry__content_mark
+msgid "Approved Content"
+msgstr "Contenido aprobado"
+
+#. module: om_pen
 #. odoo-javascript
 #: code:addons/om_pen/static/src/studio/panels/rules_panels.xml:0
 msgid "Approved by"
 msgstr "Aprobado por"
+
+#. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid "Approved by %s"
+msgstr "Aprobado por %s"
+
+#. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid "Approved by you: someone else runs the button, or approves too"
+msgstr "Aprobado por usted: otra persona ejecuta el botón, o aprueba también"
+
+#. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid ""
+"Approved by you: someone else runs the button. You are the only approver: an"
+" administrator can let approvers approve their own requests, on the approval"
+" rule in Pen Studio"
+msgstr ""
+"Aprobado por usted: otra persona ejecuta el botón. Usted es el único "
+"aprobador: un administrador puede permitir que los aprobadores aprueben sus "
+"propias solicitudes, en la regla de aprobación de Pen Studio"
+
+#. module: om_pen
+#: model:ir.model.fields,field_description:om_pen.field_om_pen_approval_rule__allow_self_approval
+msgid "Approvers Can Approve Their Own Requests"
+msgstr "Los aprobadores pueden aprobar sus propias solicitudes"
+
+#. module: om_pen
+#. odoo-javascript
+#: code:addons/om_pen/static/src/studio/panels/rules_panels.xml:0
+msgid "Approvers can approve their own requests"
+msgstr "Los aprobadores pueden aprobar sus propias solicitudes"
 
 #. module: om_pen
 #. odoo-javascript
@@ -891,6 +983,17 @@ msgstr "Pedir aprobación"
 #: code:addons/om_pen/static/src/studio/dialogs.xml:0
 msgid "Ask for confirmation"
 msgstr "Pedir confirmación"
+
+#. module: om_pen
+#: model:ir.model.fields.selection,name:om_pen.selection__om_pen_approval_entry__state__requested
+msgid "Asked"
+msgstr "Solicitado"
+
+#. module: om_pen
+#. odoo-javascript
+#: code:addons/om_pen/static/src/approval_action.xml:0
+msgid "Asked by"
+msgstr "Solicitado por"
 
 #. module: om_pen
 #. odoo-javascript
@@ -1137,6 +1240,12 @@ msgstr "Centro"
 #: code:addons/om_pen/models/om_pen_studio.py:0
 msgid "Changed %s"
 msgstr "Cambiado %s"
+
+#. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid "Changed since the approval by %s: a new one is needed"
+msgstr "Modificado desde la aprobación de %s: se necesita una nueva"
 
 #. module: om_pen
 #: model:ir.model.fields,field_description:om_pen.field_om_pen_version__ops
@@ -2840,6 +2949,26 @@ msgid "Only for these groups"
 msgstr "Solo para estos grupos"
 
 #. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_studio_tools.py:0
+msgid ""
+"Only one person can approve, and cannot run the button on their own "
+"approval. The rule can allow it."
+msgstr ""
+"Solo una persona puede aprobar, y no puede ejecutar el botón con su propia "
+"aprobación. La regla puede permitirlo."
+
+#. module: om_pen
+#. odoo-javascript
+#: code:addons/om_pen/static/src/studio/panels/rules_panels.xml:0
+msgid ""
+"Only one person can approve: they cannot run the button on their own "
+"approval."
+msgstr ""
+"Solo una persona puede aprobar: no puede ejecutar el botón con su propia "
+"aprobación."
+
+#. module: om_pen
 #. odoo-javascript
 #: code:addons/om_pen/static/src/studio/sidebar.xml:0
 msgid "Only some records:"
@@ -3459,6 +3588,12 @@ msgid "Rejected"
 msgstr "Rechazado"
 
 #. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid "Rejected by %s"
+msgstr "Rechazado por %s"
+
+#. module: om_pen
 #. odoo-javascript
 #: code:addons/om_pen/static/src/studio/sidebar.js:0
 msgid "Related Field"
@@ -3691,6 +3826,12 @@ msgid "Section Title"
 msgstr "Título de la Sección"
 
 #. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid "See the approvals"
+msgstr "Ver las aprobaciones"
+
+#. module: om_pen
 #. odoo-javascript
 #: code:addons/om_pen/static/src/studio/panels/rules_panels.xml:0
 msgid "Sees"
@@ -3875,6 +4016,11 @@ msgid "Stages"
 msgstr "Etapas"
 
 #. module: om_pen
+#: model:ir.model.fields,help:om_pen.field_om_pen_approval_entry__content_mark
+msgid "Stands for the content of the record when it was approved."
+msgstr "Representa el contenido del registro cuando se aprobó."
+
+#. module: om_pen
 #. odoo-javascript
 #: code:addons/om_pen/static/src/studio/panels/apps_panel.js:0
 msgid "Stars to rank records"
@@ -4040,9 +4186,29 @@ msgstr "La aplicación necesita un nombre."
 
 #. module: om_pen
 #. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid "The approval by %s is not valid any more: a new one is needed"
+msgstr "La aprobación de %s ya no es válida: se necesita una nueva"
+
+#. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid "The approval by %s was used: a new one is needed"
+msgstr "La aprobación de %s ya se usó: se necesita una nueva"
+
+#. module: om_pen
+#. odoo-python
 #: code:addons/om_pen/models/om_pen_studio_tools.py:0
 msgid "The button %s does not exist any more."
 msgstr "El botón %s ya no existe."
+
+#. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_studio_tools.py:0
+msgid ""
+"The button does not run a server action: nothing waits for the approval."
+msgstr ""
+"El botón no ejecuta una acción de servidor: nada espera la aprobación."
 
 #. module: om_pen
 #. odoo-javascript
@@ -4183,6 +4349,12 @@ msgstr ""
 #: code:addons/om_pen/static/src/studio/panels/rules_panels.xml:0
 msgid "The record's responsible"
 msgstr "El registro es responsable"
+
+#. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid "The records to approve are not recognized."
+msgstr "No se reconocen los registros que se deben aprobar."
 
 #. module: om_pen
 #: model:ir.model.fields,help:om_pen.field_om_pen_approval_rule__domain
@@ -4363,6 +4535,12 @@ msgstr "Esta automatización ya no existe."
 
 #. module: om_pen
 #. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid "This button opens a screen or a report: there is nothing to approve."
+msgstr "Este botón abre una pantalla o un informe: no hay nada que aprobar."
+
+#. module: om_pen
+#. odoo-python
 #: code:addons/om_pen/models/om_pen_studio.py:0
 msgid "This change cannot be applied: %s"
 msgstr "Este cambio no se puede aplicar: %s"
@@ -4445,6 +4623,12 @@ msgid ""
 msgstr ""
 "Este registro no puede contener ni una actividad ni un mensaje: pregunte "
 "directamente a %s."
+
+#. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid "This record does not exist any more."
+msgstr "Este registro ya no existe."
 
 #. module: om_pen
 #. odoo-python
@@ -4652,6 +4836,38 @@ msgid "Update a field"
 msgstr "Actualizar un campo"
 
 #. module: om_pen
+#: model:ir.model.fields,field_description:om_pen.field_om_pen_approval_entry__used_by_id
+msgid "Used By"
+msgstr "Usado por"
+
+#. module: om_pen
+#: model:ir.model.fields,field_description:om_pen.field_om_pen_approval_entry__used_date
+msgid "Used On"
+msgstr "Usado el"
+
+#. module: om_pen
+#: model:ir.model.fields,field_description:om_pen.field_om_pen_approval_rule__validity_days
+msgid "Valid For (Days)"
+msgstr "Válida durante (días)"
+
+#. module: om_pen
+#: model:ir.model.fields,field_description:om_pen.field_om_pen_approval_entry__valid_until
+msgid "Valid Until"
+msgstr "Válida hasta"
+
+#. module: om_pen
+#. odoo-javascript
+#: code:addons/om_pen/static/src/studio/panels/rules_panels.xml:0
+msgid "Valid for"
+msgstr "Válida durante"
+
+#. module: om_pen
+#. odoo-javascript
+#: code:addons/om_pen/static/src/studio/panels/rules_panels.xml:0
+msgid "Valid for (days)"
+msgstr "Válida durante (días)"
+
+#. module: om_pen
 #: model:ir.model.fields,field_description:om_pen.field_om_pen_view__version_ids
 msgid "Versions"
 msgstr "Versiones"
@@ -4709,10 +4925,10 @@ msgid "Visible To"
 msgstr "Visible para"
 
 #. module: om_pen
-#. odoo-javascript
-#: code:addons/om_pen/static/src/approval_action.xml:0
-msgid "Waiting for"
-msgstr "Esperando"
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid "Waiting for %s"
+msgstr "En espera de %s"
 
 #. module: om_pen
 #. odoo-javascript
@@ -4809,6 +5025,27 @@ msgstr "Con el encabezado y pie de página de la empresa"
 
 #. module: om_pen
 #. odoo-javascript
+#: code:addons/om_pen/static/src/studio/panels/rules_panels.xml:0
+msgid ""
+"Without it, someone else has to run the button on an approval, or to approve"
+" too. Tick it when one person does both."
+msgstr ""
+"Sin esta opción, otra persona debe ejecutar el botón con una aprobación, o "
+"aprobar también. Márquela cuando una sola persona hace las dos cosas."
+
+#. module: om_pen
+#: model:ir.model.fields,help:om_pen.field_om_pen_approval_rule__allow_self_approval
+msgid ""
+"Without it, the person who approved cannot run the button on that approval, "
+"and the person who asked for the approval cannot give it. Tick it when a "
+"single person approves and runs the button."
+msgstr ""
+"Sin esta opción, la persona que aprobó no puede ejecutar el botón con esa "
+"aprobación, y la persona que solicitó la aprobación no puede darla. Márquela"
+" cuando una sola persona aprueba y ejecuta el botón."
+
+#. module: om_pen
+#. odoo-javascript
 #: code:addons/om_pen/static/src/studio/view_settings.js:0
 msgid "Year"
 msgstr "Año"
@@ -4845,22 +5082,48 @@ msgid "You are not allowed to use the Studio."
 msgstr "No se te permite usar el estudio."
 
 #. module: om_pen
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+msgid ""
+"You are the only one who can approve %s. An administrator can let approvers "
+"approve their own requests, on the approval rule in Pen Studio."
+msgstr ""
+"Usted es la única persona que puede aprobar %s. Un administrador puede "
+"permitir que los aprobadores aprueben sus propias solicitudes, en la regla "
+"de aprobación de Pen Studio."
+
+#. module: om_pen
+#. odoo-javascript
+#. odoo-python
+#: code:addons/om_pen/models/om_pen_approval.py:0
+#: code:addons/om_pen/static/src/approval_action.xml:0
+msgid "You asked for this approval: someone else has to give it."
+msgstr "Usted solicitó esta aprobación: otra persona debe darla."
+
+#. module: om_pen
+#. odoo-javascript
+#: code:addons/om_pen/static/src/approval_action.xml:0
+msgid "Your approval is noted: someone else can run the button now."
+msgstr ""
+"Su aprobación quedó registrada: otra persona ya puede ejecutar el botón."
+
+#. module: om_pen
 #. odoo-javascript
 #: code:addons/om_pen/static/src/studio/sidebar.xml:0
 msgid "Z→A"
 msgstr "Z→A"
 
 #. module: om_pen
+#. odoo-javascript
+#: code:addons/om_pen/static/src/studio/panels/rules_panels.xml:0
+msgid "also for their own requests"
+msgstr "también para sus propias solicitudes"
+
+#. module: om_pen
 #. odoo-python
 #: code:addons/om_pen/models/om_pen_approval.py:0
 msgid "approved"
 msgstr "aprobado"
-
-#. module: om_pen
-#. odoo-javascript
-#: code:addons/om_pen/static/src/approval_action.xml:0
-msgid "by"
-msgstr "por"
 
 #. module: om_pen
 #. odoo-javascript
@@ -4981,11 +5244,11 @@ msgstr "de"
 #: code:addons/om_pen/static/src/studio/panels/rules_panels.xml:0
 msgid ""
 "only runs once a group or\n"
-"                a person has approved it, for every record or only some. They see an approve and reject dialog when it is clicked."
+"                a person has approved it, for every record or only some. They see an approve and reject dialog when it is clicked.\n"
+"                An approval counts for one run, for the record as it was approved."
 msgstr ""
-"solo se ejecuta una vez que un grupo o una persona lo ha aprobado, ya sea "
-"para todos los registros o solo para algunos. Ven un diálogo de aprobar y "
-"rechazar cuando se hace clic en él."
+"solo se ejecuta una vez que un grupo o una persona lo ha aprobado, ya sea para todos los registros o solo para algunos. Ven un diálogo de aprobar y rechazar cuando se hace clic en él.\n"
+"                Una aprobación vale para una ejecución, para el registro tal como se aprobó."
 
 #. module: om_pen
 #. odoo-javascript

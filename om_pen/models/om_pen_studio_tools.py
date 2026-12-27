@@ -149,6 +149,14 @@ class OmPenStudio(models.AbstractModel):
             elif rule.button_type == 'object' and not hasattr(self.env[rule.model], rule.button_name):
                 issues.append({'kind': 'approval', 'id': rule.id, 'label': rule.name,
                                'problem': _("The button %s does not exist any more.", rule.button_name)})
+            elif rule.button_type == 'action' and not self._is_server_action(rule.button_name):
+                issues.append({'kind': 'approval', 'id': rule.id, 'label': rule.name,
+                               'problem': self.env._("The button does not run a server action: nothing waits for "
+                                                     "the approval.")})
+            elif rule.sudo()._single_approver():
+                issues.append({'kind': 'approval', 'id': rule.id, 'label': rule.name,
+                               'problem': self.env._("Only one person can approve, and cannot run the button on their "
+                                                     "own approval. The rule can allow it.")})
         return issues
 
     @api.model
@@ -380,7 +388,8 @@ class OmPenStudio(models.AbstractModel):
             result['approvals'].append({
                 'name': rule.name, 'model': rule.model, 'button_name': button_name, 'button_type': rule.button_type,
                 'button_string': rule.button_string, 'group': ref(rule.group_id), 'user': rule.user_id.login or False,
-                'domain': rule.domain,
+                'domain': rule.domain, 'validity_days': rule.validity_days,
+                'allow_self_approval': rule.allow_self_approval,
             })
         return result
 
@@ -483,5 +492,7 @@ class OmPenStudio(models.AbstractModel):
                 'button_type': item['button_type'], 'button_string': item['button_string'],
                 'group_id': group.id if group else False, 'user_id': user.id if user else False,
                 'domain': item['domain'],
+                'validity_days': item.get('validity_days') or 7,
+                'allow_self_approval': item.get('allow_self_approval', False),
             })
         return {'records': len(local_ids), 'views': count}
