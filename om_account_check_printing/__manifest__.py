@@ -8,7 +8,7 @@ Print vendor payments on the cheques of your bank: each bank journal has its che
 size and the position of the date, payee, amount, amount in words and the other fields in millimetres,
 optional payment stubs and a test print to calibrate the positions on a real cheque.
     """,
-    'sequence': '1',
+    'sequence': 1,
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'license': 'LGPL-3',
