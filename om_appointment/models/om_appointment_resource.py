@@ -1,6 +1,8 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from ..tools import check_links, get_links
+
 
 class OmAppointmentResource(models.Model):
     _name = 'om.appointment.resource'
@@ -31,6 +33,19 @@ class OmAppointmentResource(models.Model):
 
     def _prepare_resource_values(self, vals, tz):
         return {**super()._prepare_resource_values(vals, tz), 'resource_type': 'material'}
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        resources = super().create(vals_list)
+        check_links(resources, {'type_ids', 'resource_id'})
+        return resources
+
+    def write(self, vals):
+        links = vals.keys() & {'type_ids', 'resource_id'}
+        old_links = get_links(self, links)
+        res = super().write(vals)
+        check_links(self, links, old_links)
+        return res
 
     @api.ondelete(at_uninstall=False)
     def _unlink_keep_history(self):

@@ -1,4 +1,4 @@
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.tools import plaintext2html
 
 
@@ -13,6 +13,10 @@ class OmAppointmentBooking(models.Model):
         copy=False,
         groups='sales_team.group_sale_salesman',
     )
+
+    @api.model
+    def _get_link_fields(self):
+        return super()._get_link_fields() | {'lead_id'}
 
     def _sync_event(self):
         # before the meeting, which is linked to the opportunity

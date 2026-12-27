@@ -14,6 +14,8 @@ from odoo.tools.translate import mark_as_copy
 
 from odoo.addons.base.models.res_partner import _tz_get
 
+from ..tools import check_links, get_links
+
 MAX_DAYS_AHEAD = 366
 DAY = timedelta(days=1)
 INSTANT = timedelta(microseconds=1)
@@ -318,6 +320,24 @@ class OmAppointmentType(models.Model):
         for appointment_type in self:
             if appointment_type.video_url and not appointment_type.video_url.startswith(('https://', 'http://')):
                 raise ValidationError(self.env._("The video link must start with https://"))
+
+    @api.model
+    def _get_link_fields(self):
+        """The records of a type that the user must be able to read to choose them: customers see them."""
+        return {'company_id', 'user_id', 'user_ids', 'resource_ids', 'location_id', 'alarm_ids'}
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        appointment_types = super().create(vals_list)
+        check_links(appointment_types, self._get_link_fields())
+        return appointment_types
+
+    def write(self, vals):
+        links = vals.keys() & self._get_link_fields()
+        old_links = get_links(self, links)
+        res = super().write(vals)
+        check_links(self, links, old_links)
+        return res
 
     @api.ondelete(at_uninstall=False)
     def _unlink_keep_history(self):
@@ -810,6 +830,11 @@ class OmAppointmentHours(models.Model):
         'CHECK (hour_from >= 0 AND hour_from < 24 AND hour_to >= 0 AND hour_to <= 24 AND hour_from != hour_to)',
         "The opening hours go from 0:00 to 24:00, and the end is not the start.",
     )
+
+    def write(self, vals):
+        if vals.get('type_id'):
+            self.env['om.appointment.type'].browse(vals['type_id']).check_access('write')
+        return super().write(vals)
 
     def _get_times(self):
         """``(from, to, whether it ends the next day)``"""

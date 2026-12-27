@@ -1,4 +1,4 @@
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class OmAppointmentType(models.Model):
@@ -10,3 +10,7 @@ class OmAppointmentType(models.Model):
     lead_team_id = fields.Many2one(
         'crm.team', string="Sales Team", check_company=True, help="Empty: the team of the salesperson."
     )
+
+    @api.model
+    def _get_link_fields(self):
+        return super()._get_link_fields() | {'lead_team_id'}
