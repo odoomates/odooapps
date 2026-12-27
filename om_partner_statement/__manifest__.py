@@ -6,7 +6,7 @@
     'version': '11.0.1.0.1',
     'category': 'Accounting',
     'summary': 'Customer- Vendor Statement by Currency',
-    'sequence': '10',
+    'sequence': 10,
     'description': 'Open any customer or vendor form and click on action--> Customer / Vendor Statement',
     "author": "Odoo Mates, Abdallah Mohamed",
     'website': '',
