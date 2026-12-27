@@ -290,3 +290,45 @@ class TestAppointmentBooking(AppointmentCommon, MailCase):
         self._book('2026-03-03 08:00:00')
         with self.assertRaises(UserError):
             self.type.unlink()
+
+    def test_meeting_is_set_by_the_booking(self):
+        mine = self._book('2026-03-03 08:00:00').with_user(self.anna)
+        Booking = mine.browse()
+        meeting = (
+            self.env['calendar.event']
+            .with_user(self.ben)
+            .create(
+                {
+                    'name': "Other Meeting",
+                    'start': '2026-03-04 08:00:00',
+                    'stop': '2026-03-04 09:00:00',
+                    'videocall_location': 'https://video.example.com/other',
+                }
+            )
+        )
+        values = {
+            'type_id': self.type.id,
+            'user_id': self.anna.id,
+            'partner_id': mine.partner_id.id,
+            'start': '2026-03-03 10:00:00',
+        }
+        with self.assertRaises(AccessError):
+            mine.write({'event_id': meeting.id})
+        with self.assertRaises(AccessError):
+            Booking.create({**values, 'event_id': meeting.id})
+        self.assertFalse(Booking.new({**values, 'event_id': meeting.id}).video_url)
+        booking = Booking.with_context(default_event_id=meeting.id).create(values)
+        self.assertTrue(booking.sudo().event_id)
+        self.assertNotEqual(booking.sudo().event_id, meeting)
+        self.assertEqual(booking.sudo().event_id.user_id, self.anna)
+
+    def test_answer_stays_with_visible_bookings(self):
+        mine = self._book('2026-03-03 08:00:00')
+        self.type.user_ids += self.ben
+        other = self._book('2026-03-03 09:00:00', bookable=self.ben)
+        self.assertEqual(other.user_id, self.ben)
+        answer = self.env['om.appointment.answer'].with_user(self.anna).create({'booking_id': mine.id, 'name': "Q"})
+        with self.assertRaises(AccessError):
+            answer.write({'booking_id': other.id})
+        answer.write({'value': "Changed"})
+        self.assertEqual(answer.booking_id, mine)
