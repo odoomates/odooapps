@@ -1,6 +1,6 @@
 {
     'name': 'Odoo Mates Knowledge Website',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Website/Website',
     'summary': 'Publish knowledge articles on your website: a public help center with search, '
                'sub-article navigation and SEO settings',

@@ -1,6 +1,6 @@
 {
     'name': 'Odoo Mates Knowledge',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Productivity/Knowledge',
     'summary': 'Knowledge base and wiki: nested articles in Workspace, Shared and Private sections, rich editor, '
                'access per article, version history, full-text search, templates, trash and comments',
