@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="om_pos_stock_negative.StockDialog">
+        <Dialog title.translate="Not enough stock" size="'md'" contentClass="'om-stock-dialog'">
+            <p>These products cannot be sold in this quantity.</p>
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th class="text-end">In stock</th>
+                        <th class="text-end">In other orders</th>
+                        <th class="text-end">In this order</th>
+                        <th class="text-end">Missing</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="this.props.shortages" t-as="shortage" t-key="shortage.id">
+                        <td class="text-break" t-out="shortage.name"/>
+                        <td class="text-end" t-out="this.props.formatQuantity(shortage.onHand)"/>
+                        <td class="text-end" t-out="this.props.formatQuantity(shortage.others)"/>
+                        <td class="text-end" t-out="this.props.formatQuantity(shortage.needed)"/>
+                        <td class="text-end fw-bolder text-danger">
+                            <t t-out="this.props.formatQuantity(shortage.missing)"/> <t t-out="shortage.unit"/>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <p t-if="this.props.location" class="text-muted mt-2 mb-0">Stock of <t t-out="this.props.location"/></p>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary btn-lg lh-lg om-stock-back" t-on-click="() => this.answer(false)">Back to the order</button>
+                <button t-if="this.props.canOverride" class="btn btn-secondary btn-lg lh-lg om-stock-override" t-on-click="() => this.answer(true)">Manager override</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>
