@@ -93,7 +93,8 @@ class TestStudio(TransactionCase):
         Rule.with_user(boss).approval_decide(rule_id, partner.id, True)
         with self.assertRaises(UserError, msg="not on one's own approval"):
             archive(boss)
-        partner.message_post(body="A note changes nothing")
+        if hasattr(partner, 'message_post'):
+            partner.message_post(body="A note changes nothing")
         archive(clerk)
         self.assertFalse(partner.active)
 

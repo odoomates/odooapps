@@ -91,7 +91,7 @@ class OmPenApprovalRule(models.Model):
     @api.ormcache()
     def _checked_buttons(self):
         """ The (type, model, button) that need an approval: any other call goes straight on. """
-        rules = self.sudo().with_context(active_test=True).search([])
+        rules = self.sudo().search([('active', '=', True)])
         return frozenset((rule.button_type, rule.model, rule.button_name) for rule in rules)
 
     @api.model
@@ -107,7 +107,7 @@ class OmPenApprovalRule(models.Model):
         domain = [('button_name', '=', str(button_name)), ('button_type', '=', button_type)]
         if model:
             domain.append(('model', '=', model))
-        rules = self.sudo().with_context({}).search(domain)
+        rules = self.with_env(self.env(context={})).sudo().search(domain)
         return rules.filtered(lambda rule: rule.model in self.env)
 
     def _approver_label(self):
@@ -157,8 +157,9 @@ class OmPenApprovalRule(models.Model):
         `approved` lets the button run; every other state says why it does not:
         waiting, rejected, used, expired, changed, own (approved by the user running it).
         """
-        rules = self.sudo().with_context({})
-        records = records.sudo().with_context({})
+        own_env = self.env(context={})  # nothing the caller sends counts
+        rules = self.with_env(own_env).sudo()
+        records = records.with_env(own_env).sudo()
         applying = {rule: rule._applies_to(records) for rule in rules}
         decisions = defaultdict(list)
         for entry in rules.env['om.pen.approval.entry'].search([
@@ -327,9 +328,9 @@ class OmPenApprovalRule(models.Model):
             return action
         lines = []
         for _rule, record, standing in missing[:SHOWN_RECORDS]:
-            readable = record.sudo(False).with_context(self.env.context)
+            readable = record.sudo(False).with_context(**self.env.context)
             label = readable.display_name if readable.has_access('read') else f'{record._name},{record.id}'
-            lines += [f'- {label}: {rule.with_context(self.env.context)._reason(state, entry)} ({rule.name})'
+            lines += [f'- {label}: {rule.with_context(**self.env.context)._reason(state, entry)} ({rule.name})'
                       for rule, (state, entry) in standing.items() if state != 'approved']
         if len(missing) > SHOWN_RECORDS:
             lines.append(self.env._("- and %s more", len(missing) - SHOWN_RECORDS))
@@ -377,7 +378,7 @@ class OmPenApprovalRule(models.Model):
         rules = []
         standing = self._rules_for(button_name, button_type or 'object', model)._standing(record)
         for rule, (state, entry) in next(iter(standing.values())).items():
-            rule = rule.with_context(self.env.context)
+            rule = rule.with_context(**self.env.context)
             asked_by = rule._asked_by(record)
             own_request = asked_by == self.env.user and not rule.allow_self_approval
             can_approve = rule._can_approve()
@@ -480,7 +481,7 @@ class OmPenApprovalEntry(models.Model):
                                help="Stands for the content of the record when it was approved.")
     valid_until = fields.Datetime()
     used_date = fields.Datetime(string="Used On")
-    used_by_id = fields.Many2one('res.users', string="Used By")
+    used_by_id = fields.Many2one('res.users')
 
     def _in_time(self):
         """ Whether an approval can still be used, as far as time goes. The rule may have become stricter since. """
@@ -510,7 +511,7 @@ class OmPenApprovalEntry(models.Model):
     def _give_back_unchanged(self):
         """ The button only opened a window and did nothing to these records yet: their approval is not used. """
         for model, entries in self.grouped('model').items():
-            records = self.env[model].browse(entries.mapped('res_id')).with_context({}).exists()
+            records = self.with_env(self.env(context={})).env[model].browse(entries.mapped('res_id')).exists()
             marks = content_marks(records)
             entries.filtered(lambda entry, marks=marks: marks.get(entry.res_id) == entry.content_mark).write(
                 {'used_date': False, 'used_by_id': False})

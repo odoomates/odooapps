@@ -8,8 +8,9 @@ given back as it is.
 """
 import functools
 
-from odoo.addons.rpc.controllers import json2
 from odoo.service import model as service_model
+
+from odoo.addons.rpc.controllers import json2
 
 
 def with_approval_check(get_public_method):
