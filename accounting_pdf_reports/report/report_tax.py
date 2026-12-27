@@ -105,11 +105,13 @@ class ReportTax(models.AbstractModel):
         report_context = dict(options.get('used_context') or {})
         # with several companies, the taxes of the same name say whose they are
         several = self.with_context(report_context)._fx_several_companies()
-        for tax in self.env['account.tax'].search([('type_tax_use', '!=', 'none')]):
+        # an archived tax still counts for the entries it is on; an active one decides what its members are
+        for tax in self.env['account.tax'].with_context(active_test=False).search(
+                [('type_tax_use', '!=', 'none')], order='active desc, sequence, id'):
             withholding = is_withholding and tax.is_withholding_tax_on_payment
             if tax.children_tax_ids:
                 for child in tax.children_tax_ids:
-                    if child.type_tax_use != 'none':
+                    if child.type_tax_use != 'none' or (child.id in taxes and not tax.active):
                         continue
                     taxes[child.id] = {'tax': 0, 'net': 0, 'name': self._tax_name(child, several),
                                        'type': tax.type_tax_use, 'withholding': withholding}
