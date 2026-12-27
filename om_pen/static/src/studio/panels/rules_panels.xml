@@ -7,16 +7,22 @@
         <div class="o_pen_panel o_pen_approvals_panel">
             <h2>Approvals</h2>
             <p class="o_pen_panel_lead">A button of <t t-out="this.props.store.info.model_name"/> only runs once a group or
-                a person has approved it, for every record or only some. They see an approve and reject dialog when it is clicked.</p>
+                a person has approved it, for every record or only some. They see an approve and reject dialog when it is clicked.
+                An approval counts for one run, for the record as it was approved.</p>
             <table class="table table-sm align-middle" t-if="this.state.rules.length">
-                <thead><tr><th>Rule</th><th>Button</th><th>Approved by</th><th>Only for</th><th/></tr></thead>
+                <thead><tr><th>Rule</th><th>Button</th><th>Approved by</th><th>Only for</th><th>Valid for</th><th/></tr></thead>
                 <tbody>
                     <t t-foreach="this.state.rules" t-as="rule" t-key="rule.id">
                         <tr t-att-class="rule.active ? '' : 'text-muted'" t-att-data-rule="rule.name">
                             <td t-out="rule.name"/>
                             <td><code t-out="rule.button_string"/></td>
-                            <td t-out="rule.approver"/>
+                            <td>
+                                <t t-out="rule.approver"/>
+                                <small t-if="rule.allow_self_approval" class="text-muted d-block">also for their own requests</small>
+                                <small t-elif="rule.single_approver" class="text-warning-emphasis d-block o_pen_single_approver">Only one person can approve: they cannot run the button on their own approval.</small>
+                            </td>
                             <td><code t-if="rule.domain !== '[]'" t-out="rule.domain"/><span t-else="" class="text-muted">every record</span></td>
+                            <td class="text-nowrap"><t t-out="rule.validity_days"/> days</td>
                             <td class="text-end text-nowrap">
                                 <button class="btn btn-sm btn-link" t-on-click="() => this.editRule(rule)"><i class="fa fa-pencil"/></button>
                                 <button class="btn btn-sm btn-link" t-on-click="() => this.toggle(rule)"><i class="fa" t-att-class="rule.active ? 'fa-toggle-on' : 'fa-toggle-off'"/></button>
@@ -72,6 +78,17 @@
                     <div class="col-md-8">
                         <label class="o_pen_label">Description</label>
                         <input class="form-control form-control-sm" t-model="this.state.form.name" placeholder="e.g. Orders over 10,000 need the manager"/>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="o_pen_label">Valid for (days)</label>
+                        <input type="number" min="1" class="form-control form-control-sm o_pen_approval_days" t-model="this.state.form.validity_days"/>
+                    </div>
+                    <div class="col-12">
+                        <label class="d-flex align-items-center gap-2">
+                            <input type="checkbox" class="form-check-input mt-0 o_pen_approval_self" t-model="this.state.form.allow_self_approval"/>
+                            Approvers can approve their own requests
+                        </label>
+                        <small class="text-muted">Without it, someone else has to run the button on an approval, or to approve too. Tick it when one person does both.</small>
                     </div>
                 </div>
                 <div class="mt-3">
