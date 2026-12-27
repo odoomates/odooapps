@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from odoo import fields, models
+from odoo.tools import SQL
 from odoo.tools.intervals import Intervals
 
 
@@ -20,6 +21,13 @@ class ResourceResource(models.Model):
         full = self._planning_full_intervals(start, stop, exclude_slots)
         leaves = self._planning_leave_intervals(start, stop)
         return {resource.id: full[resource.id] | leaves.get(resource.id, Intervals()) for resource in self}
+
+    def _rental_lock(self):
+        """ Two orders confirmed at the same moment do not get the same unit: the second one waits
+        for the first, fails and is run again by Odoo, with the units of the first one booked. """
+        if self:
+            self.env.cr.execute(SQL(
+                "UPDATE resource_resource SET write_date = write_date WHERE id IN %s", tuple(self.ids)))
 
     def _rental_free_units(self, start, stop, exclude_slots=None):
         """ Units free on the whole period (working schedules are ignored: a rental runs day and

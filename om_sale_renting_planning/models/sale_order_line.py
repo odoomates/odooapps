@@ -146,6 +146,7 @@ class SaleOrderLine(models.Model):
             start, stop = self._rental_unit_period()
             company = self.company_id or self.order_id.company_id
             candidates = self.product_id._rental_units(company) - units
+            candidates._rental_lock()
             free = candidates._rental_free_units(start, stop, self._rental_unit_slots())
             missing = qty - len(units)
             if len(free) < missing:
@@ -180,6 +181,7 @@ class SaleOrderLine(models.Model):
                 continue
             units = line._rental_planning_assign_units()
             unit_slots = slots.filtered(lambda s: s.rental_slot_type == 'unit')
+            staff_slots = slots.filtered(lambda s: s.rental_slot_type in ('staff_out', 'staff_in'))
             (unit_slots.filtered(lambda s: not (s.resource_ids & units))).unlink()
             unit_slots = unit_slots.exists()
             start, stop = line._rental_unit_period()
@@ -219,7 +221,7 @@ class SaleOrderLine(models.Model):
                         'company_id': company.id,
                         'state': 'published',
                     })
-            line._rental_planning_sync_staff(slots.filtered(lambda s: s.rental_slot_type in ('staff_out', 'staff_in')))
+            line._rental_planning_sync_staff(staff_slots)
         return True
 
     def _rental_slot_name(self):

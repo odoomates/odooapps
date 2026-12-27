@@ -28,7 +28,7 @@ class OmPlanningSlot(models.Model):
         self.ensure_one()
         what = self.rental_order_id.name or self.source_name or self.name or self.role_id.name \
             or self.env._("booking")
-        tz = ZoneInfo((resource and resource.tz) or self.env.user.tz or 'UTC')
+        tz = ZoneInfo(self.env.user.tz or (resource and resource.tz) or 'UTC')
         start = self.start_datetime.replace(tzinfo=UTC).astimezone(tz)
         end = self.end_datetime.replace(tzinfo=UTC).astimezone(tz)
         label = f"{what} ({start:%m/%d %H:%M} - {end:%m/%d %H:%M})"
@@ -63,7 +63,8 @@ class OmPlanningSlot(models.Model):
                 if start != line.rental_start_date:
                     line_vals['rental_start_date'] = start
             stop = slot.end_datetime - timedelta(hours=product.rental_padding_hours or 0.0)
-            if stop != line.rental_return_date and stop > (line_vals.get('rental_start_date') or line.rental_start_date):
+            new_start = line_vals.get('rental_start_date') or line.rental_start_date
+            if stop != line.rental_return_date and stop > new_start:
                 line_vals['rental_return_date'] = stop
             if line_vals:
                 line.write(line_vals)
