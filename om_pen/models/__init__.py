@@ -10,6 +10,7 @@ from . import om_pen_studio_fields
 from . import om_pen_studio_model
 from . import om_pen_studio_app
 from . import om_pen_report
+from . import om_pen_approval_content
 from . import om_pen_approval
 from . import om_pen_automation
 from . import om_pen_studio_tools
