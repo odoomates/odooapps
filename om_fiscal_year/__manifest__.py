@@ -8,7 +8,7 @@
     'summary': 'Odoo 15 Fiscal Year, Year-End Closing, Period Closing, Lock Date in Odoo 15',
     'description': 'Odoo 15 Fiscal Year, Fiscal Year in Odoo 15',
     'live_test_url': 'https://www.youtube.com/watch?v=Kj4hR7_uNs4',
-    'sequence': '1',
+    'sequence': 1,
     'author': 'Odoo Mates, Odoo SA',
     'maintainer': 'Odoo Mates',
     'license': 'LGPL-3',
