@@ -1,6 +1,6 @@
 {
     'name': 'SEPA Credit Transfer',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Accounting',
     'summary': 'SEPA credit transfer files, ISO 20022 pain.001, XML bank file from batch payments, '
                'vendor payments, IBAN BIC checks, SEPA Instant',
