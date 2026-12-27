@@ -59,4 +59,59 @@
         <field name="is_published">True</field>
     </record>
 
+    <record id="dashboard_cash_flow" model="spreadsheet.dashboard">
+        <field name="name">Cash Flow</field>
+        <field name="spreadsheet_binary_data" type="bytes" file="om_spreadsheet_account/data/files/cash_flow_dashboard.json"/>
+        <field name="main_data_model_ids" eval="[Command.set([ref('account.model_account_move')])]"/>
+        <field name="sample_dashboard_file_path">om_spreadsheet_account/data/files/cash_flow_sample_dashboard.json</field>
+        <field name="dashboard_group_id" ref="spreadsheet_dashboard.spreadsheet_dashboard_group_finance"/>
+        <field name="group_ids" eval="[Command.set([ref('account.group_account_readonly'), ref('account.group_account_manager')])]"/>
+        <field name="sequence">35</field>
+        <field name="is_published">True</field>
+    </record>
+
+    <record id="dashboard_working_capital" model="spreadsheet.dashboard">
+        <field name="name">Working Capital and Ratios</field>
+        <field name="spreadsheet_binary_data" type="bytes" file="om_spreadsheet_account/data/files/working_capital_dashboard.json"/>
+        <field name="main_data_model_ids" eval="[Command.set([ref('account.model_account_move')])]"/>
+        <field name="sample_dashboard_file_path">om_spreadsheet_account/data/files/working_capital_sample_dashboard.json</field>
+        <field name="dashboard_group_id" ref="spreadsheet_dashboard.spreadsheet_dashboard_group_finance"/>
+        <field name="group_ids" eval="[Command.set([ref('account.group_account_readonly'), ref('account.group_account_manager')])]"/>
+        <field name="sequence">36</field>
+        <field name="is_published">True</field>
+    </record>
+
+    <record id="dashboard_revenue" model="spreadsheet.dashboard">
+        <field name="name">Revenue</field>
+        <field name="spreadsheet_binary_data" type="bytes" file="om_spreadsheet_account/data/files/revenue_dashboard.json"/>
+        <field name="main_data_model_ids" eval="[Command.set([ref('account.model_account_move')])]"/>
+        <field name="sample_dashboard_file_path">om_spreadsheet_account/data/files/revenue_sample_dashboard.json</field>
+        <field name="dashboard_group_id" ref="spreadsheet_dashboard.spreadsheet_dashboard_group_finance"/>
+        <field name="group_ids" eval="[Command.set([ref('account.group_account_readonly'), ref('account.group_account_manager')])]"/>
+        <field name="sequence">37</field>
+        <field name="is_published">True</field>
+    </record>
+
+    <record id="dashboard_spending" model="spreadsheet.dashboard">
+        <field name="name">Spending</field>
+        <field name="spreadsheet_binary_data" type="bytes" file="om_spreadsheet_account/data/files/spending_dashboard.json"/>
+        <field name="main_data_model_ids" eval="[Command.set([ref('account.model_account_move')])]"/>
+        <field name="sample_dashboard_file_path">om_spreadsheet_account/data/files/spending_sample_dashboard.json</field>
+        <field name="dashboard_group_id" ref="spreadsheet_dashboard.spreadsheet_dashboard_group_finance"/>
+        <field name="group_ids" eval="[Command.set([ref('account.group_account_readonly'), ref('account.group_account_manager')])]"/>
+        <field name="sequence">38</field>
+        <field name="is_published">True</field>
+    </record>
+
+    <record id="dashboard_tax" model="spreadsheet.dashboard">
+        <field name="name">Tax</field>
+        <field name="spreadsheet_binary_data" type="bytes" file="om_spreadsheet_account/data/files/tax_dashboard.json"/>
+        <field name="main_data_model_ids" eval="[Command.set([ref('account.model_account_move')])]"/>
+        <field name="sample_dashboard_file_path">om_spreadsheet_account/data/files/tax_sample_dashboard.json</field>
+        <field name="dashboard_group_id" ref="spreadsheet_dashboard.spreadsheet_dashboard_group_finance"/>
+        <field name="group_ids" eval="[Command.set([ref('account.group_account_readonly'), ref('account.group_account_manager')])]"/>
+        <field name="sequence">39</field>
+        <field name="is_published">True</field>
+    </record>
+
 </odoo>

@@ -6,7 +6,10 @@
 The statements (overview, profit and loss, balance sheet) are computed with the OM.ACCOUNT.BALANCE formula of
 this module, from the account types: they work with any chart of accounts, add up the companies selected in the
 company switcher, and cover the dates of the Period filter, compared with the same period last year or with the
-previous period. The other dashboards read pivots, which follow the selected companies as well.
+previous period. The receivables, payables, bank and cash read pivots, which follow the selected companies as well.
+The finance dashboards (cash flow, working capital, revenue, spending, tax) use the OM.ACCOUNT.FIGURE and
+OM.ACCOUNT.TOP formulas: the figures are defined in models/account_move_line.py, for the cells, the tables and the
+journal items they open, and follow the Partner, Product Category and Tax filters too.
 """
 import os
 import sys
@@ -15,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from spreadsheet_builder import (  # noqa: E402
     HEADER, HEADER_RIGHT, INTEGER_FORMAT, LINE_BOTTOM, LINE_TOP, NOTE, PERCENT_FORMAT, RATIO_FORMAT, RED, GREEN,
-    TEXT, TOTAL, TOTAL_FILL, Workbook, dashboard_sheet, label, quote,
+    TEAL, TEXT, TOTAL, TOTAL_FILL, Workbook, col_name, dashboard_sheet, label, quote,
 )
 
 FILES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'files')
@@ -26,6 +29,9 @@ CARD_WIDTH = 240
 CARD_HEIGHT = 110
 GAP = 10
 ROW_HEIGHT = 23
+
+# the journals of the statutory ledger, the only ones the dashboards count
+STATUTORY = ['journal_id.journal_group_id', '=', False]
 
 INCOME = ('income',)
 OTHER_INCOME = ('income_other',)
@@ -190,7 +196,7 @@ def build_overview():
 
     # the journal items behind each card, opened by a click on it: the period's items for the profit and loss
     # figures, every item to date for the balances; the companies are those of the company switcher
-    posted = [['parent_state', '=', 'posted']]
+    posted = [['parent_state', '=', 'posted'], STATUTORY]
     drill_downs = {
         'revenue': (INCOME + OTHER_INCOME, True),
         'gross': (INCOME + OTHER_INCOME + COST_OF_REVENUE, True),
@@ -497,11 +503,11 @@ def build_receivables_payables():
     invoice_matching = {period: ('invoice_date', 'date'), partner: ('commercial_partner_id', 'many2one')}
     invoiced = workbook.pivot(
         'Invoiced', 'account.move',
-        [['move_type', 'in', ['out_invoice', 'out_refund']], ['state', '=', 'posted']],
+        [['move_type', 'in', ['out_invoice', 'out_refund']], ['state', '=', 'posted'], STATUTORY],
         ['amount_untaxed_signed'], rows=[('invoice_date', 'month')], field_matching=invoice_matching)
     billed = workbook.pivot(
         'Billed', 'account.move',
-        [['move_type', 'in', ['in_invoice', 'in_refund']], ['state', '=', 'posted']],
+        [['move_type', 'in', ['in_invoice', 'in_refund']], ['state', '=', 'posted'], STATUTORY],
         ['amount_untaxed_signed'], rows=[('invoice_date', 'month')], field_matching=invoice_matching)
 
     # ageing
@@ -596,8 +602,9 @@ def build_bank_cash():
     data = workbook.sheet('Data')
     period = workbook.date_filter('period', 'Period', 'this_year')
     journal = workbook.relation_filter('journal', 'Journal', 'account.journal',
-                                       domain=[['type', 'in', ['bank', 'cash', 'credit']]])
-    cash_lines = [['parent_state', '=', 'posted'], ['account_id.account_type', '=', 'asset_cash']]
+                                       domain=[['type', 'in', ['bank', 'cash', 'credit']],
+                                               ['journal_group_id', '=', False]])
+    cash_lines = [['parent_state', '=', 'posted'], STATUTORY, ['account_id.account_type', '=', 'asset_cash']]
     balances = workbook.pivot('Balance by Account', 'account.move.line', cash_lines, ['balance'],
                               rows=['account_id'], field_matching={journal: ('journal_id', 'many2one')},
                               sorted_column=('balance', 'desc'))
@@ -669,12 +676,465 @@ def build_bank_cash():
     return workbook
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Cash Flow, Working Capital, Revenue, Spending and Tax: shared parts
+# ---------------------------------------------------------------------------------------------------------------
+
+FULL_WIDTH = 1180
+HALF_WIDTH = 585
+FIRST_MONTH = 15  # the row of the first month on the Data sheet, see month_rows
+TABLE_LIMIT = 10
+CHART_LIMIT = 8  # the names of more rows would not fit next to the bars
+BAND_ROWS = TABLE_LIMIT + 3  # a table with its header, the row of the others and an empty row
+WRAPPED_HEADER = 40  # the height of the header of the tables by month, on two lines
+PERIOD_COLOR = {'backgroundColor': TEAL}
+COMPARE_COLOR = {'backgroundColor': '#A6C8CA'}
+
+
+def figure(name, date_from, date_to):
+    """ A figure of the finance dashboards between two dates; an empty start is the beginning """
+    return 'OM.ACCOUNT.FIGURE(%s,%s,%s)' % (quote(name), date_from or '""', date_to)
+
+
+def month_figure(name, row):
+    """ The figure on a month of the period, blank for the months after the period """
+    line = row + 1
+    return '=IF(Data!$D$%s,%s,"")' % (line, figure(name, 'Data!$B$%s' % line, 'Data!$C$%s' % line))
+
+
+def finance_workbook(key):
+    workbook = Workbook(key)
+    dashboard = dashboard_sheet(workbook)
+    dashboard.row_number = 100
+    data = workbook.sheet('Data')
+    period = period_cells(workbook, data)
+    dashboard.set(0, 0, '=Data!B11', NOTE)
+    return workbook, dashboard, data, period, month_rows(data, FIRST_MONTH)
+
+
+def record_list(workbook, title, figures, matching):
+    """ The journal items behind a card, opened by a click on it """
+    return workbook.odoo_list(
+        title, 'account.move.line', [['om_spreadsheet_figure', 'in', list(figures)]],
+        [('date', 'Date'), ('move_name', 'Number'), ('account_id', 'Account'), ('partner_id', 'Partner'),
+         ('name', 'Label'), ('balance', 'Balance')],
+        order_by=[('date', False)], field_matching=matching, action_xmlid='account.action_account_moves_all')
+
+
+def table_y(row):
+    """ The vertical position of a row under the header of the table by month """
+    return row * ROW_HEIGHT + WRAPPED_HEADER - ROW_HEIGHT
+
+
+def finance_cards(workbook, dashboard, items, matching, balances=(), per_row=4):
+    """ :param items: (key, title, value, comparison, colour of a rise, colour of a fall, figures it opens, whether
+            the comparison is shown as a value rather than as a change)
+        :param balances: the keys of the balances, which open every item to date as on the overview """
+    width = (FULL_WIDTH - (per_row - 1) * GAP) // per_row
+    for index, (key, title, value, previous, up, down, figures, as_value) in enumerate(items):
+        card = dashboard.scorecard(
+            key, title, value, (index % per_row) * (width + GAP), 30 + (index // per_row) * (CARD_HEIGHT + GAP),
+            width, CARD_HEIGHT, baseline=previous, baseline_text='comparison' if as_value else 'vs comparison',
+            baseline_mode='text' if as_value else 'percentage')
+        dashboard.figures[-1]['data'].update(baselineColorUp=up, baselineColorDown=down)
+        if figures:
+            workbook.link_list(card, record_list(
+                workbook, title, figures, None if key in balances else matching))
+
+
+def key_figures(data, first_row, items):
+    """ The figures of the cards on the Data sheet: value, comparison, and the comparison left blank when null
+    :param items: (key, label, formula with {start} and {end}, or a formula of the rows above with {col})
+    :return: {key: (reference of the value, reference of the comparison)} """
+    for col, text in enumerate(('Key figures', 'Period', 'Comparison', 'Compared with')):
+        data.set(col, first_row - 1, label(text), HEADER_RIGHT if col else HEADER)
+    refs = {}
+    for index, (key, text, formula, fmt) in enumerate(items):
+        row = first_row + index
+        data.set(0, row, label(text), TEXT)
+        data.set(1, row, '=' + formula.format(start=START, end=END, col='B'), fmt=fmt)
+        data.set(2, row, '=' + formula.format(start=COMPARE_START, end=COMPARE_END, col='C'), fmt=fmt)
+        refs[key] = (data.ref(1, row), blank_baseline(data, 3, row, 'C%s' % (row + 1)))
+    return refs
+
+
+def period_figure(name):
+    return figure(name, '{start}', '{end}')
+
+
+def balance_figure(name):
+    return figure(name, None, '{end}')
+
+
+def month_table(dashboard, top, months, columns, last_rows=()):
+    """ The figures by month, under their header, and rows for the whole period
+    :param columns: (title, function giving the formula of the row of a month, format)
+    :param last_rows: (title, formulas) """
+    header = {**HEADER_RIGHT, 'wrapping': 'wrap', 'verticalAlign': 'middle'}
+    dashboard.row_sizes[top] = WRAPPED_HEADER
+    dashboard.set(0, top, label('Month'), {**HEADER, 'verticalAlign': 'middle'})
+    for col, (title, _formula, _fmt) in enumerate(columns, start=1):
+        dashboard.set(col, top, label(title), header)
+    for index, month in enumerate(months):
+        row = top + 1 + index
+        dashboard.set(0, row, '=IF(Data!D%s,Data!A%s,"")' % (month + 1, month + 1), {**TEXT, 'align': 'left'},
+                      fmt=MONTH_FORMAT, border=LINE_BOTTOM)
+        for col, (_title, formula, fmt) in enumerate(columns, start=1):
+            dashboard.set(col, row, formula(row, month), TEXT, fmt=fmt, border=LINE_BOTTOM)
+    for index, (title, formulas) in enumerate(last_rows):
+        row = top + 1 + len(months) + index
+        style = TOTAL_FILL if not index else TEXT
+        dashboard.set(0, row, label(title), style, border=LINE_TOP)
+        for col, ((_title, _formula, fmt), formula) in enumerate(zip(columns, formulas, strict=True), start=1):
+            dashboard.set(col, row, formula, style, fmt=fmt, border=LINE_TOP)
+
+
+def top_table(dashboard, key, top, title, name, group_by, increases=False):
+    """ The largest values of a figure next to a chart of them """
+    dashboard.set(0, top, label(title), HEADER)
+    for col, text in enumerate(('Period', 'Share', 'Comparison', 'Change'), start=1):
+        dashboard.set(col, top, label(text), HEADER_RIGHT)
+    dashboard.set(0, top + 1, '=OM.ACCOUNT.TOP(%s,%s,%s,%s,%s,%s,%s,%s)' % (
+        quote(name), quote(group_by), START, END, COMPARE_START, COMPARE_END, TABLE_LIMIT,
+        'TRUE' if increases else 'FALSE'), TEXT)
+    for row in range(top + 1, top + TABLE_LIMIT + 2):
+        for col in range(5):
+            dashboard.set(col, row, None, TEXT)
+    last = top + CHART_LIMIT
+    dashboard.chart(
+        key, 'bar', title, dashboard.range(0, top + 1, 0, last),
+        [(dashboard.range(1, top + 1, 1, last), 'Period', PERIOD_COLOR),
+         (dashboard.range(3, top + 1, 3, last), 'Comparison', COMPARE_COLOR)],
+        FULL_WIDTH - 500, table_y(top), 500, (BAND_ROWS - 1) * ROW_HEIGHT, extra={'horizontal': True})
+
+
+def band_columns(dashboard):
+    """ The width of the tables next to a chart """
+    dashboard.col_sizes.update({0: 226, **{col: 110 for col in range(1, 5)}})
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Cash Flow
+# ---------------------------------------------------------------------------------------------------------------
+
+def build_cash_flow():
+    workbook, dashboard, data, period, months = finance_workbook('cash_flow')
+    refs = key_figures(data, 30, [
+        ('opening', 'Opening Cash', figure('cash', None, '{start}-1'), None),
+        ('cash_in', 'Cash In', period_figure('cash_in'), None),
+        ('cash_out', 'Cash Out', period_figure('cash_out'), None),
+        ('closing', 'Closing Cash', balance_figure('cash'), None),
+        ('net', 'Net Change', '{col}32-{col}33', None),
+        ('operating', 'Operating', period_figure('operating'), None),
+        ('investing', 'Investing', period_figure('investing'), None),
+        ('financing', 'Financing', period_figure('financing'), None),
+    ])
+    finance_cards(workbook, dashboard, [
+        # the items to date are not the ones of the opening: the table opens those
+        ('opening', 'Opening Cash', *refs['opening'], GREEN, RED, [], False),
+        ('cash_in', 'Cash In', *refs['cash_in'], GREEN, RED, ['cash_in'], False),
+        ('cash_out', 'Cash Out', *refs['cash_out'], RED, GREEN, ['cash_out'], False),
+        ('closing', 'Closing Cash', *refs['closing'], GREEN, RED, ['cash'], False),
+        ('net', 'Net Change', *refs['net'], GREEN, RED, ['cash'], True),
+        ('operating', 'Operating Activities', *refs['operating'], GREEN, RED, ['operating'], True),
+        ('investing', 'Investing Activities', *refs['investing'], GREEN, RED, ['investing'], True),
+        ('financing', 'Financing Activities', *refs['financing'], GREEN, RED, ['financing'], True),
+    ], {period: ('date', 'date')}, balances=['closing'])
+
+    charts = 30 + 2 * (CARD_HEIGHT + GAP)
+    top = 26
+    first, last = top + 1, top + len(months)
+
+    def cash_at(cell):
+        return lambda _row, month: '=IF(Data!$D$%s,%s,"")' % (
+            month + 1, figure('cash', None, cell % (month + 1)))
+
+    def monthly(name):
+        return lambda _row, month: month_figure(name, month)
+
+    def last_row(start, end, col):
+        return ['=' + figure('cash', None, start + '-1'), *('=' + figure(name, start, end) for name in (
+            'cash_in', 'cash_out')), '=' + refs['net'][0].replace('!B', '!' + col), '=' + figure('cash', None, end),
+            *('=' + figure(name, start, end) for name in ('operating', 'investing', 'financing'))]
+
+    month_table(dashboard, top, months, [
+        ('Opening Cash', cash_at('Data!$B$%s-1'), None),
+        ('Cash In', monthly('cash_in'), None),
+        ('Cash Out', monthly('cash_out'), None),
+        ('Net Change', lambda row, month: '=IF(Data!$D$%s,C%s-D%s,"")' % (month + 1, row + 1, row + 1), None),
+        ('Closing Cash', cash_at('Data!$C$%s'), None),
+        ('Operating', monthly('operating'), None),
+        ('Investing', monthly('investing'), None),
+        ('Financing', monthly('financing'), None),
+    ], [('Period', last_row(START, END, 'B')), ('Comparison', last_row(COMPARE_START, COMPARE_END, 'C'))])
+    dashboard.col_sizes.update({0: 140, **{col: 130 for col in range(1, 9)}})
+
+    def column(col):
+        return dashboard.range(col, first, col, last)
+
+    dashboard.chart(
+        'monthly', 'combo', 'Cash In and Out by Month', column(0),
+        [(column(2), 'Cash In', {'type': 'bar'}), (column(3), 'Cash Out', {'type': 'bar'}),
+         (column(5), 'Closing Cash', {'type': 'line'})],
+        0, charts, HALF_WIDTH, 300)
+    dashboard.chart(
+        'activities', 'bar', 'Operating, Investing and Financing by Month', column(0),
+        [(column(6), 'Operating', None), (column(7), 'Investing', None), (column(8), 'Financing', None)],
+        FULL_WIDTH - HALF_WIDTH, charts, HALF_WIDTH, 300)
+    return workbook
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Working Capital and Ratios
+# ---------------------------------------------------------------------------------------------------------------
+
+def build_working_capital():
+    workbook, dashboard, data, period, months = finance_workbook('working_capital')
+    ratio = 'IFERROR({col}%s/{col}%s,"")'
+    # the figures the ratios are computed from: balances at the end of the period, then movements of the period
+    balances = [
+        ('current_assets', 'Current Assets'), ('quick_assets', 'Bank, Cash and Receivables'),
+        ('current_liabilities', 'Current Liabilities'), ('liabilities', 'Liabilities'), ('equity', 'Equity'),
+        ('receivable', 'Receivables'), ('payable', 'Payables'),
+    ]
+    movements = [
+        ('total_income', 'Total Income'), ('gross_profit', 'Gross Profit'), ('net_profit', 'Net Profit'),
+        ('revenue', 'Revenue'), ('purchases', 'Purchases'),
+    ]
+    first = 30
+    lines = {key: first + 1 + index for index, (key, _text) in enumerate(balances + movements)}
+    refs = key_figures(data, first, [
+        *[(key, text, balance_figure(key), None) for key, text in balances],
+        *[(key, text, period_figure(key), None) for key, text in movements],
+        ('days', 'Days in the period', '{end}-{start}+1', INTEGER_FORMAT),
+        ('working_capital', 'Working Capital', '{col}%s-{col}%s' % (
+            lines['current_assets'], lines['current_liabilities']), None),
+        ('current_ratio', 'Current Ratio', ratio % (lines['current_assets'], lines['current_liabilities']),
+         RATIO_FORMAT),
+        ('quick_ratio', 'Quick Ratio', ratio % (lines['quick_assets'], lines['current_liabilities']), RATIO_FORMAT),
+        ('debt_equity', 'Debt to Equity', ratio % (lines['liabilities'], lines['equity']), RATIO_FORMAT),
+        ('gross_margin', 'Gross Margin', ratio % (lines['gross_profit'], lines['total_income']), PERCENT_FORMAT),
+        ('net_margin', 'Net Margin', ratio % (lines['net_profit'], lines['total_income']), PERCENT_FORMAT),
+        ('dso', 'Days Receivable', 'IFERROR({col}%s/{col}%s*{col}%s,"")' % (
+            lines['receivable'], lines['revenue'], first + 13), INTEGER_FORMAT),
+        ('dpo', 'Days Payable', 'IFERROR({col}%s/{col}%s*{col}%s,"")' % (
+            lines['payable'], lines['purchases'], first + 13), INTEGER_FORMAT),
+    ])
+
+    finance_cards(workbook, dashboard, [
+        ('working_capital', 'Working Capital', *refs['working_capital'], GREEN, RED,
+         ['current_assets', 'current_liabilities'], False),
+        ('current_ratio', 'Current Ratio', *refs['current_ratio'], GREEN, RED,
+         ['current_assets', 'current_liabilities'], True),
+        ('quick_ratio', 'Quick Ratio', *refs['quick_ratio'], GREEN, RED,
+         ['quick_assets', 'current_liabilities'], True),
+        ('debt_equity', 'Debt to Equity', *refs['debt_equity'], RED, GREEN, ['liabilities', 'equity'], True),
+        ('gross_margin', 'Gross Margin', *refs['gross_margin'], GREEN, RED, ['gross_profit'], True),
+        ('net_margin', 'Net Margin', *refs['net_margin'], GREEN, RED, ['net_profit'], True),
+        ('dso', 'Days Receivable', *refs['dso'], RED, GREEN, ['receivable'], True),
+        ('dpo', 'Days Payable', *refs['dpo'], GREEN, RED, ['payable'], True),
+    ], {period: ('date', 'date')}, balances=[
+        'working_capital', 'current_ratio', 'quick_ratio', 'debt_equity', 'dso', 'dpo'])
+
+    # the figures at the end of each month, or of the period; the movements add up from the start of the period
+    keys = [key for key, _text in balances + movements]
+    month_cols = {key: 4 + index for index, key in enumerate(keys)}
+    for key, text in balances + movements:
+        col = month_cols[key]
+        data.set(col, FIRST_MONTH - 1, label(text), HEADER_RIGHT)
+        for month in months:
+            start = START if (key, text) in movements else None
+            data.set(col, month, '=IF($D$%s,%s,"")' % (month + 1, figure(key, start, '$C$%s' % (month + 1))))
+
+    def cell(key, month):
+        return 'Data!$%s$%s' % (col_name(month_cols[key]), month + 1)
+
+    def quotient(part, whole):
+        return lambda _row, month: '=IFERROR(%s/%s,"")' % (cell(part, month), cell(whole, month))
+
+    def of_month(part, whole):
+        line = '%s,Data!$B$%s,Data!$C$%s'
+        return lambda _row, month: '=IF(Data!$D$%s,IFERROR(OM.ACCOUNT.FIGURE(%s)/OM.ACCOUNT.FIGURE(%s),""),"")' % (
+            month + 1, line % (quote(part), month + 1, month + 1), line % (quote(whole), month + 1, month + 1))
+
+    def days(part, whole):
+        return lambda _row, month: '=IFERROR(%s/%s*(Data!$C$%s-%s+1),"")' % (
+            cell(part, month), cell(whole, month), month + 1, START)
+
+    def balance_at(key):
+        return lambda _row, month: '=IF(Data!$D$%s,%s,"")' % (
+            month + 1, figure(key, None, 'Data!$C$%s' % (month + 1)))
+
+    def last_row(end, col):
+        return ['=' + figure(key, None, end) for key in row_keys[:2]] + [
+            '=' + refs[key][0].replace('!B', '!' + col) for key in row_keys[2:]]
+
+    top = 40
+    row_keys = ('current_assets', 'current_liabilities', 'working_capital', 'current_ratio', 'quick_ratio',
+                'debt_equity', 'gross_margin', 'net_margin', 'dso', 'dpo')
+    month_table(dashboard, top, months, [
+        ('Current Assets', balance_at('current_assets'), None),
+        ('Current Liabilities', balance_at('current_liabilities'), None),
+        ('Working Capital', lambda row, month: '=IF(Data!$D$%s,B%s-C%s,"")' % (month + 1, row + 1, row + 1), None),
+        ('Current Ratio', quotient('current_assets', 'current_liabilities'), RATIO_FORMAT),
+        ('Quick Ratio', quotient('quick_assets', 'current_liabilities'), RATIO_FORMAT),
+        ('Debt to Equity', quotient('liabilities', 'equity'), RATIO_FORMAT),
+        ('Gross Margin', of_month('gross_profit', 'total_income'), PERCENT_FORMAT),
+        ('Net Margin', of_month('net_profit', 'total_income'), PERCENT_FORMAT),
+        ('Days Receivable', days('receivable', 'revenue'), INTEGER_FORMAT),
+        ('Days Payable', days('payable', 'purchases'), INTEGER_FORMAT),
+    ], [('Period', last_row(END, 'B')), ('Comparison', last_row(COMPARE_END, 'C'))])
+    dashboard.col_sizes.update({0: 100, 1: 125, 2: 125, 3: 125, **{col: 100 for col in range(4, 11)}})
+
+    def column(col):
+        return dashboard.range(col, top + 1, col, top + len(months))
+
+    charts = 30 + 2 * (CARD_HEIGHT + GAP)
+    for index, (key, chart_type, title, datasets) in enumerate((
+        ('capital', 'combo', 'Working Capital by Month', [
+            (column(1), 'Current Assets', {'type': 'bar'}), (column(2), 'Current Liabilities', {'type': 'bar'}),
+            (column(3), 'Working Capital', {'type': 'line'})]),
+        ('ratios', 'line', 'Ratios by Month', [
+            (column(4), 'Current Ratio', None), (column(5), 'Quick Ratio', None),
+            (column(6), 'Debt to Equity', None)]),
+        ('margins', 'line', 'Margins by Month', [
+            (column(7), 'Gross Margin', None), (column(8), 'Net Margin', None)]),
+        ('days', 'line', 'Days Receivable and Payable by Month', [
+            (column(9), 'Days Receivable', None), (column(10), 'Days Payable', None)]),
+    )):
+        dashboard.chart(key, chart_type, title, column(0), datasets, (index % 2) * (FULL_WIDTH - HALF_WIDTH),
+                        charts + (index // 2) * 320, HALF_WIDTH, 310,
+                        extra={'labelsAsText': True} if chart_type == 'line' else None)
+    return workbook
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Revenue
+# ---------------------------------------------------------------------------------------------------------------
+
+def build_revenue():
+    workbook, dashboard, data, period, months = finance_workbook('revenue')
+    partner = workbook.relation_filter('partner', 'Partner', 'res.partner')
+    category = workbook.relation_filter('category', 'Product Category', 'product.category')
+    matching = {period: ('date', 'date'), partner: ('partner_id', 'many2one'),
+                category: ('product_id.categ_id', 'many2one')}
+    refs = key_figures(data, 30, [
+        ('revenue', 'Revenue', period_figure('revenue'), None),
+        ('invoiced', 'Revenue of the invoices', period_figure('invoiced_revenue'), None),
+        ('invoices', 'Invoices', period_figure('invoices'), INTEGER_FORMAT),
+        ('average', 'Average Invoice', 'IFERROR({col}32/{col}33,"")', None),
+        ('credited', 'Credit Notes', period_figure('credited_revenue'), None),
+    ])
+    finance_cards(workbook, dashboard, [
+        ('revenue', 'Revenue', *refs['revenue'], GREEN, RED, ['revenue'], False),
+        ('invoices', 'Invoices', *refs['invoices'], GREEN, RED, ['invoices'], False),
+        ('average', 'Average Invoice', *refs['average'], GREEN, RED, ['invoiced_revenue'], False),
+        ('credited', 'Credit Notes', *refs['credited'], RED, GREEN, ['credited_revenue'], False),
+    ], matching)
+
+    top = 7
+    data.set(4, FIRST_MONTH - 1, label('Revenue of the invoices'), HEADER_RIGHT)
+    for month in months:
+        data.set(4, month, month_figure('invoiced_revenue', month))
+    month_table(dashboard, top, months, [
+        ('Revenue', lambda _row, month: month_figure('revenue', month), None),
+        ('Invoices', lambda _row, month: month_figure('invoices', month), INTEGER_FORMAT),
+        ('Average Invoice', lambda row, month: '=IFERROR(Data!$E$%s/C%s,"")' % (month + 1, row + 1), None),
+        ('Credit Notes', lambda _row, month: month_figure('credited_revenue', month), None),
+    ], [('Period', [
+        '=' + (refs[key][0] if key == 'average' else period_figure(figure_name).format(start=START, end=END))
+        for key, figure_name in (('revenue', 'revenue'), ('invoices', 'invoices'), ('average', None),
+                                 ('credited', 'credited_revenue'))])])
+    first, last = top + 1, top + len(months)
+    dashboard.chart(
+        'monthly', 'bar', 'Revenue by Month', dashboard.range(0, first, 0, last),
+        [(dashboard.range(1, first, 1, last), 'Revenue', PERIOD_COLOR)],
+        FULL_WIDTH - 500, top * ROW_HEIGHT, 500, table_y(14))
+    top += 15
+    for index, (key, title, group_by) in enumerate((
+        ('customers', 'Top Customers', 'partner'), ('categories', 'Product Categories', 'category'),
+        ('salespersons', 'Salespersons', 'salesperson'), ('countries', 'Countries', 'country'),
+    )):
+        top_table(dashboard, key, top + index * BAND_ROWS, title, 'revenue', group_by)
+    band_columns(dashboard)
+    return workbook
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Spending
+# ---------------------------------------------------------------------------------------------------------------
+
+def build_spending():
+    workbook, dashboard, data, period, months = finance_workbook('spending')
+    partner = workbook.relation_filter('partner', 'Partner', 'res.partner')
+    matching = {period: ('date', 'date'), partner: ('partner_id', 'many2one')}
+    parts = [('spending', 'Total Spending'), ('cost_of_revenue', 'Cost of Revenue'),
+             ('operating_expenses', 'Operating Expenses'), ('other_expenses', 'Depreciation and Other')]
+    refs = key_figures(data, 30, [(key, text, period_figure(key), None) for key, text in parts])
+    finance_cards(workbook, dashboard, [
+        (key, text, *refs[key], RED, GREEN, [key], False) for key, text in parts], matching)
+
+    top = 7
+    month_table(dashboard, top, months, [
+        (text, lambda _row, month, key=key: month_figure(key, month), None) for key, text in parts
+    ], [('Period', ['=' + period_figure(key).format(start=START, end=END) for key, _text in parts])])
+    first, last = top + 1, top + len(months)
+    dashboard.chart(
+        'monthly', 'bar', 'Spending by Month', dashboard.range(0, first, 0, last),
+        [(dashboard.range(col, first, col, last), parts[col - 1][1], None) for col in (2, 3, 4)],
+        FULL_WIDTH - 500, top * ROW_HEIGHT, 500, table_y(14), stacked=True)
+    top += 15
+    for index, (key, title, group_by, increases) in enumerate((
+        ('vendors', 'Top Vendors', 'partner', False), ('accounts', 'Top Accounts', 'account', False),
+        ('account_increases', 'Largest Increases by Account', 'account', True),
+        ('vendor_increases', 'Largest Increases by Vendor', 'partner', True),
+    )):
+        top_table(dashboard, key, top + index * BAND_ROWS, title, 'spending', group_by, increases)
+    band_columns(dashboard)
+    return workbook
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Tax
+# ---------------------------------------------------------------------------------------------------------------
+
+def build_tax():
+    workbook, dashboard, data, period, months = finance_workbook('tax')
+    tax = workbook.relation_filter('tax', 'Tax', 'account.tax', domain=[['amount_type', '!=', 'group']])
+    matching = {period: ('date', 'date'), tax: ('tax_line_id', 'many2one')}
+    parts = [('output_tax', 'Output Tax'), ('input_tax', 'Input Tax'), ('net_tax', 'Net Tax')]
+    refs = key_figures(data, 30, [(key, text, period_figure(key), None) for key, text in parts])
+    finance_cards(workbook, dashboard, [
+        (key, text, *refs[key], RED, GREEN, [key], key == 'net_tax') for key, text in parts], matching, per_row=3)
+
+    top = 7
+    month_table(dashboard, top, months, [
+        (text, lambda _row, month, key=key: month_figure(key, month), None) for key, text in parts
+    ], [('Period', ['=' + period_figure(key).format(start=START, end=END) for key, _text in parts])])
+    first, last = top + 1, top + len(months)
+    dashboard.chart(
+        'monthly', 'combo', 'Output, Input and Net Tax by Month', dashboard.range(0, first, 0, last),
+        [(dashboard.range(col, first, col, last), parts[col - 1][1], {'type': 'line' if col == 3 else 'bar'})
+         for col in (1, 2, 3)],
+        FULL_WIDTH - 500, top * ROW_HEIGHT, 500, table_y(14))
+    top += 15
+    top_table(dashboard, 'output', top, 'Output Tax by Tax', 'output_tax', 'tax')
+    top_table(dashboard, 'input', top + BAND_ROWS, 'Input Tax by Tax', 'input_tax', 'tax')
+    band_columns(dashboard)
+    return workbook
+
+
 DASHBOARDS = {
     'accounting_overview_dashboard.json': build_overview,
     'profit_and_loss_dashboard.json': build_profit_and_loss,
     'balance_sheet_dashboard.json': build_balance_sheet,
     'receivables_payables_dashboard.json': build_receivables_payables,
     'bank_cash_dashboard.json': build_bank_cash,
+    'cash_flow_dashboard.json': build_cash_flow,
+    'working_capital_dashboard.json': build_working_capital,
+    'revenue_dashboard.json': build_revenue,
+    'spending_dashboard.json': build_spending,
+    'tax_dashboard.json': build_tax,
 }
 
 
