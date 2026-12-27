@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="calendar_event_view_form" model="ir.ui.view">
+        <field name="name">calendar.event.form.om.appointment</field>
+        <field name="model">calendar.event</field>
+        <field name="inherit_id" ref="calendar.view_calendar_event_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="om_appointment_booking_ids" invisible="1" groups="om_appointment.group_appointment_user"/>
+                <button name="action_open_om_appointment" type="object" string="Open the Booking"
+                    invisible="not om_appointment_booking_ids" groups="om_appointment.group_appointment_user"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

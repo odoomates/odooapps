@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <menuitem id="menu_om_appointment_root" name="Appointments" sequence="12"
+        web_icon="om_appointment,static/description/icon.png" groups="om_appointment.group_appointment_user"/>
+
+    <menuitem id="menu_om_appointment_types" name="Appointments" parent="menu_om_appointment_root"
+        action="action_om_appointment_type" sequence="10"/>
+
+    <menuitem id="menu_om_appointment_bookings" name="Bookings" parent="menu_om_appointment_root" sequence="20"/>
+    <menuitem id="menu_om_appointment_booking_all" name="All Bookings" parent="menu_om_appointment_bookings"
+        action="action_om_appointment_booking" sequence="10"/>
+    <menuitem id="menu_om_appointment_booking_calendar" name="Calendar" parent="menu_om_appointment_bookings"
+        action="action_om_appointment_booking_calendar" sequence="20"/>
+    <menuitem id="menu_om_appointment_booking_request" name="To Confirm" parent="menu_om_appointment_bookings"
+        action="action_om_appointment_booking_request" sequence="30"/>
+
+    <menuitem id="menu_om_appointment_report" name="Reporting" parent="menu_om_appointment_root"
+        action="action_om_appointment_booking_report" sequence="80" groups="om_appointment.group_appointment_manager"/>
+
+    <menuitem id="menu_om_appointment_config" name="Configuration" parent="menu_om_appointment_root" sequence="90"
+        groups="om_appointment.group_appointment_manager"/>
+    <menuitem id="menu_om_appointment_settings" name="Settings" parent="menu_om_appointment_config"
+        action="action_om_appointment_settings" sequence="1" groups="base.group_system"/>
+    <menuitem id="menu_om_appointment_resources" name="Resources" parent="menu_om_appointment_config"
+        action="action_om_appointment_resource" sequence="10"/>
+
+</odoo>

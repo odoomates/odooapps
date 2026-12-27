@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <record id="om_appointment_type_rule_company" model="ir.rule">
+        <field name="name">Appointment type: multi-company</field>
+        <field name="model_id" ref="model_om_appointment_type"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="om_appointment_hours_rule_company" model="ir.rule">
+        <field name="name">Appointment opening hours: multi-company</field>
+        <field name="model_id" ref="model_om_appointment_hours"/>
+        <field name="domain_force">[('type_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="om_appointment_question_rule_company" model="ir.rule">
+        <field name="name">Appointment question: multi-company</field>
+        <field name="model_id" ref="model_om_appointment_question"/>
+        <field name="domain_force">[('type_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="om_appointment_resource_rule_company" model="ir.rule">
+        <field name="name">Appointment resource: multi-company</field>
+        <field name="model_id" ref="model_om_appointment_resource"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="om_appointment_booking_rule_user" model="ir.rule">
+        <field name="name">Booking: own bookings and bookings of resources</field>
+        <field name="model_id" ref="model_om_appointment_booking"/>
+        <field name="groups" eval="[(4, ref('om_appointment.group_appointment_user'))]"/>
+        <field name="domain_force">['|', ('user_id', '=', user.id), ('user_id', '=', False)]</field>
+    </record>
+
+    <record id="om_appointment_booking_rule_manager" model="ir.rule">
+        <field name="name">Booking: manager</field>
+        <field name="model_id" ref="model_om_appointment_booking"/>
+        <field name="groups" eval="[(4, ref('om_appointment.group_appointment_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="om_appointment_booking_rule_company" model="ir.rule">
+        <field name="name">Booking: multi-company</field>
+        <field name="model_id" ref="model_om_appointment_booking"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="om_appointment_answer_rule_user" model="ir.rule">
+        <field name="name">Booking answer: of the visible bookings</field>
+        <field name="model_id" ref="model_om_appointment_answer"/>
+        <field name="groups" eval="[(4, ref('om_appointment.group_appointment_user'))]"/>
+        <field name="domain_force">['|', ('booking_id.user_id', '=', user.id), ('booking_id.user_id', '=', False)]</field>
+    </record>
+
+    <record id="om_appointment_answer_rule_manager" model="ir.rule">
+        <field name="name">Booking answer: manager</field>
+        <field name="model_id" ref="model_om_appointment_answer"/>
+        <field name="groups" eval="[(4, ref('om_appointment.group_appointment_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="om_appointment_answer_rule_company" model="ir.rule">
+        <field name="name">Booking answer: multi-company</field>
+        <field name="model_id" ref="model_om_appointment_answer"/>
+        <field name="domain_force">[('booking_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+</odoo>
