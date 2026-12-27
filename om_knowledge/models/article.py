@@ -1,12 +1,14 @@
 import re
+from html import escape as html_escape
 
-from odoo import api, fields, models
+from odoo import SUPERUSER_ID, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command, Domain
 from odoo.tools import BinaryBytes, file_open
 from odoo.tools.mail import html_to_inner_content
 
 from .article_comment import CONTEXT_SIZE, body_text
+from .article_member import MEMBERS_OF_ARTICLE
 
 PERMISSIONS = [
     ('write', 'Can edit'),
@@ -87,10 +89,21 @@ class OmKnowledgeArticle(models.Model):
     # computes
     # ------------------------------------------------------------------
 
-    @api.depends('name')
+    @api.depends('name', 'eff_internal_permission', 'eff_read_user_ids', 'eff_write_user_ids')
+    @api.depends_context('uid')
     def _compute_display_name(self):
+        hidden = self.browse()
+        if self.env.su and self.env.uid != SUPERUSER_ID:
+            # the name of a related record is read with superuser rights: a user who reads a sub-article
+            # may not see the title of the parent article that is closed to them
+            articles = self.browse(self.ids).exists()
+            hidden = articles - articles.sudo(False)._filtered_access('read')
+        hidden_ids = set(hidden.ids)
         for article in self:
-            article.display_name = article.name or self.env._('Untitled')
+            if article.id in hidden_ids:
+                article.display_name = self.env._('Restricted article')
+            else:
+                article.display_name = article.name or self.env._('Untitled')
 
     @api.depends('parent_id', 'parent_id.root_id')
     def _compute_root_id(self):
@@ -190,17 +203,63 @@ class OmKnowledgeArticle(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        default_parent_id = self.default_get(['parent_id']).get('parent_id')
         for vals in vals_list:
-            if vals.get('parent_id'):
-                self.browse(vals['parent_id']).check_access('write')
+            parent_id = vals.get('parent_id', default_parent_id)
+            if parent_id:
+                self.browse(parent_id).check_access('write')
                 if 'sequence' not in vals:
-                    vals['sequence'] = self._next_sequence(vals['parent_id'])
-        return super().create(vals_list)
+                    vals['sequence'] = self._next_sequence(parent_id)
+        articles = super(OmKnowledgeArticle, self._with_own_members()).create(vals_list)
+        return articles.with_env(self.env)
+
+    def _with_own_members(self):
+        """The members given with an article are allowed by the access rights on the article itself."""
+        return self.with_context(om_knowledge_members=MEMBERS_OF_ARTICLE)
 
     def write(self, vals):
+        if 'body_revision' in vals:
+            vals = dict(vals)
+            known_revision = vals.pop('body_revision')
+            or_mine = vals.pop('body_revision_or_mine', False)
+            if 'body' in vals:
+                self._check_body_revision(known_revision, or_mine)
         if vals.get('parent_id'):
             self.browse(vals['parent_id']).check_access('write')
+        if 'member_ids' in vals:
+            self.check_access('write')
+            return super(OmKnowledgeArticle, self._with_own_members()).write(vals)
         return super().write(vals)
+
+    def _check_body_revision(self, known_revision, or_mine=False):
+        """Refuse to replace a text that somebody saved after the user opened the article. With ``or_mine``, the
+        newer versions of the user, saved without connection and sent later, are known too."""
+        for article in self:
+            revisions = (article.html_field_history or {}).get('body')
+            if revisions and revisions[0]['revision_id'] != known_revision and not (or_mine and all(
+                    revision['create_uid'] == self.env.uid
+                    for revision in revisions if revision['revision_id'] > known_revision)):
+                error = UserError(self.env._(
+                    '%(user)s saved another version of the text of this article while you were editing it.\n\n'
+                    'Save your version: the other one stays in the version history.\n'
+                    'Take the other version: your unsaved changes are lost.',
+                    user=revisions[0]['create_user_name']))
+                error.context = {'om_knowledge_conflict': True}
+                raise error
+
+    def _notify_get_recipients(self, message, **kwargs):
+        """An employee who may not read the article anymore gets no more of its messages as a follower; the people
+        mentioned in a message, and the followers from outside the company, still do."""
+        recipients = super()._notify_get_recipients(message, **kwargs)
+        if not self:
+            return recipients
+        mentioned = set((message.sudo().partner_ids | message.sudo().partner_cc_ids).ids)
+        return [
+            recipient for recipient in recipients
+            if recipient['id'] in mentioned
+            or recipient.get('share') or not recipient.get('uid')
+            or self.with_user(recipient['uid']).has_access('read')
+        ]
 
     def copy_data(self, default=None):
         vals_list = super().copy_data(default=default)
@@ -560,7 +619,8 @@ class OmKnowledgeArticle(models.Model):
             return []
         domain = Domain.AND([
             Domain(domain or Domain.TRUE),
-            *(Domain('name', 'ilike', word) | Domain('body', 'ilike', word) for word in words),
+            *(Domain('name', 'ilike', word) | Domain('body', 'ilike', html_escape(word, quote=False))
+              for word in words),
         ])
         phrase = ' '.join(words)
         results = []

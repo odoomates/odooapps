@@ -1,16 +1,26 @@
+import json
 import re
+from html import escape as html_escape
 
-from odoo import api, models
+from lxml import etree
+from lxml import html as lxml_html
+
+from odoo import SUPERUSER_ID, api, models
 from odoo.exceptions import ValidationError
 from odoo.fields import Domain
 from odoo.tools.mail import html_sanitize, html_to_inner_content
 
 # links to an article in the backend, as the editor inserts them
-ARTICLE_LINK_RE = re.compile(r'href="(?:https?://[^/"]+)?/odoo/knowledge/(\d+)"')
+ARTICLE_LINK_RE = re.compile(r'^(?:https?://[^/"]+)?/odoo/knowledge/(\d+)/?$')
 # files of the article: uploaded images and documents
-FILE_LINK_RE = re.compile(r'(src|href)="/web/(?:image|content)/(\d+)(?:-[0-9a-fA-F]+)?(?:/[^"?]*)?(?:\?[^"]*)?"')
-# live views of records: they show internal data, never on the website
-EMBEDDED_VIEW_RE = re.compile(r'<div[^>]*data-embedded="omKnowledgeView"[^>]*>.*?</div>', re.DOTALL)
+FILE_LINK_RE = re.compile(r'^/web/(?:image|content)/(\d+)(?:-[0-9a-fA-F]+)?(?:/[^?]*)?(?:\?.*)?$')
+# the key that opens a file without access rights
+ACCESS_TOKEN_RE = re.compile(r'[?&]access_token=[^&"\'\s)]*')
+# what changes who sees an article on the website
+VISIBILITY_FIELDS = {
+    'active', 'is_published', 'website_published', 'website_id',
+    'parent_id', 'inherit_access', 'internal_permission', 'member_ids',
+}
 META_DESCRIPTION_SIZE = 160
 
 
@@ -26,9 +36,49 @@ class OmKnowledgeArticle(models.Model):
                     'The private article "%s" cannot be published: share it with the workspace first.',
                     article.display_name))
 
+    def write(self, vals):
+        if not VISIBILITY_FIELDS & vals.keys():
+            return super().write(vals)
+        listed, private = self._website_state()
+        res = super().write(vals)
+        if {'is_published', 'website_published'} & vals.keys():
+            private -= self
+        self._leave_website(listed, private)
+        if 'website_id' in vals:
+            self._drop_cached_sitemaps()
+        return res
+
+    def _website_state(self):
+        """Before a change of access: the published articles among these ones and their sub-articles, which may take
+        their access from them, and the private ones still marked as published."""
+        listed = self.sudo().with_context(active_test=False).search(
+            [('id', 'child_of', self.ids), '|', ('is_published', '=', True), ('publish_on', '!=', False)])
+        return listed, listed.filtered(lambda article: article.category == 'private')
+
+    @api.model
+    def _leave_website(self, listed, private):
+        """After a change of access: what is private, or was until now, is not published anymore. Sharing an article
+        does not put it back on the website."""
+        listed = listed.exists()
+        private = (private & listed) | listed.filtered(lambda article: article.category == 'private')
+        private.filtered('is_published').is_published = False
+        private.filtered('publish_on').publish_on = False
+        if not all(listed.mapped('is_published')):
+            self._drop_cached_sitemaps()
+
+    @api.model
+    def _drop_cached_sitemaps(self):
+        """The website keeps its sitemap for hours: build it again without the articles that left it."""
+        self.env['ir.attachment'].sudo().search(
+            [('type', '=', 'binary'), ('url', '=like', '/sitemap-%.xml')]).unlink()
+
     def _compute_website_url(self):
         for article in self:
-            article.website_url = article.id and '/knowledge/%s' % self.env['ir.http']._slug(article) or '#'
+            article.website_url = (article.id and '/knowledge/%s' % article._website_slug()) or '#'
+
+    def _website_slug(self):
+        """The name of the article in its address, the same for every visitor."""
+        return self.env['ir.http']._slug(self.with_user(SUPERUSER_ID))
 
     @api.model
     def _website_domain(self, website=None):
@@ -78,28 +128,55 @@ class OmKnowledgeArticle(models.Model):
         return articles.filtered(lambda article: article.parent_id not in articles)
 
     def _website_body(self, website=None):
-        """The body for the public page: links to visible articles lead to their page, and files are served
-        through the article."""
+        """The body for the public page: links to visible articles lead to their page, files are served through
+        the article, and the live views of records, which show internal data, are left out."""
         self.ensure_one()
-        body = EMBEDDED_VIEW_RE.sub('', str(self.body or ''))
-
-        def article_link(match):
-            article = self.browse(int(match.group(1))).exists()
-            if article and article._website_visible(website):
-                return 'href="%s"' % article.sudo().website_url
-            return 'href="#"'
-
-        def file_link(match):
-            return '%s="/knowledge/file/%s/%s"' % (match.group(1), self.id, match.group(2))
-
-        # the body is sanitized html: only the urls of its links change
-        body = FILE_LINK_RE.sub(file_link, ARTICLE_LINK_RE.sub(article_link, body))
+        root = self._parse_body()
+        for element in root.xpath('//*[@data-embedded="omKnowledgeView"]'):
+            element.drop_tree()
+        for element in root.xpath('//*[@data-embedded="file"]'):
+            file_id, name = self._embedded_file(element)
+            link = lxml_html.Element('a', {'href': '/knowledge/file/%s/%s' % (self.id, file_id)})
+            link.text = name
+            link.tail = element.tail
+            element.getparent().replace(element, link)
+        for element in root.iter(etree.Element):
+            for attribute in ('src', 'href'):
+                url = element.get(attribute)
+                if not url:
+                    continue
+                if attribute == 'href' and (match := ARTICLE_LINK_RE.match(url)):
+                    article = self.browse(int(match.group(1)))._website_visible(website)
+                    element.set('href', article.website_url if article else '#')
+                elif match := FILE_LINK_RE.match(url):
+                    element.set(attribute, '/knowledge/file/%s/%s' % (self.id, match.group(1)))
+            for attribute, value in element.items():
+                if 'access_token' in value:
+                    element.set(attribute, ACCESS_TOKEN_RE.sub('', value))
+        # without the element that holds the body
+        body = html_escape(root.text or '') + ''.join(lxml_html.tostring(child, encoding='unicode') for child in root)
         return html_sanitize(body, sanitize_attributes=False)
+
+    def _parse_body(self):
+        return lxml_html.fragment_fromstring(str(self.body or ''), create_parent='div')
+
+    @api.model
+    def _embedded_file(self, element):
+        """The id and the name of the file of a file block of the editor."""
+        try:
+            data = json.loads(element.get('data-embedded-props') or '{}')['fileData']
+            return int(data['id']), data.get('name') or data.get('filename') or ''
+        except (KeyError, TypeError, ValueError):
+            return 0, ''
 
     def _website_file_ids(self):
         """The ids of the attachments the body shows."""
         self.ensure_one()
-        return {int(match.group(2)) for match in FILE_LINK_RE.finditer(self.body or '')}
+        root = self._parse_body()
+        urls = root.xpath('//@src | //@href')
+        file_ids = {int(match.group(1)) for match in map(FILE_LINK_RE.match, urls) if match}
+        file_ids.update(self._embedded_file(element)[0] for element in root.xpath('//*[@data-embedded="file"]'))
+        return file_ids
 
     def _website_description(self):
         self.ensure_one()

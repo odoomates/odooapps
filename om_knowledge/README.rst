@@ -48,6 +48,9 @@ Every change of the text is kept (300 versions per article). The history
 shows each version with its author, compares it with the current text, and
 restores it; the replaced text stays in the history.
 
+If a colleague saved the text while you were editing it, you are asked which
+version to keep. Your text is not lost, also when the connection was down.
+
 Search, templates, trash and comments
 =====================================
 

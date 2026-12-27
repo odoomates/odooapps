@@ -60,6 +60,8 @@ export class KnowledgeComments extends Component {
             if (body) {
                 this.observer.observe(body, { subtree: true, childList: true, characterData: true });
             }
+            // the comments may be there before the text
+            this.refreshHighlights();
         });
         onWillDestroy(() => {
             document.removeEventListener("selectionchange", this.onSelectionChange);
@@ -297,8 +299,8 @@ export class KnowledgeComments extends Component {
         if (!draft?.body.trim()) {
             return;
         }
-        if (this.props.record.data.user_can_write && (await this.props.record.isDirty())) {
-            await this.props.record.save();
+        if (this.props.record.data.user_can_write && !(await this.env.omKnowledge.saveArticle())) {
+            return;
         }
         const threads = await this.orm.call(ARTICLE_MODEL, "add_comment", [
             [this.props.record.resId],
