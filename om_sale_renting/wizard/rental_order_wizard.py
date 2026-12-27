@@ -181,7 +181,7 @@ class OmRentalOrderWizardLine(models.TransientModel):
         return super().onchange(values, field_names, fields_spec)
 
     def _check_order_access(self):
-        """ A line shows the product of its order line, in a wizard of the same user. """
+        """ A line shows the product of its order line. """
         self.wizard_id._origin.check_access('write')
         self.sale_line_id._origin.check_access('read')
 
