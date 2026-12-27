@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Workspace: the company handbook -->
+    <record id="demo_article_handbook" model="om.knowledge.article">
+        <field name="name">Company Handbook</field>
+        <field name="icon">📘</field>
+        <field name="sequence">2</field>
+        <field name="internal_permission">write</field>
+        <field name="body" type="html">
+<div>
+<p>Everything you need to know about working here. Start with the welcome page, then read the policies.</p>
+<h2>Sections</h2>
+<ul><li><p>Welcome aboard</p></li><li><p>Policies</p></li><li><p>IT and equipment</p></li></ul>
+<h2>Contacts</h2>
+<table class="table table-bordered o_table"><tbody>
+<tr><td><p><strong>Topic</strong></p></td><td><p><strong>Who</strong></p></td><td><p><strong>Where</strong></p></td></tr>
+<tr><td><p>Payroll and leave</p></td><td><p>HR team</p></td><td><p>hr@yourcompany.example.com</p></td></tr>
+<tr><td><p>Laptops and accounts</p></td><td><p>IT desk</p></td><td><p>it@yourcompany.example.com</p></td></tr>
+<tr><td><p>Office and travel</p></td><td><p>Office manager</p></td><td><p>office@yourcompany.example.com</p></td></tr>
+</tbody></table>
+</div>
+        </field>
+    </record>
+
+    <record id="demo_article_welcome_aboard" model="om.knowledge.article">
+        <field name="name">Welcome Aboard</field>
+        <field name="icon">🎉</field>
+        <field name="parent_id" ref="demo_article_handbook"/>
+        <field name="sequence">1</field>
+        <field name="body" type="html">
+<div>
+<h2>Your first week</h2>
+<ul class="o_checklist">
+<li class="o_checked"><p>Collect your laptop and badge</p></li>
+<li class="o_checked"><p>Meet your buddy</p></li>
+<li><p>Read the policies of the handbook</p></li>
+<li><p>Set up your email signature</p></li>
+<li><p>Book a coffee with each person of your team</p></li>
+</ul>
+<h2>Our values</h2>
+<ol><li><p><strong>Customers first</strong> - we solve real problems.</p></li>
+<li><p><strong>Own it</strong> - we finish what we start.</p></li>
+<li><p><strong>Share knowledge</strong> - if it is not written down, it does not exist.</p></li></ol>
+</div>
+        </field>
+    </record>
+
+    <record id="demo_article_policies" model="om.knowledge.article">
+        <field name="name">Policies</field>
+        <field name="icon">📜</field>
+        <field name="parent_id" ref="demo_article_handbook"/>
+        <field name="sequence">2</field>
+        <field name="body" type="html"><div><p>The rules everyone follows. Ask HR when something is not clear.</p></div></field>
+    </record>
+
+    <record id="demo_article_leave_policy" model="om.knowledge.article">
+        <field name="name">Leave Policy</field>
+        <field name="icon">🏖️</field>
+        <field name="parent_id" ref="demo_article_policies"/>
+        <field name="sequence">1</field>
+        <field name="body" type="html">
+<div>
+<h2>Paid time off</h2>
+<p>Full-time employees get <strong>25 days</strong> of paid leave per year, plus the public holidays.</p>
+<table class="table table-bordered o_table"><tbody>
+<tr><td><p><strong>Leave type</strong></p></td><td><p><strong>Days per year</strong></p></td><td><p><strong>Notice</strong></p></td></tr>
+<tr><td><p>Annual leave</p></td><td><p>25</p></td><td><p>2 weeks</p></td></tr>
+<tr><td><p>Sick leave</p></td><td><p>10</p></td><td><p>Same day</p></td></tr>
+<tr><td><p>Parental leave</p></td><td><p>As per law</p></td><td><p>1 month</p></td></tr>
+</tbody></table>
+<h2>How to request leave</h2>
+<ol><li><p>Agree on the dates with your manager.</p></li><li><p>Submit the request in the Time Off app.</p></li><li><p>Set your out-of-office message.</p></li></ol>
+</div>
+        </field>
+    </record>
+
+    <record id="demo_article_remote_work" model="om.knowledge.article">
+        <field name="name">Remote Work</field>
+        <field name="icon">🏡</field>
+        <field name="parent_id" ref="demo_article_policies"/>
+        <field name="sequence">2</field>
+        <field name="body" type="html">
+<div>
+<p>You can work from home up to <strong>3 days a week</strong>, in agreement with your team.</p>
+<ul><li><p>Be reachable during the core hours, 10:00 to 16:00.</p></li><li><p>Use a secure network; never a public Wi-Fi without the VPN.</p></li><li><p>Keep your calendar up to date.</p></li></ul>
+</div>
+        </field>
+    </record>
+
+    <record id="demo_article_it" model="om.knowledge.article">
+        <field name="name">IT and Equipment</field>
+        <field name="icon">💻</field>
+        <field name="parent_id" ref="demo_article_handbook"/>
+        <field name="sequence">3</field>
+        <field name="body" type="html">
+<div>
+<h2>Laptop setup</h2>
+<ol><li><p>Sign in with the account sent by the IT desk.</p></li><li><p>Turn on disk encryption.</p></li><li><p>Install the password manager and the VPN.</p></li></ol>
+<h2>Accounts</h2>
+<ul class="o_checklist"><li><p>Email and calendar</p></li><li><p>Odoo</p></li><li><p>Chat</p></li></ul>
+</div>
+        </field>
+    </record>
+
+    <!-- Workspace: meetings -->
+    <record id="demo_article_meetings" model="om.knowledge.article">
+        <field name="name">Meetings</field>
+        <field name="icon">📅</field>
+        <field name="sequence">3</field>
+        <field name="internal_permission">write</field>
+        <field name="body" type="html"><div><p>The notes of our team meetings, newest first.</p></div></field>
+    </record>
+
+    <record id="demo_article_weekly_sync" model="om.knowledge.article">
+        <field name="name">Weekly Sync - Sales and Support</field>
+        <field name="icon">📝</field>
+        <field name="parent_id" ref="demo_article_meetings"/>
+        <field name="sequence">1</field>
+        <field name="body" type="html">
+<div>
+<p><strong>Attendees:</strong> Mitchell Admin, Marc Demo, the support team</p>
+<h2>Agenda</h2>
+<ol><li><p>Pipeline review</p></li><li><p>Open support tickets</p></li><li><p>New price list</p></li></ol>
+<h2>Decisions</h2>
+<ul><li><p>The new price list starts on the first of next month.</p></li><li><p>Tickets older than 5 days go to the team lead.</p></li></ul>
+<h2>Action Items</h2>
+<ul class="o_checklist">
+<li class="o_checked"><p>Send the price list to the sales team - Marc</p></li>
+<li><p>Update the support macros - Support team</p></li>
+<li><p>Prepare the quarterly review - Mitchell</p></li>
+</ul>
+</div>
+        </field>
+    </record>
+
+    <record id="demo_article_project_plan" model="om.knowledge.article">
+        <field name="name">Website Relaunch</field>
+        <field name="icon">🚀</field>
+        <field name="sequence">4</field>
+        <field name="internal_permission">read</field>
+        <field name="member_ids" eval="[Command.create({'user_id': ref('base.user_admin'), 'permission': 'write'})]"/>
+        <field name="body" type="html">
+<div>
+<h2>Overview</h2>
+<p>A faster website with an online shop, ready for the spring campaign.</p>
+<h2>Milestones</h2>
+<table class="table table-bordered o_table"><tbody>
+<tr><td><p><strong>Milestone</strong></p></td><td><p><strong>Owner</strong></p></td><td><p><strong>Due</strong></p></td><td><p><strong>Status</strong></p></td></tr>
+<tr><td><p>Design approved</p></td><td><p>Mitchell</p></td><td><p>January</p></td><td><p>Done</p></td></tr>
+<tr><td><p>Shop online</p></td><td><p>Marc</p></td><td><p>March</p></td><td><p>In progress</p></td></tr>
+<tr><td><p>Campaign live</p></td><td><p>Marketing</p></td><td><p>April</p></td><td><p>Planned</p></td></tr>
+</tbody></table>
+</div>
+        </field>
+    </record>
+
+    <record id="demo_article_customers" model="om.knowledge.article">
+        <field name="name">Customer Directory</field>
+        <field name="icon">&#129309;</field>
+        <field name="sequence">5</field>
+        <field name="internal_permission">write</field>
+        <field name="body" type="html">
+<div>
+<p>Our customer companies, always up to date: the view below shows the records live, with the rights of the reader.</p>
+<div data-embedded="omKnowledgeView" class="o_om_knowledge_embedded_view_host" data-embedded-props='{"resModel": "res.partner", "viewType": "kanban", "domain": "[(\"is_company\", \"=\", True)]", "title": "Customer Companies"}'/>
+<p>Write one article per key account and link it to the customer from its chatter.</p>
+</div>
+        </field>
+    </record>
+
+    <record id="demo_article_link_customer" model="om.knowledge.article.link">
+        <field name="article_id" ref="demo_article_customers"/>
+        <field name="res_model">res.partner</field>
+        <field name="res_id" ref="base.res_partner_1"/>
+    </record>
+
+    <!-- Shared: a page shared with one colleague -->
+    <record id="demo_article_shared" model="om.knowledge.article">
+        <field name="name">Q1 Sales Targets</field>
+        <field name="icon">🎯</field>
+        <field name="sequence">1</field>
+        <field name="internal_permission">none</field>
+        <field name="member_ids" eval="[
+            Command.create({'user_id': ref('base.user_admin'), 'permission': 'write'}),
+            Command.create({'user_id': ref('base.user_demo'), 'permission': 'read'}),
+        ]"/>
+        <field name="body" type="html">
+<div>
+<p>Shared with Marc only, until the targets are final.</p>
+<table class="table table-bordered o_table"><tbody>
+<tr><td><p><strong>Region</strong></p></td><td><p><strong>Target</strong></p></td><td><p><strong>Owner</strong></p></td></tr>
+<tr><td><p>North</p></td><td><p>120,000</p></td><td><p>Marc</p></td></tr>
+<tr><td><p>South</p></td><td><p>95,000</p></td><td><p>Mitchell</p></td></tr>
+</tbody></table>
+</div>
+        </field>
+    </record>
+
+    <!-- Private: a note only its owner sees -->
+    <record id="demo_article_private" model="om.knowledge.article">
+        <field name="name">My Notes</field>
+        <field name="icon">🔒</field>
+        <field name="sequence">1</field>
+        <field name="internal_permission">none</field>
+        <field name="member_ids" eval="[Command.create({'user_id': ref('base.user_admin'), 'permission': 'write'})]"/>
+        <field name="body" type="html">
+<div>
+<p>Only I can see this page.</p>
+<ul class="o_checklist"><li><p>Prepare the quarterly review</p></li><li class="o_checked"><p>Renew the domain name</p></li><li><p>Call the accountant about the audit</p></li></ul>
+</div>
+        </field>
+    </record>
+
+    <record id="demo_favorite_handbook" model="om.knowledge.favorite">
+        <field name="article_id" ref="demo_article_handbook"/>
+        <field name="user_id" ref="base.user_admin"/>
+    </record>
+
+</odoo>
