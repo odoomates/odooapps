@@ -7,7 +7,10 @@ import { ConnectionLostError } from "@web/core/network/rpc";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
+import { keyAction, keyName } from "./keys";
 import { playSound, soundsLocked, unlockSounds } from "./sounds";
+import { KitchenStatistics } from "./statistics";
+import { applyTaps, KitchenTaps } from "./taps";
 
 const MODEL = "om.pos.kitchen.screen";
 const SCREEN_KEY = "om_pos_kitchen.screen";
@@ -18,13 +21,25 @@ const POLL_DELAY = 45000;
 const POLL_DELAY_WITHOUT_BUS = 8000;
 const RETRY_DELAY = 5000;
 const HISTORY_LIMIT = 20;
+const REFUSED_LIMIT = 8;
+// a request without any answer is a lost connection as well
+const TIMEOUT = 20000;
+// two taps on one dish within this time are one tap of a wet finger
+const DOUBLE_TAP = 400;
+// a tap the server still did not answer after this time is shown as waiting
+const SLOW = 2000;
+// a tap that gets no answer while everything else does is given up
+const MAX_TRIES = 5;
 
 /**
  * The kitchen screen: choose a screen once, then its cards. The server holds the truth: a tap sends what the
- * cook saw and what he wants, and every tablet reads the cards that changed.
+ * cook saw and what he wants, and every tablet reads the cards that changed. A tap shows at once and waits on
+ * the device until the server has answered it: `base` is what the server said, `state.tickets` what it will be
+ * with the waiting taps.
  */
 export class KitchenApp extends Component {
     static template = "om_pos_kitchen.App";
+    static components = { KitchenStatistics };
 
     props = useProps(standardActionServiceProps);
 
@@ -46,10 +61,16 @@ export class KitchenApp extends Component {
             offlineSince: null,
             banner: null,
             failures: [],
-            pending: {},
+            refused: [],
+            waiting: { count: 0, since: 0, lines: {} },
+            selected: null,
+            help: false,
+            statistics: false,
             history: [],
             now: Date.now(),
         });
+        this.base = [];
+        this.tapped = {};
         this.clockOffset = 0;
         this.queue = Promise.resolve();
         this.onBusMessage = (payload) => this.onRemoteChange(payload);
@@ -66,9 +87,12 @@ export class KitchenApp extends Component {
         };
         this.onTouch = () => {
             unlockSounds();
+            // the selection is for the keyboard
+            this.state.selected = null;
             // the browser needs a moment to start the sound
             browser.setTimeout(() => (this.state.soundsLocked = soundsLocked()), 300);
         };
+        this.onKeydown = (ev) => this.onKey(ev);
         this.onVisible = () => {
             if (document.visibilityState === "visible") {
                 this.keepAwake();
@@ -85,6 +109,7 @@ export class KitchenApp extends Component {
             browser.addEventListener("offline", this.onConnectionLost);
             browser.addEventListener("online", this.onConnectionBack);
             browser.addEventListener("pointerdown", this.onTouch);
+            browser.addEventListener("keydown", this.onKeydown, true);
             document.addEventListener("visibilitychange", this.onVisible);
             this.clock = browser.setInterval(() => (this.state.now = Date.now()), 1000);
             this.poll = browser.setInterval(() => this.onPoll(), POLL_DELAY_WITHOUT_BUS);
@@ -100,11 +125,13 @@ export class KitchenApp extends Component {
             browser.removeEventListener("offline", this.onConnectionLost);
             browser.removeEventListener("online", this.onConnectionBack);
             browser.removeEventListener("pointerdown", this.onTouch);
+            browser.removeEventListener("keydown", this.onKeydown, true);
             document.removeEventListener("visibilitychange", this.onVisible);
             browser.clearInterval(this.clock);
             browser.clearInterval(this.poll);
             browser.clearTimeout(this.retry);
             browser.clearTimeout(this.bannerTimer);
+            browser.clearTimeout(this.boardTimer);
             this.wakeLock?.release().catch(() => {});
         });
     }
@@ -130,7 +157,15 @@ export class KitchenApp extends Component {
     }
 
     call(method, args = []) {
-        return this.orm.silent.call(MODEL, method, args);
+        const request = this.orm.silent.call(MODEL, method, args);
+        let timer;
+        const timeout = new Promise((resolve, reject) => {
+            timer = browser.setTimeout(() => {
+                request.abort?.(false);
+                reject(new ConnectionLostError(method));
+            }, TIMEOUT);
+        });
+        return Promise.race([request, timeout]).finally(() => browser.clearTimeout(timer));
     }
 
     onPoll() {
@@ -146,8 +181,12 @@ export class KitchenApp extends Component {
         }
         this.reloading = this.enqueue(async () => {
             this.reloading = null;
+            const { taps } = this;
             try {
-                this.setBoard(await this.call("get_board", [this.state.screen.id]));
+                const board = await this.call("get_board", [taps.screenId]);
+                if (taps === this.taps) {
+                    this.setBoard(board);
+                }
             } catch (error) {
                 this.onError(error);
             }
@@ -159,25 +198,36 @@ export class KitchenApp extends Component {
         if (error instanceof ConnectionLostError) {
             this.goOffline();
         } else {
-            this.showBanner("danger", error?.data?.message || error?.message || String(error));
+            // refused, but the server is there
+            this.state.offlineSince = null;
+            this.showBanner("danger", this.errorMessage(error));
         }
+    }
+
+    errorMessage(error) {
+        return error?.data?.message || error?.message || String(error);
     }
 
     goOffline() {
         this.state.offlineSince ??= Date.now();
         browser.clearTimeout(this.retry);
-        this.retry = browser.setTimeout(() => this.reload(), RETRY_DELAY);
+        this.retry = browser.setTimeout(
+            () => (this.state.view === "board" ? this.reload() : this.restoreScreen()),
+            RETRY_DELAY
+        );
     }
 
     /** The server answered: say it when the screen was offline, the cook may have missed something. */
     goOnline() {
         if (!this.state.offlineSince) {
+            this.flush();
             return;
         }
         const minutes = Math.max(1, Math.round((Date.now() - this.state.offlineSince) / 60000));
         this.state.offlineSince = null;
         browser.clearTimeout(this.retry);
         this.showBanner("success", _t("Back online after %s min without connection. All orders were read again.", minutes));
+        this.flush();
     }
 
     get offlineTime() {
@@ -198,9 +248,13 @@ export class KitchenApp extends Component {
         if (!payload.ticket_ids.length) {
             return;
         }
+        const { taps } = this;
         this.enqueue(async () => {
             try {
-                this.mergeTickets(await this.call("get_tickets", [this.state.screen.id, payload.ticket_ids]));
+                const data = await this.call("get_tickets", [taps.screenId, payload.ticket_ids]);
+                if (taps === this.taps) {
+                    this.mergeTickets(data);
+                }
             } catch (error) {
                 this.onError(error);
             }
@@ -214,26 +268,63 @@ export class KitchenApp extends Component {
     async restoreScreen() {
         const asked = this.props.action.context?.om_pos_kitchen_screen_id;
         const stored = Number(browser.localStorage.getItem(SCREEN_KEY));
-        this.state.screens = await this.call("get_screens");
-        const ids = this.state.screens.map((screen) => screen.id);
-        const screenId = [asked, stored].find((id) => ids.includes(id)) || (ids.length === 1 && ids[0]);
-        if (screenId) {
-            await this.openScreen(screenId);
+        try {
+            this.state.screens = await this.call("get_screens");
+            const ids = this.state.screens.map((screen) => screen.id);
+            const screenId = [asked, stored].find((id) => ids.includes(id)) || (ids.length === 1 && ids[0]);
+            this.state.offlineSince = null;
+            if (screenId) {
+                await this.openScreen(screenId);
+            }
+        } catch (error) {
+            if (!(error instanceof ConnectionLostError)) {
+                throw error;
+            }
+            this.openSavedScreen(asked || stored);
+            this.goOffline();
         }
     }
 
     async openScreen(screenId) {
         const board = await this.call("get_board", [screenId]);
+        this.startScreen(board.screen);
+        this.setBoard(board);
+    }
+
+    /** Without connection: the cards as they were, and the taps that wait. */
+    openSavedScreen(screenId) {
+        const saved = KitchenTaps.loadBoard();
+        if (!saved || saved.board.screen.id !== screenId) {
+            return;
+        }
+        this.startScreen(saved.board.screen);
+        this.clockOffset = saved.board.clockOffset;
+        this.state.oldTickets = saved.board.oldTickets;
+        this.state.offlineSince = saved.at;
+        this.setTickets(saved.board.tickets);
+    }
+
+    startScreen(screen) {
+        this.leaveChannel();
+        browser.clearTimeout(this.boardTimer);
         this.state.view = "board";
+        this.state.screen = screen;
         this.state.stageId = false;
         this.state.categoryId = false;
-        this.state.history = [];
+        this.state.selected = null;
+        this.state.refused = [];
         this.state.tickets = [];
+        this.base = [];
         this.knownLines = null;
-        this.setBoard(board);
-        this.channel = board.screen.channel;
+        this.taps = new KitchenTaps(screen.id);
+        const old = this.taps.load();
+        if (old.length) {
+            this.refuse(_t("Taps older than 6 hours were not sent: %s", this.tapNames(old)));
+        }
+        this.state.history = this.taps.items.filter((tap) => tap.undo).map(({ uuid, moves }) => ({ uuid, moves }));
+        this.channel = screen.channel;
         this.bus.addChannel(this.channel);
-        browser.localStorage.setItem(SCREEN_KEY, String(screenId));
+        browser.localStorage.setItem(SCREEN_KEY, String(screen.id));
     }
 
     leaveChannel() {
@@ -298,17 +389,31 @@ export class KitchenApp extends Component {
         this.goOnline();
     }
 
+    /** Kept on the device, to open the screen again without connection. */
+    keepBoard() {
+        const { taps } = this;
+        browser.clearTimeout(this.boardTimer);
+        this.boardTimer = browser.setTimeout(() => {
+            if (!this.state.offlineSince) {
+                taps.saveBoard({
+                    screen: this.state.screen, tickets: this.base,
+                    oldTickets: this.state.oldTickets, clockOffset: this.clockOffset,
+                });
+            }
+        }, 500);
+    }
+
     /** Replace the cards that were read again; those that are finished are not in the answer. */
     mergeTickets(data) {
         this.setClock(data.now);
         const read = new Set(data.ticket_ids);
-        const tickets = this.state.tickets.filter((ticket) => !read.has(ticket.id));
+        const tickets = this.base.filter((ticket) => !read.has(ticket.id));
         this.setTickets([...tickets, ...data.tickets]);
         this.goOnline();
     }
 
     setTickets(tickets) {
-        this.state.tickets = tickets.sort((a, b) => a.id - b.id);
+        this.base = tickets.sort((a, b) => a.id - b.id);
         const lines = new Map();
         let arrived = false;
         let changed = false;
@@ -326,6 +431,27 @@ export class KitchenApp extends Component {
             playSound(arrived ? "order" : "change");
         }
         this.knownLines = lines;
+        this.refresh();
+        this.keepBoard();
+    }
+
+    /** Show the cards with the taps that wait. */
+    refresh() {
+        const taps = this.taps.items;
+        this.state.tickets = applyTaps(this.base, taps, this.lastStage.id);
+        const lineIds = taps.flatMap((tap) => [...(tap.moves || []), ...(tap.seen || [])]).map(([lineId]) => lineId);
+        this.state.waiting = {
+            count: taps.length,
+            since: taps[0]?.at || 0,
+            lines: Object.fromEntries(lineIds.map((lineId) => [lineId, true])),
+        };
+        this.keepSelection();
+    }
+
+    /** Taps that wait are only worth a word when the connection is lost or slow. */
+    get showsWaiting() {
+        const { count, since } = this.state.waiting;
+        return count > 0 && Boolean(this.state.offlineSince || this.state.now - since > SLOW);
     }
 
     get stages() {
@@ -343,6 +469,10 @@ export class KitchenApp extends Component {
     /** The dishes that are still on their way, in this category when one is chosen. */
     isWaiting(line) {
         return line.quantity > 0 && !line.done;
+    }
+
+    isOpen(ticket) {
+        return ticket.lines.some((line) => this.isWaiting(line) || line.cancelled);
     }
 
     isInCategory(line) {
@@ -365,7 +495,7 @@ export class KitchenApp extends Component {
     }
 
     get stageTabs() {
-        const tabs = [{ id: false, name: _t("All"), count: this.state.tickets.length }];
+        const tabs = [{ id: false, name: _t("All"), count: this.state.tickets.filter((ticket) => this.isOpen(ticket)).length }];
         for (const stage of this.stages.slice(0, -1)) {
             const count = this.state.tickets.filter((ticket) =>
                 ticket.lines.some((line) => this.isWaiting(line) && line.stage_id === stage.id)
@@ -465,6 +595,12 @@ export class KitchenApp extends Component {
         return minutes >= this.state.screen.warning_minutes ? "o_om_kitchen_warning" : "";
     }
 
+    cardClass(ticket) {
+        const { selected } = this.state;
+        const isSelected = selected?.ticketId === ticket.id && !selected.lineId;
+        return `${this.ticketClass(ticket)} ${isSelected ? "o_om_kitchen_selected" : ""}`;
+    }
+
     presetTime(ticket) {
         const date = deserializeDateTime(ticket.preset_time);
         const isToday = date.hasSame(luxon.DateTime.now(), "day");
@@ -478,7 +614,7 @@ export class KitchenApp extends Component {
             o_om_kitchen_new: line.highlight && !line.done,
             o_om_kitchen_is_ready: !line.done && line.quantity > 0 && this.isReady(line),
             o_om_kitchen_started: !line.done && line.quantity > 0 && !this.isReady(line) && this.stageIndex(line.stage_id) > 0,
-            o_om_kitchen_pending: this.state.pending[line.id],
+            o_om_kitchen_selected: this.state.selected?.lineId === line.id,
         };
     }
 
@@ -490,45 +626,138 @@ export class KitchenApp extends Component {
     // Actions
     // ------------------------------------------------------------------
 
-    /** Send the moves, and keep them to undo a mistake. */
-    async move(moves, { undo = true } = {}) {
-        moves = moves.filter(([lineId]) => !this.state.pending[lineId]);
+    /** Show the moves at once, send them, and keep them to undo a mistake. */
+    move(moves, { undo = true, tickets = this.state.tickets } = {}) {
+        const now = Date.now();
+        moves = undo ? moves.filter(([lineId]) => now - (this.tapped[lineId] || 0) > DOUBLE_TAP) : moves;
         if (!moves.length) {
             return;
         }
-        await this.act(
-            moves.map(([lineId]) => lineId),
-            async () => {
-                const data = await this.call("move_lines", [this.state.screen.id, moves]);
-                this.mergeTickets(data);
-                if (data.skipped) {
-                    this.showBanner("warning", _t("Already changed on another screen."));
-                }
-                if (undo && data.skipped < moves.length) {
-                    this.state.history.push(moves.map(([lineId, seen, stageId]) => [lineId, stageId, seen]));
-                    this.state.history.splice(0, this.state.history.length - HISTORY_LIMIT);
-                }
-            }
-        );
+        for (const [lineId] of moves) {
+            this.tapped[lineId] = now;
+        }
+        const tap = this.addTap({ moves, undo }, moves.map(([lineId]) => lineId), tickets);
+        if (undo) {
+            this.state.history.push({ uuid: tap.uuid, moves });
+            this.state.history.splice(0, this.state.history.length - HISTORY_LIMIT);
+        }
+        return this.flush();
     }
 
-    async act(lineIds, callback) {
-        for (const lineId of lineIds) {
-            this.state.pending[lineId] = true;
+    addTap(content, lineIds, tickets) {
+        const names = {};
+        const highlighted = [];
+        for (const ticket of tickets) {
+            for (const line of ticket.lines.filter((line) => lineIds.includes(line.id))) {
+                names[line.id] = `${line.name} (${ticket.label})`;
+                if (line.highlight) {
+                    highlighted.push(line.id);
+                }
+            }
         }
+        const tap = this.taps.add({ ...content, names, highlighted });
+        this.refresh();
+        return tap;
+    }
+
+    /** Send the taps that wait, in their order. */
+    flush() {
+        const { taps } = this;
+        if (this.flushing === taps || this.state.offlineSince || !taps?.items.length) {
+            return;
+        }
+        this.flushing = taps;
+        return this.enqueue(async () => {
+            try {
+                while (taps.items.length && (await this.sendTap(taps, taps.items[0]))) {
+                    // the next one
+                }
+            } finally {
+                if (this.flushing === taps) {
+                    this.flushing = null;
+                }
+            }
+        });
+    }
+
+    /** @returns {boolean} whether the tap is dealt with; only a lost connection keeps it, and those behind it */
+    async sendTap(taps, tap) {
+        const isShown = () => taps === this.taps;
+        if (taps.isOld(tap)) {
+            taps.remove(tap);
+            this.refuse(_t("Taps older than 6 hours were not sent: %s", this.tapNames([tap])));
+            this.forget(tap);
+            if (isShown()) {
+                this.refresh();
+            }
+            return true;
+        }
+        if (taps.isGone(tap)) {
+            // another window of this browser sent it or took it back
+            taps.remove(tap);
+            this.reload();
+            return true;
+        }
+        const wasLate = Date.now() - tap.at > SLOW;
+        tap.sent = true;
+        tap.tries = (tap.tries || 0) + 1;
+        taps.save(tap);
+        let data;
         try {
-            await this.enqueue(callback);
+            data = await this.call("send_tap", [taps.screenId, taps.payload(tap)]);
         } catch (error) {
-            if (error instanceof ConnectionLostError) {
+            const isLost = error instanceof ConnectionLostError;
+            if (isLost && tap.tries < MAX_TRIES) {
                 this.goOffline();
-                this.showBanner("danger", _t("No connection: nothing was changed. Try again when the screen is back online."));
+                return false;
+            }
+            taps.remove(tap);
+            const reason = isLost ? _t("the server did not answer") : this.errorMessage(error);
+            this.refuse(_t("%(dishes)s: not done, %(reason)s", { dishes: this.tapNames([tap]), reason }));
+            this.forget(tap);
+            if (isShown()) {
+                this.refresh();
+                this.reload();
+            }
+            return true;
+        }
+        taps.remove(tap);
+        const skipped = Object.entries(data.skipped).map(([lineId, reason]) =>
+            reason === "cancelled"
+                ? _t("%s was cancelled", tap.names[lineId] || _t("A dish"))
+                : _t("%s was already changed on another screen", tap.names[lineId] || _t("A dish"))
+        );
+        if (skipped.length) {
+            const message = _t("Not done: %s", skipped.join(", "));
+            if (wasLate) {
+                this.refuse(message);
             } else {
-                this.onError(error);
+                this.showBanner("warning", message);
             }
-        } finally {
-            for (const lineId of lineIds) {
-                delete this.state.pending[lineId];
-            }
+            this.forget(tap, Object.keys(data.skipped).map(Number));
+        }
+        if (isShown()) {
+            this.mergeTickets(data);
+        }
+        return true;
+    }
+
+    tapNames(taps) {
+        return [...new Set(taps.flatMap((tap) => Object.values(tap.names || {})))].join(", ");
+    }
+
+    /** Something the cook believes is done, and is not: it stays until it was read. */
+    refuse(message) {
+        this.state.refused.push(message);
+        this.state.refused.splice(0, this.state.refused.length - REFUSED_LIMIT);
+    }
+
+    /** What was not done cannot be undone. */
+    forget(tap, lineIds) {
+        const entry = this.state.history.find(({ uuid }) => uuid === tap.uuid);
+        if (entry) {
+            entry.moves = lineIds ? entry.moves.filter(([lineId]) => !lineIds.includes(lineId)) : [];
+            this.state.history = this.state.history.filter(({ moves }) => moves.length);
         }
     }
 
@@ -571,15 +800,31 @@ export class KitchenApp extends Component {
     }
 
     acknowledge(lines) {
-        const lineIds = lines.map((line) => line.id);
-        return this.act(lineIds, async () => {
-            this.mergeTickets(await this.call("acknowledge", [this.state.screen.id, lineIds]));
-        });
+        lines = lines.filter((line) => line.cancelled || line.highlight);
+        if (!lines.length) {
+            return;
+        }
+        this.addTap(
+            { seen: lines.map((line) => [line.id, line.cancelled]) },
+            lines.map((line) => line.id),
+            this.state.tickets
+        );
+        return this.flush();
     }
 
     undo() {
-        const moves = this.state.history.pop();
-        return moves && this.move(moves, { undo: false });
+        const entry = this.state.history.pop();
+        if (!entry) {
+            return;
+        }
+        const tap = this.taps.items.find(({ uuid }) => uuid === entry.uuid);
+        if (tap && !this.taps.wasSent(tap)) {
+            // it did not leave the tablet yet: nobody has to know
+            this.taps.remove(tap);
+            this.refresh();
+            return;
+        }
+        return this.move(entry.moves.map(([lineId, seen, stageId]) => [lineId, stageId, seen]), { undo: false });
     }
 
     async openRecent() {
@@ -596,12 +841,168 @@ export class KitchenApp extends Component {
         this.state.recent = null;
         await this.move(
             ticket.lines.filter((line) => line.done).map((line) => [line.id, line.stage_id, previous.id]),
-            { undo: false }
+            { undo: false, tickets: [ticket] }
         );
     }
 
-    finishOld() {
-        return this.act([], async () => this.setBoard(await this.call("finish_old", [this.state.screen.id])));
+    /** The last finished card, for a keyboard: the server knows which one it is. */
+    async recallLast() {
+        if (this.state.offlineSince) {
+            this.showBanner("warning", _t("Finished orders cannot be brought back without connection."));
+            return;
+        }
+        try {
+            const [ticket] = await this.enqueue(() => this.call("get_recent", [this.state.screen.id]));
+            if (ticket) {
+                await this.recall(ticket);
+            }
+        } catch (error) {
+            this.onError(error);
+        }
+    }
+
+    async finishOld() {
+        const { taps } = this;
+        try {
+            const board = await this.enqueue(() => this.call("finish_old", [taps.screenId]));
+            if (taps === this.taps) {
+                this.setBoard(board);
+            }
+        } catch (error) {
+            this.onError(error);
+        }
+    }
+
+    loadStatistics(day) {
+        return this.call("get_statistics", [this.state.screen.id, day]);
+    }
+
+    // ------------------------------------------------------------------
+    // Keyboard and bump bar
+    // ------------------------------------------------------------------
+
+    onKey(ev) {
+        const { view, recent, help, statistics } = this.state;
+        if (view !== "board" || document.querySelector(".modal")) {
+            return;
+        }
+        const action = keyAction(ev, this.state.screen.keys);
+        const isOpen = recent || help || statistics;
+        if (ev.key === "Escape" || (help && action === "help")) {
+            Object.assign(this.state, { recent: null, help: false, statistics: false });
+            if (!isOpen) {
+                this.state.selected = null;
+            }
+            return;
+        }
+        if (!action || isOpen) {
+            return;
+        }
+        ev.preventDefault();
+        ev.stopPropagation();
+        const steps = { next_card: [1, 0], previous_card: [-1, 0], next_dish: [0, 1], previous_dish: [0, -1] };
+        if (steps[action]) {
+            this.select(...steps[action]);
+        } else if (!ev.repeat) {
+            this.runKey(action);
+        }
+    }
+
+    runKey(action) {
+        switch (action) {
+            case "next_stage":
+                return this.tapSelected();
+            case "undo":
+                return this.undo();
+            case "recall":
+                return this.recallLast();
+            case "summary":
+                return this.toggleSummary();
+            case "help":
+                this.state.help = true;
+        }
+    }
+
+    get helpKeys() {
+        const labels = {
+            next_card: _t("Next order"),
+            previous_card: _t("Previous order"),
+            next_dish: _t("Next dish"),
+            previous_dish: _t("Previous dish, then the whole order"),
+            next_stage: _t("Next stage of the selected dish or order"),
+            undo: _t("Undo the last tap"),
+            recall: _t("Bring back the last finished order"),
+            summary: _t("Dishes to make"),
+            help: _t("Show or hide this list"),
+        };
+        return Object.entries(this.state.screen.keys || {}).map(([id, key]) => ({ id, key: keyName(key), label: labels[id] }));
+    }
+
+    /** Move the selection by cards or by dishes. A card without a selected dish is selected as a whole. */
+    select(cards, dishes) {
+        const tickets = this.visibleTickets;
+        if (!tickets.length) {
+            this.state.selected = null;
+            return;
+        }
+        const { selected } = this.state;
+        let index = tickets.findIndex((ticket) => ticket.id === selected?.ticketId);
+        let lineId = false;
+        if (index === -1) {
+            index = 0;
+        } else if (cards) {
+            index = Math.min(Math.max(index + cards, 0), tickets.length - 1);
+        } else {
+            const lines = this.visibleLines(tickets[index]);
+            const position = lines.findIndex((line) => line.id === selected.lineId) + dishes;
+            lineId = position < 0 ? false : lines[Math.min(position, lines.length - 1)].id;
+        }
+        this.state.selected = { ticketId: tickets[index].id, lineId, index };
+        this.showSelection();
+    }
+
+    showSelection() {
+        browser.requestAnimationFrame(() =>
+            document.querySelector(".o_om_kitchen_line.o_om_kitchen_selected, .o_om_kitchen_card.o_om_kitchen_selected")
+                ?.scrollIntoView({ block: "nearest" })
+        );
+    }
+
+    /** The selected card left the screen: the one that took its place is selected. */
+    keepSelection() {
+        const { selected } = this.state;
+        const tickets = selected && this.visibleTickets;
+        if (!selected || tickets.some((ticket) => ticket.id === selected.ticketId)) {
+            return;
+        }
+        const index = Math.min(selected.index, tickets.length - 1);
+        this.state.selected = tickets.length ? { ticketId: tickets[index].id, lineId: false, index } : null;
+        this.selectionMoved = Date.now();
+        this.showSelection();
+    }
+
+    tapSelected() {
+        const ticket = this.visibleTickets.find(({ id }) => id === this.state.selected?.ticketId);
+        if (!ticket) {
+            return this.select(0, 0);
+        }
+        if (Date.now() - (this.selectionMoved || 0) < DOUBLE_TAP) {
+            // this card was selected an instant ago: the key was for the one before
+            return;
+        }
+        const line = this.visibleLines(ticket).find(({ id }) => id === this.state.selected.lineId);
+        if (!line) {
+            return this.tapTicket(ticket);
+        }
+        const result = this.tapLine(line);
+        const lines = this.visibleLines(this.state.tickets.find(({ id }) => id === ticket.id) || ticket);
+        const now = lines.find(({ id }) => id === line.id);
+        if (!line.done && now?.done && this.state.selected?.ticketId === ticket.id) {
+            // on to the next dish, so that the same key does not bring this one back
+            this.state.selected.lineId = lines.find((other) => this.isWaiting(other))?.id || false;
+            this.selectionMoved = Date.now();
+        }
+        return result;
     }
 
     finishTime(ticket) {

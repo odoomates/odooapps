@@ -1,3 +1,6 @@
+from datetime import datetime, timedelta
+
+from odoo import fields
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Command
 from odoo.tests import new_test_user, tagged
@@ -103,7 +106,8 @@ class TestKitchenScreen(KitchenCommon):
         self.assertFalse(self.env['om.pos.kitchen.line'].with_user(stranger).search([]))
         self.assertFalse(self.env['om.pos.kitchen.ticket'].with_user(stranger).search([]))
         for method, args in (('get_board', []), ('get_tickets', [[]]), ('move_lines', [[]]), ('acknowledge', [[]]),
-                             ('get_recent', []), ('finish_old', [])):
+                             ('get_recent', []), ('finish_old', []), ('get_statistics', []),
+                             ('send_tap', [{'uuid': 'x'}])):
             with self.subTest(method=method), self.assertRaises(AccessError):
                 getattr(self.kitchen.with_user(stranger), method)(*args)
         with self.assertRaises(ValidationError):
@@ -145,3 +149,89 @@ class TestKitchenScreen(KitchenCommon):
         copy = self.kitchen.copy()
         self.assertEqual(copy.stage_ids.mapped('name'), self.kitchen.stage_ids.mapped('name'))
         self.assertNotEqual(copy.access_token, self.kitchen.access_token)
+
+    def test_tap_sent_again(self):
+        """ The answer of a tap was lost with the connection: the tablet sends it again, it counts once. """
+        self.new_order((self.burger, 1), (self.pizza, 1))
+        burger, pizza = self.line_of(self.burger), self.line_of(self.pizza)
+        self.move(pizza, self.ready)
+        tap = {'uuid': "lost", 'ago': 5, 'moves': [
+            [burger.id, self.todo.id, self.preparing.id], [pizza.id, self.todo.id, self.preparing.id]]}
+        kitchen = self.kitchen.with_user(self.cook)
+        skipped = kitchen.send_tap(tap)['skipped']
+        self.assertEqual(skipped, {str(pizza.id): 'changed'})
+        self.assertEqual((burger.stage_id, pizza.stage_id), (self.preparing, self.ready))
+        self.move(burger, self.todo)
+        self.assertEqual(kitchen.send_tap(tap)['skipped'], skipped, "The cook is told again what was not done.")
+        self.assertEqual(burger.stage_id, self.todo, "Another tablet took it back since: it stays there.")
+
+    def test_tap_on_what_changed_meanwhile(self):
+        order = self.new_order((self.burger, 3), (self.pizza, 1))
+        burger, pizza = self.line_of(self.burger), self.line_of(self.pizza)
+        order.lines[0].qty = 2
+        self.send(order)
+        seen = {'uuid': "seen", 'seen': [[burger.id, 1]], 'highlighted': []}
+        for line in order.lines:
+            line.qty = 0
+        order.lines[0].customer_note = "Nuts"
+        self.send(order)
+        self.kitchen.send_tap(seen)
+        self.assertEqual((burger.cancelled, burger.highlight), (2, True), "Only what the cook saw is acknowledged.")
+        moved = self.kitchen.send_tap({'uuid': "moved", 'moves': [[pizza.id, self.todo.id, self.preparing.id]]})
+        self.assertEqual(moved['skipped'], {str(pizza.id): 'cancelled'})
+        self.assertEqual(pizza.stage_id, self.todo)
+
+    def test_statistics(self):
+        """ A quarter past midnight in Brussels is still the day before in UTC. """
+        self.env.user.tz = 'Europe/Brussels'
+        kitchen = self.kitchen.with_context(tz='Europe/Brussels')
+        today = fields.Date.context_today(kitchen)
+        yesterday = today - timedelta(days=1)
+        midnight = kitchen._day_bounds(today)[0]
+        orders = [self.new_order((self.burger, 2), (self.pizza, 1)) for _index in range(3)]
+        pizza = self.line_of(self.pizza, orders[0]).sudo()
+        served, cancelled, early = (self.line_of(self.burger, order).sudo() for order in orders)
+        lines = self.env['om.pos.kitchen.line'].sudo().search([('screen_id', '=', self.kitchen.id)])
+        lines.write({'sent_date': midnight - timedelta(minutes=5), 'stage_date': midnight - timedelta(minutes=5)})
+        for line, minutes in ((served, 15), (cancelled, 15), (early, 1), (pizza, -3)):
+            line.on_hold = line == early
+            line._set_stage(self.preparing, midnight - timedelta(minutes=4))
+            line._set_stage(self.ready, midnight + timedelta(minutes=minutes))
+        cancelled.quantity = 0
+        data = kitchen.get_statistics(fields.Date.to_string(today))
+        totals = data['totals']
+        self.assertEqual((totals['orders'], totals['late_orders'], totals['dishes']), (1, 1, 4))
+        self.assertAlmostEqual(totals['dish_average'], 20, msg="Not the one made before its course was fired.")
+        self.assertEqual([(row['hour'], row['dishes'], row['late']) for row in data['hours']], [(0, 4, 2)])
+        self.assertEqual({row['name']: round(row['average']) for row in data['stages']}, {"To Do": 1, "Preparing": 19})
+        self.assertEqual(data['previous']['dishes'], 1)
+        self.assertAlmostEqual(kitchen.get_statistics(fields.Date.to_string(yesterday))['totals']['dish_average'], 2)
+        report = self.env['om.pos.kitchen.report'].with_context(tz='Europe/Brussels')
+        rows = report._read_group([('screen_id', '=', self.kitchen.id)], ['ready_date:day', 'hour'], ['quantity:sum'])
+        self.assertEqual(rows, [
+            (datetime.combine(yesterday, datetime.min.time()), 23, 1),
+            (datetime.combine(today, datetime.min.time()), 0, 4),
+        ])
+
+    def test_time_to_ready(self):
+        self.new_order((self.burger, 1))
+        line = self.line_of(self.burger)
+        self.move(line, self.ready)
+        self.assertTrue(line.ready_date and line.is_timed)
+        ready_date = line.ready_date - timedelta(minutes=2)
+        line.sudo().ready_date = ready_date
+        self.move(line, self.served)
+        self.move(line, self.ready)
+        self.assertEqual(line.ready_date, ready_date)
+        self.move(line, self.preparing)
+        self.assertFalse(line.ready_date, "A mistake, or made again: the time goes on.")
+        self.env.user.tz = False
+        self.assertEqual(self.kitchen.with_context(tz=False).get_statistics()['totals']['dishes'], 0)
+        self.kitchen.action_finish_all()
+        self.assertFalse(line.ready_date, "Cleared, not made: no time is invented.")
+
+    def test_keys(self):
+        self.kitchen.key_next_stage = '+'
+        self.assertEqual(self.kitchen.get_board()['screen']['keys']['next_stage'], '+')
+        with self.assertRaises(ValidationError):
+            self.kitchen.key_undo = 'ArrowLeft'

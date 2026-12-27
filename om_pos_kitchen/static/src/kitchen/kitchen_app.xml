@@ -26,8 +26,9 @@
             </div>
             <div t-else="" class="o_om_kitchen_empty">
                 <i class="oi" data-icon="tv"/>
-                <p>There is no kitchen screen yet.</p>
-                <p class="fs-5">A Point of Sale administrator adds them in Point of Sale, Configuration, Kitchen Screens.</p>
+                <p t-if="this.state.offlineSince">No connection. Trying again...</p>
+                <p t-else="">There is no kitchen screen yet.</p>
+                <p t-if="!this.state.offlineSince" class="fs-5">A Point of Sale administrator adds them in Point of Sale, Configuration, Kitchen Screens.</p>
             </div>
         </div>
     </t>
@@ -39,6 +40,9 @@
                 <span class="text-truncate" t-out="this.state.screen.name"/>
                 <i class="oi" data-icon="arrow_drop_down"/>
             </button>
+            <span t-if="this.showsWaiting" class="o_om_kitchen_waiting" role="status">
+                <i class="oi" data-icon="schedule"/> <t t-out="this.state.waiting.count"/> waiting
+            </span>
             <nav class="o_om_kitchen_tabs d-flex gap-1 flex-grow-1">
                 <button t-foreach="this.stageTabs" t-as="tab" t-key="tab.id" class="btn o_om_kitchen_tab"
                         data-available-offline="1" t-att-class="{ active: this.state.stageId === tab.id }"
@@ -47,16 +51,24 @@
                 </button>
             </nav>
             <button class="btn o_om_kitchen_icon o_om_kitchen_undo" title="Undo" aria-label="Undo"
-                    t-att-disabled="!this.state.history.length" t-on-click="() => this.undo()">
+                    data-available-offline="1" t-att-disabled="!this.state.history.length" t-on-click="() => this.undo()">
                 <i class="oi" data-icon="undo"/>
             </button>
             <button class="btn o_om_kitchen_icon o_om_kitchen_recent_button" title="Finished orders" aria-label="Finished orders"
-                    t-on-click="() => this.openRecent()">
+                    t-att-disabled="!!this.state.offlineSince" t-on-click="() => this.openRecent()">
                 <i class="oi" data-icon="history"/>
             </button>
             <button class="btn o_om_kitchen_icon o_om_kitchen_summary_button" title="Dishes to make" aria-label="Dishes to make"
                     data-available-offline="1" t-att-class="{ active: this.state.summary }" t-on-click="() => this.toggleSummary()">
                 <i class="oi" data-icon="format_list_numbered"/>
+            </button>
+            <button class="btn o_om_kitchen_icon o_om_kitchen_statistics_button" title="Speed of the kitchen" aria-label="Speed of the kitchen"
+                    t-att-disabled="!!this.state.offlineSince" t-on-click="() => this.state.statistics = true">
+                <i class="oi" data-icon="bar_chart"/>
+            </button>
+            <button class="btn o_om_kitchen_icon o_om_kitchen_help_button" title="Keyboard" aria-label="Keyboard"
+                    data-available-offline="1" t-on-click="() => this.state.help = true">
+                <i class="oi" data-icon="keyboard"/>
             </button>
             <button data-available-offline="1" class="btn o_om_kitchen_icon o_om_kitchen_mute" t-on-click="() => this.toggleMute()"
                     t-att-title="this.state.muted ? 'Sound off' : 'Sound on'" aria-label="Sound">
@@ -72,11 +84,19 @@
 
         <div t-if="this.state.offlineSince" class="o_om_kitchen_banner o_om_kitchen_banner_danger o_om_kitchen_offline" role="alert">
             <i class="oi" data-icon="warning"/>
-            <span>No connection since <t t-out="this.offlineTime"/>: new orders are not shown. Trying again...</span>
+            <span>No connection since <t t-out="this.offlineTime"/>: new orders are not shown. Go on tapping:
+                it is kept on this device and sent when the connection is back.</span>
         </div>
         <div t-if="this.state.banner" class="o_om_kitchen_banner" role="status"
              t-att-class="'o_om_kitchen_banner_' + this.state.banner.type" t-on-click="() => this.state.banner = null">
             <span class="flex-grow-1" t-out="this.state.banner.message"/>
+            <i class="oi" data-icon="close"/>
+        </div>
+        <div t-if="this.state.refused.length" role="alert" t-on-click="() => this.state.refused = []"
+             class="o_om_kitchen_banner o_om_kitchen_banner_warning o_om_kitchen_refused">
+            <div class="flex-grow-1">
+                <div t-foreach="this.state.refused" t-as="message" t-key="message_index" t-out="message"/>
+            </div>
             <i class="oi" data-icon="close"/>
         </div>
         <div t-foreach="this.state.failures" t-as="failure" t-key="failure_index" role="alert"
@@ -90,7 +110,7 @@
         </div>
         <div t-if="this.state.oldTickets" class="o_om_kitchen_banner o_om_kitchen_banner_warning">
             <span class="flex-grow-1"><b t-out="this.state.oldTickets"/> orders are older than 12 hours.</span>
-            <button class="btn btn-light o_om_kitchen_clear" t-on-click="() => this.finishOld()">Clear them</button>
+            <button class="btn btn-light o_om_kitchen_clear" t-att-disabled="!!this.state.offlineSince" t-on-click="() => this.finishOld()">Clear them</button>
         </div>
 
         <div t-if="this.categories.length > 1 or this.state.categoryId" class="o_om_kitchen_categories d-flex gap-2 px-3 py-2">
@@ -127,7 +147,7 @@
             <div class="o_om_kitchen_dialog d-flex flex-column">
                 <div class="d-flex align-items-center p-3">
                     <h3 class="flex-grow-1 m-0">Finished orders</h3>
-                    <button class="btn" title="Close" aria-label="Close" t-on-click="() => this.state.recent = null">
+                    <button class="btn" title="Close" aria-label="Close" data-available-offline="1" t-on-click="() => this.state.recent = null">
                         <i class="oi" data-icon="close"/>
                     </button>
                 </div>
@@ -139,7 +159,7 @@
                                 <t t-foreach="ticket.lines" t-as="line" t-key="line.id"><t t-if="line_index">, </t><t t-out="this.quantity(line.quantity)"/> <t t-out="line.name"/></t>
                             </div>
                         </div>
-                        <button class="btn btn-light text-nowrap" t-on-click="() => this.recall(ticket)">
+                        <button class="btn btn-light text-nowrap" t-att-disabled="!!this.state.offlineSince" t-on-click="() => this.recall(ticket)">
                             <i class="oi" data-icon="undo"/> Bring back
                         </button>
                     </div>
@@ -147,10 +167,23 @@
                 </div>
             </div>
         </div>
+
+        <KitchenStatistics t-if="this.state.statistics" load="(day) => this.loadStatistics(day)" close="() => this.state.statistics = false"/>
+
+        <div t-if="this.state.help" class="o_om_kitchen_overlay" t-on-click="() => this.state.help = false">
+            <div class="o_om_kitchen_dialog o_om_kitchen_help overflow-auto p-3" role="dialog" aria-label="Keyboard">
+                <h3>Keyboard and bump bar</h3>
+                <div t-foreach="this.helpKeys" t-as="item" t-key="item.id" class="o_om_kitchen_recent d-flex align-items-center gap-3">
+                    <kbd t-out="item.key"/>
+                    <span t-out="item.label"/>
+                </div>
+                <p class="o_om_kitchen_small mt-3 mb-0">A Point of Sale administrator sets other keys on the form of the kitchen screen.</p>
+            </div>
+        </div>
     </t>
 
     <t t-name="om_pos_kitchen.Ticket">
-        <article class="o_om_kitchen_card d-flex flex-column" t-att-class="this.ticketClass(ticket)" t-att-data-ticket="ticket.id">
+        <article class="o_om_kitchen_card d-flex flex-column" t-att-class="this.cardClass(ticket)" t-att-data-ticket="ticket.id">
             <div class="o_om_kitchen_card_header">
                 <div class="d-flex align-items-start gap-2">
                     <span class="o_om_kitchen_label flex-grow-1" t-out="ticket.label"/>
@@ -175,6 +208,7 @@
                         <t t-out="line.course"/><t t-if="line.on_hold">: wait</t>
                     </div>
                     <button class="btn o_om_kitchen_line d-flex gap-2" t-att-class="this.lineClass(line)" t-att-data-line="line.id"
+                            data-available-offline="1"
                             t-on-click="() => this.tapLine(line)">
                         <span class="o_om_kitchen_quantity">
                             <s t-if="line.cancelled" t-out="this.quantity(line.quantity + line.cancelled)"/>
@@ -191,17 +225,20 @@
                             <span t-if="line.customer_note" class="o_om_kitchen_note d-block" t-out="line.customer_note"/>
                             <span t-if="line.cancelled" class="o_om_kitchen_cancelled d-block"><t t-out="this.quantity(line.cancelled)"/> cancelled</span>
                         </span>
-                        <span t-if="line.quantity" class="o_om_kitchen_stage" t-out="this.stageName(line)"/>
+                        <span t-if="line.quantity" class="o_om_kitchen_stage">
+                            <i t-if="this.showsWaiting and this.state.waiting.lines[line.id]" class="oi" data-icon="schedule" title="Waiting for the connection"/>
+                            <t t-out="this.stageName(line)"/>
+                        </span>
                     </button>
                 </t>
             </div>
             <div class="d-flex gap-2 p-2">
                 <t t-set="cancelled" t-value="this.toAcknowledge(ticket)"/>
-                <button t-if="cancelled.length" class="btn o_om_kitchen_seen flex-grow-1" t-on-click="() => this.acknowledge(cancelled)">
+                <button t-if="cancelled.length" class="btn o_om_kitchen_seen flex-grow-1" data-available-offline="1" t-on-click="() => this.acknowledge(cancelled)">
                     <i class="oi" data-icon="check"/> Cancellation seen
                 </button>
                 <t t-set="next" t-value="this.nextStage(ticket)"/>
-                <button t-if="next" class="btn o_om_kitchen_next flex-grow-1" t-on-click="() => this.tapTicket(ticket)">
+                <button t-if="next" class="btn o_om_kitchen_next flex-grow-1" data-available-offline="1" t-on-click="() => this.tapTicket(ticket)">
                     <t t-out="next.name"/> <i class="oi" data-icon="arrow_forward"/>
                 </button>
             </div>

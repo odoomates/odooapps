@@ -19,8 +19,14 @@ Features
   cancelled is struck through until the kitchen has seen it.
 * **Sound** for new orders, which can be muted.
 * **Several tablets** on one screen follow each other.
-* **Lost connection**: the screen says since when, and reads all orders again
-  when it is back.
+* **Works without connection**: a tap shows at once, is kept on the device and
+  is sent, in its order, when the connection is back. The cook is told which
+  dishes were cancelled or changed on another tablet in the meantime.
+* **Keyboard and bump bar**: move between orders and dishes, next stage, undo,
+  bring back, dishes to make. Press ``?`` to see the keys.
+* **Speed per day**: orders and dishes done, average time and slowest 5% until
+  they are ready, late share, by hour, by stage and by product, next to the day
+  before.
 * **Ready message** in the Point of Sale, and the state of the kitchen in its
   list of orders.
 * **Dishes to make**: the totals of all open orders, by category.
@@ -34,12 +40,18 @@ Configuration
 #. Give your cooks the right Point of Sale Kitchen: Kitchen User. They do not
    need any other right of the Point of Sale.
 #. Reload the Points of Sale that are already open.
+#. For a bump bar with other keys, click a key field on the form of the screen
+   and press the key.
 
 Usage
 =====
 
 Open the Kitchen Screen app on the tablet and choose the screen. In a shop
 without tables an order reaches the kitchen when it is paid.
+
+The speed of the day is behind the chart button of the screen. Point of Sale
+administrators find it over time in Reporting > Kitchen Speed and Kitchen Speed
+by Stage.
 
 Limits
 ======
@@ -48,6 +60,19 @@ Limits
 * Each screen has its own progress: the bar does not see how far the kitchen is.
 * The stages of a screen cannot be added, removed or reordered while it has open
   orders.
+* Without connection no new order arrives, and finished orders, the speed of the
+  day and the choice of another screen are not available. Undo works.
+* A tap waits for its own screen and user, and is not sent when it is older than
+  6 hours.
+* The page itself opens again without connection only when Odoo is reached over
+  https and the screen was opened on that device before. Otherwise the taps wait
+  until the page can be opened.
+* The time of a dish starts when it is sent, or when its course is fired. An
+  order wanted for a later time counts as done, without a time. Cancelled dishes,
+  dishes cleared from the screen and dishes that were ready before this feature
+  was installed are left out.
+* Every card counts as one order: a second round of a table is a new card when
+  the first one was served.
 
 Installation
 ============

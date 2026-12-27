@@ -361,6 +361,8 @@ class PosOrder(models.Model):
             vals.update({
                 'stage_id': origin.stage_id.id, 'stage_date': origin.stage_date, 'done': origin.done,
                 'sent_date': origin.sent_date, 'highlight': origin.highlight,
+                'ready_date': origin.ready_date, 'ready_minutes': origin.ready_minutes, 'is_timed': origin.is_timed,
+                'is_late': origin.is_late, 'stage_minutes': origin.stage_minutes,
             })
         return vals
 

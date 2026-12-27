@@ -1,0 +1,1472 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* om_pos_kitchen
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-27 08:18+0000\n"
+"PO-Revision-Date: 2026-12-27 08:18+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "%(dishes)s: not done, %(reason)s"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.js:0
+msgid "%(hour)s: %(dishes)s dishes, %(late)s late, %(time)s on average"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/app/pos_store.js:0
+msgid "%(order)s: ready (%(screen)s)"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "%s was already changed on another screen"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "%s was cancelled"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid ""
+": new orders are not shown. Go on tapping:\n"
+"                it is kept on this device and sent when the connection is back."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid ": wait"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.module.module,description:base.module_om_pos_kitchen
+msgid ""
+"================================\n"
+"Kitchen Screen for Point of Sale\n"
+"================================\n"
+"\n"
+"Screens for the kitchen, the bar and the counter: the orders sent from the\n"
+"Point of Sale appear at once on a tablet or a TV, and the waiter sees when they\n"
+"are ready.\n"
+"\n"
+"Features\n"
+"========\n"
+"\n"
+"* **A screen per kitchen**: the Points of Sale it serves, the product\n"
+"  categories it shows, its stages and the minutes after which an order is late.\n"
+"* **A card per order** with its number, waiter, notes, options, combo and the\n"
+"  time since it was sent. It changes colour, then turns red when it is late.\n"
+"* **Stages with one tap**: a dish, or the whole card. Undo the last tap, or\n"
+"  bring a finished order back.\n"
+"* **Live changes**: what is added is marked as new; what is reduced or\n"
+"  cancelled is struck through until the kitchen has seen it.\n"
+"* **Sound** for new orders, which can be muted.\n"
+"* **Several tablets** on one screen follow each other.\n"
+"* **Works without connection**: a tap shows at once, is kept on the device and\n"
+"  is sent, in its order, when the connection is back. The cook is told which\n"
+"  dishes were cancelled or changed on another tablet in the meantime.\n"
+"* **Keyboard and bump bar**: move between orders and dishes, next stage, undo,\n"
+"  bring back, dishes to make. Press ``?`` to see the keys.\n"
+"* **Speed per day**: orders and dishes done, average time and slowest 5% until\n"
+"  they are ready, late share, by hour, by stage and by product, next to the day\n"
+"  before.\n"
+"* **Ready message** in the Point of Sale, and the state of the kitchen in its\n"
+"  list of orders.\n"
+"* **Dishes to make**: the totals of all open orders, by category.\n"
+"\n"
+"Configuration\n"
+"=============\n"
+"\n"
+"#. Open Point of Sale > Configuration > Kitchen Screens and create a screen:\n"
+"   choose its Points of Sale and, if it does not show everything, its product\n"
+"   categories.\n"
+"#. Give your cooks the right Point of Sale Kitchen: Kitchen User. They do not\n"
+"   need any other right of the Point of Sale.\n"
+"#. Reload the Points of Sale that are already open.\n"
+"#. For a bump bar with other keys, click a key field on the form of the screen\n"
+"   and press the key.\n"
+"\n"
+"Usage\n"
+"=====\n"
+"\n"
+"Open the Kitchen Screen app on the tablet and choose the screen. In a shop\n"
+"without tables an order reaches the kitchen when it is paid.\n"
+"\n"
+"The speed of the day is behind the chart button of the screen. Point of Sale\n"
+"administrators find it over time in Reporting > Kitchen Speed and Kitchen Speed\n"
+"by Stage.\n"
+"\n"
+"Limits\n"
+"======\n"
+"\n"
+"* A product is shown only when it has a Point of Sale category.\n"
+"* Each screen has its own progress: the bar does not see how far the kitchen is.\n"
+"* The stages of a screen cannot be added, removed or reordered while it has open\n"
+"  orders.\n"
+"* Without connection no new order arrives, and finished orders, the speed of the\n"
+"  day and the choice of another screen are not available. Undo works.\n"
+"* A tap waits for its own screen and user, and is not sent when it is older than\n"
+"  6 hours.\n"
+"* The page itself opens again without connection only when Odoo is reached over\n"
+"  https and the screen was opened on that device before. Otherwise the taps wait\n"
+"  until the page can be opened.\n"
+"* The time of a dish starts when it is sent, or when its course is fired. An\n"
+"  order wanted for a later time counts as done, without a time. Cancelled dishes,\n"
+"  dishes cleared from the screen and dishes that were ready before this feature\n"
+"  was installed are left out.\n"
+"* Every card counts as one order: a second round of a table is a new card when\n"
+"  the first one was served.\n"
+"\n"
+"Installation\n"
+"============\n"
+"- www.odoo.com/documentation/20.0/setup/install.html\n"
+"- Install our custom addon\n"
+"\n"
+"Credits\n"
+"=======\n"
+"\n"
+"Odoo Mates, odoomates@gmail.com\n"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid ""
+"A Point of Sale administrator adds them in Point of Sale, Configuration, "
+"Kitchen Screens."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid ""
+"A Point of Sale administrator sets other keys on the form of the kitchen "
+"screen."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "A dish"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid ""
+"A dish goes from one stage to the next with each tap. In the last stage it is\n"
+"                        done and leaves the screen. Open Points of Sale must be reloaded after a change of the\n"
+"                        Points of Sale or of the categories."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-python
+#: code:addons/om_pos_kitchen/models/om_pos_kitchen_screen.py:0
+msgid ""
+"A kitchen screen needs at least two stages: one for the work, and the last "
+"one for the dishes that are done."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__access_token
+msgid "Access Token"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__active
+msgid "Active"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.actions.act_window,help:om_pos_kitchen.action_om_pos_kitchen_screen
+msgid "Add a kitchen screen"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "All"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "All categories"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "All the open orders of this screen will be marked as done. Continue?"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.constraint,message:om_pos_kitchen.constraint_om_pos_kitchen_screen_check_minutes
+msgid "An order is late after its warning, and both are at least one minute."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_search
+msgid "Archived"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "Arrow down"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "Arrow left"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "Arrow right"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "Arrow up"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__attributes
+msgid "Attributes"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_report_view_list
+msgid "Average"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage_report__minutes
+msgid "Average Minutes"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_report__minutes
+msgid "Average Minutes to Ready"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+msgid "Average time by stage"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.js:0
+msgid "Average time of a dish"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.js:0
+msgid "Average time of an order"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid ""
+"Back online after %s min without connection. All orders were read again."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "Backspace"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__key_recall
+msgid "Bring Back Last Order"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "Bring back"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "Bring back the last finished order"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+msgid "By product"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "Cancellation seen"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__cancelled
+msgid "Cancelled"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_line__cancelled
+msgid "Cancelled, and not yet acknowledged in the kitchen."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__category_id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_report__category_id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage_report__category_id
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_report_view_search
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_stage_report_view_search
+msgid "Category"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "Change screen"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "Choose a kitchen screen"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "Clear Screen"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "Clear them"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid ""
+"Click a field and press the key of your bump bar. An empty\n"
+"                            field uses the key shown in grey."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+msgid "Close"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__combo
+msgid "Combo"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__company_id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_report__company_id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__company_id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage_report__company_id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__company_id
+msgid "Company"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__course
+msgid "Course"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__course_sequence
+msgid "Course Sequence"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__create_uid
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__create_uid
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage__create_uid
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_tap__create_uid
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__create_date
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__create_date
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage__create_date
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_tap__create_date
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__customer_note
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__customer_note
+msgid "Customer Note"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "D"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_report_view_search
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_stage_report_view_search
+msgid "Day"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+msgid "Day after"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+msgid "Day before"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+msgid "Day before:"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+msgid "Dish"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_report__quantity
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__line_ids
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_report_view_list
+msgid "Dishes"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+msgid "Dishes by hour"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.js:0
+msgid "Dishes done"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__key_summary
+msgid "Dishes to Make"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "Dishes to make"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__display_name
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_report__display_name
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__display_name
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage__display_name
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage_report__display_name
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_tap__display_name
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__display_name
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_pos_config__display_name
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_pos_order__display_name
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_pos_prep_order__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__done
+msgid "Done"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_ticket__service
+msgid "Eat in, takeaway, delivery..."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_screen__key_help
+msgid "Empty: ?"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_screen__key_undo
+msgid "Empty: Backspace."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_screen__key_summary
+msgid "Empty: D."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_screen__key_next_stage
+msgid "Empty: Enter."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_screen__key_recall
+msgid "Empty: R."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_screen__key_next_dish
+msgid "Empty: arrow down."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_screen__key_previous_card
+msgid "Empty: arrow left."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_screen__key_next_card
+msgid "Empty: arrow right."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_screen__key_previous_dish
+msgid "Empty: arrow up."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "Enter"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "Exit"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__finish_date
+msgid "Finish Date"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "Finished orders"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "Finished orders cannot be brought back without connection."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "For"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+msgid ""
+"From the moment a dish was sent, or its course fired, until it was ready.\n"
+"                            Orders wanted for a later time count as done, without a time. Cancelled dishes and dishes cleared\n"
+"                            from the screen are left out."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "Full screen"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_report__hour
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_report_view_search
+msgid "Hour of the Day"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_report__id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage__id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage_report__id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_tap__id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_pos_config__id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_pos_order__id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_pos_prep_order__id
+msgid "ID"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_tap__name
+msgid "Identifier"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/app/pos_store.js:0
+msgid "In the kitchen"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__note
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__note
+msgid "Internal Note"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__is_open
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__is_open
+msgid "Is Open"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "Keyboard"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "Keyboard and Bump Bar"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "Keyboard and bump bar"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model,name:om_pos_kitchen.model_om_pos_kitchen_line
+msgid "Kitchen Dish"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model,name:om_pos_kitchen.model_om_pos_kitchen_ticket
+msgid "Kitchen Order"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.actions.client,name:om_pos_kitchen.action_om_pos_kitchen
+#: model:ir.model,name:om_pos_kitchen.model_om_pos_kitchen_screen
+#: model:ir.ui.menu,name:om_pos_kitchen.menu_om_pos_kitchen_root
+#: model:res.groups.privilege,name:om_pos_kitchen.privilege_om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "Kitchen Screen"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.module.module,shortdesc:base.module_om_pos_kitchen
+msgid "Kitchen Screen for Point of Sale"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.actions.act_window,name:om_pos_kitchen.action_om_pos_kitchen_screen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_pos_config__om_kitchen_screen_ids
+#: model:ir.ui.menu,name:om_pos_kitchen.menu_om_pos_kitchen_config
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_list
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_search
+msgid "Kitchen Screens"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.actions.act_window,name:om_pos_kitchen.action_om_pos_kitchen_report
+#: model:ir.model,name:om_pos_kitchen.model_om_pos_kitchen_report
+#: model:ir.ui.menu,name:om_pos_kitchen.menu_om_pos_kitchen_report
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_report_view_graph
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_report_view_list
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_report_view_pivot
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_report_view_search
+msgid "Kitchen Speed"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.actions.act_window,name:om_pos_kitchen.action_om_pos_kitchen_stage_report
+#: model:ir.model,name:om_pos_kitchen.model_om_pos_kitchen_stage_report
+#: model:ir.ui.menu,name:om_pos_kitchen.menu_om_pos_kitchen_stage_report
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_stage_report_view_graph
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_stage_report_view_pivot
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_stage_report_view_search
+msgid "Kitchen Speed by Stage"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model,name:om_pos_kitchen.model_om_pos_kitchen_stage
+msgid "Kitchen Stage"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model,name:om_pos_kitchen.model_om_pos_kitchen_tap
+msgid "Kitchen Tap"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:res.groups,name:om_pos_kitchen.group_om_pos_kitchen_user
+msgid "Kitchen User"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.module.module,summary:base.module_om_pos_kitchen
+msgid ""
+"Kitchen, bar and counter screens for the Point of Sale: a card per order, "
+"stages with one tap, live changes and cancellations, works without "
+"connection, keyboard and bump bar, speed per day"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__write_uid
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__write_uid
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage__write_uid
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_tap__write_uid
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__write_date
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__write_date
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage__write_date
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_tap__write_date
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__is_late
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_report_view_search
+msgid "Late"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__late_minutes
+msgid "Late After"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_report__late
+msgid "Late Share"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.js:0
+msgid "Late dishes"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.js:0
+msgid "Late orders"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_screen__warning_minutes
+msgid "Minutes after which the card of an order changes colour."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_screen__late_minutes
+msgid "Minutes after which the card of an order is red."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__ready_minutes
+msgid "Minutes to Ready"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__name
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__name
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage__name
+msgid "Name"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "New"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__highlight
+msgid "New or Changed"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__key_next_dish
+msgid "Next Dish"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__key_next_card
+msgid "Next Order"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__key_next_stage
+msgid "Next Stage"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "Next dish"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "Next order"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "Next stage of the selected dish or order"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:res.groups.privilege,placeholder:om_pos_kitchen.privilege_om_pos_kitchen
+msgid "No"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "No connection since"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "No connection. Trying again..."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.js:0
+msgid "No connection: the figures cannot be read now."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+msgid "No dish was ready on this day."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.actions.act_window,help:om_pos_kitchen.action_om_pos_kitchen_report
+#: model_terms:ir.actions.act_window,help:om_pos_kitchen.action_om_pos_kitchen_stage_report
+msgid "No dish was ready yet"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "No finished order yet."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "Not done: %s"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_line__is_timed
+msgid ""
+"Not for an order wanted later, nor for a course made before it was fired."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "Nothing to prepare"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__on_hold
+msgid "On Hold"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+msgid "On time"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__open_ticket_count
+msgid "Open Orders"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "Open Screen"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:res.groups,comment:om_pos_kitchen.group_om_pos_kitchen_user
+msgid ""
+"Opens the kitchen screens and moves their dishes. No access to the Point of "
+"Sale."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_report__ticket_id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__order_id
+msgid "Order"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-python
+#: code:addons/om_pos_kitchen/models/om_pos_kitchen_ticket.py:0
+msgid "Order %s"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-python
+#: code:addons/om_pos_kitchen/models/pos_order.py:0
+msgid "Order %s could not be shown here, ask the cashier."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__label
+msgid "Order Name"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__name
+msgid "Order Number"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "Orders"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.js:0
+msgid "Orders done"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_report__config_id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__config_id
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_report_view_search
+msgid "Point of Sale"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model,name:om_pos_kitchen.model_pos_config
+msgid "Point of Sale Configuration"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model,name:om_pos_kitchen.model_pos_order
+msgid "Point of Sale Order"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__config_ids
+msgid "Points of Sale"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model,name:om_pos_kitchen.model_pos_prep_order
+msgid "Pos Preparation Order"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-python
+#: code:addons/om_pos_kitchen/models/om_pos_kitchen_screen.py:0
+msgid "Preparing"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__key_previous_dish
+msgid "Previous Dish"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__key_previous_card
+msgid "Previous Order"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "Previous dish, then the whole order"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "Previous order"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__product_id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_report__product_id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage_report__product_id
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_report_view_search
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_stage_report_view_search
+msgid "Product"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__category_ids
+msgid "Product Categories"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__quantity
+msgid "Quantity"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "R"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#. odoo-python
+#: code:addons/om_pos_kitchen/models/om_pos_kitchen_screen.py:0
+#: code:addons/om_pos_kitchen/static/src/app/pos_store.js:0
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage__is_ready
+msgid "Ready"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__ready_date
+msgid "Ready Date"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__notify_pos
+msgid "Ready Message"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_report__ready_date
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage_report__ready_date
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_report_view_search
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_stage_report_view_search
+msgid "Ready On"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__screen_id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_report__screen_id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage__screen_id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage_report__screen_id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__screen_id
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_report_view_search
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_stage_report_view_search
+msgid "Screen"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__sent_date
+msgid "Sent Date"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__sent_quantity
+msgid "Sent Quantity"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__sequence
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__sequence
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage__sequence
+msgid "Sequence"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-python
+#: code:addons/om_pos_kitchen/models/om_pos_kitchen_screen.py:0
+msgid "Served"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__service
+msgid "Service"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "Show or hide this list"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__key_help
+msgid "Show the Keys"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.actions.act_window,help:om_pos_kitchen.action_om_pos_kitchen_screen
+msgid ""
+"Show the orders of the Point of Sale on a tablet or a TV in the kitchen, at "
+"the bar or at the counter."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_tap__skipped
+msgid "Skipped"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+msgid "Slowest 5%"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.js:0
+msgid "Slowest 5% of the dishes, from"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.js:0
+msgid "Slowest 5% of the orders, from"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_report__slowest
+msgid "Slowest Minutes to Ready"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "Sound"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__source_key
+msgid "Source Key"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/keys.js:0
+msgid "Space"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+#: code:addons/om_pos_kitchen/static/src/kitchen/statistics.xml:0
+msgid "Speed of the kitchen"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__stage_id
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_stage_report__stage_id
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_stage_report_view_search
+msgid "Stage"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__stage_date
+msgid "Stage Date"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__stage_minutes
+msgid "Stage Minutes"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__stage_ids
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "Stages"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "Tap the screen once to hear new orders."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "Taps older than 6 hours were not sent: %s"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_line__stage_minutes
+msgid "Technical: minutes spent in each stage, by stage id."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_line__sent_quantity
+msgid "Technical: quantity of the preparation line when it was last read."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_screen__notify_pos
+msgid "Tell the Point of Sale when dishes reach a stage marked as ready."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_stage__is_ready
+msgid "The Point of Sale is told when a dish arrives in this stage."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-python
+#: code:addons/om_pos_kitchen/models/om_pos_kitchen_screen.py:0
+msgid "The Points of Sale of %s belong to another company."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_tap__skipped
+msgid "The answer that was given: the dishes that were not moved, and why."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_line__on_hold
+msgid "The course of this dish is not fired yet."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_screen__category_ids
+msgid ""
+"The dishes of these Point of Sale categories and of their subcategories. "
+"Empty: all categories."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-python
+#: code:addons/om_pos_kitchen/models/om_pos_kitchen_screen.py:0
+msgid "The key %(key)s is used for %(action)s and for %(other)s."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.actions.act_window,help:om_pos_kitchen.action_om_pos_kitchen_stage_report
+msgid "The minutes the dishes spent in each stage of their kitchen screen."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_screen__config_ids
+msgid "The orders of these Points of Sale are shown on the screen."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.actions.act_window,help:om_pos_kitchen.action_om_pos_kitchen_report
+msgid ""
+"The time is measured from the moment a dish was sent until it was ready on "
+"its kitchen screen."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-python
+#: code:addons/om_pos_kitchen/models/om_pos_kitchen_screen.py:0
+msgid ""
+"There are open orders on this kitchen screen. Finish them, or use Clear "
+"Screen, before adding, removing or reordering its stages."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "There is no kitchen screen yet."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.constraint,message:om_pos_kitchen.constraint_om_pos_kitchen_line_source_uniq
+msgid "This dish is already on the screen."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.constraint,message:om_pos_kitchen.constraint_om_pos_kitchen_tap_name_uniq
+msgid "This tap was already received."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__ticket_id
+msgid "Ticket"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "Time"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_line__is_timed
+msgid "Time Measured"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-python
+#: code:addons/om_pos_kitchen/models/om_pos_kitchen_screen.py:0
+msgid "To Do"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__uncategorised_count
+msgid "Uncategorised Count"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__key_undo
+msgid "Undo"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "Undo the last tap"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/keys.xml:0
+msgid "Use the standard key"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__waiter
+msgid "Waiter"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "Waiting for the connection"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_ticket__preset_time
+msgid "Wanted For"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,field_description:om_pos_kitchen.field_om_pos_kitchen_screen__warning_minutes
+msgid "Warning After"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_line__quantity
+msgid "What the kitchen has to make."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model:ir.model.fields,help:om_pos_kitchen.field_om_pos_kitchen_line__ready_date
+msgid ""
+"When the dish was ready. Empty when nobody said so: a dish cleared from the "
+"screen has no time."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "cancelled"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "e.g. Kitchen, Bar, Desserts"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "in a later course"
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid "minutes"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "open orders"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "orders are older than 12 hours."
+msgstr ""
+
+#. module: om_pos_kitchen
+#: model_terms:ir.ui.view,arch_db:om_pos_kitchen.om_pos_kitchen_screen_view_form
+msgid ""
+"products sold in the Point of Sale have no\n"
+"                        Point of Sale category. Like on a kitchen printer, they are not sent to the kitchen."
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.js:0
+msgid "the server did not answer"
+msgstr ""
+
+#. module: om_pos_kitchen
+#. odoo-javascript
+#: code:addons/om_pos_kitchen/static/src/kitchen/kitchen_app.xml:0
+msgid "waiting"
+msgstr ""

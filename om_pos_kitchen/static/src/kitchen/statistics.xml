@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="om_pos_kitchen.Statistics">
+        <div class="o_om_kitchen_overlay" t-on-click.self="() => this.props.close()">
+            <div class="o_om_kitchen_dialog o_om_kitchen_statistics d-flex flex-column" role="dialog" aria-label="Speed of the kitchen">
+                <div class="d-flex flex-wrap align-items-center gap-2 p-3">
+                    <h3 class="flex-grow-1 m-0">Speed of the kitchen</h3>
+                    <t t-if="this.state.data">
+                        <button class="btn btn-light" title="Day before" aria-label="Day before" t-on-click="() => this.move(-1)">
+                            <i class="oi" data-icon="chevron_left"/>
+                        </button>
+                        <input type="date" class="o_om_kitchen_day" aria-label="Day" t-att-value="this.state.data.day"
+                               t-att-max="this.state.data.today" t-on-change="(ev) => this.onDay(ev)"/>
+                        <button class="btn btn-light" title="Day after" aria-label="Day after" t-att-disabled="this.isToday"
+                                t-on-click="() => this.move(1)">
+                            <i class="oi" data-icon="chevron_forward"/>
+                        </button>
+                    </t>
+                    <button class="btn" title="Close" aria-label="Close" data-available-offline="1" t-on-click="() => this.props.close()">
+                        <i class="oi" data-icon="close"/>
+                    </button>
+                </div>
+                <div class="overflow-auto px-3 pb-3">
+                    <p t-if="this.state.error" class="text-danger" role="alert" t-out="this.state.error"/>
+                    <t t-if="this.state.data">
+                        <div class="o_om_kitchen_tiles">
+                            <div t-foreach="this.tiles" t-as="tile" t-key="tile.id" class="o_om_kitchen_figure" t-att-data-figure="tile.id">
+                                <div class="o_om_kitchen_small" t-out="tile.label"/>
+                                <div class="o_om_kitchen_value" t-out="tile.value"/>
+                                <div class="o_om_kitchen_small">Day before: <t t-out="tile.previous"/></div>
+                            </div>
+                        </div>
+                        <p t-if="!this.state.data.hours.length" class="text-muted mt-3">No dish was ready on this day.</p>
+                        <t t-else="">
+                            <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+                                <h4 class="flex-grow-1 m-0">Dishes by hour</h4>
+                                <span class="o_om_kitchen_small"><i class="o_om_kitchen_key_time"/> On time</span>
+                                <span class="o_om_kitchen_small"><i class="o_om_kitchen_key_late"/> Late</span>
+                            </div>
+                            <div class="o_om_kitchen_hours">
+                                <div t-foreach="this.hours" t-as="hour" t-key="hour.hour" class="o_om_kitchen_hour" t-att-title="hour.title">
+                                    <div class="o_om_kitchen_bars">
+                                        <span t-if="hour.dishes" t-out="this.number(hour.dishes)"/>
+                                        <div class="o_om_kitchen_bar" t-attf-style="height: {{hour.height}}%">
+                                            <div t-if="hour.late" class="o_om_kitchen_bar_late" t-attf-style="height: {{hour.late}}%"/>
+                                        </div>
+                                    </div>
+                                    <div class="o_om_kitchen_small" t-out="hour.label"/>
+                                    <div class="o_om_kitchen_small"><t t-if="hour.dishes" t-out="this.time(hour.average)"/></div>
+                                </div>
+                            </div>
+                            <t t-if="this.state.data.stages.length">
+                                <h4 class="mt-4">Average time by stage</h4>
+                                <table class="o_om_kitchen_table">
+                                    <tr t-foreach="this.state.data.stages" t-as="stage" t-key="stage.id">
+                                        <td t-out="stage.name"/>
+                                        <td t-out="this.time(stage.average)"/>
+                                    </tr>
+                                </table>
+                            </t>
+                            <h4 class="mt-4">By product</h4>
+                            <table class="o_om_kitchen_table">
+                                <thead>
+                                    <tr><th>Dish</th><th>Done</th><th>Average</th><th>Slowest 5%</th><th>Late</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.data.products" t-as="product" t-key="product_index">
+                                        <td t-out="product.name"/>
+                                        <td t-out="this.number(product.dishes)"/>
+                                        <td t-out="this.time(product.average)"/>
+                                        <td t-out="this.time(product.slowest)"/>
+                                        <td t-out="this.share(product.late, product.dishes)"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                        <p class="o_om_kitchen_small mt-3">From the moment a dish was sent, or its course fired, until it was ready.
+                            Orders wanted for a later time count as done, without a time. Cancelled dishes and dishes cleared
+                            from the screen are left out.</p>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>
