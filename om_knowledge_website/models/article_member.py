@@ -29,6 +29,9 @@ class OmKnowledgeArticleMember(models.Model):
         return res
 
     def unlink(self):
+        if self.env.context.get('om_knowledge_members') is MEMBERS_OF_ARTICLE:
+            # the same: the article may get other members at the same time
+            return super().unlink()
         articles = self.sudo().article_id
         state = articles._website_state()
         res = super().unlink()
