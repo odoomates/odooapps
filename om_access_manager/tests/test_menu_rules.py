@@ -25,6 +25,11 @@ class TestMenuRules(TransactionCase):
             'group_ids': [(6, 0, [cls.env.ref('base.group_user').id, group.id])],
         })
         Menu = cls.env['ir.ui.menu']
+        # the tags, industries and states are opened only by the menus of the test, not by an installed app
+        # (Contacts)
+        Wizard = cls.env['om.access.app.wizard']
+        Menu.search([('action', '!=', False)]).filtered(lambda menu: Wizard._menu_model(menu) in (
+            'res.partner.category', 'res.partner.industry', 'res.country.state')).active = False
         cls.shop = Menu.create({'name': 'OM Shop'})
         cls.docs = Menu.create({'name': 'Docs', 'parent_id': cls.shop.id})
         cls.tags = Menu.create({'name': 'Tags', 'parent_id': cls.docs.id,
