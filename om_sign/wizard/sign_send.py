@@ -49,6 +49,8 @@ class SignSend(models.TransientModel):
     def _compute_from_template(self):
         for wizard in self:
             template = wizard.template_id
+            # the proposed values follow the access rights of the template
+            template._origin.sudo(False).check_access('read')
             defaults = template._request_defaults()
             wizard.name = template.name
             wizard.message = defaults['message']
@@ -146,10 +148,11 @@ class SignSend(models.TransientModel):
         template, role = self.template_id, self.bulk_role_id
         fixed = {line.role_id: line.partner_id for line in self.line_ids if line.role_id != role}
         queued = len(self.bulk_partner_ids) > BULK_NOW
-        values = {**self._request_values(), 'source': 'bulk', 'send_queued': queued}
+        values = self._request_values()
         vals_list = [template._prepare_request({**fixed, role: partner}, **{
             **values, 'name': '%s - %s' % (template.name, partner.name)}) for partner in self.bulk_partner_ids]
         requests = self.env['sign.request'].with_context(clean_context(self.env.context)).create(vals_list)
+        requests.sudo().write({'source': 'bulk', 'send_queued': queued})
         if queued:
             self.env.ref('om_sign.ir_cron_sign_send_queued')._trigger()
             message = self.env._('%s requests are queued: they are sent in the background.', len(requests))

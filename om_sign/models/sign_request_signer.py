@@ -12,6 +12,7 @@ from odoo.tools import consteq
 from odoo.tools.mail import single_email_re
 from odoo.tools.mimetypes import guess_mimetype
 
+from .new_values import with_new_values
 from .sign_template import AUTO_TYPES, IMAGE_TYPES
 
 CODE_MINUTES = 10  # how long an email code stays valid
@@ -26,6 +27,10 @@ DATA_URI = re.compile(r'^data:image/[a-z+.-]+;base64,', re.IGNORECASE)
 PROTECTED_FIELDS = {'state', 'signed_name', 'signature', 'date_signed', 'decline_reason', 'date_invited',
                     'date_reminded', 'date_opened', 'access_token', 'code_hash', 'code_expiry', 'code_attempts',
                     'code_verified'}
+# what a new signer holds of them; their secrets are set apart, no user reads them
+NEW_VALUES = {'state': 'waiting', 'signed_name': False, 'signature': False, 'date_signed': False,
+              'decline_reason': False, 'date_invited': False, 'date_reminded': False, 'date_opened': False,
+              'code_verified': False}
 
 
 class SignRequestSigner(models.Model):
@@ -75,10 +80,22 @@ class SignRequestSigner(models.Model):
         requests = self.env['sign.request'].browse({vals.get('request_id') for vals in vals_list} - {None})
         if not self.env.su and any(request.state != 'draft' for request in requests):
             raise UserError(self.env._('The request is sent: cancel it and send another one to change its signers.'))
+        vals_list, by_hand = with_new_values(self, vals_list, NEW_VALUES)
+        if by_hand:
+            raise UserError(self.env._('A signature is given by its signer, not changed by hand.'))
         signers = super().create(vals_list)
         for signer in signers.sudo():
-            signer.access_token = uuid.uuid4().hex
+            signer.write({'access_token': uuid.uuid4().hex, 'code_hash': False, 'code_expiry': False,
+                          'code_attempts': 0})
+        if not self.env.su:
+            signers._check_request()
         return signers
+
+    def _check_request(self):
+        """ The signers of a request follow its access rights, and change while it is a draft. """
+        self.request_id.check_access('write')
+        if any(request.state != 'draft' for request in self.request_id):
+            raise UserError(self.env._('The request is sent: cancel it and send another one to change its signers.'))
 
     def write(self, vals):
         if not self.env.su:
@@ -87,7 +104,10 @@ class SignRequestSigner(models.Model):
             if any(signer.request_id.state != 'draft' for signer in self):
                 raise UserError(self.env._('The request is sent: cancel it and send another one to change its '
                                            'signers.'))
-        return super().write(vals)
+        result = super().write(vals)
+        if not self.env.su and 'request_id' in vals:
+            self._check_request()
+        return result
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_sent(self):
