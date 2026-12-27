@@ -12,7 +12,7 @@
     'category': 'Accounting',
     'sequence': 10,
     'license': 'LGPL-3',
-    'images': ['static/description/assets.gif'],
+    'images': ['static/description/banner.gif'],
     'data': [
         'security/account_asset_security.xml',
         'security/ir.model.access.csv',
