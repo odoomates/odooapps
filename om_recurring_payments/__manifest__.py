@@ -18,5 +18,5 @@
         'views/recurring_template_view.xml',
         'views/recurring_payment_view.xml'
     ],
-    'images': ['static/description/banner.png'],
+    'images': ['static/description/banner.gif'],
 }
