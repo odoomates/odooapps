@@ -168,6 +168,15 @@ class ApprovalRequest(models.Model):
         return self._gate_button(model, method, list(ids), api=api)
 
     @api.model
+    def _open_request(self, record, method):
+        """ :return: the request letting the button `method` of `record` run, or else the one waiting """
+        requests = self.sudo().search([
+            ('res_model', '=', record._name), ('res_id', '=', record.id), ('method', '=', method),
+            ('state', 'in', ('to_approve', 'approved')),
+        ], order='id desc')
+        return requests.filtered(lambda r: r.state == 'approved')[:1] or requests[:1]
+
+    @api.model
     def _gate_button(self, model, method, ids, api=False):
         """ Decide whether the button `method` of the records `ids` of `model` may run.
 
@@ -185,18 +194,15 @@ class ApprovalRequest(models.Model):
             flow = flows._get_flow(record, method)
             if not flow:
                 continue
-            requests = self.sudo().search([
-                ('res_model', '=', model), ('res_id', '=', record.id), ('method', '=', method),
-                ('state', 'in', ('to_approve', 'approved')),
-            ], order='id desc')
-            if requests.filtered(lambda r: r.state == 'approved'):
-                approved |= requests.filtered(lambda r: r.state == 'approved')[:1]
-            elif requests:
-                waiting.append((record, requests[0]))
+            request = self._open_request(record, method)
+            if request.state == 'approved':
+                approved |= request
+            elif request:
+                waiting.append((record, request))
             else:
                 to_ask.append((record, flow))
         if to_ask and not api and any(flow.request_note != 'none' for _record, flow in to_ask):
-            return self._ask_action(model, method, to_ask, waiting, records, approved)
+            return self._ask_action(model, method, to_ask, waiting, records)
         if api and any(flow.request_note == 'required' for _record, flow in to_ask):
             raise UserError(self.env._('%s needs an approval asked with a note: ask for it in Odoo.',
                                        to_ask[0][1].button_id.name or method))
@@ -240,7 +246,7 @@ class ApprovalRequest(models.Model):
         }
 
     @api.model
-    def _ask_action(self, model, method, to_ask, waiting, records, approved):
+    def _ask_action(self, model, method, to_ask, waiting, records):
         """ :return: the dialog asking the requester's note before the approvals are asked """
         flows = self.env['approval.rule'].browse({flow.id for _record, flow in to_ask})
         return {
@@ -255,7 +261,6 @@ class ApprovalRequest(models.Model):
                 'default_method': method,
                 'default_res_ids': [record.id for record, _flow in to_ask],
                 'default_all_ids': records.ids,
-                'default_approved_ids': approved.ids,
                 'default_waiting_ids': [request.id for _record, request in waiting],
                 'default_note_required': any(flow.request_note == 'required' for flow in flows),
                 'default_message': '\n'.join(filter(None, flows.mapped('note'))),

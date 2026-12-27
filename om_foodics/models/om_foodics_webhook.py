@@ -51,6 +51,7 @@ class OmFoodicsBackend(models.Model):
 
     def action_webhook_new_token(self):
         """ A new secret in the webhook address: the old address stops working. """
+        self.check_access('write')
         for backend in self:
             backend.sudo().with_context(om_foodics_switching=True).webhook_token = secrets.token_urlsafe(32)
         return True

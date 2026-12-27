@@ -120,6 +120,7 @@ class OmL10nInMsmeForm1Line(models.Model):
         res = super().write(vals)
         if 'reason' in vals:
             # Keep the reason on the bill too, for the next half year.
+            self.move_id.check_access('read')
             for line in self:
                 line.move_id.sudo().om_msme_delay_reason = line.reason
         return res

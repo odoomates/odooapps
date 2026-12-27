@@ -271,6 +271,7 @@ class BankFeedConnection(models.Model):
         """ Sync Now: fetch the new transactions of all the mapped accounts """
         if not self.env.user.has_group('account.group_account_basic'):
             raise AccessError(self.env._('You are not allowed to sync the bank feeds.'))
+        self.check_access('read')
         connections = self.sudo()
         imported = 0
         errors = []
