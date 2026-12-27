@@ -93,7 +93,9 @@ plan. Add one line per budgetary position or analytic account with its planned
 amount, then confirm the budget and have it validated.
 
 While the budget runs, the actual and theoretical amounts are recomputed from
-the entries, so the list and the form show where you stand. Use the print menu
+the entries, so the list and the form show where you stand. The entries of the
+journals with a Ledger of their own (e.g. IFRS adjustments) are not counted: the
+actual amounts follow the statutory accounts. Use the print menu
 for the Budget vs Actual PDF, and Accounting > Reporting > Management > Budget
 Report for the pivot and graph analysis.
 
