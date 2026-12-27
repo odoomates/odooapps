@@ -1,6 +1,6 @@
 {
     'name': 'Appointments - CRM',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Sales/CRM',
     'summary': 'An opportunity for each booking: the person booked is the salesperson, the meeting and the answers '
     'of the customer are on the opportunity',

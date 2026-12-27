@@ -1,6 +1,6 @@
 {
     'name': 'Queue for Appointments',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Services',
     'summary': 'Check in an appointment and the customer gets a queue token, linked to the booking',
     'author': 'Odoo Mates',

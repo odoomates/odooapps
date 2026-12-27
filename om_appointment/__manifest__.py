@@ -1,6 +1,6 @@
 {
     'name': 'Appointments',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Productivity/Calendar',
     'summary': 'Online booking page for people and rooms: customers choose a free time in their own time zone, '
     'the meeting goes to the calendar with a video link, reminders, and a link to move or cancel',
