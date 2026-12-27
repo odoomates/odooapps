@@ -12,6 +12,11 @@ DASHBOARDS = {
     'om_spreadsheet_account.dashboard_balance_sheet': 'balance_sheet_dashboard.json',
     'om_spreadsheet_account.dashboard_receivables_payables': 'receivables_payables_dashboard.json',
     'om_spreadsheet_account.dashboard_bank_cash': 'bank_cash_dashboard.json',
+    'om_spreadsheet_account.dashboard_cash_flow': 'cash_flow_dashboard.json',
+    'om_spreadsheet_account.dashboard_working_capital': 'working_capital_dashboard.json',
+    'om_spreadsheet_account.dashboard_revenue': 'revenue_dashboard.json',
+    'om_spreadsheet_account.dashboard_spending': 'spending_dashboard.json',
+    'om_spreadsheet_account.dashboard_tax': 'tax_dashboard.json',
 }
 
 
@@ -49,7 +54,8 @@ class TestDashboardFiles(TransactionCase):
         })
         visible = self.env['spreadsheet.dashboard'].with_user(billing).search([]).mapped('name')
         self.assertIn('Receivables and Payables', visible)
-        self.assertNotIn('Balance Sheet', visible)
+        for name in ('Balance Sheet', 'Cash Flow', 'Working Capital and Ratios', 'Revenue', 'Spending', 'Tax'):
+            self.assertNotIn(name, visible)
 
 
 @tagged('post_install', '-at_install')
@@ -70,6 +76,7 @@ class TestDashboardsInBrowser(AccountTestInvoicingHttpCommon):
         })
         check_dashboards(self, [
             'Accounting Overview', 'Profit and Loss', 'Balance Sheet', 'Receivables and Payables', 'Bank and Cash',
+            'Cash Flow', 'Working Capital and Ratios', 'Revenue', 'Spending', 'Tax',
         ], expected={
             # revenue, expenses and net profit of the year to date, compared with last year
             'Accounting Overview': {'Data!B16': 1000, 'Data!B20': 300, 'Data!B21': 700, 'Data!C16': 0,
@@ -82,4 +89,12 @@ class TestDashboardsInBrowser(AccountTestInvoicingHttpCommon):
             'Bank and Cash': {'Data!B1': 250, 'Data!B4': 1},
             # what the customer and the vendor owe, not due yet
             'Receivables and Payables': {'Data!B2': 1000, 'Data!C2': 300},
+            # the deposit, and its share out
+            'Cash Flow': {'Data!B32': 250, 'Data!B33': 0, 'Data!B34': 250, 'Data!B36': 250},
+            # the invoice and the bill, the deposit being still to match
+            'Working Capital and Ratios': {'Data!B44': 700, 'Data!B49': 0.7},
+            # the revenue, the number of invoices and their average
+            'Revenue': {'Data!B31': 1000, 'Data!B33': 1, 'Data!B34': 1000, 'Dashboard!B24': 1000},
+            'Spending': {'Data!B31': 300, 'Dashboard!B24': 300, 'Dashboard!E50': 300},
+            'Tax': {'Data!B33': 0},
         })

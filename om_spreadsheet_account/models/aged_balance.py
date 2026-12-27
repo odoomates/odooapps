@@ -14,7 +14,8 @@ class OmSpreadsheetAgedBalance(models.Model):
     """ The open items of the customers and of the vendors, by age.
 
     The age depends on today: a pivot of a dashboard cannot compute it from a stored domain, so the view computes it
-    each time it is read. The amounts are positive for what the customers owe and for what is owed to the vendors.
+    each time it is read. The amounts are positive for what the customers owe and for what is owed to the vendors. The
+    journals of a separate ledger stay out, as in the other figures.
     """
     _name = 'om.spreadsheet.aged.balance'
     _description = 'Aged Balance'
@@ -23,10 +24,11 @@ class OmSpreadsheetAgedBalance(models.Model):
     # written to the database before the view is read
     _depends = {
         'account.move.line': [
-            'move_id', 'partner_id', 'account_id', 'company_id', 'date', 'date_maturity', 'parent_state',
+            'move_id', 'journal_id', 'partner_id', 'account_id', 'company_id', 'date', 'date_maturity', 'parent_state',
             'reconciled', 'amount_residual',
         ],
         'account.account': ['account_type'],
+        'account.journal': ['journal_group_id'],
         'res.company': ['currency_id'],
     }
 
@@ -71,6 +73,7 @@ class OmSpreadsheetAgedBalance(models.Model):
                             THEN line.amount_residual ELSE -line.amount_residual END AS amount_residual
                   FROM account_move_line line
                   JOIN account_account account ON account.id = line.account_id
+                  JOIN account_journal journal ON journal.id = line.journal_id AND journal.journal_group_id IS NULL
                   JOIN res_company company ON company.id = line.company_id
                   -- the date of today of Odoo, in UTC: CURRENT_DATE follows the time zone of the database server
                   CROSS JOIN (SELECT (now() AT TIME ZONE 'UTC')::date AS today) AS reference

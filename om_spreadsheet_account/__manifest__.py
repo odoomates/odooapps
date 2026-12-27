@@ -3,11 +3,13 @@
     'version': '1.0.14',
     'category': 'Accounting',
     'summary': 'Accounting dashboards in the Dashboards app of Odoo 20 Community: overview, profit and loss, '
-               'balance sheet, receivables and payables, bank and cash',
+               'balance sheet, receivables and payables, bank and cash, cash flow, working capital, revenue, '
+               'spending and tax',
     'description': """
 Spreadsheet dashboards for accounting in the Dashboards app of Odoo 20 Community Edition: the key figures of the
-year, the profit and loss by month, the balance sheet with its ratios, the receivables and payables by age and the
-bank and cash movements, all computed from the account types so that they work with any chart of accounts.
+year, the profit and loss by month, the balance sheet with its ratios, the receivables and payables by age, the
+bank and cash movements, the cash flow, the working capital and ratios, the revenue, the spending and the taxes, all
+computed from the account types so that they work with any chart of accounts.
     """,
     'sequence': 1,
     'author': 'Odoo Mates',

@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 09:50+0000\n"
-"PO-Revision-Date: 2026-12-03 09:50+0000\n"
+"POT-Creation-Date: 2026-12-27 08:17+0000\n"
+"PO-Revision-Date: 2026-12-27 08:17+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -20,23 +20,40 @@ msgstr ""
 msgid ""
 "\n"
 "Spreadsheet dashboards for accounting in the Dashboards app of Odoo 20 Community Edition: the key figures of the\n"
-"year, the profit and loss by month, the balance sheet with its ratios, the receivables and payables by age and the\n"
-"bank and cash movements, all computed from the account types so that they work with any chart of accounts.\n"
+"year, the profit and loss by month, the balance sheet with its ratios, the receivables and payables by age, the\n"
+"bank and cash movements, the cash flow, the working capital and ratios, the revenue, the spending and the taxes, all\n"
+"computed from the account types so that they work with any chart of accounts.\n"
 msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid " to "
 msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/static/src/om_figures.js:0
+msgid "\"partner\", \"category\", \"salesperson\", \"country\", \"account\" or \"tax\"."
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid ", compared with "
 msgstr ""
 
@@ -75,7 +92,8 @@ msgstr ""
 #: model:ir.module.module,summary:base.module_om_spreadsheet_account
 msgid ""
 "Accounting dashboards in the Dashboards app of Odoo 20 Community: overview, "
-"profit and loss, balance sheet, receivables and payables, bank and cash"
+"profit and loss, balance sheet, receivables and payables, bank and cash, "
+"cash flow, working capital, revenue, spending and tax"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -116,6 +134,13 @@ msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_sample_dashboard.json:0
+msgid "Average Invoice"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
 #: model:spreadsheet.dashboard,name:om_spreadsheet_account.dashboard_balance_sheet
 msgid "Balance Sheet"
@@ -138,6 +163,7 @@ msgstr ""
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_sample_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__cash
 #: model:spreadsheet.dashboard,name:om_spreadsheet_account.dashboard_bank_cash
 msgid "Bank and Cash"
 msgstr ""
@@ -157,6 +183,13 @@ msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__quick_assets
+msgid "Bank, Cash and Receivables"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/receivables_payables_dashboard.json:0
 msgid "Billed"
 msgstr ""
@@ -168,9 +201,17 @@ msgid "Capital and Reserves"
 msgstr ""
 
 #. module: om_spreadsheet_account
+#: model:spreadsheet.dashboard,name:om_spreadsheet_account.dashboard_cash_flow
+msgid "Cash Flow"
+msgstr ""
+
+#. module: om_spreadsheet_account
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/bank_cash_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/bank_cash_sample_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_sample_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__cash_in
 msgid "Cash In"
 msgstr ""
 
@@ -178,6 +219,8 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/bank_cash_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/bank_cash_sample_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_sample_dashboard.json:0
 msgid "Cash In and Out by Month"
 msgstr ""
 
@@ -185,6 +228,9 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/bank_cash_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/bank_cash_sample_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_sample_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__cash_out
 msgid "Cash Out"
 msgstr ""
 
@@ -204,7 +250,17 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
 msgid "Change"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_sample_dashboard.json:0
+msgid "Closing Cash"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -217,7 +273,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Compare With"
 msgstr ""
 
@@ -225,7 +286,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Compare with"
 msgstr ""
 
@@ -233,6 +299,11 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Compared with"
 msgstr ""
 
@@ -240,7 +311,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Comparison"
 msgstr ""
 
@@ -248,7 +324,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Comparison end"
 msgstr ""
 
@@ -256,7 +337,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Comparison fiscal year start"
 msgstr ""
 
@@ -264,7 +350,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Comparison start"
 msgstr ""
 
@@ -272,13 +363,30 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_sample_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__cost_of_revenue
 msgid "Cost of Revenue"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_sample_dashboard.json:0
+msgid "Countries"
 msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
 msgid "Credit Cards"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_sample_dashboard.json:0
+msgid "Credit Notes"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -290,6 +398,8 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__current_assets
 msgid "Current Assets"
 msgstr ""
 
@@ -297,6 +407,8 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__current_liabilities
 msgid "Current Liabilities"
 msgstr ""
 
@@ -306,6 +418,8 @@ msgstr ""
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_sample_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_sample_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_sample_dashboard.json:0
 msgid "Current Ratio"
 msgstr ""
 
@@ -327,6 +441,11 @@ msgid "Customers"
 msgstr ""
 
 #. module: om_spreadsheet_account
+#: model:ir.model.fields,field_description:om_spreadsheet_account.field_account_move_line__om_spreadsheet_figure
+msgid "Dashboard Figure"
+msgstr ""
+
+#. module: om_spreadsheet_account
 #: model:ir.model.fields,field_description:om_spreadsheet_account.field_om_spreadsheet_aged_balance__date
 msgid "Date"
 msgstr ""
@@ -338,9 +457,30 @@ msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_sample_dashboard.json:0
+msgid "Days Payable"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/receivables_payables_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/receivables_payables_sample_dashboard.json:0
 msgid "Days Payables Outstanding"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_sample_dashboard.json:0
+msgid "Days Receivable"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_sample_dashboard.json:0
+msgid "Days Receivable and Payable by Month"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -358,8 +498,16 @@ msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+msgid "Days in the period"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_sample_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_sample_dashboard.json:0
 msgid "Debt to Equity"
 msgstr ""
 
@@ -371,9 +519,22 @@ msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_sample_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__other_expenses
+msgid "Depreciation and Other"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Description"
 msgstr ""
 
@@ -394,13 +555,20 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "End"
 msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__equity
 msgid "Equity"
 msgstr ""
 
@@ -409,6 +577,20 @@ msgstr ""
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_sample_dashboard.json:0
 msgid "Expenses"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+msgid "Financing"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_sample_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__financing
+msgid "Financing Activities"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -422,7 +604,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Fiscal year start"
 msgstr ""
 
@@ -435,8 +622,21 @@ msgstr ""
 #. module: om_spreadsheet_account
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "From"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/static/src/om_figures.js:0
+msgid ""
+"Get a figure of the finance dashboards over a period, for the selected "
+"companies and dashboard filters."
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -449,14 +649,30 @@ msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/static/src/om_figures.js:0
+msgid ""
+"Get the largest values of a figure of the finance dashboards: name, value, "
+"share, comparison and change."
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/static/src/om_accounting_functions.js:0
 msgid "Give at least one account type."
 msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/static/src/om_figures.js:0
+msgid "Give the last day of the period."
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_sample_dashboard.json:0
 msgid "Gross Margin"
 msgstr ""
 
@@ -465,6 +681,8 @@ msgstr ""
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_sample_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__gross_profit
 msgid "Gross Profit"
 msgstr ""
 
@@ -479,7 +697,12 @@ msgstr ""
 #. module: om_spreadsheet_account
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "In the period"
 msgstr ""
 
@@ -488,6 +711,35 @@ msgstr ""
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_sample_dashboard.json:0
 msgid "Income, Expenses and Net Profit by Month"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_sample_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__input_tax
+msgid "Input Tax"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_sample_dashboard.json:0
+msgid "Input Tax by Tax"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+msgid "Investing"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_sample_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__investing
+msgid "Investing Activities"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -501,6 +753,14 @@ msgstr ""
 #: code:addons/om_spreadsheet_account/data/files/receivables_payables_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/receivables_payables_sample_dashboard.json:0
 msgid "Invoiced and Billed by Month"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_sample_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__invoices
+msgid "Invoices"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -522,30 +782,74 @@ msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/static/src/om_figures.js:0
+msgid "Journal Items"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Key figures"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_sample_dashboard.json:0
+msgid "Largest Increases by Account"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_sample_dashboard.json:0
+msgid "Largest Increases by Vendor"
 msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Last Year"
 msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__liabilities
 msgid "Liabilities"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_sample_dashboard.json:0
+msgid "Margins by Month"
 msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/bank_cash_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/receivables_payables_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Month"
 msgstr ""
 
@@ -553,7 +857,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Months in the period"
 msgstr ""
 
@@ -565,8 +874,17 @@ msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_sample_dashboard.json:0
+msgid "Net Change"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_sample_dashboard.json:0
 msgid "Net Margin"
 msgstr ""
 
@@ -575,7 +893,53 @@ msgstr ""
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_sample_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__net_profit
 msgid "Net Profit"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_sample_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__net_tax
+msgid "Net Tax"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-python
+#: code:addons/om_spreadsheet_account/models/account_move_line.py:0
+msgid "No account"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-python
+#: code:addons/om_spreadsheet_account/models/account_move_line.py:0
+msgid "No country"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-python
+#: code:addons/om_spreadsheet_account/models/account_move_line.py:0
+msgid "No partner"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-python
+#: code:addons/om_spreadsheet_account/models/account_move_line.py:0
+msgid "No product category"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-python
+#: code:addons/om_spreadsheet_account/models/account_move_line.py:0
+msgid "No salesperson"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-python
+#: code:addons/om_spreadsheet_account/models/account_move_line.py:0
+msgid "No tax"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -611,8 +975,39 @@ msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_sample_dashboard.json:0
+msgid "Opening Cash"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+msgid "Operating"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_sample_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__operating
+msgid "Operating Activities"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_sample_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__operating_expenses
 msgid "Operating Expenses"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_sample_dashboard.json:0
+msgid "Operating, Investing and Financing by Month"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -625,6 +1020,34 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
 msgid "Other Income"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-python
+#: code:addons/om_spreadsheet_account/models/account_move_line.py:0
+msgid "Others"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_sample_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__output_tax
+msgid "Output Tax"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_sample_dashboard.json:0
+msgid "Output Tax by Tax"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_sample_dashboard.json:0
+msgid "Output, Input and Net Tax by Month"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -643,6 +1066,8 @@ msgstr ""
 #. module: om_spreadsheet_account
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/receivables_payables_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
 #: model:ir.model.fields,field_description:om_spreadsheet_account.field_om_spreadsheet_aged_balance__partner_id
 msgid "Partner"
 msgstr ""
@@ -659,6 +1084,8 @@ msgstr ""
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/receivables_payables_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/receivables_payables_sample_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__payable
 msgid "Payables"
 msgstr ""
 
@@ -667,8 +1094,13 @@ msgstr ""
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/bank_cash_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/receivables_payables_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Period"
 msgstr ""
 
@@ -689,7 +1121,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Previous Period"
 msgstr ""
 
@@ -703,8 +1140,26 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Previous period"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_sample_dashboard.json:0
+msgid "Product Categories"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+msgid "Product Category"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -712,6 +1167,13 @@ msgstr ""
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
 #: model:spreadsheet.dashboard,name:om_spreadsheet_account.dashboard_profit_and_loss
 msgid "Profit and Loss"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__purchases
+msgid "Purchases"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -724,6 +1186,8 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_sample_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_sample_dashboard.json:0
 msgid "Quick Ratio"
 msgstr ""
 
@@ -735,11 +1199,20 @@ msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_sample_dashboard.json:0
+msgid "Ratios by Month"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_sample_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/receivables_payables_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/receivables_payables_sample_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__receivable
 msgid "Receivables"
 msgstr ""
 
@@ -753,6 +1226,11 @@ msgstr ""
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_sample_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_sample_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__revenue
+#: model:spreadsheet.dashboard,name:om_spreadsheet_account.dashboard_revenue
 msgid "Revenue"
 msgstr ""
 
@@ -765,22 +1243,91 @@ msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_sample_dashboard.json:0
+msgid "Revenue by Month"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__credited_revenue
+msgid "Revenue of the Credit Notes"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__invoiced_revenue
+msgid "Revenue of the Invoices"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/receivables_payables_dashboard.json:0
 msgid "Revenue of the fiscal year"
 msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+msgid "Revenue of the invoices"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_sample_dashboard.json:0
+msgid "Salespersons"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Same Period Last Year"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/static/src/om_figures.js:0
+msgid "See records"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/static/src/om_figures.js:0
+msgid ""
+"Set to TRUE to get the largest increases against the comparison period."
 msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/static/src/om_accounting_functions.js:0
 msgid "Set to TRUE to include unposted entries."
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+msgid "Share"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__spending
+#: model:spreadsheet.dashboard,name:om_spreadsheet_account.dashboard_spending
+msgid "Spending"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_sample_dashboard.json:0
+msgid "Spending by Month"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -792,7 +1339,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "Start"
 msgstr ""
 
@@ -804,14 +1356,58 @@ msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: model:spreadsheet.dashboard,name:om_spreadsheet_account.dashboard_tax
+msgid "Tax"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/static/src/om_accounting_functions.js:0
 msgid "The account types, separated by a comma, e.g. \"income,income_other\"."
 msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/static/src/om_figures.js:0
+msgid "The figure, e.g. \"revenue\" or \"spending\"."
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/static/src/om_figures.js:0
+msgid "The figure, e.g. \"revenue\", \"spending\", \"cash_in\" or \"net_tax\"."
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/static/src/om_figures.js:0
+msgid "The first day of the comparison period."
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/static/src/om_figures.js:0
+msgid "The first day."
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/static/src/om_accounting_functions.js:0
+#: code:addons/om_spreadsheet_account/static/src/om_figures.js:0
 msgid "The first day. Empty: from the beginning."
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/static/src/om_figures.js:0
+msgid "The last day of the comparison period."
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/static/src/om_figures.js:0
+msgid "The last day."
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -822,8 +1418,19 @@ msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/static/src/om_figures.js:0
+msgid "The number of rows."
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
 msgid "To"
 msgstr ""
 
@@ -831,6 +1438,20 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/bank_cash_dashboard.json:0
 msgid "To Reconcile by Journal"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_sample_dashboard.json:0
+msgid "Top Accounts"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_sample_dashboard.json:0
+msgid "Top Customers"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -843,6 +1464,13 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/receivables_payables_dashboard.json:0
 msgid "Top Overdue Vendors"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_sample_dashboard.json:0
+msgid "Top Vendors"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -886,6 +1514,8 @@ msgstr ""
 #. module: om_spreadsheet_account
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/profit_and_loss_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: model:ir.model.fields.selection,name:om_spreadsheet_account.selection__account_move_line__om_spreadsheet_figure__total_income
 msgid "Total Income"
 msgstr ""
 
@@ -900,6 +1530,13 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
 msgid "Total Liabilities and Equity"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_sample_dashboard.json:0
+msgid "Total Spending"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -928,9 +1565,51 @@ msgstr ""
 
 #. module: om_spreadsheet_account
 #. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_sample_dashboard.json:0
+msgid "Working Capital"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#: model:spreadsheet.dashboard,name:om_spreadsheet_account.dashboard_working_capital
+msgid "Working Capital and Ratios"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_sample_dashboard.json:0
+msgid "Working Capital by Month"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-python
+#: code:addons/om_spreadsheet_account/models/account_move_line.py:0
+msgid "account_id"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/bank_cash_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/bank_cash_sample_dashboard.json:0
 msgid "amount"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-javascript
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_sample_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_sample_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_sample_dashboard.json:0
+msgid "comparison"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-python
+#: code:addons/om_spreadsheet_account/models/account_move_line.py:0
+msgid "move_id.invoice_user_id"
 msgstr ""
 
 #. module: om_spreadsheet_account
@@ -941,10 +1620,38 @@ msgid "overdue"
 msgstr ""
 
 #. module: om_spreadsheet_account
+#. odoo-python
+#: code:addons/om_spreadsheet_account/models/account_move_line.py:0
+msgid "partner_id.country_id"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-python
+#: code:addons/om_spreadsheet_account/models/account_move_line.py:0
+msgid "product_id.categ_id"
+msgstr ""
+
+#. module: om_spreadsheet_account
+#. odoo-python
+#: code:addons/om_spreadsheet_account/models/account_move_line.py:0
+msgid "tax_line_id"
+msgstr ""
+
+#. module: om_spreadsheet_account
 #. odoo-javascript
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/accounting_overview_sample_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_dashboard.json:0
 #: code:addons/om_spreadsheet_account/data/files/balance_sheet_sample_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/cash_flow_sample_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/revenue_sample_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/spending_sample_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/tax_sample_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_dashboard.json:0
+#: code:addons/om_spreadsheet_account/data/files/working_capital_sample_dashboard.json:0
 msgid "vs comparison"
 msgstr ""
