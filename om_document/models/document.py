@@ -118,8 +118,11 @@ class DocumentsDocument(models.Model):
     @api.depends('res_model', 'res_id')
     def _compute_res_name(self):
         for document in self:
-            record = document._get_record()
-            document.res_name = record.sudo().display_name if record else False
+            record, saved = document._get_record(), document._origin
+            # the link of a saved document was checked when it was made
+            shown = record and ((saved.res_model, saved.res_id) == (document.res_model, document.res_id)
+                                or document._can_link(record))
+            document.res_name = record.sudo().display_name if shown else False
 
     @api.model
     def _selection_record_ref(self):
@@ -188,6 +191,17 @@ class DocumentsDocument(models.Model):
             return None
         return self.env[self.res_model].browse(self.res_id).exists() or None
 
+    def _can_link(self, record):
+        """ Whether the user links these documents to `record`: they read it, or another document linked to it,
+        e.g. the one they renew. """
+        return record.has_access('read') or bool(self.env[self._name].with_context(active_test=False).search_count([
+            ('res_model', '=', record._name), ('res_id', '=', record.id), ('id', 'not in', self._origin.ids)], limit=1))
+
+    def _check_link(self):
+        for record in {document._get_record() for document in self} - {None}:
+            if not self._can_link(record):
+                record.check_access('read')
+
     # ------------------------------------------------------------------
     # CRUD
     # ------------------------------------------------------------------
@@ -210,6 +224,8 @@ class DocumentsDocument(models.Model):
         documents = super().create(vals_list)
         for document in documents.filtered('attachment_id'):
             document.attachment_id._om_documents_claim(document)
+        if not self.env.su:
+            documents._check_link()
         return documents
 
     def write(self, vals):
@@ -223,7 +239,11 @@ class DocumentsDocument(models.Model):
         if vals.get('attachment_id') and not self.env.su:
             # whoever reads the document reaches its file: only a file the user reads is set
             self.env['ir.attachment'].browse(vals['attachment_id']).check_access('read')
-        return super().write(vals)
+        links = {} if self.env.su or not {'res_model', 'res_id'} & set(vals) else {
+            document: (document.res_model, document.res_id) for document in self}
+        result = super().write(vals)
+        self.filtered(lambda d: d in links and links[d] != (d.res_model, d.res_id))._check_link()
+        return result
 
     def copy_data(self, default=None):
         vals_list = super().copy_data(default=default)

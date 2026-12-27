@@ -1,5 +1,5 @@
 from odoo import api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.fields import Command
 
 
@@ -70,6 +70,9 @@ class OmPlanningRequest(models.Model):
                 if resource:
                     vals['resource_id'] = resource.id
         requests = super().create(vals_list)
+        if not self.env.su:
+            requests._check_requester()
+            requests._check_decision()
         for request in requests:
             duplicate = self.sudo().search_count([
                 ('id', '!=', request.id), ('slot_id', '=', request.slot_id.id),
@@ -80,6 +83,43 @@ class OmPlanningRequest(models.Model):
                 raise UserError(self.env._("You already asked this for this slot."))
             request.sudo()._planning_notify_approvers()
         return requests
+
+    def write(self, vals):
+        result = super().write(vals)
+        if not self.env.su:
+            if {'slot_id', 'resource_id'} & set(vals):
+                self._check_requester()
+            if {'state', 'approver_id'} & set(vals):
+                self._check_decision()
+        return result
+
+    def onchange(self, values, field_names, fields_spec):
+        defaults = {} if field_names or 'slot_id' in values else self.default_get(['slot_id'])
+        slot = self.new({**defaults, **values}, origin=self).slot_id._origin
+        if slot != self.slot_id:
+            slot.check_access('read')
+        return super().onchange(values, field_names, fields_spec)
+
+    def _can_ask_for_others(self):
+        """ Whether the current user handles the request of somebody else: the planning managers, and who
+        approves it. """
+        self.ensure_one()
+        return self.env.user.has_group('om_planning.group_planning_manager') \
+            or self.env.user in self._planning_approvers()
+
+    def _check_requester(self):
+        """ A request is about a slot its user sees, and asked for oneself. """
+        self.slot_id.check_access('read')
+        for request in self:
+            if request.resource_id.sudo().user_id != self.env.user and not request._can_ask_for_others():
+                raise AccessError(self.env._("You can only ask this for yourself."))
+
+    def _check_decision(self):
+        """ A request is approved or refused by its approvers. """
+        for request in self:
+            if (request.approver_id or request.state in ('approved', 'refused')) \
+                    and not request._can_ask_for_others():
+                raise AccessError(self.env._("You cannot approve or refuse this request."))
 
     def _planning_notify_approvers(self):
         activity_type = self.env.ref('mail.mail_activity_data_todo', raise_if_not_found=False)

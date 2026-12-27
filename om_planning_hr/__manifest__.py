@@ -13,6 +13,7 @@
     'images': ['static/description/banner.png'],
     'depends': ['om_planning', 'hr'],
     'data': [
+        'security/ir.access.csv',
         'views/hr_employee_views.xml',
         'views/hr_department_views.xml',
         'views/om_planning_slot_views.xml',

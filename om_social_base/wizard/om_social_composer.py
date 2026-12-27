@@ -37,6 +37,24 @@ class OmSocialComposer(models.TransientModel):
     body = fields.Text('Message')
     attachment_ids = fields.Many2many('ir.attachment', string='Attachments')
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        composers = super().create(vals_list)
+        composers._check_records_access()
+        return composers
+
+    def write(self, vals):
+        result = super().write(vals)
+        if self._record_fields() & set(vals):
+            self._check_records_access()
+        return result
+
+    def onchange(self, values, field_names, fields_spec):
+        names = [name for name in self._record_fields() if name not in values]
+        defaults = {} if field_names else self.default_get(names)
+        self.new({**defaults, **values}, origin=self)._check_records_access()
+        return super().onchange(values, field_names, fields_spec)
+
     @api.model
     def _default_account(self):
         return self.env['om.social.account']._get_default_account()
@@ -85,6 +103,17 @@ class OmSocialComposer(models.TransientModel):
         if not self.res_model or self.res_model not in self.env:
             return self.env['res.partner']
         return self.env[self.res_model].browse(self._get_res_ids()).exists()
+
+    @api.model
+    def _record_fields(self):
+        """ The fields that choose the documents the composer shows. """
+        return {'res_model', 'res_ids'}
+
+    def _check_records_access(self):
+        """ The composer shows the customer of the documents: who writes the
+        message must be able to read them. """
+        for composer in self:
+            composer._get_records().check_access('read')
 
     # ------------------------------------------------------------
     # SENDING

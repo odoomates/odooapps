@@ -18,8 +18,11 @@ class OmMrpBomContentMixin(models.AbstractModel):
     @api.model_create_multi
     def create(self, vals_list):
         bom_ids = {vals['bom_id'] for vals in vals_list if vals.get('bom_id')}
-        self.env['mrp.bom'].browse(bom_ids)._om_plm_check_edit()
+        boms = self.env['mrp.bom'].browse(bom_ids)
+        boms._om_plm_check_edit()
         records = super().create(vals_list)
+        # the bill of materials may come from the defaults
+        (records.bom_id - boms)._om_plm_check_edit()
         records.bom_id._om_plm_edited()
         return records
 
@@ -27,6 +30,9 @@ class OmMrpBomContentMixin(models.AbstractModel):
         boms = self.bom_id | self.env['mrp.bom'].browse(vals.get('bom_id') or [])
         boms._om_plm_check_edit()
         res = super().write(vals)
+        if 'bom_id' in vals:
+            # the rights on a line follow its bill of materials, the new one too
+            self.check_access('write')
         boms._om_plm_edited()
         return res
 

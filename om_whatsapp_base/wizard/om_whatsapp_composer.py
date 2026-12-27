@@ -87,6 +87,21 @@ class OmWhatsappComposer(models.TransientModel):
             lambda i: i.channel == 'whatsapp' and i.user_ref)[:1] if partners else False
         return identity.user_ref if identity else False
 
+    @api.model
+    def _record_fields(self):
+        return super()._record_fields() | {'template_id'}
+
+    def _check_records_access(self):
+        """ The text of the template is filled in from the documents of its
+        kind. """
+        result = super()._check_records_access()
+        for composer in self:
+            template = composer.template_id._origin
+            template.check_access('read')
+            if template and template.model != composer.res_model:
+                self.env[template.model].browse(composer._get_res_ids()).exists().check_access('read')
+        return result
+
     # ------------------------------------------------------------
     # SENDING
     # ------------------------------------------------------------

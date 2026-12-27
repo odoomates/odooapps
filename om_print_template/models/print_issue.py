@@ -7,6 +7,8 @@ from odoo.exceptions import UserError
 
 # what an issued print keeps as it was printed
 FROZEN_FIELDS = {'template_id', 'res_model', 'res_id', 'date', 'addressee', 'subject', 'body_html', 'lang'}
+# what a new print holds of the fields its buttons set
+NEW_VALUES = {'state': 'draft', 'issued_by_id': False, 'date_issued': False, 'cancel_reason': False}
 
 
 class PrintIssue(models.Model):
@@ -56,14 +58,29 @@ class PrintIssue(models.Model):
     @api.depends('res_model', 'res_id')
     def _compute_res_name(self):
         for issue in self:
-            record = issue._get_record()
-            issue.res_name = record.sudo().display_name if record else False
+            record, saved = issue._get_record(), issue._origin
+            # the record of a saved print was checked when it was set
+            shown = record and ((saved.res_model, saved.res_id) == (issue.res_model, issue.res_id)
+                                or issue._can_print(record))
+            issue.res_name = record.sudo().display_name if shown else False
 
     def _get_record(self):
         self.ensure_one()
         if not self.res_model or self.res_model not in self.env or not self.res_id:
             return None
         return self.env[self.res_model].browse(self.res_id).exists()
+
+    def _can_print(self, record):
+        """ Whether the user makes these prints for `record`: they read it, or another print of it, e.g. the one
+        they duplicate. """
+        return record.has_access('read') or bool(self.env[self._name].search_count([
+            ('res_model', '=', record._name), ('res_id', '=', record.id), ('id', 'not in', self._origin.ids)], limit=1))
+
+    def _check_record_access(self):
+        for issue in self:
+            record = issue._get_record()
+            if record and not self._can_print(record):
+                record.check_access('read')
 
     def _get_verify_url(self):
         self.ensure_one()
@@ -105,13 +122,28 @@ class PrintIssue(models.Model):
     def create(self, vals_list):
         for vals in vals_list:
             vals.setdefault('access_token', uuid.uuid4().hex)
-        return super().create(vals_list)
+        issues = super().create(vals_list)
+        if not self.env.su:
+            if any((issue[name] or False) != value for issue in issues for name, value in NEW_VALUES.items()):
+                issues._check_can_set_status()
+            issues._check_record_access()
+            issues.attachment_id.check_access('read')
+        return issues
 
     def write(self, vals):
         if FROZEN_FIELDS & set(vals) and any(issue.state != 'draft' for issue in self):
             raise UserError(self.env._('An issued print stays as it was printed: cancel it and print it again '
                                        'instead.'))
-        return super().write(vals)
+        if NEW_VALUES.keys() & vals.keys():
+            self._check_can_set_status()
+        result = super().write(vals)
+        if not self.env.su:
+            if {'res_model', 'res_id'} & set(vals):
+                self._check_record_access()
+            if 'attachment_id' in vals:
+                # whoever reads the print reaches its PDF: only a file the user reads is set
+                self.attachment_id.check_access('read')
+        return result
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_issued(self):
@@ -122,13 +154,19 @@ class PrintIssue(models.Model):
     # Issuing
     # ------------------------------------------------------------------
 
+    def _check_can_set_status(self):
+        """ The status of a print is set by its buttons, or by the print administrators. """
+        if not self.env.su and not self.env.user.has_group('om_print_template.group_print_manager'):
+            raise UserError(self.env._('A print is issued and cancelled by its buttons, not by hand.'))
+
     def action_issue(self):
         """ Number the drafts, print their PDF and keep it. """
+        self.check_access('write')
         for issue in self:
             if issue.state != 'draft':
                 raise UserError(self.env._('%s is already issued.', issue.name))
             sequence = issue.template_id.sudo().sequence_id
-            issue.write({
+            issue.sudo().write({
                 'name': sequence.next_by_id(issue.date) if sequence else issue.name,
                 'state': 'issued',
                 'issued_by_id': self.env.uid,
@@ -170,10 +208,11 @@ class PrintIssue(models.Model):
 
     def action_cancel(self, reason=False):
         self._check_can_cancel()
+        self.check_access('write')
         for issue in self:
             if issue.state == 'cancelled':
                 continue
-            issue.write({'state': 'cancelled', 'cancel_reason': reason or False})
+            issue.sudo().write({'state': 'cancelled', 'cancel_reason': reason or False})
             issue._on_cancelled()
         return True
 
