@@ -1,6 +1,6 @@
 {
     'name': 'WhatsApp Connector Base',
-    'version': '2.0.5',
+    'version': '2.0.6',
     'author': 'Odoo Mates',
     'category': 'Marketing',
     'description': 'WhatsApp in the Social Inbox: templates, composer and messages for any document, ready for any '

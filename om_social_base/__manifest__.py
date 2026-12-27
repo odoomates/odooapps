@@ -1,6 +1,6 @@
 {
     'name': 'Social Inbox',
-    'version': '1.0.5',
+    'version': '1.0.6',
     'author': 'Odoo Mates',
     'category': 'Marketing',
     'description': 'One inbox in Discuss for the chats of your customers: accounts, contacts, conversations, '
