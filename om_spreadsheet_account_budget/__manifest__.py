@@ -7,7 +7,7 @@
 The Budgets dashboard of the Finance section: the planned, expected and actual expenses and revenues
 of the confirmed budgets, the share of the plan used, and the budget by budgetary position.
     """,
-    'sequence': '1',
+    'sequence': 1,
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'license': 'LGPL-3',
@@ -20,5 +20,5 @@ of the confirmed budgets, the share of the plan used, and the budget by budgetar
         'data/dashboards.xml',
     ],
     'auto_install': True,
-    'images': ['static/description/budgets_dashboard.png'],
+    'images': ['static/description/banner.gif'],
 }
