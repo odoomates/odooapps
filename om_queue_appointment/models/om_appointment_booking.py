@@ -23,7 +23,8 @@ class OmAppointmentBooking(models.Model):
     def action_queue_check_in(self):
         """ The customer arrived: a token of the queue service of the appointment type. """
         for booking in self:
-            service = booking.type_id.queue_service_id
+            # sudo: the reception of appointments may not read the queues
+            service = booking.type_id.sudo().queue_service_id
             if not service:
                 raise UserError(self.env._("The appointment %s has no queue service.", booking.type_id.name))
             if booking.state != 'confirmed':
@@ -34,7 +35,7 @@ class OmAppointmentBooking(models.Model):
         for booking in self:
             # the reception of appointments may not use the queue screens: the token is issued for them
             token = self.env['om.queue'].sudo().issue_token(
-                booking.type_id.queue_service_id, partner=booking.partner_id, origin=booking.name,
+                booking.type_id.sudo().queue_service_id, partner=booking.partner_id, origin=booking.name,
                 phone=booking.phone)
             token.booking_id = booking
             names.append(token.name)

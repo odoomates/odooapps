@@ -29,6 +29,8 @@ class TestCheckIn(AppointmentCommon):
         self.type.queue_service_id = self.service
         booking = self._booking()
         # an appointment user without any queue rights checks the customer in
+        self.env.flush_all()
+        self.env.invalidate_all()
         booking.with_user(self.anna).action_queue_check_in()
         token = self.env['om.queue.token'].search([('booking_id', '=', booking.id)])
         self.assertEqual(token.name, 'C-001')
