@@ -31,7 +31,8 @@ Usage
 #. Open the **Help** menu of your website.
 
 Private articles cannot be published. An article that becomes private, or is
-moved to the trash, leaves the website at once.
+moved to the trash, leaves the website at once. Sharing it again does not put it
+back: publish it again.
 
 Bug Tracker
 ===========

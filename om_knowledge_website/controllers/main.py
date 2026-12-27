@@ -35,7 +35,7 @@ class KnowledgeWebsite(http.Controller):
         article = self._get_visible_article(slug)
         if not article:
             raise request.not_found()
-        if request.env['ir.http']._slug(article) != slug:
+        if article._website_slug() != slug:
             return request.redirect(article.website_url, code=301)
         website = request.env.website
         ancestors = article._website_ancestors(website)
