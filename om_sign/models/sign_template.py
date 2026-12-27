@@ -11,6 +11,8 @@ from odoo.fields import Command
 from odoo.tools.mimetypes import guess_mimetype
 from odoo.tools.pdf import PdfFileReader, PdfReadError
 
+from .new_values import with_new_values
+
 _logger = logging.getLogger(__name__)
 
 FIELD_TYPES = [
@@ -36,6 +38,8 @@ TOLERANCE = 1e-6
 # the picture of the first page, drawn by the browser: its types and its size at most, in bytes
 THUMBNAIL_TYPES = ('image/png', 'image/jpeg', 'image/webp')
 THUMBNAIL_LIMIT = 1024 * 1024
+# the link of a template and the user sharing it: set when it is shared, never by hand
+SHARE_VALUES = {'share_token': False, 'share_user_id': False}
 
 
 def pdf_page_count(data):
@@ -168,15 +172,23 @@ class SignTemplate(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        vals_list, by_hand = with_new_values(self, vals_list, SHARE_VALUES)
+        if by_hand:
+            raise UserError(self.env._('The link of a template is made when it is shared, not by hand.'))
         templates = super().create(vals_list)
         templates.filtered('share_enabled')._sync_share()
         return templates
 
     def write(self, vals):
+        if not self.env.su and set(SHARE_VALUES) & set(vals):
+            raise UserError(self.env._('The link of a template is made when it is shared, not by hand.'))
         if 'document_file' in vals and 'thumbnail' not in vals:
             # the picture of the old PDF: the next time it is shown, the browser draws the new one
             vals = {**vals, 'thumbnail': False}
         result = super().write(vals)
+        if 'company_id' in vals:
+            # the access rules follow the company: the template changed is still one of the user
+            self.check_access('write')
         if 'share_enabled' in vals:
             self._sync_share()
         return result
@@ -309,6 +321,7 @@ class SignTemplate(models.Model):
 
     def action_regenerate_share_token(self):
         """ A new link: the one given so far no longer opens. """
+        self.check_access('write')
         for template in self:
             if not template.share_enabled:
                 raise UserError(self.env._('Share %s by a link first.', template.name))
@@ -483,6 +496,13 @@ class SignTemplateRole(models.Model):
             if role.signer_type == 'partner' and not role.partner_id:
                 raise ValidationError(self.env._('Choose the contact signing as %s.', role.name))
 
+    def write(self, vals):
+        result = super().write(vals)
+        if 'template_id' in vals:
+            # the roles of a template follow its access rights
+            self.check_access('write')
+        return result
+
     def _get_partner(self):
         """ :return: the contact signing as this role by default (empty when chosen when sending) """
         self.ensure_one()
@@ -552,6 +572,13 @@ class SignTemplateField(models.Model):
             if field.width <= 0 or field.height <= 0 or field.pos_x < -TOLERANCE or field.pos_y < -TOLERANCE \
                     or field.pos_x + field.width > 1 + TOLERANCE or field.pos_y + field.height > 1 + TOLERANCE:
                 raise ValidationError(self.env._('A field must be inside its page.'))
+
+    def write(self, vals):
+        result = super().write(vals)
+        if 'template_id' in vals:
+            # the fields of a template follow its access rights
+            self.check_access('write')
+        return result
 
     def _editor_values(self):
         self.ensure_one()

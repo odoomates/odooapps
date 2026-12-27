@@ -12,6 +12,8 @@ from odoo.tools.image import image_data_uri
 from odoo.tools.misc import hmac
 from odoo.tools.pdf import merge_pdf
 
+from .new_values import with_new_values
+from .sign_request_signer import NEW_VALUES as NEW_SIGNER_VALUES
 from .sign_template import IMAGE_TYPES
 from .stamp import stamp_pdf
 
@@ -20,6 +22,9 @@ _logger = logging.getLogger(__name__)
 # what only the signing itself changes, never a user editing the request
 PROTECTED_FIELDS = {'state', 'document_hash', 'signed_hash', 'signed_attachment_id', 'date_sent', 'date_signed',
                     'access_token', 'reference', 'source', 'send_queued'}
+# what a new request holds of them
+NEW_VALUES = {'state': 'draft', 'document_hash': False, 'signed_hash': False, 'signed_attachment_id': False,
+              'date_sent': False, 'date_signed': False, 'source': 'send', 'send_queued': False}
 # what a request sent keeps as it was sent
 SENT_FIELDS = {'document_file', 'signer_ids', 'name', 'email_code', 'sign_template_id', 'cc_partner_ids',
                'cc_notify_sent'}
@@ -109,10 +114,11 @@ class SignRequest(models.Model):
                                  help='Sent in the background, with the others sent in bulk.')
 
     @api.depends('res_model', 'res_id')
+    @api.depends_context('uid')
     def _compute_res_name(self):
         for request in self:
             record = request._get_record()
-            request.res_name = record.sudo().display_name if record else False
+            request.res_name = record.sudo().display_name if record and record.has_access('read') else False
 
     @api.depends('signer_ids.state')
     def _compute_progress(self):
@@ -179,20 +185,50 @@ class SignRequest(models.Model):
             return None
         return self.env[self.res_model].browse(self.res_id).exists() or None
 
+    @api.model
+    def _link_fields(self):
+        """ :return: the fields naming what the request is about, kept once it is sent """
+        return {'res_model', 'res_id'}
+
+    def _get_links(self):
+        """ :return: {field: record the request is about, that its user must be able to read} """
+        self.ensure_one()
+        return {'res_id': self._get_record()}
+
+    def _check_links(self, trusted=()):
+        """ Raise when the user may not read what the request is about, but for the `trusted` fields. """
+        for request in self:
+            for name, record in request._get_links().items():
+                if record and name not in trusted:
+                    record.sudo(False).check_access('read')
+
     @api.model_create_multi
     def create(self, vals_list):
+        vals_list, by_hand = with_new_values(self, vals_list, NEW_VALUES)
+        if by_hand:
+            raise UserError(self.env._('A signature request changes as it is signed, not by hand.'))
         for vals in vals_list:
             vals['access_token'] = uuid.uuid4().hex
             vals['reference'] = self.env['ir.sequence'].sudo().next_by_code('sign.request') or self.env._('New')
-        return super().create(vals_list)
+        requests = super().create(vals_list)
+        for request, vals in zip(requests, vals_list, strict=True):
+            request._check_links(trusted=set(vals) if self.env.su else ())
+        return requests
 
     def write(self, vals):
         if not self.env.su:
             if PROTECTED_FIELDS & set(vals):
                 raise UserError(self.env._('A signature request changes as it is signed, not by hand.'))
-            if any(request.state != 'draft' for request in self) and SENT_FIELDS & set(vals):
+            if any(request.state != 'draft' for request in self) and (SENT_FIELDS | self._link_fields()) & set(vals):
                 raise UserError(self.env._('The request is sent: cancel it and send another one to change it.'))
-        return super().write(vals)
+        result = super().write(vals)
+        if not self.env.su:
+            if {'requested_by_id', 'company_id'} & set(vals):
+                # the access rules follow these fields: the request changed is still one of the user
+                self.check_access('write')
+            if self._link_fields() & set(vals):
+                self._check_links()
+        return result
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_sent(self):
@@ -232,6 +268,7 @@ class SignRequest(models.Model):
         return base64.b64decode(data) if data else b''
 
     def action_send(self):
+        self.check_access('write')
         for request in self:
             if request.state != 'draft':
                 raise UserError(self.env._('%s is already sent.', request.name))
@@ -250,6 +287,9 @@ class SignRequest(models.Model):
             request._check_document(document)
             values = {'state': 'sent', 'date_sent': fields.Datetime.now(), 'document_hash': sha256(document),
                       'send_queued': False, **request._sent_document_values(document)}
+            for signer in request.signer_ids.sudo():
+                # each signer starts anew, with a link of their own
+                signer.write({**NEW_SIGNER_VALUES, 'access_token': uuid.uuid4().hex})
             request._create_values()
             request.sudo().write(values)
             self.env['sign.log']._log(request, 'sent', document_hash=values['document_hash'])
@@ -272,6 +312,12 @@ class SignRequest(models.Model):
             return {'document_file': base64.b64encode(document),
                     'document_filename': self.sign_template_id.document_filename}
         return {}
+
+    def _notify_by_email_render_layout(self, *args, **kwargs):
+        body = super()._notify_by_email_render_layout(*args, **kwargs)
+        for open_url, sign_url in (self.env.context.get('om_sign_email_links') or {}).items():
+            body = body.replace(open_url, sign_url)
+        return body
 
     def _notify_cc_sent(self):
         """ Tell the copy recipients the document is sent for signature, each with their link to follow it. """
@@ -306,6 +352,9 @@ class SignRequest(models.Model):
                 'pos_y': field.pos_y,
                 'width': field.width,
                 'height': field.height,
+                'value_text': False,
+                'value_image': False,
+                'value_bool': False,
             } for signer in signers]
         self.env['sign.request.value'].sudo().create(vals_list)
 
@@ -398,7 +447,18 @@ class SignRequest(models.Model):
             return merge_pdf(parts)
         return b''.join(parts)
 
+    def _check_can_cancel(self):
+        """ Who may change the request cancels it, or who may change the record it tells how it ends (see
+        sign.mixin). """
+        for request in self:
+            record = request._get_record()
+            if request.has_access('write') or (
+                    record is not None and hasattr(record, '_on_sign_cancelled') and record.has_access('write')):
+                continue
+            request.check_access('write')
+
     def action_cancel(self):
+        self._check_can_cancel()
         for request in self:
             if request.state not in ('draft', 'sent'):
                 raise UserError(self.env._('%s can no longer be cancelled.', request.name))
