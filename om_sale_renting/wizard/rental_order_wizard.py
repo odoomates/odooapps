@@ -24,6 +24,26 @@ class OmRentalOrderWizard(models.TransientModel):
     damage_description = fields.Char(string="Damages / Extra Charges")
     damage_amount = fields.Monetary(string="Extra Charge Amount", currency_field='currency_id')
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        wizards = super().create(vals_list)
+        wizards.order_id.check_access('read')
+        return wizards
+
+    def write(self, vals):
+        result = super().write(vals)
+        if 'order_id' in vals:
+            self.order_id.check_access('read')
+        return result
+
+    def onchange(self, values, field_names, fields_spec):
+        # the products of an order are only shown to who reads the order
+        defaults = {} if field_names or 'order_id' in values else self.default_get(['order_id'])
+        wizard = self.new({**defaults, **values}, origin=self)
+        wizard.order_id._origin.check_access('read')
+        wizard.line_ids.sale_line_id._origin.order_id.check_access('read')
+        return super().onchange(values, field_names, fields_spec)
+
     @api.depends('order_id', 'mode')
     def _compute_line_ids(self):
         for wizard in self:
@@ -143,6 +163,29 @@ class OmRentalOrderWizardLine(models.TransientModel):
     late_hours = fields.Float(string="Late Hours", compute='_compute_late')
     late_label = fields.Char(string="Delay", compute='_compute_late')
     late_fee = fields.Monetary(string="Late Fee", compute='_compute_late', currency_field='currency_id')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        lines = super().create(vals_list)
+        lines._check_order_access()
+        return lines
+
+    def write(self, vals):
+        result = super().write(vals)
+        if {'wizard_id', 'sale_line_id'} & set(vals):
+            self._check_order_access()
+        return result
+
+    def onchange(self, values, field_names, fields_spec):
+        names = [name for name in ('wizard_id', 'sale_line_id') if name not in values]
+        defaults = {} if field_names else self.default_get(names)
+        self.new({**defaults, **values}, origin=self)._check_order_access()
+        return super().onchange(values, field_names, fields_spec)
+
+    def _check_order_access(self):
+        """ A line shows the product of its order line, in a wizard of the same user. """
+        self.wizard_id._origin.check_access('write')
+        self.sale_line_id._origin.check_access('read')
 
     @api.depends('sale_line_id', 'qty', 'wizard_id.mode')
     def _compute_late(self):
