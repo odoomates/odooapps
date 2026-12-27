@@ -109,14 +109,19 @@ class AccountBatchPaymentLayout(models.Model):
             'partner_city': partner.city or '',
             'partner_country': partner.country_id.code or '',
             'holder_name': bank.acc_holder_name or partner.name or '',
-            'account_number': bank.acc_number or '',
+            'account_number': self._account_number(bank),
             'bic': bank.bank_bic or '',
             'bank_name': bank.bank_name or '',
             'amount': payment.amount,
             'currency': payment.currency_id.name,
             'memo': payment.memo or payment.payment_reference or '',
-            'company_account': payment.journal_id.bank_account_id.acc_number or '',
+            'company_account': self._account_number(payment.journal_id.bank_account_id),
         }
+
+    @staticmethod
+    def _account_number(bank):
+        """ The number as the bank expects it: an IBAN without the spaces it is shown with. """
+        return (bank.sanitized_acc_number if bank.acc_type == 'iban' else bank.acc_number) or ''
 
     def _format_amount(self, amount, currency, as_text):
         if self.amount_in_cents:

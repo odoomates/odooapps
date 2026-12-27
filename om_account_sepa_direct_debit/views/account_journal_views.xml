@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_account_journal_form_sepa_dd" model="ir.ui.view">
+        <field name="name">account.journal.form.sepa.dd</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="account.view_account_journal_form"/>
+        <field name="arch" type="xml">
+            <field name="inbound_payment_method_line_ids" position="after">
+                <group name="sepa_direct_debit" string="SEPA Direct Debit" invisible="not om_sdd_enabled">
+                    <group>
+                        <field name="om_sdd_enabled" invisible="1"/>
+                        <field name="om_sdd_pain_version"/>
+                        <field name="om_sdd_use_frst"/>
+                        <field name="om_sdd_batch_booking"/>
+                    </group>
+                    <group>
+                        <field name="om_sdd_creditor_identifier" placeholder="The creditor identifier of the company"/>
+                    </group>
+                </group>
+            </field>
+        </field>
+    </record>
+
+</odoo>

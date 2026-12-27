@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_move_form_sepa_dd" model="ir.ui.view">
+        <field name="name">account.move.form.sepa.dd</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@id='header_right_group']/field[@name='partner_bank_id']" position="after">
+                <field name="om_sdd_mandate_id" groups="account.group_account_invoice,account.group_account_readonly"
+                       invisible="not om_sdd_mandate_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <template id="report_invoice_document_sepa_dd" inherit_id="account.report_invoice_document">
+        <xpath expr="//p[@name='payment_communication']/.." position="after">
+            <t t-set="sdd_mandate" t-value="o.om_sdd_mandate_id.sudo()"/>
+            <div class="mb-3" name="sdd_collection" t-if="sdd_mandate and o.company_id.om_sdd_invoice_note and o.state == 'posted' and o.amount_residual">
+                <p>
+                    This invoice will be collected by SEPA direct debit from the account
+                    <span class="fw-bold" t-out="sdd_mandate._om_masked_iban()">FR76 **** 0189</span>
+                    under the mandate <span class="fw-bold" t-out="sdd_mandate.name">SDD-2026-00001</span>
+                    (creditor identifier <span t-out="sdd_mandate.creditor_identifier">FR12ZZZ123456</span>).
+                </p>
+            </div>
+        </xpath>
+    </template>
+
+</odoo>

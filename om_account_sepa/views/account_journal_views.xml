@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_account_journal_form_sepa" model="ir.ui.view">
+        <field name="name">account.journal.form.sepa</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="account.view_account_journal_form"/>
+        <field name="arch" type="xml">
+            <group name="outgoing_payment" position="after">
+                <group name="sepa_credit_transfer" string="SEPA Credit Transfer" invisible="not om_sepa_enabled">
+                    <group>
+                        <field name="om_sepa_enabled" invisible="1"/>
+                        <field name="om_sepa_pain_version"/>
+                        <field name="om_sepa_batch_booking"/>
+                        <field name="om_sepa_date_per_payment"/>
+                    </group>
+                    <group>
+                        <field name="om_sepa_initiating_name" placeholder="Company name"/>
+                        <field name="om_sepa_initiating_id"/>
+                        <field name="om_sepa_initiating_issuer" invisible="not om_sepa_initiating_id"/>
+                    </group>
+                </group>
+            </group>
+        </field>
+    </record>
+
+</odoo>
