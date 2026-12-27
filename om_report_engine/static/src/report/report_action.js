@@ -2,6 +2,7 @@ import { Component, onWillStart, useRef, useState } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { download } from "@web/core/network/download";
 import { registry } from "@web/core/registry";
+import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
 import { useDebounced } from "@web/core/utils/timing";
 import { ControlPanel } from "@web/search/control_panel/control_panel";
@@ -417,6 +418,11 @@ export class OmReport extends Component {
         await this.loadViews();
         this.state.viewId = viewId;
         this.notification.add(_t('View "%s" saved.', name), { type: "success" });
+    }
+
+    /** Only the administrators schedule reports. */
+    get onSchedule() {
+        return user.isSystem ? (view) => this.scheduleView(view) : undefined;
     }
 
     /** The form of a scheduled report sending the view by email. */

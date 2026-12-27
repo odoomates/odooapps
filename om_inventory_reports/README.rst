@@ -159,7 +159,8 @@ Saved views and exports
   outline levels, frozen header, filters on the header row) and CSV, with the
   lines unfolded on screen or with every line.
 * **Scheduled Reports**: send a saved view by email every day, week or month,
-  as PDF, Excel or CSV, with the access rights of the user of your choice.
+  as PDF, Excel or CSV, with the access rights of the user of your choice. Only
+  the administrators (Settings) see and set them.
 
 Related modules
 ===============
