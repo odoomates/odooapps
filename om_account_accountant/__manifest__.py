@@ -13,7 +13,7 @@
                    'Customer Credit Limit, Bank Statement Import, Customer Follow Up Management,'
                    'Account Lock Date, Accounting Dashboard',
     'live_test_url': 'https://www.youtube.com/watch?v=6gB-05E5kNg',
-    'sequence': '1',
+    'sequence': 1,
     'author': 'Odoo Mates, Odoo SA',
     'maintainer': 'Odoo Mates',
     'license': 'LGPL-3',

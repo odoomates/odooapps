@@ -8,10 +8,9 @@
     'description': 'Accounting Reports For Odoo 14, Accounting Financial Reports,'
                    ' Odoo 14 Financial Reports',
     'summary': 'Accounting Reports For Odoo 14',
-    'sequence': '10',
+    'sequence': 10,
     'author': 'Odoo Mates, Odoo SA',
     'license': 'LGPL-3',
-    'company': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',
     'depends': ['account'],
