@@ -5,10 +5,36 @@
 
 export const CONTEXT_SIZE = 40;
 const FALLBACK_CONTEXT_SIZE = 16;
+// characters the editor puts around links and code: they are not saved with the article
+const INVISIBLE = /[\u200B\uFEFF]/g;
+
+function visible(text) {
+    return text.replace(INVISIBLE, "");
+}
+
+/**
+ * The offset in the node of its `count`-th visible character: right before it, or right after the previous one.
+ */
+function nodeOffset(node, count, isEnd) {
+    const text = node.nodeValue;
+    let offset = 0;
+    for (let seen = 0; offset < text.length; offset++) {
+        if (visible(text[offset])) {
+            if (!isEnd && seen === count) {
+                break;
+            }
+            seen++;
+        }
+        if (isEnd && seen >= count) {
+            return count ? offset + 1 : 0;
+        }
+    }
+    return offset;
+}
 
 /**
  * @param {HTMLElement} root
- * @returns {{ text: string, nodes: { node: Text, start: number }[] }}
+ * @returns {{ text: string, nodes: { node: Text, start: number, length: number }[] }}
  */
 export function getTextMap(root) {
     const nodes = [];
@@ -20,18 +46,23 @@ export function getTextMap(root) {
                 : NodeFilter.FILTER_ACCEPT,
     });
     while (walker.nextNode()) {
-        nodes.push({ node: walker.currentNode, start: text.length });
-        text += walker.currentNode.nodeValue;
+        const nodeText = visible(walker.currentNode.nodeValue);
+        nodes.push({ node: walker.currentNode, start: text.length, length: nodeText.length });
+        text += nodeText;
     }
     return { text, nodes };
 }
 
+function visibleBefore(node, offset) {
+    return visible(node.nodeValue.slice(0, offset)).length;
+}
+
 function locate(map, offset, isEnd) {
     for (let index = 0; index < map.nodes.length; index++) {
-        const { node, start } = map.nodes[index];
-        const end = start + node.nodeValue.length;
+        const { node, start, length } = map.nodes[index];
+        const end = start + length;
         if (offset < end || (isEnd && offset === end)) {
-            return { node, offset: offset - start };
+            return { node, offset: nodeOffset(node, offset - start, isEnd) };
         }
     }
     const last = map.nodes.at(-1);
@@ -56,12 +87,12 @@ export function rangeFromOffsets(map, start, end) {
 export function offsetsFromRange(map, range) {
     let start = null;
     let end = null;
-    for (const { node, start: nodeStart } of map.nodes) {
+    for (const { node, start: nodeStart, length } of map.nodes) {
         if (start === null && range.intersectsNode(node)) {
-            start = nodeStart + (node === range.startContainer ? range.startOffset : 0);
+            start = nodeStart + (node === range.startContainer ? visibleBefore(node, range.startOffset) : 0);
         }
         if (range.intersectsNode(node)) {
-            end = nodeStart + (node === range.endContainer ? range.endOffset : node.nodeValue.length);
+            end = nodeStart + (node === range.endContainer ? visibleBefore(node, range.endOffset) : length);
         }
     }
     return start === null || end === null || end <= start ? null : { start, end };

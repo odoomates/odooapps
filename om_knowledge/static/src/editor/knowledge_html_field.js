@@ -11,6 +11,11 @@ import {
  * The editor of the articles: the html editor with the links to articles and records, and the embedded views.
  */
 export class KnowledgeHtmlField extends HtmlField {
+    onChange() {
+        super.onChange(...arguments);
+        this.props.record.isBodyEdited = true;
+    }
+
     getConfig() {
         const config = super.getConfig();
         config.Plugins = [...config.Plugins, KnowledgeLinkPlugin, KnowledgeEmbeddedViewPlugin];

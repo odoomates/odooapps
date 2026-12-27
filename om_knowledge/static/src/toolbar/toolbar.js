@@ -15,6 +15,27 @@ const CATEGORY_INFO = {
 };
 
 /**
+ * The history shows a placeholder for the embedded blocks of a version: the restored text has the blocks.
+ */
+class KnowledgeHistoryDialog extends HistoryDialog {
+    async _onRestoreRevisionClick() {
+        const { recordId, recordModel, versionedFieldName, restoreRequested, close } = this.props;
+        const revisionId = this.state.revisionId;
+        if (revisionId === -1) {
+            // the current text
+            close();
+            return;
+        }
+        const content = await this.orm.call(recordModel, "html_field_history_get_content_at_revision", [
+            recordId,
+            versionedFieldName,
+            revisionId,
+        ]);
+        restoreRequested(content, close);
+    }
+}
+
+/**
  * Open the version history of the body of the article, to compare and restore an older version.
  *
  * @param {Object} env
@@ -22,15 +43,15 @@ const CATEGORY_INFO = {
  */
 export async function openArticleHistory(env, record) {
     const { dialog, notification } = env.services;
-    if (await record.isDirty()) {
-        await record.save();
+    if (!(await env.omKnowledge.saveArticle())) {
+        return;
     }
     const historyMetadata = record.data.html_field_history_metadata?.body;
     if (!historyMetadata?.length) {
         notification.add(_t("This article has no older version yet."));
         return;
     }
-    dialog.add(HistoryDialog, {
+    dialog.add(KnowledgeHistoryDialog, {
         title: _t("Version History"),
         noContentHelper: markup`<span class="text-muted fst-italic">${_t(
             "The article was empty at the time."
@@ -53,7 +74,7 @@ export async function openArticleHistory(env, record) {
                 confirm: async () => {
                     const metadata = getHtmlFieldMetadata(record.data.body);
                     await record.update({ body: setHtmlFieldMetadata(html, metadata) });
-                    await record.save();
+                    await env.omKnowledge.saveArticle();
                     close();
                 },
             });
@@ -90,7 +111,9 @@ export class KnowledgeToolbar extends Component {
     }
 
     async unlinkRecord(link) {
-        await this.record.save();
+        if (!(await this.ensureSaved())) {
+            return;
+        }
         await this.orm.unlink("om.knowledge.article.link", [link.link_id]);
         await this.record.load();
     }
@@ -111,11 +134,8 @@ export class KnowledgeToolbar extends Component {
         this.env.omKnowledge?.openArticle(articleId);
     }
 
-    async ensureSaved() {
-        if (await this.record.isDirty()) {
-            return this.record.save();
-        }
-        return true;
+    ensureSaved() {
+        return this.env.omKnowledge.saveArticle();
     }
 
     async toggleFavorite() {

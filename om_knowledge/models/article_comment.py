@@ -1,3 +1,5 @@
+import re
+
 from lxml import html as lxml_html
 
 from odoo import api, fields, models
@@ -7,6 +9,8 @@ from odoo.exceptions import AccessError, UserError
 CONTEXT_SIZE = 40
 # the part of that context used to find a commented text that was edited
 FALLBACK_CONTEXT_SIZE = 16
+# characters the editor puts around links and code
+INVISIBLE_RE = re.compile(r'[\u200b\ufeff]')
 
 
 def body_text(body):
@@ -24,7 +28,7 @@ def body_text(body):
                 previous.tail = (previous.tail or '') + tail
             else:
                 parent.text = (parent.text or '') + tail
-    return root.text_content()
+    return INVISIBLE_RE.sub('', root.text_content())
 
 
 def _common_suffix(a, b):
