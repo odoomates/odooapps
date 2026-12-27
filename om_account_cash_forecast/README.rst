@@ -25,6 +25,8 @@ Features
 * When the module om_recurring_payments is installed, its draft recurring payment lines are shown on
   separate recurring receipt and payment lines.
 * An option details each line by partner, showing who is expected to pay or to be paid in each period.
+* The entries of the journals with a Ledger of their own (e.g. IFRS adjustments) are left out: the forecast
+  follows the statutory accounts.
 * The report prints the opening balance, the totals of the receipts and payments, the net cash flow and
   the closing balance of every period, and warns when the balance is expected to go negative.
 * When the module accounting_excel_reports is installed, a Print Excel button exports the same forecast.

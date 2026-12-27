@@ -52,6 +52,14 @@ class ReportCashForecast(models.AbstractModel):
                     continue
         return accounts.filtered(lambda account: account.account_type != 'asset_cash').sudo(False)
 
+    @api.model
+    def _get_ledger_domain(self):
+        """ The items of the statutory ledger: those of the journals without a ledger. Empty when no journal has
+        one. """
+        journals = self.env['account.journal'].sudo().with_context(active_test=False).search(
+            [('journal_group_id', '!=', False)])
+        return [('journal_id', 'not in', journals.ids)] if journals else []
+
     def _get_forecast_items(self, wizard, date_to):
         """ The receipts (positive) and payments (negative) expected up to `date_to`, in company currency.
         Other modules add theirs.
@@ -63,7 +71,7 @@ class ReportCashForecast(models.AbstractModel):
         currency = company.currency_id
         MoveLine = self.env['account.move.line']
         items = []
-        company_domain = Domain('company_id', 'child_of', company.id)
+        company_domain = Domain('company_id', 'child_of', company.id) & Domain(self._get_ledger_domain())
 
         # open invoices and bills, on their due date
         states = ('posted', 'draft') if wizard.include_drafts else ('posted',)
@@ -152,7 +160,7 @@ class ReportCashForecast(models.AbstractModel):
     def _get_opening_domain(self, wizard):
         """ The journal items of the opening balance: the bank and cash entries before the forecast. """
         return [('company_id', 'child_of', wizard.company_id.id), ('account_id.account_type', '=', 'asset_cash'),
-                ('parent_state', '=', 'posted'), ('date', '<', wizard.date_from)]
+                ('parent_state', '=', 'posted'), ('date', '<', wizard.date_from), *self._get_ledger_domain()]
 
     @api.model
     def _get_opening_balance(self, wizard):
