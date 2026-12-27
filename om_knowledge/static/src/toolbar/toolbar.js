@@ -74,7 +74,7 @@ export async function openArticleHistory(env, record) {
                 confirm: async () => {
                     const metadata = getHtmlFieldMetadata(record.data.body);
                     await record.update({ body: setHtmlFieldMetadata(html, metadata) });
-                    await record.save();
+                    await env.omKnowledge.saveArticle();
                     close();
                 },
             });

@@ -90,7 +90,7 @@ class OmKnowledgeArticle(models.Model):
     # computes
     # ------------------------------------------------------------------
 
-    @api.depends('name')
+    @api.depends('name', 'eff_internal_permission', 'eff_read_user_ids', 'eff_write_user_ids')
     @api.depends_context('uid')
     def _compute_display_name(self):
         hidden = self.browse()
@@ -245,8 +245,8 @@ class OmKnowledgeArticle(models.Model):
                 raise error
 
     def _notify_get_recipients(self, message, msg_vals=False, **kwargs):
-        """A follower who may not read the article anymore gets no more of its messages; the people mentioned
-        in a message still do."""
+        """An employee who may not read the article anymore gets no more of its messages as a follower; the people
+        mentioned in a message, and the followers from outside the company, still do."""
         recipients = super()._notify_get_recipients(message, msg_vals=msg_vals, **kwargs)
         if not self:
             return recipients
@@ -254,7 +254,7 @@ class OmKnowledgeArticle(models.Model):
         return [
             recipient for recipient in recipients
             if recipient['id'] in mentioned
-            or not recipient.get('uid')
+            or recipient.get('share') or not recipient.get('uid')
             or self.with_user(recipient['uid']).has_access('read')
         ]
 

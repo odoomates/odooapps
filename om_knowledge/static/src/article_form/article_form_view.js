@@ -4,6 +4,7 @@ import { browser } from "@web/core/browser/browser";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
+import { RelationalModel } from "@web/model/relational_model/relational_model";
 import { formView } from "@web/views/form/form_view";
 import { FormController } from "@web/views/form/form_controller";
 import { FormRenderer } from "@web/views/form/form_renderer";
@@ -11,6 +12,35 @@ import { KnowledgeSidebar } from "../sidebar/sidebar";
 import { openArticleHistory } from "../toolbar/toolbar";
 
 const ARTICLE_URL = /^\/odoo\/knowledge\/(\d+)\/?$/;
+
+/**
+ * An article knows which version of its text is edited.
+ */
+class KnowledgeArticleRecord extends RelationalModel.Record {
+    get bodyRevision() {
+        return this.editedRevision ?? (this.data.html_field_history_metadata?.body?.[0]?.revision_id || 0);
+    }
+
+    _setData(data, { keepChanges } = {}) {
+        const hasBodyChange = keepChanges && "body" in (this._changes || {});
+        if (keepChanges && (this.isBodyEdited || hasBodyChange)) {
+            // newer values for a text that is being edited: it still comes from the version shown before
+            this.editedRevision = this.bodyRevision;
+        } else {
+            this.editedRevision = undefined;
+            this.isBodyEdited = false;
+        }
+        super._setData(...arguments);
+        if (hasBodyChange) {
+            // kept, so still to be saved
+            this.dirty = true;
+        }
+    }
+}
+
+export class KnowledgeArticleModel extends RelationalModel {
+    static Record = KnowledgeArticleRecord;
+}
 
 export class KnowledgeArticleFormController extends FormController {
     static template = "om_knowledge.ArticleFormView";
@@ -102,7 +132,7 @@ export class KnowledgeArticleFormController extends FormController {
      */
     async onWillSaveRecord(record, changes) {
         if (record.resId && "body" in changes && !this.savedWithoutReload && !this.overwriteBody) {
-            changes.body_revision = record.data.html_field_history_metadata?.body?.[0]?.revision_id || 0;
+            changes.body_revision = record.bodyRevision;
         }
         return super.onWillSaveRecord(...arguments);
     }
@@ -253,6 +283,7 @@ export class KnowledgeArticleFormRenderer extends FormRenderer {
 export const knowledgeArticleFormView = {
     ...formView,
     Controller: KnowledgeArticleFormController,
+    Model: KnowledgeArticleModel,
     Renderer: KnowledgeArticleFormRenderer,
 };
 
