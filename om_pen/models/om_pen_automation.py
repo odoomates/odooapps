@@ -153,8 +153,7 @@ class OmPenStudio(models.AbstractModel):
         if not rule or not record:
             raise UserError(_("Pick a record to test on."))
         for action in rule.action_server_ids:
-            action.with_context(active_model=record._name, active_id=record.id, active_ids=record.ids,
-                                om_pen_approved=True).run()
+            action.with_context(active_model=record._name, active_id=record.id, active_ids=record.ids).run()
         return {'done': len(rule.action_server_ids), 'record': record.display_name}
 
     # ------------------------------------------------------------------

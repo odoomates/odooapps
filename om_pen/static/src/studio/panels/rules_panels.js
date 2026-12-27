@@ -43,7 +43,17 @@ export class ApprovalsPanel extends Component {
     }
 
     newRule() {
-        this.state.form = { id: false, button: "", approver: "group", group_id: "", user_id: "", domain: "[]", name: "" };
+        this.state.form = {
+            id: false,
+            button: "",
+            approver: "group",
+            group_id: "",
+            user_id: "",
+            domain: "[]",
+            name: "",
+            validity_days: 7,
+            allow_self_approval: false,
+        };
     }
 
     editRule(rule) {
@@ -55,6 +65,8 @@ export class ApprovalsPanel extends Component {
             user_id: rule.user_id || "",
             domain: rule.domain,
             name: rule.name,
+            validity_days: rule.validity_days,
+            allow_self_approval: rule.allow_self_approval,
         };
     }
 
@@ -80,6 +92,8 @@ export class ApprovalsPanel extends Component {
                 group_id: form.approver === "group" ? Number(form.group_id) || false : false,
                 user_id: form.approver === "user" ? Number(form.user_id) || false : false,
                 domain: form.domain,
+                validity_days: Number(form.validity_days) || 0,
+                allow_self_approval: form.allow_self_approval,
             },
         ]);
         this.state.form = null;

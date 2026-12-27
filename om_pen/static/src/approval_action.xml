@@ -2,29 +2,34 @@
 <templates xml:space="preserve">
 
     <t t-name="om_pen.ApprovalAction">
-        <div class="o_pen_approval p-3" t-if="this.state.status">
-            <p class="mb-3">
-                <strong t-out="this.state.status.record"/> needs an approval before this button can run.
-            </p>
-            <t t-foreach="this.state.status.rules" t-as="rule" t-key="rule.id">
-                <div class="o_pen_approval_rule d-flex align-items-center gap-2 py-2 border-bottom" t-att-data-state="rule.state">
-                    <i t-att-class="(rule.state === 'approved' ? 'fa-check-circle' : rule.state === 'rejected' ? 'fa-times-circle' : 'fa-hourglass-o') + ' ' + (rule.state === 'approved' ? 'text-success' : rule.state === 'rejected' ? 'text-danger' : 'text-warning')" class="fa"/>
-                    <div class="flex-grow-1">
-                        <div t-out="rule.name"/>
-                        <small class="text-muted">
-                            <t t-if="rule.state === 'waiting'">Waiting for <t t-out="rule.approver"/></t>
-                            <t t-else=""><t t-out="rule.state === 'approved' ? 'Approved' : 'Rejected'"/> by <t t-out="rule.user"/></t>
-                        </small>
+        <div class="o_pen_approval p-3" t-if="this.state.records">
+            <div t-foreach="this.state.records" t-as="record" t-key="record.res_id" class="o_pen_approval_record mb-3" t-att-data-id="record.res_id">
+                <p class="mb-1">
+                    <strong t-out="record.record"/> needs an approval before this button can run.
+                </p>
+                <t t-foreach="record.rules" t-as="rule" t-key="rule.id">
+                    <div class="o_pen_approval_rule d-flex align-items-center gap-2 py-2 border-bottom" t-att-data-state="rule.state">
+                        <i class="fa" t-att-class="this.icon(rule) + ' ' + this.color(rule)"/>
+                        <div class="flex-grow-1">
+                            <div t-out="rule.name"/>
+                            <small class="text-muted o_pen_approval_reason" t-out="rule.reason"/>
+                            <small t-if="rule.own_request" class="text-muted d-block">You asked for this approval: someone else has to give it.</small>
+                            <small t-elif="rule.asked_by" class="text-muted d-block">Asked by <t t-out="rule.asked_by"/></small>
+                        </div>
+                        <t t-if="rule.can_approve">
+                            <button class="btn btn-sm btn-success o_pen_approve" t-on-click="() => this.decide(record, rule, true)">Approve</button>
+                            <button t-if="rule.state !== 'rejected'" class="btn btn-sm btn-outline-danger o_pen_reject" t-on-click="() => this.decide(record, rule, false)">Reject</button>
+                        </t>
+                        <button t-elif="rule.state !== 'approved' and !rule.own_request" class="btn btn-sm btn-light o_pen_ask" t-on-click="() => this.ask(record, rule)">Ask for approval</button>
                     </div>
-                    <t t-if="rule.can_approve and rule.state !== 'approved'">
-                        <button class="btn btn-sm btn-success o_pen_approve" t-on-click="() => this.decide(rule, true)">Approve</button>
-                        <button t-if="rule.state !== 'rejected'" class="btn btn-sm btn-outline-danger o_pen_reject" t-on-click="() => this.decide(rule, false)">Reject</button>
-                    </t>
-                    <button t-elif="rule.state !== 'approved'" class="btn btn-sm btn-light o_pen_ask" t-on-click="() => this.ask(rule)">Ask for approval</button>
-                </div>
-            </t>
+                </t>
+            </div>
+            <p t-if="this.hidden" class="text-muted" t-out="this.hiddenText"/>
             <div class="alert alert-success mt-3 mb-0" t-if="this.allApproved">
                 Everything is approved: click the button again to run it.
+            </div>
+            <div class="alert alert-info mt-3 mb-0" t-if="this.allGiven">
+                Your approval is noted: someone else can run the button now.
             </div>
             <div class="mt-3 text-end">
                 <button class="btn btn-secondary" t-on-click="() => this.close()">Close</button>
