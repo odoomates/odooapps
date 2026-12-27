@@ -118,6 +118,11 @@ class SignRequestSigner(models.Model):
         self.ensure_one()
         return '%s/sign/%s/%s' % (self.get_base_url(), self.id, self.sudo().access_token)
 
+    def _get_open_url(self):
+        """ The link kept in the messages: it opens the signing page for the signer only, once logged in. """
+        self.ensure_one()
+        return '%s/sign/open/%s' % (self.get_base_url(), self.id)
+
     def _check_token(self, token):
         self.ensure_one()
         return bool(token) and consteq(self.sudo().access_token or '', token)
@@ -127,10 +132,14 @@ class SignRequestSigner(models.Model):
     # ------------------------------------------------------------------
 
     def _notify(self, template, subject, **values):
+        """ Notify the signer. Their secret link is in the email only: the message, which its author reads too,
+        keeps the link that asks to log in. """
         self.ensure_one()
+        open_url = self._get_open_url()
         body = self.env['ir.qweb']._render(template, {
-            'signer': self, 'sign_request': self.request_id, 'sign_url': self._get_sign_url(), **values})
-        self.request_id.sudo().message_notify(
+            'signer': self, 'sign_request': self.request_id, 'sign_url': open_url, **values})
+        sign_request = self.request_id.sudo().with_context(om_sign_email_links={open_url: self._get_sign_url()})
+        sign_request.message_notify(
             partner_ids=self.partner_id.ids, subject=subject, body=body,
             email_layout_xmlid='mail.mail_notification_light')
 
@@ -183,10 +192,25 @@ class SignRequestSigner(models.Model):
         code = self._generate_code()
         me.write({'code_hash': self._hash_code(code), 'code_attempts': 0,
                   'code_expiry': now + timedelta(minutes=CODE_MINUTES)})
-        self._notify('om_sign.mail_sign_code', self.env._('Your code to sign %s', self.request_id.name), code=code,
-                     minutes=CODE_MINUTES)
+        self._email_code(code)
         self.env['sign.log']._log(self.request_id, 'code_sent', signer=self)
         return True
+
+    def _email_code(self, code):
+        """ By email only, without a message: nobody else reads the code. """
+        self.ensure_one()
+        sign_request = self.request_id.sudo()
+        body = self.env['ir.qweb']._render('om_sign.mail_sign_code', {
+            'signer': self, 'sign_request': sign_request, 'code': code, 'minutes': CODE_MINUTES})
+        self.env['mail.mail'].sudo().create({
+            'subject': self.env._('Your code to sign %s', sign_request.name),
+            'email_from': sign_request.company_id.email_formatted or sign_request.requested_by_id.email_formatted,
+            'email_to': self.partner_id.email_formatted,
+            'body_html': self.env['mail.render.mixin']._render_encapsulate(
+                'mail.mail_notification_light', body, context_record=sign_request,
+                add_context={'message': self.env['mail.message'].sudo().new({'body': body})}),
+            'auto_delete': True,
+        }).send_after_commit()
 
     def _verify_code(self, code):
         """ :return: whether `code` is the one emailed, still valid """

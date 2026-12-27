@@ -42,6 +42,8 @@ The signing page
 * A signer may decline, with a reason: the request is closed and the person who sent it is told.
 * The page shows the company, its logo and name, without the header of the website; it works on phones.
 * Optionally, a code sent by email that the signer enters before signing.
+* The link and the code of a signer are in their email only. The message in Odoo has a link that opens the signing page
+  for that signer, once logged in.
 
 Following the requests
 ----------------------
