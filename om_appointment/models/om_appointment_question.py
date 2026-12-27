@@ -33,6 +33,11 @@ class OmAppointmentQuestion(models.Model):
             if question.question_type in ('select', 'checkbox') and not question._get_choices():
                 raise ValidationError(self.env._("Add the choices of the question %s, one per line.", question.name))
 
+    def write(self, vals):
+        if vals.get('type_id'):
+            self.env['om.appointment.type'].browse(vals['type_id']).check_access('write')
+        return super().write(vals)
+
     def _get_choices(self):
         self.ensure_one()
         return list(dict.fromkeys(line.strip() for line in (self.choices or '').splitlines() if line.strip()))

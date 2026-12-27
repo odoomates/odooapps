@@ -14,6 +14,8 @@ from odoo.fields import Command, Domain
 from odoo.tools import email_normalize, format_date, format_time, formataddr, plaintext2html
 from odoo.tools.misc import clean_context
 
+from ..tools import check_links, get_links
+
 ACTIVE_STATES = ('request', 'confirmed')
 
 
@@ -23,7 +25,8 @@ class OmAppointmentBooking(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'start desc, id desc'
 
-    name = fields.Char(compute='_compute_name', store=True)
+    # compute_sudo=False: only with what the user may read of the type and of the contact
+    name = fields.Char(compute='_compute_name', store=True, compute_sudo=False)
     type_id = fields.Many2one(
         'om.appointment.type', string="Appointment", required=True, index=True, ondelete='restrict', tracking=True
     )
@@ -59,10 +62,16 @@ class OmAppointmentBooking(models.Model):
     partner_id = fields.Many2one(
         'res.partner', string="Customer", required=True, index=True, ondelete='restrict', tracking=True
     )
-    contact_name = fields.Char(compute='_compute_contact', store=True, readonly=False, required=True, precompute=True)
-    email = fields.Char(compute='_compute_contact', store=True, readonly=False, precompute=True)
+    contact_name = fields.Char(
+        compute='_compute_contact', store=True, readonly=False, required=True, precompute=True, compute_sudo=False
+    )
+    email = fields.Char(
+        compute='_compute_contact', store=True, readonly=False, precompute=True, compute_sudo=False
+    )
     email_normalized = fields.Char(compute='_compute_email_normalized', store=True, index=True)
-    phone = fields.Char(compute='_compute_contact', store=True, readonly=False, precompute=True)
+    phone = fields.Char(
+        compute='_compute_contact', store=True, readonly=False, precompute=True, compute_sudo=False
+    )
     tz = fields.Char(string="Customer Time Zone", help="The time zone in which the customer reads the time.")
     lang = fields.Char(string="Customer Language")
     answer_ids = fields.One2many('om.appointment.answer', 'booking_id', string="Answers")
@@ -78,7 +87,9 @@ class OmAppointmentBooking(models.Model):
         compute='_compute_is_exclusive', store=True, precompute=True, string="Takes the Whole Resource"
     )
     start = fields.Datetime(required=True, index=True, tracking=True)
-    duration = fields.Float(compute='_compute_duration', store=True, readonly=False, precompute=True, required=True)
+    duration = fields.Float(
+        compute='_compute_duration', store=True, readonly=False, precompute=True, required=True, compute_sudo=False
+    )
     stop = fields.Datetime(compute='_compute_stop', store=True, index=True, precompute=True)
     # the time that is kept, with the free time asked around the appointment when it was booked
     block_start = fields.Datetime(compute='_compute_block', store=True, precompute=True)
@@ -184,6 +195,11 @@ class OmAppointmentBooking(models.Model):
             token = booking.sudo().access_token
             booking.customer_url = token and f'{booking.get_base_url()}/appointment/booking/{token}'
 
+    def _get_thread_with_access(self, thread_id, *, token=None, **kwargs):
+        """The key of the customer opens the page of the booking, not its messages: whoever books with
+        the email of a contact would write in their name."""
+        return super()._get_thread_with_access(thread_id, **kwargs)
+
     def _get_booked(self):
         """The person or the resource this booking takes."""
         self.ensure_one()
@@ -203,6 +219,11 @@ class OmAppointmentBooking(models.Model):
         if not self.env.su and 'event_id' in vals:
             raise AccessError(self.env._("The meeting of a booking is set by the booking itself."))
 
+    @api.model
+    def _get_link_fields(self):
+        """The records of a booking that the user must be able to read to choose them."""
+        return {'type_id', 'partner_id', 'user_id', 'resource_id'}
+
     @api.model_create_multi
     def create(self, vals_list):
         if not self.env.su:
@@ -219,6 +240,7 @@ class OmAppointmentBooking(models.Model):
             Resource.browse({vals['resource_id'] for vals in vals_list if vals.get('resource_id')}),
         )
         bookings = super().create(vals_list)
+        check_links(bookings, self._get_link_fields())
         for booking in bookings:
             if not booking._get_booked():
                 raise UserError(self.env._("Choose with whom or in which resource the appointment is."))
@@ -245,7 +267,10 @@ class OmAppointmentBooking(models.Model):
             vals = {**vals, 'cancelled_by': 'team'}
         elif vals.get('state') and vals['state'] != 'cancelled':
             vals = {**vals, 'cancelled_by': False, 'cancel_reason': False}
+        links = vals.keys() & self._get_link_fields()
+        old_links = get_links(self, links)
         res = super().write(vals)
+        check_links(self, links, old_links)
         if not vals.keys() & {'state', 'start', 'duration', 'user_id', 'resource_id', 'type_id', 'partner_id', 'seats'}:
             return res
         if vals.keys() & {'state', 'start', 'duration', 'user_id', 'resource_id'} and vals.get('state') != 'cancelled':
@@ -513,6 +538,8 @@ class OmAppointmentBooking(models.Model):
 
     def action_open_customer_page(self):
         self.ensure_one()
+        # the address holds the key of the customer
+        self.check_access('read')
         return {'type': 'ir.actions.act_url', 'url': self.customer_url, 'target': 'new'}
 
     # ------------------------------------------------------------------
