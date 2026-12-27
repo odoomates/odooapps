@@ -17,9 +17,9 @@
             <div t-if="doc.is_rental_order and doc.rental_start_date" class="col" name="informations_rental_period">
                 <strong>Rental Period</strong>
                 <div>
-                    <span t-field="doc.rental_start_date" t-options='{"widget": "datetime", "hide_seconds": True}'/>
+                    <span t-field="doc.rental_start_date" t-options='{"widget": "datetime", "hide_seconds": True, "tz_name": doc._om_rental_price_tz()}'/>
                     -
-                    <span t-field="doc.rental_return_date" t-options='{"widget": "datetime", "hide_seconds": True}'/>
+                    <span t-field="doc.rental_return_date" t-options='{"widget": "datetime", "hide_seconds": True, "tz_name": doc._om_rental_price_tz()}'/>
                 </div>
             </div>
         </xpath>
@@ -42,11 +42,11 @@
                 <div class="row mb-4" id="rental_informations">
                     <div class="col" name="rental_pickup">
                         <strong>Pickup</strong>
-                        <div t-field="doc.rental_start_date" t-options='{"widget": "datetime", "hide_seconds": True}'/>
+                        <div t-field="doc.rental_start_date" t-options='{"widget": "datetime", "hide_seconds": True, "tz_name": doc._om_rental_price_tz()}'/>
                     </div>
                     <div class="col" name="rental_return">
                         <strong>Return</strong>
-                        <div t-field="doc.rental_return_date" t-options='{"widget": "datetime", "hide_seconds": True}'/>
+                        <div t-field="doc.rental_return_date" t-options='{"widget": "datetime", "hide_seconds": True, "tz_name": doc._om_rental_price_tz()}'/>
                     </div>
                     <div class="col" name="rental_duration">
                         <strong>Duration</strong>

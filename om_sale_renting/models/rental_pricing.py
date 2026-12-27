@@ -1,3 +1,6 @@
+from datetime import UTC
+from zoneinfo import ZoneInfo
+
 from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models
@@ -19,8 +22,20 @@ UNIT_DELTA = {
 }
 
 
+def local_time(value, tz=None):
+    """Naive date and time in the time zone `tz` of a naive UTC one."""
+    return value.replace(tzinfo=UTC).astimezone(ZoneInfo(tz or 'UTC')).replace(tzinfo=None)
+
+
+def elapsed_hours(start, stop, tz=None):
+    """Hours from `start` to `stop` as read on a clock in `tz`: a day of 25 hours, when the clock is
+    set back, is one day. Never more than the real number of hours."""
+    clock = local_time(stop, tz) - local_time(start, tz)
+    return max(min(clock, stop - start).total_seconds() / 3600, 0.0)
+
+
 def unit_hours(unit, qty, start=None):
-    """Number of hours of `qty` units counted from `start` (calendar months and years)."""
+    """Number of hours of `qty` units counted from the local time `start` (calendar months and years)."""
     if not qty:
         return 0
     start = start or fields.Datetime.now()
@@ -52,7 +67,7 @@ class OmRentalPricing(models.Model):
         'res.currency', string="Currency", compute='_compute_currency_id', store=True,
         readonly=False, required=True, precompute=True)
     company_id = fields.Many2one(
-        related='product_template_id.company_id', store=True, string="Company")
+        'res.company', string="Company", compute='_compute_company_id', store=True, precompute=True)
 
     _duration_positive = models.Constraint(
         'CHECK(duration > 0)', "The duration of a rental price must be positive.")
@@ -73,6 +88,11 @@ class OmRentalPricing(models.Model):
                 or pricing.product_template_id.currency_id
                 or self.env.company.currency_id
             )
+
+    @api.depends('product_template_id.company_id', 'pricelist_id.company_id')
+    def _compute_company_id(self):
+        for pricing in self:
+            pricing.company_id = pricing.product_template_id.company_id or pricing.pricelist_id.company_id
 
     @api.depends('duration', 'unit', 'price', 'currency_id')
     def _compute_display_name(self):

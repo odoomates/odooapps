@@ -95,11 +95,16 @@ class SaleOrder(models.Model):
         positive = (operator == 'in') == (True in value)
         return Domain('id', 'in' if positive else 'not in', order_ids)
 
-    @api.depends('rental_start_date', 'rental_return_date')
+    @api.depends('rental_start_date', 'rental_return_date', 'user_id')
     def _compute_rental_duration_display(self):
         for order in self:
             order.rental_duration_display = self.env['sale.order.line']._om_rental_format_span(
-                order.rental_start_date, order.rental_return_date)
+                order.rental_start_date, order.rental_return_date, order._om_rental_price_tz())
+
+    def _om_rental_price_tz(self):
+        """Time zone of the days and months charged: the one of the salesperson, so that the price
+        does not depend on who opens the order."""
+        return self.sudo().user_id.tz or self.env.user.tz or 'UTC'
 
     @api.depends('state', 'order_line.is_rental', 'order_line.product_uom_qty',
                  'order_line.qty_picked_up', 'order_line.qty_returned')
@@ -131,7 +136,18 @@ class SaleOrder(models.Model):
         self.order_line.filtered('is_rental')._rental_sync_booking()
         return res
 
+    def _om_rental_check_cancel(self):
+        """The products must be back before the order is cancelled: a cancelled order has no return."""
+        out = self.filtered(lambda order: order.state == 'sale' and any(
+            line.product_uom_id.compare(line.qty_picked_up, line.qty_returned) > 0
+            for line in order.order_line.filtered('is_rental')))
+        if out:
+            raise UserError(self.env._(
+                "You cannot cancel %(orders)s: products are still out with the customer. Return them first.",
+                orders=", ".join(out.mapped('name'))))
+
     def _action_cancel(self):
+        self._om_rental_check_cancel()
         res = super()._action_cancel()
         self.order_line.filtered('is_rental')._rental_sync_booking()
         return res

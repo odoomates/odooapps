@@ -33,6 +33,8 @@ Rental orders
 * **Pickup** and **Return** buttons open a wizard with the quantities and notes;
   at return, late fees are computed from the extra hour and day prices and added
   to the order, with damages or extra charges if any.
+* An order cannot be cancelled while products are out with the customer: return
+  them first.
 
 Availability
 ============

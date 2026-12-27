@@ -42,27 +42,34 @@ class OmRentalReport(models.Model):
                         sol.product_id,
                         sol.company_id,
                         sol.rental_line_status,
-                        sol.rental_start_date,
-                        sol.rental_return_date,
+                        period.start_date,
+                        period.stop_date,
                         sol.product_uom_qty * COALESCE(lu.factor, 1) / NULLIF(COALESCE(pu.factor, 1), 0)
                             AS qty,
                         sol.price_subtotal / CASE COALESCE(so.currency_rate, 0)
                             WHEN 0 THEN 1.0 ELSE so.currency_rate END AS amount,
-                        GREATEST(1, (DATE_TRUNC('day', sol.rental_return_date - INTERVAL '1 second')::date
-                                     - DATE_TRUNC('day', sol.rental_start_date)::date) + 1) AS days
+                        period.stop_date - period.start_date + 1 AS days
                     FROM sale_order_line sol
                     JOIN sale_order so ON so.id = sol.order_id
                     JOIN product_product pp ON pp.id = sol.product_id
                     JOIN product_template pt ON pt.id = pp.product_tmpl_id
                     LEFT JOIN uom_uom lu ON lu.id = sol.product_uom_id
                     LEFT JOIN uom_uom pu ON pu.id = pt.uom_id
+                    LEFT JOIN res_users users ON users.id = so.user_id
+                    LEFT JOIN res_partner users_partner ON users_partner.id = users.partner_id
+                    CROSS JOIN LATERAL (SELECT
+                        (sol.rental_start_date AT TIME ZONE 'UTC'
+                            AT TIME ZONE COALESCE(users_partner.tz, 'UTC'))::date AS start_date,
+                        ((sol.rental_return_date - INTERVAL '1 second') AT TIME ZONE 'UTC'
+                            AT TIME ZONE COALESCE(users_partner.tz, 'UTC'))::date AS stop_date
+                    ) period
                     WHERE sol.is_rental
                       AND so.state = 'sale'
                       AND sol.rental_start_date IS NOT NULL
                       AND sol.rental_return_date IS NOT NULL
                 )
                 SELECT
-                    (line.id * 100000 + (day.day::date - DATE_TRUNC('day', line.rental_start_date)::date))
+                    (line.id * 100000 + (day.day::date - line.start_date))
                         AS id,
                     day.day::date AS date,
                     line.order_id,
@@ -87,8 +94,8 @@ class OmRentalReport(models.Model):
                 JOIN product_product pp ON pp.id = line.product_id
                 JOIN product_template pt ON pt.id = pp.product_tmpl_id
                 CROSS JOIN LATERAL GENERATE_SERIES(
-                    DATE_TRUNC('day', line.rental_start_date),
-                    DATE_TRUNC('day', line.rental_return_date - INTERVAL '1 second'),
+                    line.start_date::timestamp,
+                    line.stop_date::timestamp,
                     INTERVAL '1 day'
                 ) AS day(day)
             )

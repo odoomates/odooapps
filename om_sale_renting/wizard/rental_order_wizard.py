@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Command
@@ -27,10 +29,7 @@ class OmRentalOrderWizard(models.TransientModel):
         for wizard in self:
             commands = [Command.clear()]
             for line in wizard.order_id.order_line.filtered('is_rental'):
-                if wizard.mode == 'pickup':
-                    qty_max = line.product_uom_qty - line.qty_picked_up
-                else:
-                    qty_max = line.qty_picked_up - line.qty_returned
+                qty_max = line._om_rental_open_qty(wizard.mode)
                 if line.product_uom_id.compare(qty_max, 0) <= 0:
                     continue
                 commands.append(Command.create({
@@ -56,10 +55,12 @@ class OmRentalOrderWizard(models.TransientModel):
         if not lines:
             raise UserError(self.env._("Set the quantity of at least one product."))
         for line in lines:
-            if line.uom_id.compare(line.qty, line.qty_max) > 0:
+            # the order may have changed since the window was opened
+            qty_max = line.sale_line_id._om_rental_open_qty(self.mode)
+            if line.uom_id.compare(line.qty, qty_max) > 0:
                 raise UserError(self.env._(
                     "You cannot process more than %(qty)s %(uom)s of %(product)s.",
-                    qty=line.qty_max, uom=line.uom_id.name, product=line.product_id.display_name))
+                    qty=qty_max, uom=line.uom_id.name, product=line.product_id.display_name))
         self._om_rental_process_stock()
         summary = []
         for line in lines:
@@ -150,8 +151,12 @@ class OmRentalOrderWizardLine(models.TransientModel):
             sol = line.sale_line_id
             hours = sol._om_rental_late_hours(now) if line.wizard_id.mode == 'return' and sol else 0.0
             line.late_hours = hours
-            line.late_label = sol._om_rental_format_span(sol.rental_return_date, now) if hours else False
-            fee = sol.product_id.product_tmpl_id._om_rental_late_fee(hours) * line.qty if hours else 0.0
+            line.late_label = sol._om_rental_format_span(
+                sol.rental_return_date, sol.rental_return_date + timedelta(hours=hours)) if hours else False
+            fee = 0.0
+            if hours:
+                qty = line.uom_id._compute_quantity(line.qty, sol.product_id.uom_id)
+                fee = sol.product_id.product_tmpl_id._om_rental_late_fee(hours) * qty
             product_currency = sol.product_id.currency_id
             currency = sol.order_id.currency_id
             if fee and product_currency and currency and product_currency != currency:

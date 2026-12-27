@@ -1,13 +1,40 @@
 import math
+from collections import Counter
 from datetime import timedelta
 
 from odoo import api, fields, models
 
-from .rental_pricing import RENTAL_UNITS, unit_hours
+from .rental_pricing import RENTAL_UNITS, elapsed_hours, local_time, unit_hours
 
 # Above this number of hours the exact best combination is not searched (cost of the search),
 # the cheapest price per hour is used instead.
 MAX_EXACT_HOURS = 24 * 366 * 5
+
+
+def _cheapest_cover(options, hours):
+    """Cheapest cost to cover each number of hours up to `hours`, and the option used last for it.
+
+    :param options: list of (pricing, hours covered, price)
+    """
+    best = [0.0] + [math.inf] * hours
+    choice = [None] * (hours + 1)
+    for h in range(1, hours + 1):
+        for index, (_pricing, span, price) in enumerate(options):
+            cost = best[max(0, h - span)] + price
+            if cost < best[h] - 1e-9:
+                best[h] = cost
+                choice[h] = index
+    return best, choice
+
+
+def _used_options(options, choice, hours):
+    """How many times each option is used to cover `hours`."""
+    counts = Counter()
+    while hours > 0:
+        index = choice[hours]
+        counts[index] += 1
+        hours = max(0, hours - options[index][1])
+    return counts
 
 
 class ProductTemplate(models.Model):
@@ -78,66 +105,76 @@ class ProductTemplate(models.Model):
             pricings = variant_pricings or pricings.filtered(lambda p: not p.product_ids)
         return pricings
 
-    def _om_rental_duration_hours(self, start, stop):
-        """Hours charged for a rental from `start` to `stop`, minimum duration included."""
+    def _om_rental_duration_hours(self, start, stop, tz=None, clock=True):
+        """Hours charged for a rental from `start` to `stop`, minimum duration included.
+
+        With `clock`, a day of 25 hours, when the clock is set back, counts for 24 hours.
+        """
         self.ensure_one()
         if not start or not stop or stop <= start:
             return 0
-        hours = math.ceil((stop - start).total_seconds() / 3600 - 1e-6)
+        elapsed = elapsed_hours(start, stop, tz) if clock else (stop - start).total_seconds() / 3600
+        hours = math.ceil(elapsed - 1e-6)
         if self.rental_min_duration:
-            hours = max(hours, unit_hours(self.rental_min_duration_unit or 'day', self.rental_min_duration, start))
+            hours = max(hours, unit_hours(
+                self.rental_min_duration_unit or 'day', self.rental_min_duration, local_time(start, tz)))
         return max(hours, 1)
 
     def _om_rental_best_price(self, start, stop, product=None, pricelist=None, currency=None,
-                              company=None, date=None):
+                              company=None, date=None, tz=None):
         """Cheapest combination of rental prices that covers the period.
+
+        Days, months and years are those of the time zone `tz` (by default the one of the user).
 
         :return: dict with `price` (None when the product has no rental price), `hours` and
                  `combination`, a list of (pricing, count).
         """
         self.ensure_one()
         result = {'price': None, 'hours': 0, 'combination': []}
-        hours = self._om_rental_duration_hours(start, stop)
+        tz = tz or self.env.user.tz
+        hours = self._om_rental_duration_hours(start, stop, tz)
         pricings = self._om_rental_get_pricings(product=product, pricelist=pricelist)
         if not hours or not pricings:
             return result
         company = company or self.env.company
         currency = currency or company.currency_id
         date = date or fields.Date.context_today(self)
+        local_start = local_time(start, tz)
         options = []
         for pricing in pricings:
             price = pricing.price
             if pricing.currency_id and pricing.currency_id != currency:
                 price = pricing.currency_id._convert(price, currency, company, date)
-            options.append((pricing, pricing._hours(start), price))
+            options.append((pricing, pricing._hours(local_start), price))
         result['hours'] = hours
+        real_hours = self._om_rental_duration_hours(start, stop, tz, clock=False)
 
         if hours > MAX_EXACT_HOURS:
             pricing, span, price = min(options, key=lambda o: (o[2] / o[1], -o[1]))
-            count = math.ceil(hours / span)
+            count = math.ceil((real_hours if pricing.unit == 'hour' else hours) / span)
             result.update(price=count * price, combination=[(pricing, count)])
             return result
 
-        # best[h]: cheapest cost to cover at least h hours; choice[h]: option used last
-        inf = float('inf')
-        best = [0.0] + [inf] * hours
-        choice = [None] * (hours + 1)
-        for h in range(1, hours + 1):
-            for index, (_pricing, span, price) in enumerate(options):
-                cost = best[max(0, h - span)] + price
-                if cost < best[h] - 1e-9:
-                    best[h] = cost
-                    choice[h] = index
-        counts = {}
-        h = hours
-        while h > 0:
-            index = choice[h]
-            counts[index] = counts.get(index, 0) + 1
-            h = max(0, h - options[index][1])
+        best, choice = _cheapest_cover(options, hours)
+        price, counts = best[hours], _used_options(options, choice, hours)
+        if real_hours != hours:
+            # the clock is set back during the rental: a combination with days or longer units covers
+            # the hours of the clock, prices per hour alone cover the real number of hours
+            candidates = []
+            for index, (pricing, span, cost) in enumerate(options):
+                if pricing.unit != 'hour':
+                    rest = max(0, hours - span)
+                    candidates.append((cost + best[rest], _used_options(options, choice, rest) + Counter([index])))
+            hourly = [(pricing, span, cost if pricing.unit == 'hour' else math.inf)
+                      for pricing, span, cost in options]
+            best, choice = _cheapest_cover(hourly, real_hours)
+            if best[real_hours] < math.inf:
+                candidates.append((best[real_hours], _used_options(hourly, choice, real_hours)))
+            price, counts = min(candidates, key=lambda candidate: candidate[0])
         combination = sorted(
             ((options[index][0], count) for index, count in counts.items()),
-            key=lambda pc: -pc[0]._hours(start))
-        result.update(price=best[hours], combination=combination)
+            key=lambda pc: -pc[0]._hours(local_start))
+        result.update(price=price, combination=combination)
         return result
 
     def _om_rental_combination_label(self, combination):
@@ -183,7 +220,7 @@ class ProductProduct(models.Model):
         self.ensure_one()
         return stop + timedelta(hours=self.rental_padding_hours or 0.0)
 
-    def _rental_get_booked_lines(self, start, stop, exclude_line=None, company=None):
+    def _rental_get_booked_lines(self, start, stop, exclude_line=None, company=None, warehouse=None):
         """Confirmed rental lines of the product that use it between start and stop."""
         self.ensure_one()
         domain = [
@@ -211,7 +248,8 @@ class ProductProduct(models.Model):
         if not start or not stop:
             return 0.0
         busy_stop = self._rental_get_busy_stop(stop)
-        lines = self._rental_get_booked_lines(start, busy_stop, exclude_line=exclude_line, company=company)
+        lines = self._rental_get_booked_lines(
+            start, busy_stop, exclude_line=exclude_line, company=company, warehouse=warehouse)
         capacity = self._rental_get_capacity(company=company, warehouse=warehouse)
         return capacity - lines._om_rental_used_qty(start, busy_stop)
 
@@ -229,7 +267,7 @@ class ProductProduct(models.Model):
         if self.uom_id.compare(self._rental_get_available_qty(start, stop, **args), qty) >= 0:
             return start
         limit = start + timedelta(days=horizon_days)
-        lines = self._rental_get_booked_lines(start, limit, exclude_line=exclude_line, company=company)
+        lines = self._rental_get_booked_lines(start, limit, **args)
         now = fields.Datetime.now()
         candidates = set()
         for line in lines:
