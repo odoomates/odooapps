@@ -169,4 +169,20 @@
               action="action_analytic_report" sequence="40"
               groups="analytic.group_analytic_accounting"/>
 
+    <record id="action_report_schedule" model="ir.actions.act_window">
+        <field name="name">Scheduled Reports</field>
+        <field name="res_model">om.report.schedule</field>
+        <field name="view_mode">list,form</field>
+        <!-- those of the accounting apps, the ones of the countries included; the stock reports have their own menu -->
+        <field name="domain">[('report_model', 'not like', 'om.inventory.report')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Send an accounting report by email, regularly</p>
+            <p>Save a view of a report (its filters, options and columns), then choose who receives it,
+               how often, and as PDF, Excel or CSV: in the Saved views menu of the report,
+               "Email this view regularly".</p>
+        </field>
+    </record>
+    <menuitem id="menu_report_schedule" name="Scheduled Reports" parent="menu_dynamic_reports"
+              action="action_report_schedule" sequence="100" groups="base.group_system"/>
+
 </odoo>
