@@ -1,5 +1,6 @@
 import json
 import re
+from html import escape as html_escape
 
 from lxml import etree
 from lxml import html as lxml_html
@@ -40,19 +41,31 @@ class OmKnowledgeArticle(models.Model):
             return super().write(vals)
         if vals.get('active') is False:
             vals = dict(vals, is_published=False)
-        # the sub-articles may take their access from these articles
-        published = self.sudo().with_context(active_test=False).search(
-            [('id', 'child_of', self.ids), ('is_published', '=', True)])
-        # private and still marked as published: sharing the article must not put it back on the website
-        private = published.filtered(lambda a: a.category == 'private')
+        listed, private = self._website_state()
         res = super().write(vals)
         if {'is_published', 'website_published'} & vals.keys():
             private -= self
-        private |= published.filtered(lambda a: a.category == 'private')
-        private.filtered('is_published').is_published = False
-        if not all(published.mapped('is_published')) or 'website_id' in vals:
+        self._leave_website(listed, private)
+        if 'website_id' in vals:
             self._drop_cached_sitemaps()
         return res
+
+    def _website_state(self):
+        """Before a change of access: the published articles among these ones and their sub-articles, which may take
+        their access from them, and the private ones still marked as published."""
+        listed = self.sudo().with_context(active_test=False).search(
+            [('id', 'child_of', self.ids), ('is_published', '=', True)])
+        return listed, listed.filtered(lambda article: article.category == 'private')
+
+    @api.model
+    def _leave_website(self, listed, private):
+        """After a change of access: what is private, or was until now, is not published anymore. Sharing an article
+        does not put it back on the website."""
+        listed = listed.exists()
+        private = (private & listed) | listed.filtered(lambda article: article.category == 'private')
+        private.filtered('is_published').is_published = False
+        if not all(listed.mapped('is_published')):
+            self._drop_cached_sitemaps()
 
     @api.model
     def _drop_cached_sitemaps(self):
@@ -141,7 +154,9 @@ class OmKnowledgeArticle(models.Model):
             for attribute, value in element.items():
                 if 'access_token' in value:
                     element.set(attribute, ACCESS_TOKEN_RE.sub('', value))
-        return html_sanitize(lxml_html.tostring(root, encoding='unicode'), sanitize_attributes=False)
+        # without the element that holds the body
+        body = html_escape(root.text or '') + ''.join(lxml_html.tostring(child, encoding='unicode') for child in root)
+        return html_sanitize(body, sanitize_attributes=False)
 
     def _parse_body(self):
         return lxml_html.fragment_fromstring(str(self.body or ''), create_parent='div')
