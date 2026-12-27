@@ -10,7 +10,7 @@ class AccountPrintJournal(models.TransientModel):
                                       'Entries Sorted by', required=True, default='move_name')
     journal_ids = fields.Many2many('account.journal', string='Journals', required=True,
                                    default=lambda self: self.env['account.journal'].search(
-                                       [('type', 'in', ['sale', 'purchase'])]))
+                                       [('type', 'in', ['sale', 'purchase'])] + self._get_ledger_journal_domain()))
 
     def _get_report_data(self, data):
         data = self.pre_print_report(data)

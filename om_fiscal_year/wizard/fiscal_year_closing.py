@@ -16,7 +16,7 @@ class AccountFiscalYearClosing(models.TransientModel):
                        help='By default the last day of the fiscal year, so that the next fiscal year starts without '
                             'its earnings; the day after when the fiscal year is already locked.')
     journal_id = fields.Many2one('account.journal', string='Journal', required=True, check_company=True,
-                                 domain=[('type', '=', 'general')],
+                                 domain=[('type', '=', 'general'), ('journal_group_id', '=', False)],
                                  compute='_compute_journal_id', store=True, readonly=False, precompute=True)
     retained_earnings_account_id = fields.Many2one(
         'account.account', string='Retained Earnings Account', required=True, check_company=True,
@@ -54,6 +54,7 @@ class AccountFiscalYearClosing(models.TransientModel):
             wizard.journal_id = self.env['account.journal'].search([
                 *self.env['account.journal']._check_company_domain(wizard.company_id),
                 ('type', '=', 'general'),
+                ('journal_group_id', '=', False),
             ], limit=1)
 
     @api.depends('company_id')

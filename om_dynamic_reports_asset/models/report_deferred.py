@@ -29,6 +29,7 @@ class OmDynamicReportDeferred(models.AbstractModel):
     """
     _name = 'om.dynamic.report.deferred'
     _inherit = 'om.dynamic.report'
+    _odr_ledger = False
     _description = 'Dynamic Deferral Schedule'
 
     _report_section = 'ledgers'

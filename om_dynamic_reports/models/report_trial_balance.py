@@ -291,7 +291,7 @@ class OmDynamicReportTrialBalance(models.AbstractModel):
                 child_id, child_name, partner_values, parent_id=line_id, level=level + 1, kind='leaf', drill=True,
                 drill_label=self.env._("Journal items of the period"))))
         general_ledger = self._om_link('om.dynamic.report.general.ledger', self.env._("Open General Ledger"), {
-            'account_ids': [account.id], 'journal_ids': options['journal_ids'],
+            'account_ids': [account.id], 'journal_ids': options['journal_ids'], 'ledger': options.get('ledger'),
             'target_move': options['target_move'], 'analytic_account_ids': options.get('analytic_account_ids', []),
         }, icon='menu_book')
         extra = {'has_children': True, 'count': len(children)} if children else {}

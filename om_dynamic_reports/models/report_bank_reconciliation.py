@@ -29,6 +29,8 @@ class OmDynamicReportBankReconciliation(models.AbstractModel):
     _report_icon = 'account_balance'
     _report_date_mode = 'as_of'
     _report_default_preset = 'today'
+    # each bank journal against its own statements, whatever its ledger
+    _odr_ledger = False
 
     @api.model
     def _om_report_title(self):

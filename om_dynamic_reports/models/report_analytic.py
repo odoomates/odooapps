@@ -121,8 +121,7 @@ class OmDynamicReportAnalytic(models.AbstractModel):
             domain.append(('partner_id', 'in', options['partner_ids']))
         if options['account_ids']:
             domain.append(('general_account_id', 'in', options['account_ids']))
-        if options['journal_ids']:
-            domain.append(('journal_id', 'in', options['journal_ids']))
+        domain += self._odr_journals_domain(options)
         if options.get('pl_only'):
             # the income and the costs of the analytic accounts, as in the profit and loss: without the balance
             # sheet items (e.g. the purchase of an asset, an income still deferred); the analytic items without

@@ -17,7 +17,8 @@ class AccountTaxClosingWizard(models.TransientModel):
     date_from = fields.Date(string='Start Date', required=True)
     date_to = fields.Date(string='End Date', required=True)
     journal_id = fields.Many2one(
-        'account.journal', string='Journal', required=True, check_company=True, domain=[('type', '=', 'general')],
+        'account.journal', string='Journal', required=True, check_company=True,
+        domain=[('type', '=', 'general'), ('journal_group_id', '=', False)],
         default=lambda self: self.env.company.om_tax_closing_journal_id)
     payable_account_id = fields.Many2one(
         'account.account', string='Tax Payable Account', required=True, check_company=True,
@@ -126,8 +127,8 @@ class AccountTaxClosingWizard(models.TransientModel):
 
     def _get_closing_domain(self, company=None):
         """ The tax lines due on the period: posted, the cash basis taxes on their payment, without the
-        withholding taxes, which are owed apart, and without non-deductible tax amounts allocated to
-        the base line account.
+        withholding taxes, which are owed apart, without non-deductible tax amounts allocated to
+        the base line account, and without the entries of the separate ledgers, as the tax reports.
 
         :param company: the company whose tax lines are read, the one of the closing by default """
         self.ensure_one()
@@ -140,6 +141,7 @@ class AccountTaxClosingWizard(models.TransientModel):
             ('tax_line_id', '!=', False),
             ('tax_repartition_line_id.account_id', '!=', False),
         ]
+        domain += self.env['account.journal']._om_ledger_domain()
         if 'is_withholding_tax' in self.env['account.tax']._fields:
             domain.append(('tax_line_id.is_withholding_tax', '=', False))
         return Domain(domain) & MoveLine._get_tax_exigible_domain()
@@ -147,11 +149,12 @@ class AccountTaxClosingWizard(models.TransientModel):
     def _carried_credit(self):
         """ The credit to carry forward: the debit balance of the Tax Receivable Account at the end of the
         period, without its tax lines, that is what the previous closings left on it less what was refunded or
-        asked for """
+        asked for, whatever the journal of the closings """
         self.ensure_one()
         balance = sum(self.env['account.move.line']._read_group([
             ('company_id', '=', self.company_id.id), ('account_id', '=', self.receivable_account_id.id),
             ('parent_state', '=', 'posted'), ('date', '<=', self.date_to), ('tax_line_id', '=', False),
+            '|', ('journal_id.journal_group_id', '=', False), ('move_id.om_tax_closing_date', '!=', False),
         ], [], ['balance:sum'])[0])
         return max(balance, 0.0)
 

@@ -103,7 +103,8 @@ class OmDynamicReportTaxGrid(models.AbstractModel):
         return _Evaluator(self.env, report, {
             'date_from': options['date_from'], 'date_to': options['date_to'],
             'target_move': options.get('target_move', 'posted'),
-            'used_context': {'company_id': self.env.company.id, 'journal_ids': options.get('journal_ids') or []},
+            'used_context': {'company_id': self.env.company.id, 'journal_ids': options.get('journal_ids') or [],
+                             'om_ledger': options.get('ledger')},
         })
 
     @api.model

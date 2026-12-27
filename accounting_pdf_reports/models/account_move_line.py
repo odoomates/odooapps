@@ -33,8 +33,7 @@ class AccountMoveLine(models.Model):
             else:
                 domain += [(date_field, '>=', context['date_from'])]
 
-        if context.get('journal_ids'):
-            domain += [('journal_id', 'in', context['journal_ids'])]
+        domain += self.env['account.journal']._om_ledger_domain(context.get('om_ledger'), context.get('journal_ids'))
 
         state = context.get('state')
         if state and state.lower() != 'all':

@@ -63,12 +63,18 @@ class ReportAgedPartnerBalance(models.AbstractModel):
                        WHERE p.debit_move_id = l.id AND p.max_date > %(date_from)s)
             OR EXISTS(SELECT 1 FROM account_partial_reconcile p
                        WHERE p.credit_move_id = l.id AND p.max_date > %(date_from)s))''', date_from=date_from)
+        ledger_clause = SQL()
+        for _field, operator, journal_ids in self.env['account.journal']._om_ledger_domain(
+                self.env.context.get('om_ledger')):
+            ledger_clause = SQL('AND l.journal_id = ANY(%s)', journal_ids) if operator == 'in' else SQL(
+                'AND NOT (l.journal_id = ANY(%s))', journal_ids)
         args = {
             'move_state': tuple(move_state),
             'account_type': tuple(account_type),
             'date_from': date_from,
             'company_ids': tuple(company_ids),
             'reconciliation_clause': reconciliation_clause,
+            'ledger_clause': ledger_clause,
         }
         query = SQL('''
             SELECT DISTINCT l.partner_id, UPPER(res_partner.name)
@@ -81,6 +87,7 @@ class ReportAgedPartnerBalance(models.AbstractModel):
                 AND %(reconciliation_clause)s
                 AND (l.date <= %(date_from)s)
                 AND l.company_id IN %(company_ids)s
+                %(ledger_clause)s
             ORDER BY UPPER(res_partner.name)''', **args)
         cr.execute(query)
         partners = cr.dictfetchall()
@@ -126,7 +133,8 @@ class ReportAgedPartnerBalance(models.AbstractModel):
                 AND ((l.partner_id IN %(partner_ids)s) OR (l.partner_id IS NULL))
                 AND %(reconciliation_clause)s
                 AND (l.date <= %(date_from)s)
-                AND l.company_id IN %(company_ids)s''', **args)
+                AND l.company_id IN %(company_ids)s
+                %(ledger_clause)s''', **args)
         cr.execute(query)
 
         # This dictionary will store the not due amount of all partners
@@ -235,7 +243,8 @@ class ReportAgedPartnerBalance(models.AbstractModel):
             account_type = ['asset_receivable', 'liability_payable']
         partner_ids = data['form']['partner_ids']
         used_context = data['form'].get('used_context') or {}
-        context = {'company_id': self._get_form_company_id(data['form'])}
+        context = {'company_id': self._get_form_company_id(data['form']),
+                   'om_ledger': used_context.get('om_ledger') or 'statutory'}
         if used_context.get('company_ids'):
             # the companies of the switcher, the items of the others converted at the rate of the date
             context.update(company_ids=used_context['company_ids'], date=date_from)

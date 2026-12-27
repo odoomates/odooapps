@@ -238,6 +238,7 @@ class OmL10nFrCa3(models.AbstractModel):
         if (
             options.get('target_move', 'posted') != 'posted'
             or options.get('journal_ids')
+            or options.get('ledger', 'statutory') != 'statutory'
         ):
             return TaxReturn
 
@@ -262,7 +263,7 @@ class OmL10nFrCa3(models.AbstractModel):
 
         if source == 'return':
             raise UserError(self.env._(
-                "Select posted entries without a journal filter and "
+                "Select posted entries of the statutory ledger without a journal filter and "
                 "a period matching exactly one computed VAT return."
             ))
 
@@ -274,7 +275,8 @@ class OmL10nFrCa3(models.AbstractModel):
         evaluator = _Ca3Evaluator(self.env, report, {
             'date_from': options['date_from'], 'date_to': options['date_to'],
             'target_move': options.get('target_move', 'posted'),
-            'used_context': {'company_id': self.env.company.id, 'journal_ids': options.get('journal_ids') or []},
+            'used_context': {'company_id': self.env.company.id, 'journal_ids': options.get('journal_ids') or [],
+                             'om_ledger': options.get('ledger')},
         }, carried_credit=self._fr_carried_credit(options))
 
         tax_return = self._fr_source_return(options)
@@ -304,6 +306,7 @@ class OmL10nFrCa3(models.AbstractModel):
             ('date', '<=', options['date_to']), ('tax_line_id', '=', False),
             '|', ('move_id.om_tax_closing_date', '=', False),
             ('move_id.om_tax_closing_date', '<', options['date_from']),
+            '|', ('journal_id.journal_group_id', '=', False), ('move_id.om_tax_closing_date', '!=', False),
         ], [], ['balance:sum'])[0]
         return max(balance or 0.0, 0.0)
 

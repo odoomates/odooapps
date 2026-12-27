@@ -17,6 +17,7 @@ class OmDynamicReportRevaluation(models.AbstractModel):
     """
     _name = 'om.dynamic.report.revaluation'
     _inherit = 'om.dynamic.report'
+    _odr_ledger = False
     _description = 'Dynamic Unrealized Currency Gains/Losses'
 
     _report_name = 'Unrealized Currency Gains/Losses'

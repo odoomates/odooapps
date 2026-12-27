@@ -32,6 +32,10 @@ Reports
   depreciation added back, then the changes in receivables, payables and the
   other current accounts, the fixed assets and the financing; both methods
   explain the same change of the cash.
+* **Ledger** on the reports of journal items, when a company has journals with
+  a ledger of their own (IFRS, tax, adjustments): the statutory ledger, which
+  leaves them out, one of the ledgers alone, or all of them. The journals you
+  pick yourself are always shown.
 * **Analytic columns** on the Balance Sheet, the Profit and Loss and the Trial
   Balance: pick analytic accounts, or whole plans, and each gets a column with
   its share of every entry, as its analytic distribution splits it (60/40...).

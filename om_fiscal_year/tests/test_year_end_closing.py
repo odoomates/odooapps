@@ -56,6 +56,27 @@ class TestYearEndClosing(AccountTestInvoicingCommon):
         ], aggregates=['balance:sum'])
         return -(balance or 0.0)
 
+    def test_separate_ledger_not_closed(self):
+        """ The adjustments of a separate ledger are not transferred to the statutory retained earnings. """
+        ledger = self.env['account.journal.group'].create({'name': 'IFRS'})
+        journal = self.company_data['default_journal_misc'].copy({'journal_group_id': ledger.id, 'sequence': 0})
+        adjustment = self.env['account.move'].create({
+            'move_type': 'entry', 'date': '2025-06-01', 'journal_id': journal.id,
+            'line_ids': [
+                Command.create({'account_id': self.company_data['default_account_expense'].id, 'balance': 250.0}),
+                Command.create({'account_id': self.company_data['default_account_assets'].id, 'balance': -250.0}),
+            ],
+        })
+        adjustment.action_post()
+        with self.assertRaisesRegex(UserError, 'separate ledger'):
+            self._close(self.fy_2025, journal_id=journal.id)
+        wizard = self._close(self.fy_2025)
+        self.assertFalse(wizard.journal_id.journal_group_id)
+        self.assertRecordValues(self.fy_2025.closing_move_id.line_ids.sorted('balance'), [
+            {'account_id': self.retained_earnings.id, 'balance': -600.0},
+            {'account_id': self.unaffected_earnings.id, 'balance': 600.0},
+        ])
+
     def test_close_transfers_profit_to_retained_earnings(self):
         wizard = self.env['account.fiscal.year.closing'].with_context(default_fiscal_year_id=self.fy_2025.id).create({
             'retained_earnings_account_id': self.retained_earnings.id,
