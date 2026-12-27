@@ -74,11 +74,13 @@ class ReportTax(models.AbstractModel):
     def get_lines(self, options):
         taxes = {}
         is_withholding = 'is_withholding_tax_on_payment' in self.env['account.tax']._fields
-        for tax in self.env['account.tax'].search([('type_tax_use', '!=', 'none')]):
+        # an archived tax still counts for the entries it is on; an active one decides what its members are
+        for tax in self.env['account.tax'].with_context(active_test=False).search(
+                [('type_tax_use', '!=', 'none')], order='active desc, sequence, id'):
             withholding = is_withholding and tax.is_withholding_tax_on_payment
             if tax.children_tax_ids:
                 for child in tax.children_tax_ids:
-                    if child.type_tax_use != 'none':
+                    if child.type_tax_use != 'none' or (child.id in taxes and not tax.active):
                         continue
                     taxes[child.id] = {'tax': 0, 'net': 0, 'name': child.name, 'type': tax.type_tax_use,
                                        'withholding': withholding}
