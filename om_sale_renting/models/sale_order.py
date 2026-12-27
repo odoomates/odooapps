@@ -136,7 +136,18 @@ class SaleOrder(models.Model):
         self.order_line.filtered('is_rental')._rental_sync_booking()
         return res
 
+    def _om_rental_check_cancel(self):
+        """The products must be back before the order is cancelled: a cancelled order has no return."""
+        out = self.filtered(lambda order: order.state == 'sale' and any(
+            line.product_uom_id.compare(line.qty_picked_up, line.qty_returned) > 0
+            for line in order.order_line.filtered('is_rental')))
+        if out:
+            raise UserError(self.env._(
+                "You cannot cancel %(orders)s: products are still out with the customer. Return them first.",
+                orders=", ".join(out.mapped('name'))))
+
     def _action_cancel(self):
+        self._om_rental_check_cancel()
         res = super()._action_cancel()
         self.order_line.filtered('is_rental')._rental_sync_booking()
         return res
