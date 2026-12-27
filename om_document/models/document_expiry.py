@@ -141,7 +141,8 @@ class DocumentsDocument(models.Model):
     @api.onchange('type_id', 'record_ref')
     def _onchange_expiry_folder(self):
         if self.type_id and (not self.folder_id or self.folder_id.is_private):
-            self.folder_id = self._get_expiry_folder(self.type_id, self.record_ref or None) or self.folder_id
+            record = self.record_ref if self.record_ref and self._can_link(self.record_ref) else None
+            self.folder_id = self._get_expiry_folder(self.type_id, record) or self.folder_id
 
     # ------------------------------------------------------------------
     # Holder, folder and name

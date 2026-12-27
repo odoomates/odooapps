@@ -34,6 +34,9 @@ class DocumentsVersion(models.Model):
         result = super().write(vals)
         if 'attachment_id' in vals:
             self._check_attachment_access()
+        if 'document_id' in vals:
+            # the versions of a document follow its access rights
+            self.check_access('write')
         return result
 
     def _check_attachment_access(self):
