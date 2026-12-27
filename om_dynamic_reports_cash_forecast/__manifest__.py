@@ -1,6 +1,6 @@
 {
     'name': 'Dynamic Accounting Reports - Cash Forecast',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Accounting',
     'summary': 'Cash Forecast on screen in the dynamic accounting reports: opening balance, receipts, payments and '
                'closing balance by week or month, down to the documents',
