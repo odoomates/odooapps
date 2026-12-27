@@ -1,6 +1,6 @@
 {
     'name': 'Sign: Print Templates',
-    'version': '1.0.1',
+    'version': '1.0.2',
     'category': 'Productivity',
     'summary': 'Send the issued prints for signature: the signers of each print template, signatures at their '
                'placeholders in the text',
