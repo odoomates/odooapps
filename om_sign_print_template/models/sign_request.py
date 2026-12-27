@@ -40,6 +40,20 @@ class SignRequest(models.Model):
             'company_id': issue.company_id.id,
         })
 
+    @api.model
+    def _link_fields(self):
+        return super()._link_fields() | {'issue_id'}
+
+    def _get_links(self):
+        links = super()._get_links()
+        issue = self.issue_id.sudo()
+        if issue:
+            links['issue_id'] = self.issue_id
+            if (issue.res_model, issue.res_id) == (self.res_model, self.res_id):
+                # the record printed: reading the print is enough
+                links.pop('res_id')
+        return links
+
     def _get_document(self):
         self.ensure_one()
         if self.state == 'draft' and self.issue_id:
