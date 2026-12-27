@@ -13,7 +13,7 @@
                    'Account Lock Date, Fiscal Year and Period Closing, Cheque Printing, '
                    'Automatic Currency Rates, Bank Statement Import',
     'live_test_url': 'https://www.youtube.com/watch?v=6gB-05E5kNg',
-    'sequence': '1',
+    'sequence': 1,
     'author': 'Odoo Mates, Odoo SA',
     'maintainer': 'Odoo Mates',
     'license': 'LGPL-3',
