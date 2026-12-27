@@ -8,7 +8,7 @@ Cash forecast: starting from the bank and cash balance of today, the receipts an
 by month from the due dates of the open customer invoices and vendor bills, the payments not yet in the bank,
 the recurring payments and the expected items entered by hand (salaries, rent, loans, taxes...).
     """,
-    'sequence': '1',
+    'sequence': 1,
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'license': 'LGPL-3',

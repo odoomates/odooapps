@@ -9,7 +9,7 @@ Update the currency rates of each company automatically, daily, weekly or monthl
 European Central Bank, Frankfurter, Open Exchange Rates (every currency, with an App ID) or ExchangeRate-API, with a
 backup source for the currencies the main one does not quote.
     """,
-    'sequence': '1',
+    'sequence': 1,
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
     'license': 'LGPL-3',
