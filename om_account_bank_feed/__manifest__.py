@@ -1,6 +1,6 @@
 {
     'name': 'Bank Feeds',
-    'version': '20.0.1.0.3',
+    'version': '20.0.1.0.4',
     'category': 'Accounting/Accounting',
     'summary': 'Bank feeds, automatic bank synchronization, bank transactions in bank journals, open banking, '
                'PSD2, bank connection, bank statement sync, scheduled sync, consent renewal',

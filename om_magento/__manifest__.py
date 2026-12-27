@@ -1,6 +1,6 @@
 {
     'name': 'Magento 2 Connector',
-    'version': '20.0.1.0.7',
+    'version': '20.0.1.0.8',
     'author': 'Odoo Mates',
     'category': 'Sales',
     'summary': 'Magento 2 Connector: sync products, stock, customers, orders, refunds and shipments between Magento 2 and Odoo, Magento Integration, Adobe Commerce',

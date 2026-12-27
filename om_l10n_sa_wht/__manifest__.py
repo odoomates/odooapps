@@ -1,6 +1,6 @@
 {
     'name': 'Saudi Arabia - Withholding Tax',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Saudi withholding tax: monthly WHT return per payee and category, annual statement, certificates '
                'to non-resident payees, treaty (DTA) rates, checks and late payment fine estimate',
