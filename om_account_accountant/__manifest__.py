@@ -6,7 +6,7 @@
     'version': '12.0.3.2.2',
     'category': 'Accounting',
     'summary': 'Accounting Reports, Asset Management and Account Budget For Odoo12 Community Edition',
-    'sequence': '8',
+    'sequence': 8,
     'author': 'Odoo Mates, Odoo SA',
     'maintainer': 'Odoo Mates',
     'support': 'odoomates@gmail.com',

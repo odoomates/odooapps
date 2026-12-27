@@ -3,7 +3,7 @@
     'version': '12.0.3.0.1',
     'category': 'Tutorials',
     'summary': 'Odoo Development Tutorials For Beginners',
-    'sequence': '10',
+    'sequence': 10,
     'license': 'AGPL-3',
     'author': 'Odoo Mates',
     'maintainer': 'Odoo Mates',
