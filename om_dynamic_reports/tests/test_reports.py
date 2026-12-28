@@ -808,6 +808,57 @@ class TestDynamicReports(AccountTestInvoicingCommon):
                          [north_key, 'balance', north_key + '_1', 'balance_1'])
         self.assertAlmostEqual(compared['total']['values'][north_key + '_1'], 0.0, 2)
 
+    def test_analytic_filter_takes_the_share(self):
+        _plan, north, south = self.analytic_setup()
+        # 60% of 1000 and 200 for the north, 40% of 1000 for the south
+        for accounts, expected in ((north, 800.0), (south, 400.0), (north | south, 1200.0)):
+            options = {'analytic_account_ids': accounts.ids}
+            ledger = self.report(GL, **options)
+            account = next(line for line in ledger['lines'] if line['id'] == 'account-%s' % self.revenue.id)
+            self.assertAlmostEqual(account['values']['credit'], expected, 2)
+            items = [line for line in self.children(GL, ledger, account)['lines'] if line['kind'] == 'detail']
+            self.assertAlmostEqual(sum(line['values']['credit'] for line in items), expected, 2)
+            self.assertAlmostEqual(items[-1]['values']['balance'], -expected, 2)
+            balance = self.line(self.report(TB, **options), self.revenue.code)
+            self.assertAlmostEqual(balance['values']['credit'], expected, 2)
+            self.assertAlmostEqual(self.report(PNL, **options)['total']['values']['balance'], expected, 2)
+
+    def test_analytic_share_in_the_tax_and_pdf_reports(self):
+        _plan, north, _south = self.analytic_setup()
+        tax = self.company_data['default_tax_sale']
+        invoice = self.init_invoice('out_invoice', partner=self.partner_a, invoice_date='2026-09-02',
+                                    amounts=[500.0], taxes=tax)
+        invoice.invoice_line_ids.analytic_distribution = {str(north.id): 50}
+        invoice.action_post()
+        figures = self.env[TX]._om_prepare({**PERIOD, 'analytic_account_ids': north.ids})
+        report = self.report(TX, analytic_account_ids=north.ids)
+        bases = figures._odr_period_figures(report['options'], figures._odr_taxes())
+        self.assertAlmostEqual(sum(row['base'] for (tax_id, _account), row in bases.items() if tax_id == tax.id),
+                               250.0, 2)
+        # 800 of the setup and 250, in the PDF reports too, before the period as in it
+        for dates in ({'date_from': '2026-01-01', 'date_to': '2026-12-31'},
+                      {'date_from': '2026-12-01', 'date_to': '2026-12-31'}):
+            context = {**dates, 'state': 'posted', 'strict_range': True, 'company_id': self.env.company.id}
+            ledger = self.env['report.accounting_pdf_reports.report_general_ledger'].with_context(
+                **context)._get_account_move_entry(self.revenue, north, None, True, 'sort_date', 'all')
+            self.assertAlmostEqual(ledger[0]['balance'], -1050.0, 2)
+            balance = self.env['report.accounting_pdf_reports.report_trialbalance'].with_context(
+                **context, analytic_account_ids=north)._get_accounts(self.revenue, 'all')
+            self.assertAlmostEqual(balance[0]['balance'], -1050.0, 2)
+
+    def test_analytic_share_of_several_plans(self):
+        _plan, north, south = self.analytic_setup()
+        other = self.env['account.analytic.account'].create({
+            'name': 'Project', 'plan_id': self.env['account.analytic.plan'].create({'name': 'Projects'}).id})
+        report = self.env[GL].with_context(odr_analytic_ids=(north.id, other.id))
+        line = self.invoice.invoice_line_ids
+        for distribution, share in (
+            ({'%s,%s' % (north.id, other.id): 50, str(south.id): 50}, 0.5),
+            ({str(north.id): 50, str(south.id): 50, str(other.id): 100}, 1.0),
+        ):
+            line.analytic_distribution = distribution
+            self.assertAlmostEqual(report._fx_analytic_share(line), share, 4)
+
     def test_cell_drill_down(self):
         plan, north, _south = self.analytic_setup()
         report = self.report(PNL, analytic_column_ids=[north.id], compare='previous_year')
