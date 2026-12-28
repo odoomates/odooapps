@@ -78,7 +78,7 @@
                                 <div t-out="ticket.user_id.sudo()" t-options='{"widget": "contact", "fields": ["email"]}'/>
                             </t>
                         </div>
-                        <div t-if="ticket.partner_id">
+                        <div t-if="ticket.partner_id and not request.env.user._is_public()">
                             <h6><small class="text-muted">Customer</small></h6>
                             <t t-call="portal.portal_my_contact"
                                 _contact_no_card="True"
@@ -134,7 +134,6 @@
                         <div class="py-1 px-2 bg-100 small overflow-auto" t-field="ticket.description"/>
                     </div>
 
-                    <t t-set="attachments" t-value="ticket.message_ids.attachment_ids"/>
                     <div t-if="attachments" class="mb-4">
                         <h5 class="mb-1">Attachments</h5>
                         <hr class="mt-1 mb-2"/>

@@ -59,5 +59,18 @@ class WebsiteForm(form.WebsiteForm):
     def insert_record(self, request, model_sudo, values, custom, meta=None):
         if model_sudo.model == 'om.helpdesk.ticket' and not values.get('partner_id') and values.get('email_from'):
             values['partner_id'] = request.env['om.helpdesk.ticket'].sudo()._find_or_create_partner(
-                values['email_from'], values.get('partner_name'), values.get('partner_phone')).id
+                values['email_from'], values.get('partner_name'), values.get('partner_phone'),
+                company=request.env.website.company_id).id
         return super().insert_record(request, model_sudo, values, custom, meta=meta)
+
+    def insert_attachment(self, model_sudo, id_record, files):
+        res = super().insert_attachment(model_sudo, id_record, files)
+        if model_sudo.model == 'om.helpdesk.ticket' and files:
+            # the files of the customer are part of the conversation, not an internal note
+            ticket = request.env['om.helpdesk.ticket'].sudo().browse(id_record)
+            ticket.message_ids.filtered('attachment_ids').write({
+                'subtype_id': request.env.ref('mail.mt_comment').id,
+                'is_internal': False,
+                'author_id': ticket.partner_id.id,
+            })
+        return res
