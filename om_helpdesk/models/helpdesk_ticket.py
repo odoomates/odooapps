@@ -241,15 +241,19 @@ class OmHelpdeskTicket(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         now = fields.Datetime.now()
+        # a stage given by the caller is tracked: its email is sent by the tracking
+        stage_given = [bool(vals.get('stage_id') or self.env.context.get('default_stage_id')) for vals in vals_list]
         for vals in vals_list:
             if not vals.get('number') or vals['number'] == '/':
                 company = self.env['res.company'].browse(vals.get('company_id')) if vals.get('company_id') else self.env.company
                 vals['number'] = self.env['ir.sequence'].with_company(company).next_by_code('om.helpdesk.ticket') or '/'
-            if not vals.get('partner_id') and vals.get('email_from'):
-                vals['partner_id'] = self._find_or_create_partner(vals['email_from'], vals.get('partner_name'), vals.get('partner_phone')).id
             team_id = vals.get('team_id') or self.env.context.get('default_team_id')
-            if team_id and not vals.get('user_id'):
-                team = self.env['om.helpdesk.team'].browse(team_id)
+            team = self.env['om.helpdesk.team'].browse(team_id)
+            if not vals.get('partner_id') and vals.get('email_from'):
+                vals['partner_id'] = self._find_or_create_partner(
+                    vals['email_from'], vals.get('partner_name'), vals.get('partner_phone'),
+                    company=team.sudo().company_id or self.env.company).id
+            if team and not vals.get('user_id'):
                 user = team._get_new_ticket_user()
                 if user:
                     vals['user_id'] = user.id
@@ -261,8 +265,9 @@ class OmHelpdeskTicket(models.Model):
                 ticket.message_subscribe(partner_ids=ticket.partner_id.ids)
         if not self.env.context.get('mail_notrack'):
             # the email template of the first stage, e.g. "we received your request"
-            for ticket in tickets.filtered(lambda t: t.stage_id.template_id and t.partner_id):
-                ticket._track_post_template(['stage_id'])
+            for ticket, given in zip(tickets, stage_given, strict=True):
+                if not given and ticket.stage_id.template_id and ticket.partner_id:
+                    ticket._track_post_template(['stage_id'])
         return tickets
 
     def write(self, vals):
@@ -285,12 +290,17 @@ class OmHelpdeskTicket(models.Model):
         return res
 
     @api.model
-    def _find_or_create_partner(self, email, name=None, phone=None):
-        """ Partner of a ticket coming from an email or a form: matched by email, created if unknown. """
+    def _find_or_create_partner(self, email, name=None, phone=None, company=None):
+        """ Partner of a ticket coming from an email or a form: matched by email among the
+        contacts the company can use, created if unknown. """
+        company = company or self.env.company
         normalized = tools.email_normalize(email)
         if not normalized:
             return self.env['res.partner']
-        partner = self.env['res.partner'].sudo().search([('email_normalized', '=', normalized)], limit=1)
+        partner = self.env['res.partner'].sudo().search([
+            ('email_normalized', '=', normalized),
+            ('company_id', 'in', [company.id, False]),
+        ], limit=1)
         if not partner:
             partner = self.env['res.partner'].sudo().create({
                 'name': name or tools.parse_contact_from_email(email)[0] or normalized,
@@ -473,16 +483,17 @@ class OmHelpdeskTicket(models.Model):
     @api.model
     def message_new(self, msg_dict, custom_values=None):
         values = dict(custom_values or {})
+        team = self.env['om.helpdesk.team'].browse(values.get('team_id'))
+        company = team.company_id or self.env.company
         if not msg_dict.get('author_id') and msg_dict.get('email_from'):
-            author = self._find_or_create_partner(msg_dict['email_from'])
+            author = self._find_or_create_partner(msg_dict['email_from'], company=company)
             msg_dict['author_id'] = author.id
         values.setdefault('name', msg_dict.get('subject') or self.env._("No Subject"))
         values.setdefault('email_from', msg_dict.get('email_from'))
         if msg_dict.get('author_id'):
             author = self.env['res.partner'].browse(msg_dict['author_id'])
-            if not author.user_ids or author.user_ids[:1].share:
+            if (not author.user_ids or author.user_ids[:1].share) and author.company_id in (company, company.browse()):
                 values.setdefault('partner_id', author.id)
-        team = self.env['om.helpdesk.team'].browse(values.get('team_id'))
         if team.company_id:
             values.setdefault('company_id', team.company_id.id)
         ticket = super(OmHelpdeskTicket, self.with_context(mail_create_nolog=True)).message_new(msg_dict, custom_values=values)

@@ -42,7 +42,9 @@ class HelpdeskCustomerPortal(CustomerPortal):
         if not search:
             return Domain.TRUE
         content = Domain('name', 'ilike', search) | Domain('number', 'ilike', search)
-        message = Domain('message_ids.body', 'ilike', search)
+        # the messages customers can read, not the internal notes
+        shared = request.env['mail.message']._get_search_domain_share()
+        message = Domain('message_ids', 'any', shared & Domain('body', 'ilike', search))
         if search_in == 'message':
             return message
         if search_in == 'all':
@@ -109,9 +111,11 @@ class HelpdeskCustomerPortal(CustomerPortal):
         except (AccessError, MissingError):
             return request.redirect('/my')
         ticket_sudo._portal_ensure_token()
-        for attachment in ticket_sudo.message_ids.attachment_ids:
-            attachment.generate_access_token()
+        # the files of the messages customers can read, not those of the internal notes
+        messages = ticket_sudo.message_ids.filtered_domain(request.env['mail.message']._get_search_domain_share())
+        messages.attachment_ids.generate_access_token()
         values = self._ticket_get_page_view_values(ticket_sudo, access_token, **kw)
+        values['attachments'] = messages.attachment_ids
         return request.render('om_helpdesk.portal_my_ticket', values)
 
     @http.route(['/my/tickets/<int:ticket_id>/close'], type='http', auth='public', website=True, methods=['POST'])
