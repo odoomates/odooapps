@@ -1,5 +1,5 @@
 """Stock values in the quantity reports."""
-from odoo import api, models
+from odoo import api, fields, models
 from odoo.tools import SQL
 
 from odoo.addons.om_inventory_reports.models.report_ageing import BUCKETS
@@ -117,6 +117,17 @@ class OmInventoryReportStockCard(models.AbstractModel):
         return rows
 
     @api.model
+    def _om_booked_value(self):
+        """SQL of the value of a move (sm), in the report currency at the rate of
+        today, as the unit costs."""
+        target, today = self.env.company.currency_id, fields.Date.context_today(self)
+        rates = SQL(" ").join(
+            SQL("WHEN %s THEN %s::numeric", company.id,
+                company.currency_id._convert(1.0, target, self.env.company, today, round=False))
+            for company in self.env.companies)
+        return SQL("sm.value * CASE sm.company_id %s END", rates)
+
+    @api.model
     def _om_moved_values(self, options, start, end, dims):
         """{dims: {value_in, value_out, unvalued_in, unvalued_out}} of the period."""
         location_ids = self._om_location_ids(options)
@@ -139,10 +150,10 @@ class OmInventoryReportStockCard(models.AbstractModel):
              CROSS JOIN LATERAL (
                    -- the line's share of the move's value, signed like the quantity
                    SELECT CASE WHEN sm.value IS NOT NULL AND sm.value != 0 AND mq.qty != 0
-                               THEN ABS(sm.value) * s.qty / mq.qty END AS value) x
+                               THEN ABS(%(booked)s) * s.qty / mq.qty END AS value) x
              WHERE s.date >= %(start)s
           GROUP BY %(group)s
-        """, group=group, sides=sides, start=start))
+        """, group=group, sides=sides, start=start, booked=self._om_booked_value()))
         return {tuple(r[k] for k in dims): r for r in self.env.cr.dictfetchall()}
 
     @api.model
@@ -152,12 +163,12 @@ class OmInventoryReportStockCard(models.AbstractModel):
         values = {}
         if move_ids:
             self.env.cr.execute(SQL("""
-                SELECT sm.id, sm.value, COALESCE(SUM(sml.quantity_product_uom), 0) AS qty
+                SELECT sm.id, %s AS value, COALESCE(SUM(sml.quantity_product_uom), 0) AS qty
                   FROM stock_move sm
              LEFT JOIN stock_move_line sml ON sml.move_id = sm.id AND sml.state = 'done'
                  WHERE sm.id = ANY(%s)
-              GROUP BY sm.id, sm.value
-            """, move_ids))
+              GROUP BY sm.id
+            """, self._om_booked_value(), move_ids))
             values = {r['id']: r for r in self.env.cr.dictfetchall()}
         rows = node['rows']
         balance = node['values'].get('balance')
@@ -273,8 +284,7 @@ class OmInventoryReportAbc(models.AbstractModel):
         # the cost of the period's end, from the stock valuation
         start, end = self._om_period_bounds(options)
         costs = self._om_unit_costs(product_ids, end, options)
-        company = self.env.company.id
-        return {product_id: costs.get((company, product_id), 0.0) for product_id in product_ids}
+        return {product_id: costs.get((False, product_id), 0.0) for product_id in product_ids}
 
 
 class OmInventoryReportTurnover(models.AbstractModel):
