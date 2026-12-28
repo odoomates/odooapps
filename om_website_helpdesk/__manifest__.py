@@ -1,6 +1,6 @@
 {
     'name': 'Website Helpdesk',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Website/Website',
     'summary': 'Helpdesk ticket form on your website: a Help page with the teams, a ticket form per team '
                'with attachments, the ticket number on the confirmation page and a link to the portal',
