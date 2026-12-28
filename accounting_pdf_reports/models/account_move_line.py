@@ -87,7 +87,10 @@ class AccountMoveLine(models.Model):
     @api.model
     def _query_get(self, domain=None):
         self.check_access_rights('read')
-        domain = self._query_get_domain(domain)
+        analytic_accounts = self.env.context.get('analytic_account_ids')
+        # the search of the analytic distribution is a subquery on the table, which the reports cannot splice
+        # into their own FROM clause: its condition is added below
+        domain = self.with_context(analytic_account_ids=False)._query_get_domain(domain)
         where_clause = ""
         where_clause_params = []
         tables = ''
@@ -95,6 +98,11 @@ class AccountMoveLine(models.Model):
             query = self._where_calc(domain)
             self._apply_ir_rules(query)
             tables, where_clause, where_clause_params = query.get_sql()
+            if analytic_accounts:
+                condition = self._query_analytic_accounts()
+                where_clause = '(%s) AND %s && %%s' % (where_clause, condition.code)
+                where_clause_params = [
+                    *where_clause_params, *condition.params, [str(account_id) for account_id in analytic_accounts.ids]]
         return tables, where_clause, where_clause_params
 
     def format_analytic_distribution(self, distribution):
