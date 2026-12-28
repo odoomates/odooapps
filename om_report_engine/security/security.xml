@@ -23,4 +23,9 @@
         <field name="model_id" ref="model_om_report_fold"/>
         <field name="domain_force">[('user_id', '=', user.id)]</field>
     </record>
+    <record id="om_report_schedule_rule" model="ir.rule">
+        <field name="name">Scheduled reports multi-company</field>
+        <field name="model_id" ref="model_om_report_schedule"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>
