@@ -1,4 +1,5 @@
 from datetime import timedelta
+from itertools import product
 
 from dateutil.relativedelta import relativedelta
 
@@ -135,20 +136,73 @@ class ReportCurrency(models.AbstractModel):
         return amount * self._fx_average_factor(company.currency_id, start, end)
 
     @api.model
+    def _fx_analytic_ids(self):
+        """The ids of the analytic accounts the report is filtered on."""
+        analytic_accounts = self.env.context.get('analytic_account_ids')
+        return analytic_accounts.ids if analytic_accounts else ()
+
+    @api.model
+    def _fx_analytic_share(self, line):
+        """The part of a journal item, from 0 to 1, that its distribution gives the analytic accounts the
+        report is filtered on: the whole item without this filter."""
+        analytic_ids = self._fx_analytic_ids()
+        if not analytic_ids:
+            return 1.0
+        wanted = {str(analytic_id) for analytic_id in analytic_ids}
+        # a key holds an account per plan: it counts once, whatever the number of its accounts chosen
+        percentage = sum(value for key, value in (line.analytic_distribution or {}).items()
+                         if wanted.intersection(key.split(',')))
+        # accounts of different plans may each hold the whole item
+        return min(percentage, 100.0) / 100.0
+
+    @api.model
+    def _fx_item_amount(self, line, name):
+        """The debit, credit or balance of a journal item, in the currency of its company: the part of the
+        analytic accounts the report is filtered on."""
+        share = self._fx_analytic_share(line)
+        return line[name] if share == 1.0 else line.company_currency_id.round(line[name] * share)
+
+    @api.model
+    def _fx_read_sums(self, domain, groupbys):
+        """[(group values..., debit, credit, balance)] of the journal items of ``domain``, in the currency of
+        their company."""
+        AccountMoveLine = self.env['account.move.line']
+        if not self._fx_analytic_ids():
+            return AccountMoveLine._read_group(domain, groupbys, ['debit:sum', 'credit:sum', 'balance:sum'])
+        # the part of each item is rounded, as in the journal items shown, so that they add up to the sums
+        names = [spec.partition(':')[0] for spec in groupbys]
+
+        def values_of(line, spec, name):
+            value = line[name]
+            if spec == 'date:month':
+                return [value.replace(day=1)]
+            # an item counts in the group of each of its taxes
+            return list(value) or [value] if AccountMoveLine._fields[name].type == 'many2many' else [value]
+
+        result = {}
+        for line in AccountMoveLine.search_fetch(domain, [
+                *names, 'analytic_distribution', 'company_currency_id', 'debit', 'credit', 'balance']):
+            amounts = [self._fx_item_amount(line, name) for name in ('debit', 'credit', 'balance')]
+            for key in product(*(values_of(line, spec, name) for spec, name in zip(groupbys, names, strict=True))):
+                sums = result.setdefault(key, [0.0, 0.0, 0.0])
+                for index, amount in enumerate(amounts):
+                    sums[index] += amount
+        return [(*key, *sums) for key, sums in result.items()]
+
+    @api.model
     def _fx_grouped_sums(self, domain, groupbys, flow=False):
         """{(group values): {'debit', 'credit', 'balance'}} of the journal items of ``domain`` grouped by
         ``groupbys``, the records given by their ids (False for none), in the currency of the report: at
         the closing rate, or for a ``flow`` (income, expense, the cash of a period) month by month at the
         average rate of each month."""
         result = {}
-        aggregates = ['debit:sum', 'credit:sum', 'balance:sum']
         count = len(groupbys)
 
         def key_of(row):
             return tuple(value.id if hasattr(value, 'id') else value for value in row[:count])
 
         if not self._fx_converts():
-            for row in self.env['account.move.line']._read_group(domain, list(groupbys), aggregates):
+            for row in self._fx_read_sums(domain, list(groupbys)):
                 debit, credit, balance = row[-3:]
                 result[key_of(row)] = {'debit': debit, 'credit': credit, 'balance': balance}
             return result
@@ -156,7 +210,7 @@ class ReportCurrency(models.AbstractModel):
         company_index = full.index('company_id')
         if flow:
             full.append('date:month')
-        for row in self.env['account.move.line']._read_group(domain, full, aggregates):
+        for row in self._fx_read_sums(domain, full):
             company = row[company_index]
             debit, credit, balance = row[-3:]
             if flow:
