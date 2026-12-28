@@ -145,7 +145,7 @@ class OmDynamicReportTax(models.AbstractModel):
         result = defaultdict(float)
         converts = self._odr_converts()
         groupbys = [groupby, 'account_id'] + (['company_id', 'date:month'] if converts else [])
-        for row in self.env['account.move.line']._read_group(domain, groupbys, ['balance:sum']):
+        for row in self._fx_read_sums(domain, groupbys):
             tax, account, balance = row[0], row[1], row[-1]
             if converts:
                 balance = self._odr_convert_flow(balance, row[2], row[3])
