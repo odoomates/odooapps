@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="om_stock_negative_log_company_rule" model="ir.rule">
+        <field name="name">Negative stock log: multi-company</field>
+        <field name="model_id" ref="model_om_stock_negative_log"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="om_stock_negative_exception_company_rule" model="ir.rule">
+        <field name="name">Negative stock exceptions: multi-company</field>
+        <field name="model_id" ref="model_om_stock_negative_exception"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>
