@@ -2,6 +2,8 @@ from odoo import api, models
 from odoo.tools import SQL
 from odoo.tools.translate import LazyTranslate
 
+from .dynamic_report import SHARE_FIELDS
+
 _lt = LazyTranslate(__name__)
 
 ORDERS = {
@@ -194,10 +196,19 @@ class OmDynamicReportGeneralLedger(models.AbstractModel):
         MoveLine.flush_model(['account_id', 'company_id', 'tax_line_id', 'tax_ids', 'debit', 'credit', 'balance'])
         query = MoveLine._search(domain)
         table = query.table
-        query.groupby = SQL("1, 2, 3")
-        rows = self.env.execute_query(query.select(
-            table.account_id, table.company_id, self._odr_tax_key_sql(table),
-            SQL("SUM(%s)", table.debit), SQL("SUM(%s)", table.credit), SQL("SUM(%s)", table.balance)))
+        if self._fx_analytic_ids():
+            # the part of each item its distribution gives the analytic accounts chosen
+            keys = dict(self.env.execute_query(query.select(table.id, self._odr_tax_key_sql(table))))
+            sums = {}
+            for line in MoveLine.search_fetch(domain, ['account_id', 'debit', 'credit', 'balance', *SHARE_FIELDS]):
+                self._odr_add(sums, {(line.account_id.id, line.company_id.id, keys[line.id]): {
+                    name: self._fx_item_amount(line, name) for name in ('debit', 'credit', 'balance')}})
+            rows = [(*key, *amounts.values()) for key, amounts in sums.items()]
+        else:
+            query.groupby = SQL("1, 2, 3")
+            rows = self.env.execute_query(query.select(
+                table.account_id, table.company_id, self._odr_tax_key_sql(table),
+                SQL("SUM(%s)", table.debit), SQL("SUM(%s)", table.credit), SQL("SUM(%s)", table.balance)))
         converts = self._odr_converts()
         companies = self.env['res.company'].browse({row[1] for row in rows})
         result = {}
