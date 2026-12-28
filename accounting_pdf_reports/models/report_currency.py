@@ -1,4 +1,5 @@
 from datetime import timedelta
+from itertools import product
 
 from dateutil.relativedelta import relativedelta
 
@@ -132,6 +133,32 @@ class ReportCurrency(models.AbstractModel):
         return self._fx_currency().round(amount * self._fx_average_factor(company.currency_id, start, end))
 
     @api.model
+    def _fx_analytic_ids(self):
+        """The ids of the analytic accounts the report is filtered on."""
+        analytic_accounts = self.env.context.get('analytic_account_ids')
+        return analytic_accounts.ids if analytic_accounts else ()
+
+    @api.model
+    def _fx_analytic_share(self, line):
+        """The part of a journal item, from 0 to 1, that its distribution gives the analytic accounts the
+        report is filtered on: the whole item without this filter."""
+        analytic_ids = self._fx_analytic_ids()
+        if not analytic_ids:
+            return 1.0
+        wanted = {str(analytic_id) for analytic_id in analytic_ids}
+        percentage = sum(value for key, value in (line.analytic_distribution or {}).items()
+                         if wanted.intersection(key.split(',')))
+        # accounts of different plans may each hold the whole item
+        return min(percentage, 100.0) / 100.0
+
+    @api.model
+    def _fx_item_amount(self, line, name):
+        """The debit, credit or balance of a journal item, in the currency of its company: the part of the
+        analytic accounts the report is filtered on."""
+        share = self._fx_analytic_share(line)
+        return line[name] if share == 1.0 else line.company_currency_id.round(line[name] * share)
+
+    @api.model
     def _fx_grouped_sums(self, domain, groupbys, flow=False):
         """{(group values): {'debit', 'credit', 'balance'}} of the journal items of ``domain`` grouped by
         ``groupbys``, the records given by their ids (False for none), in the currency of the report: at
@@ -173,6 +200,8 @@ class ReportCurrency(models.AbstractModel):
         """[(group values..., debit, credit, balance)] of the journal items of ``domain`` grouped by
         ``groupbys``: the records by their ids (False for none), a period of a date (date:month) by its first
         day."""
+        if self._fx_analytic_ids():
+            return self._fx_read_analytic_group(domain, groupbys)
         rows = []
         for group in self.env['account.move.line'].read_group(
                 domain, ['debit:sum', 'credit:sum', 'balance:sum'], list(groupbys), lazy=False):
@@ -186,6 +215,31 @@ class ReportCurrency(models.AbstractModel):
                     values.append(value[0] if isinstance(value, (list, tuple)) else value)
             rows.append(tuple(values) + (group['debit'] or 0.0, group['credit'] or 0.0, group['balance'] or 0.0))
         return rows
+
+    @api.model
+    def _fx_read_analytic_group(self, domain, groupbys):
+        """_fx_read_group with the part of each journal item its distribution gives the analytic accounts the
+        report is filtered on, rounded as in the journal items shown, so that they add up to the sums."""
+        lines = self.env['account.move.line'].search(domain)
+        names = [groupby.partition(':')[0] for groupby in groupbys]
+        lines.read([*names, 'analytic_distribution', 'company_currency_id', 'debit', 'credit', 'balance'])
+
+        def values_of(line, groupby, name):
+            value = line[name]
+            if groupby == 'date:month':
+                return [value.replace(day=1)]
+            # an item counts in the group of each of its taxes
+            return (value.ids or [False]) if line._fields[name].relational else [value]
+
+        result = {}
+        for line in lines:
+            amounts = [self._fx_item_amount(line, name) for name in ('debit', 'credit', 'balance')]
+            values = [values_of(line, groupby, name) for groupby, name in zip(groupbys, names, strict=True)]
+            for key in product(*values):
+                sums = result.setdefault(key, [0.0, 0.0, 0.0])
+                for index, amount in enumerate(amounts):
+                    sums[index] += amount
+        return [(*key, *sums) for key, sums in result.items()]
 
     @api.model
     def _fx_account_sums(self, domain, period=False):

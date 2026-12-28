@@ -83,7 +83,8 @@ class AccountMoveLine(models.Model):
         where_clause_params = []
         tables = ''
         if domain:
-            query = self._where_calc(domain)
+            # the analytic distribution is searched as in _search
+            query = self._where_calc(self._apply_analytic_distribution_domain(domain))
             self._apply_ir_rules(query)
             tables, where_clause, where_clause_params = query.get_sql()
         return tables, where_clause, where_clause_params
