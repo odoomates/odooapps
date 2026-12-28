@@ -369,7 +369,8 @@ class OmDynamicReportFinancial(models.AbstractModel):
         line_id = '%s|account-%s' % (parent_id, account.id)
         name = self._odr_account_name(account)
         link_options = {'account_ids': [account.id], 'journal_ids': options['journal_ids'],
-                        'target_move': options['target_move']}
+                        'target_move': options['target_move'],
+                        'analytic_account_ids': options.get('analytic_account_ids', [])}
         if self._report_date_mode == 'as_of':
             # the ledger of the year up to the date
             link_options.update(date_preset='custom', date_to=options['date_to'],
