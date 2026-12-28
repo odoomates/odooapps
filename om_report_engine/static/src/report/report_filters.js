@@ -55,6 +55,7 @@ export class SavedViewsMenu extends Component {
         onApply: Function,
         onSave: Function,
         onDelete: Function,
+        onSchedule: { type: Function, optional: true },
     };
 
     setup() {
