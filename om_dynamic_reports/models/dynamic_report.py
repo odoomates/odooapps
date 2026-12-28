@@ -9,6 +9,8 @@ MAX_HORIZONTAL_COLUMNS = 50
 
 DETAIL_FIELDS = ['date', 'move_name', 'move_id', 'journal_id', 'partner_id', 'account_id', 'name', 'ref',
                  'matching_number', 'date_maturity', 'debit', 'credit', 'balance', 'amount_currency', 'currency_id']
+# what the amounts of a journal item are converted and shared with
+SHARE_FIELDS = ['company_id', 'company_currency_id', 'analytic_distribution']
 
 
 class OmDynamicReport(models.AbstractModel):
@@ -137,7 +139,8 @@ class OmDynamicReport(models.AbstractModel):
         return self.with_context(
             odr_rate_date=options.get('date_to') or fields.Date.context_today(self),
             odr_period_start=options.get('date_from') or False,
-            odr_currency_id=currency.id if currency and currency.active else False)
+            odr_currency_id=currency.id if currency and currency.active else False,
+            odr_analytic_ids=tuple(options.get('analytic_account_ids') or ()))
 
     @api.model
     def _om_currency(self):
@@ -166,6 +169,10 @@ class OmDynamicReport(models.AbstractModel):
     @api.model
     def _fx_period_start(self):
         return self.env.context.get('odr_period_start') or False
+
+    @api.model
+    def _fx_analytic_ids(self):
+        return self.env.context.get('odr_analytic_ids') or ()
 
     @api.model
     def _odr_companies(self):
@@ -351,10 +358,11 @@ class OmDynamicReport(models.AbstractModel):
             'label': self._odr_label(line),
             'date_maturity': line.date_maturity and fields.Date.to_string(line.date_maturity),
             'matching': line.matching_number or '',
-            'debit': self._odr_convert(line.debit, line.company_id),
-            'credit': self._odr_convert(line.credit, line.company_id),
+            'debit': self._odr_convert(self._fx_item_amount(line, 'debit'), line.company_id),
+            'credit': self._odr_convert(self._fx_item_amount(line, 'credit'), line.company_id),
             'balance': running,
-            'amount_currency': line.amount_currency if foreign else False,
+            'amount_currency': line.currency_id.round(line.amount_currency * self._fx_analytic_share(line))
+            if foreign else False,
             'currency': line.currency_id.name if foreign else '',
         }
 
@@ -379,12 +387,16 @@ class OmDynamicReport(models.AbstractModel):
         count = MoveLine.search_count(domain)
         running = opening['balance'] if has_opening else 0.0
         if start:
-            running += sum(self._odr_convert(line.balance, line.company_id) for line in self._om_search_fetch(MoveLine, domain, ['balance', 'company_id'], order=order, limit=start))
-        items = self._om_search_fetch(MoveLine, domain, DETAIL_FIELDS + ['company_id'], order=order, offset=start,
-                                      limit=limit or None)
+            running += sum(
+                self._odr_convert(self._fx_item_amount(line, 'balance'), line.company_id)
+                for line in self._om_search_fetch(
+                    MoveLine, domain, ['balance', *SHARE_FIELDS], order=order, limit=start))
+        items = self._om_search_fetch(MoveLine, domain, DETAIL_FIELDS + SHARE_FIELDS, order=order,
+                                      offset=start, limit=limit or None)
         currency = self._om_currency()
         for item in items:
-            running = currency.round(running + self._odr_convert(item.balance, item.company_id))
+            running = currency.round(running + self._odr_convert(
+                self._fx_item_amount(item, 'balance'), item.company_id))
             lines.append(self._om_line(
                 '%s|aml-%s' % (parent['id'], item.id), item.move_name or '', self._odr_detail_values(item, running),
                 parent_id=parent['id'], level=parent['level'] + 1, kind='detail',

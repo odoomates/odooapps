@@ -62,7 +62,7 @@ class ReportGeneralLedger(models.AbstractModel):
                 context['analytic_account_ids'] = analytic_account_ids
             if partner_ids:
                 context['partner_ids'] = partner_ids
-            if converts:
+            if converts or analytic_account_ids:
                 return self._get_converted_initial_rows(init_accounts, context)
             init_tables, init_where_clause, init_where_params = MoveLine.with_context(context)._query_get()
             filters = " AND " + init_where_clause if init_where_clause.strip() else ""
@@ -147,6 +147,15 @@ class ReportGeneralLedger(models.AbstractModel):
                 balance += line['debit'] - line['credit']
             previous[account_id] = balance
         rows = cr.dictfetchall()
+        if analytic_account_ids:
+            # the part of each journal item its distribution gives the analytic accounts chosen
+            report = self.with_context(analytic_account_ids=analytic_account_ids)
+            for row, line in zip(rows, MoveLine.browse([row['lid'] for row in rows]), strict=True):
+                row['debit'] = report._fx_item_amount(line, 'debit')
+                row['credit'] = report._fx_item_amount(line, 'credit')
+                row['balance'] = row['debit'] - row['credit']
+                row['amount_currency'] = line.currency_id.round(
+                    line.amount_currency * report._fx_analytic_share(line))
         if converts:
             companies = {line.id: line.company_id for line in MoveLine.browse([row['lid'] for row in rows])}
             for row in rows:

@@ -21,14 +21,15 @@ class ReportTrialBalance(models.AbstractModel):
             + " WHERE account_id IN %s" + filters + " GROUP BY account_id",
             (tuple(accounts.ids),) + tuple(where_params))
         balances = {row['id']: row['balance'] for row in self.env.cr.dictfetchall()}
-        if self._fx_converts():
+        if self._fx_converts() or self._fx_analytic_ids():
             balances = {account_id: sums['balance']
                         for account_id, sums in self.with_context(context)._get_converted_sums(accounts).items()}
         return balances
 
     def _get_converted_sums(self, accounts):
         """ {account id: {'debit', 'credit', 'balance'}} of the entries the context selects, in the currency of
-        the report, at the closing rate, when some companies of the report keep their books in another one """
+        the report, at the closing rate, when some companies of the report keep their books in another one, and
+        the part of the analytic accounts chosen """
         domain = self.env['account.move.line']._query_get_domain() + [('account_id', 'in', accounts.ids)]
         return {key[0]: sums for key, sums in self._fx_grouped_sums(domain, ['account_id']).items()}
 
@@ -98,7 +99,7 @@ class ReportTrialBalance(models.AbstractModel):
         self.env.cr.execute(request, params)
         for row in self.env.cr.dictfetchall():
             account_result[row.pop('id')] = row
-        if self._fx_converts():
+        if self._fx_converts() or self._fx_analytic_ids():
             account_result = self._get_converted_sums(accounts)
 
         initial_balances = self._get_initial_balances(accounts)
