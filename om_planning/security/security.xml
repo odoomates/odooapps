@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_groups_privilege_planning" model="res.groups.privilege">
+        <field name="name">Planning</field>
+        <field name="sequence">8</field>
+        <field name="category_id" ref="base.module_category_services"/>
+    </record>
+
+    <record id="group_planning_user" model="res.groups">
+        <field name="name">User</field>
+        <field name="comment">Sees their own published slots and the open slots, and asks to claim, switch or leave a slot.</field>
+        <field name="sequence">10</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="privilege_id" ref="res_groups_privilege_planning"/>
+    </record>
+
+    <record id="group_planning_manager" model="res.groups">
+        <field name="name">Manager</field>
+        <field name="comment">Plans every resource, publishes schedules and approves requests.</field>
+        <field name="sequence">20</field>
+        <field name="implied_ids" eval="[(4, ref('om_planning.group_planning_user'))]"/>
+        <field name="privilege_id" ref="res_groups_privilege_planning"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
+    <data noupdate="1">
+        <record id="om_planning_slot_rule_user" model="ir.rule">
+            <field name="name">Planning slot: own published slots and open slots</field>
+            <field name="model_id" ref="model_om_planning_slot"/>
+            <field name="groups" eval="[(4, ref('om_planning.group_planning_user'))]"/>
+            <field name="domain_force">[('state', '=', 'published'), '|', ('resource_ids', '=', False), ('resource_ids.user_id', '=', user.id)]</field>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        <record id="om_planning_slot_rule_manager" model="ir.rule">
+            <field name="name">Planning slot: manager</field>
+            <field name="model_id" ref="model_om_planning_slot"/>
+            <field name="groups" eval="[(4, ref('om_planning.group_planning_manager'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+        <record id="om_planning_slot_rule_company" model="ir.rule">
+            <field name="name">Planning slot: multi-company</field>
+            <field name="model_id" ref="model_om_planning_slot"/>
+            <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+        </record>
+        <record id="om_planning_schedule_rule_company" model="ir.rule">
+            <field name="name">Planning schedule: multi-company</field>
+            <field name="model_id" ref="model_om_planning_schedule"/>
+            <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+        </record>
+        <record id="om_planning_request_rule_user" model="ir.rule">
+            <field name="name">Planning request: own requests</field>
+            <field name="model_id" ref="model_om_planning_request"/>
+            <field name="groups" eval="[(4, ref('om_planning.group_planning_user'))]"/>
+            <field name="domain_force">['|', ('create_uid', '=', user.id), ('resource_id.user_id', '=', user.id)]</field>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        <record id="om_planning_request_rule_user_cancel" model="ir.rule">
+            <field name="name">Planning request: cancel own requests</field>
+            <field name="model_id" ref="model_om_planning_request"/>
+            <field name="groups" eval="[(4, ref('om_planning.group_planning_user'))]"/>
+            <field name="domain_force">[('create_uid', '=', user.id), ('state', '=', 'pending')]</field>
+            <field name="perm_read" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        <record id="om_planning_request_rule_manager" model="ir.rule">
+            <field name="name">Planning request: manager</field>
+            <field name="model_id" ref="model_om_planning_request"/>
+            <field name="groups" eval="[(4, ref('om_planning.group_planning_manager'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+        <record id="om_planning_request_rule_company" model="ir.rule">
+            <field name="name">Planning request: multi-company</field>
+            <field name="model_id" ref="model_om_planning_request"/>
+            <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+        </record>
+    </data>
+
+</odoo>

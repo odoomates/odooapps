@@ -1,0 +1,2342 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* om_appointment
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-27 09:33+0000\n"
+"PO-Revision-Date: 2026-12-27 09:33+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_booking.py:0
+msgid "%(day)s, %(time_from)s - %(time_to)s (%(tz)s)"
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_type.py:0
+msgid "%s (copy)"
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/calendar_attendee.py:0
+msgid ""
+"%s answered no to the invitation of the calendar. The booking is kept: "
+"cancel it to free its time."
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_booking.py:0
+msgid "%s cannot be restored: its time is no longer free."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type
+msgid ". Choose another time."
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,body_html:om_appointment.mail_template_staff
+msgid ""
+"<div style=\"font-size: 13px;\">\n"
+"    <p t-if=\"ctx.get('om_appointment_notice') == 'moved'\">This appointment has a new time.</p>\n"
+"    <p t-elif=\"ctx.get('om_appointment_notice') == 'cancelled'\">This appointment is cancelled.<t t-if=\"object.cancel_reason\"> Reason given: <t t-out=\"object.cancel_reason\"/></t></p>\n"
+"    <p t-elif=\"object.state == 'request'\">A customer asks for this appointment. Accept it, or cancel it to free the time.</p>\n"
+"    <p t-else=\"\">You have a new appointment.</p>\n"
+"    <p><strong t-out=\"object.type_id.name or ''\">Consultation</strong></p>\n"
+"    <table style=\"border-collapse: collapse; margin: 16px 0;\">\n"
+"        <tr><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">When</td>\n"
+"            <td style=\"padding: 4px 0;\"><strong t-out=\"object._appointment_when(ctx.get('om_appointment_user'))\">Monday, 12 January 2026, 10:00 - 11:00 (Europe/Paris)</strong></td></tr>\n"
+"        <tr t-if=\"object._get_booked()\"><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">With</td>\n"
+"            <td style=\"padding: 4px 0;\" t-out=\"object._get_booked().name or ''\">Marc Demo</td></tr>\n"
+"        <tr t-if=\"object.seats &gt; 1\"><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">People</td>\n"
+"            <td style=\"padding: 4px 0;\" t-out=\"object.seats\">2</td></tr>\n"
+"        <tr><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">Where</td>\n"
+"            <td style=\"padding: 4px 0;\">\n"
+"                <a t-if=\"object.video_url and object.state != 'cancelled'\" t-att-href=\"object.video_url\" style=\"color: #714B67;\">Join the video call</a>\n"
+"                <t t-else=\"\" t-out=\"object.type_id._get_place()\">Online</t>\n"
+"            </td></tr>\n"
+"        <tr><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">Customer</td>\n"
+"            <td style=\"padding: 4px 0;\"><t t-out=\"object.contact_name or ''\">Anna Smith</t><br/><t t-out=\"object.email or ''\">anna@example.com</t><br/><t t-out=\"object.phone or ''\">+1 555 0100</t></td></tr>\n"
+"        <t t-foreach=\"object.answer_ids\" t-as=\"answer\">\n"
+"            <tr><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\" t-out=\"answer.name\">Question</td>\n"
+"                <td style=\"padding: 4px 0;\" t-out=\"answer.value or ''\">Answer</td></tr>\n"
+"        </t>\n"
+"    </table>\n"
+"    <div style=\"margin: 24px 0;\">\n"
+"        <a t-attf-href=\"{{ object.get_base_url() }}/odoo/om.appointment.booking/{{ object.id }}\" style=\"background-color: #714B67; padding: 8px 16px; text-decoration: none; color: #FFFFFF; border-radius: 5px;\">Open the Booking</a>\n"
+"    </div>\n"
+"</div>\n"
+"            "
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,body_html:om_appointment.mail_template_cancelled
+msgid ""
+"<div style=\"font-size: 13px;\">\n"
+"    <p>Hello <t t-out=\"object.contact_name or ''\">Anna Smith</t>,</p>\n"
+"    <p t-if=\"ctx.get('om_appointment_refused')\">We are sorry, we cannot confirm this appointment: <strong t-out=\"object.type_id.name or ''\">Consultation</strong>.</p>\n"
+"    <p t-else=\"\">Your appointment <strong t-out=\"object.type_id.name or ''\">Consultation</strong> is cancelled.</p>\n"
+"    <table style=\"border-collapse: collapse; margin: 16px 0;\">\n"
+"        <tr><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">When</td>\n"
+"            <td style=\"padding: 4px 0;\"><strong t-out=\"object._appointment_when()\">Monday, 12 January 2026, 10:00 - 11:00 (Europe/Paris)</strong></td></tr>\n"
+"        <tr t-if=\"object._get_booked()\"><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">With</td>\n"
+"            <td style=\"padding: 4px 0;\" t-out=\"object._get_booked().name or ''\">Marc Demo</td></tr>\n"
+"        <tr t-if=\"object.seats &gt; 1\"><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">People</td>\n"
+"            <td style=\"padding: 4px 0;\" t-out=\"object.seats\">2</td></tr>\n"
+"        <tr><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">Where</td>\n"
+"            <td style=\"padding: 4px 0;\">\n"
+"                <a t-if=\"object.video_url and object.state != 'cancelled'\" t-att-href=\"object.video_url\" style=\"color: #714B67;\">Join the video call</a>\n"
+"                <t t-else=\"\" t-out=\"object.type_id._get_place()\">Online</t>\n"
+"            </td></tr>\n"
+"    </table>\n"
+"    <div style=\"margin: 24px 0;\">\n"
+"        <a t-att-href=\"object.customer_url\" style=\"background-color: #714B67; padding: 8px 16px; text-decoration: none; color: #FFFFFF; border-radius: 5px;\">Book Another Time</a>\n"
+"    </div>\n"
+"</div>\n"
+"            "
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,body_html:om_appointment.mail_template_request
+msgid ""
+"<div style=\"font-size: 13px;\">\n"
+"    <p>Hello <t t-out=\"object.contact_name or ''\">Anna Smith</t>,</p>\n"
+"    <p>We have received your request for <strong t-out=\"object.type_id.name or ''\">Consultation</strong>. The time is held for you, and you get another email when it is confirmed.</p>\n"
+"    <table style=\"border-collapse: collapse; margin: 16px 0;\">\n"
+"        <tr><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">When</td>\n"
+"            <td style=\"padding: 4px 0;\"><strong t-out=\"object._appointment_when()\">Monday, 12 January 2026, 10:00 - 11:00 (Europe/Paris)</strong></td></tr>\n"
+"        <tr t-if=\"object._get_booked()\"><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">With</td>\n"
+"            <td style=\"padding: 4px 0;\" t-out=\"object._get_booked().name or ''\">Marc Demo</td></tr>\n"
+"        <tr t-if=\"object.seats &gt; 1\"><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">People</td>\n"
+"            <td style=\"padding: 4px 0;\" t-out=\"object.seats\">2</td></tr>\n"
+"        <tr><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">Where</td>\n"
+"            <td style=\"padding: 4px 0;\">\n"
+"                <a t-if=\"object.video_url and object.state != 'cancelled'\" t-att-href=\"object.video_url\" style=\"color: #714B67;\">Join the video call</a>\n"
+"                <t t-else=\"\" t-out=\"object.type_id._get_place()\">Online</t>\n"
+"            </td></tr>\n"
+"    </table>\n"
+"    <div style=\"margin: 24px 0;\">\n"
+"        <a t-att-href=\"object.customer_url\" style=\"background-color: #714B67; padding: 8px 16px; text-decoration: none; color: #FFFFFF; border-radius: 5px;\">View My Request</a>\n"
+"    </div>\n"
+"</div>\n"
+"            "
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,body_html:om_appointment.mail_template_moved
+msgid ""
+"<div style=\"font-size: 13px;\">\n"
+"    <p>Hello <t t-out=\"object.contact_name or ''\">Anna Smith</t>,</p>\n"
+"    <p>Your appointment <strong t-out=\"object.type_id.name or ''\">Consultation</strong> has changed. This is how it is now:</p>\n"
+"    <table style=\"border-collapse: collapse; margin: 16px 0;\">\n"
+"        <tr><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">When</td>\n"
+"            <td style=\"padding: 4px 0;\"><strong t-out=\"object._appointment_when()\">Monday, 12 January 2026, 10:00 - 11:00 (Europe/Paris)</strong></td></tr>\n"
+"        <tr t-if=\"object._get_booked()\"><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">With</td>\n"
+"            <td style=\"padding: 4px 0;\" t-out=\"object._get_booked().name or ''\">Marc Demo</td></tr>\n"
+"        <tr t-if=\"object.seats &gt; 1\"><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">People</td>\n"
+"            <td style=\"padding: 4px 0;\" t-out=\"object.seats\">2</td></tr>\n"
+"        <tr><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">Where</td>\n"
+"            <td style=\"padding: 4px 0;\">\n"
+"                <a t-if=\"object.video_url and object.state != 'cancelled'\" t-att-href=\"object.video_url\" style=\"color: #714B67;\">Join the video call</a>\n"
+"                <t t-else=\"\" t-out=\"object.type_id._get_place()\">Online</t>\n"
+"            </td></tr>\n"
+"    </table>\n"
+"    <div style=\"margin: 24px 0;\">\n"
+"        <a t-att-href=\"object.customer_url\" style=\"background-color: #714B67; padding: 8px 16px; text-decoration: none; color: #FFFFFF; border-radius: 5px;\">View, Move or Cancel</a>\n"
+"    </div>\n"
+"</div>\n"
+"            "
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,body_html:om_appointment.mail_template_confirmed
+msgid ""
+"<div style=\"font-size: 13px;\">\n"
+"    <p>Hello <t t-out=\"object.contact_name or ''\">Anna Smith</t>,</p>\n"
+"    <p>Your appointment <strong t-out=\"object.type_id.name or ''\">Consultation</strong> is confirmed.</p>\n"
+"    <table style=\"border-collapse: collapse; margin: 16px 0;\">\n"
+"        <tr><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">When</td>\n"
+"            <td style=\"padding: 4px 0;\"><strong t-out=\"object._appointment_when()\">Monday, 12 January 2026, 10:00 - 11:00 (Europe/Paris)</strong></td></tr>\n"
+"        <tr t-if=\"object._get_booked()\"><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">With</td>\n"
+"            <td style=\"padding: 4px 0;\" t-out=\"object._get_booked().name or ''\">Marc Demo</td></tr>\n"
+"        <tr t-if=\"object.seats &gt; 1\"><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">People</td>\n"
+"            <td style=\"padding: 4px 0;\" t-out=\"object.seats\">2</td></tr>\n"
+"        <tr><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">Where</td>\n"
+"            <td style=\"padding: 4px 0;\">\n"
+"                <a t-if=\"object.video_url and object.state != 'cancelled'\" t-att-href=\"object.video_url\" style=\"color: #714B67;\">Join the video call</a>\n"
+"                <t t-else=\"\" t-out=\"object.type_id._get_place()\">Online</t>\n"
+"            </td></tr>\n"
+"    </table>\n"
+"    <div t-if=\"object.type_id._get_confirmation_message()\" t-out=\"object.type_id._get_confirmation_message()\"/>\n"
+"    <div style=\"margin: 24px 0;\">\n"
+"        <a t-att-href=\"object.customer_url\" style=\"background-color: #714B67; padding: 8px 16px; text-decoration: none; color: #FFFFFF; border-radius: 5px;\">View, Move or Cancel</a>\n"
+"    </div>\n"
+"</div>\n"
+"            "
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,body_html:om_appointment.mail_template_reminder
+msgid ""
+"<div style=\"font-size: 13px;\">\n"
+"    <t t-set=\"booking\" t-value=\"object.event_id.sudo().om_appointment_booking_ids[:1]\"/>\n"
+"    <p>Hello <t t-out=\"object.common_name or ''\">Anna Smith</t>,</p>\n"
+"    <p>This is a reminder of your appointment <strong t-out=\"booking.type_id.name or object.event_id.name or ''\">Consultation</strong>.</p>\n"
+"    <t t-if=\"booking\">\n"
+"    <table style=\"border-collapse: collapse; margin: 16px 0;\">\n"
+"        <tr><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">When</td>\n"
+"            <td style=\"padding: 4px 0;\"><strong t-out=\"booking._appointment_when()\">Monday, 12 January 2026, 10:00 - 11:00 (Europe/Paris)</strong></td></tr>\n"
+"        <tr t-if=\"booking._get_booked()\"><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">With</td>\n"
+"            <td style=\"padding: 4px 0;\" t-out=\"booking._get_booked().name or ''\">Marc Demo</td></tr>\n"
+"        <tr t-if=\"booking.seats &gt; 1\"><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">People</td>\n"
+"            <td style=\"padding: 4px 0;\" t-out=\"booking.seats\">2</td></tr>\n"
+"        <tr><td style=\"padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;\">Where</td>\n"
+"            <td style=\"padding: 4px 0;\">\n"
+"                <a t-if=\"booking.video_url and booking.state != 'cancelled'\" t-att-href=\"booking.video_url\" style=\"color: #714B67;\">Join the video call</a>\n"
+"                <t t-else=\"\" t-out=\"booking.type_id._get_place()\">Online</t>\n"
+"            </td></tr>\n"
+"    </table>\n"
+"    <div style=\"margin: 24px 0;\">\n"
+"        <a t-att-href=\"booking.customer_url\" style=\"background-color: #714B67; padding: 8px 16px; text-decoration: none; color: #FFFFFF; border-radius: 5px;\">View, Move or Cancel</a>\n"
+"    </div>\n"
+"    </t>\n"
+"    <p t-else=\"\"><strong t-out=\"object.event_id.get_display_time_tz(tz=object.partner_id.tz) or ''\">12 January 2026 at 10:00</strong></p>\n"
+"</div>\n"
+"            "
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking
+msgid "<i class=\"fa fa-fw fa-calendar-plus-o me-1\"/>Add to my calendar"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_side
+msgid "<i class=\"oi oi-fw oi-arrow-left me-1\"/>All appointments"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_side
+msgid "<span class=\"fw-bold\">Anyone available</span>"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_form
+msgid "<span class=\"o_stat_text\">Customer Page</span>"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_resource_view_form
+msgid "<span class=\"o_stat_text\">Days Off</span>"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_form
+msgid "<span class=\"o_stat_text\">Meeting</span>"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_who
+msgid ""
+"<span><span class=\"fw-bold d-block\">Anyone available</span><span "
+"class=\"small text-muted\">Shows the most free times</span></span>"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__slot_step
+msgid "A Start Every"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__needs_approval
+msgid ""
+"A booking is a request until the team accepts it. Its time is held "
+"meanwhile."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.constraint,message:om_appointment.constraint_om_appointment_booking_seats_positive
+msgid "A booking is for at least one person."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking_status
+msgid "A confirmation is on its way to"
+msgstr ""
+
+#. module: om_appointment
+#: model:om.appointment.question,choices:om_appointment.question_topic
+msgid ""
+"A new project\n"
+"An existing project\n"
+"Something else"
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/controllers/main.py:0
+msgid "A phone number is needed."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.actions.act_window,help:om_appointment.action_om_appointment_resource
+msgid ""
+"A resource can be booked with several appointment types: it is never booked "
+"twice at the same time."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__share_slots
+msgid ""
+"A resource is booked until all its seats are taken. Off: one booking takes "
+"the whole resource."
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/controllers/main.py:0
+msgid "A valid email is needed for the confirmation."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__access_token
+msgid "Access Token"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__message_needaction
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__message_needaction
+msgid "Action Needed"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__active
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__active
+msgid "Active"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__activity_ids
+msgid "Activities"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__activity_exception_decoration
+msgid "Activity Exception Decoration"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__activity_state
+msgid "Activity State"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__activity_type_icon
+msgid "Activity Type Icon"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.actions.act_window,help:om_appointment.action_om_appointment_resource
+msgid "Add a room, a table or a chair"
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_type.py:0
+msgid "Add the address of %s before opening it for booking."
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_question.py:0
+msgid "Add the choices of the question %s, one per line."
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_type.py:0
+msgid "Add the opening hours of %s before opening it for booking."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__location_id
+msgid "Address"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "After the Booking"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "After the booking and in the email"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.ui.menu,name:om_appointment.menu_om_appointment_booking_all
+msgid "All Bookings"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_form
+msgid "Already busy at this time, or on a day off."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.constraint,message:om_appointment.constraint_om_appointment_booking_duration_positive
+msgid "An appointment lasts at least one minute."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.constraint,message:om_appointment.constraint_om_appointment_type_slug_unique
+msgid "Another appointment type already has this page address."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_answer__value
+msgid "Answer"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_question__question_type
+msgid "Answer Type"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__answer_ids
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_form
+msgid "Answers"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_time
+msgid "Apply"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__type_id
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__name
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_search
+msgid "Appointment"
+msgstr ""
+
+#. module: om_appointment
+#: model:calendar.alarm,name:om_appointment.alarm_email_1_day
+msgid "Appointment - 1 Day by Email"
+msgstr ""
+
+#. module: om_appointment
+#: model:calendar.alarm,name:om_appointment.alarm_email_2_hours
+msgid "Appointment - 2 Hours by Email"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model,name:om_appointment.model_om_appointment_agenda
+msgid "Appointment Agenda"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model,name:om_appointment.model_om_appointment_answer
+msgid "Appointment Answer"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model,name:om_appointment.model_om_appointment_booking
+msgid "Appointment Booking"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model,name:om_appointment.model_om_appointment_hit
+msgid "Appointment Booking Sent"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_calendar_event__om_appointment_booking_ids
+msgid "Appointment Bookings"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model,name:om_appointment.model_om_appointment_hours
+msgid "Appointment Opening Hours"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model,name:om_appointment.model_om_appointment_question
+msgid "Appointment Question"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model,name:om_appointment.model_om_appointment_resource
+msgid "Appointment Resource"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model,name:om_appointment.model_om_appointment_type
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "Appointment Type"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.actions.act_window,name:om_appointment.action_om_appointment_type
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__type_ids
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_list
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_search
+msgid "Appointment Types"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking_status
+msgid "Appointment cancelled"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,name:om_appointment.mail_template_cancelled
+msgid "Appointment: Cancelled"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,name:om_appointment.mail_template_confirmed
+msgid "Appointment: Confirmed"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,name:om_appointment.mail_template_staff
+msgid "Appointment: Email to the Team"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,name:om_appointment.mail_template_moved
+msgid "Appointment: Moved"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,name:om_appointment.mail_template_reminder
+msgid "Appointment: Reminder"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,name:om_appointment.mail_template_request
+msgid "Appointment: Request Received"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.ui.menu,name:om_appointment.menu_om_appointment_root
+#: model:ir.ui.menu,name:om_appointment.menu_om_appointment_types
+#: model:res.groups.privilege,name:om_appointment.res_groups_privilege_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.portal_breadcrumbs_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.portal_my_appointments
+#: model_terms:ir.ui.view,arch_db:om_appointment.portal_my_home_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.res_config_settings_view_form
+msgid "Appointments"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_resource_view_form
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_resource_view_search
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_search
+msgid "Archived"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__ask_seats
+msgid "Ask the Number of People"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__assign_method
+msgid "Assignment"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_type__location_type__address
+msgid "At an address"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__message_attachment_count
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__message_attachment_count
+msgid "Attachment Count"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__availability
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "Availability"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__block_start
+msgid "Block Start"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__block_stop
+msgid "Block Stop"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__book_with
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__book_with
+msgid "Book"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_list
+#: model_terms:ir.ui.view,arch_db:om_appointment.portal_my_appointments
+msgid "Book an Appointment"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_list
+msgid "Book an appointment"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking
+msgid "Book another time"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking
+msgid "Booked"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__is_online
+msgid "Booked Online"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_answer__booking_id
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_form
+msgid "Booking"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.actions.act_window,name:om_appointment.action_om_appointment_booking_report
+msgid "Booking Analysis"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__booking_count
+msgid "Booking Count"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__share_url
+msgid "Booking Page"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.actions.act_window,name:om_appointment.action_om_appointment_booking
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__booking_ids
+#: model:ir.ui.menu,name:om_appointment.menu_om_appointment_bookings
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_calendar
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_graph
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_list
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_pivot
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_search
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_resource_view_form
+msgid "Bookings"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_res_config_settings__om_appointment_max_per_hour
+msgid "Bookings per Hour from One Address"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_type__location_type__phone
+msgid "By phone"
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_booking.py:0
+msgid "By phone: %s"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.actions.act_window,name:om_appointment.action_om_appointment_booking_calendar
+#: model:ir.ui.menu,name:om_appointment.menu_om_appointment_booking_calendar
+msgid "Calendar"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model,name:om_appointment.model_calendar_attendee
+msgid "Calendar Attendee Information"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model,name:om_appointment.model_calendar_event
+msgid "Calendar Event"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model,name:om_appointment.model_calendar_popover_delete_wizard
+msgid "Calendar Popover Delete Wizard"
+msgstr ""
+
+#. module: om_appointment
+#: model:om.appointment.type,name:om_appointment.type_call
+msgid "Call Back"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_form
+msgid "Cancel Booking"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__cancel_reason
+msgid "Cancel Reason"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking
+msgid "Cancel this appointment"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_booking__state__cancelled
+msgid "Cancelled"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__cancelled_by
+msgid "Cancelled By"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,subject:om_appointment.mail_template_cancelled
+msgid "Cancelled: {{ object._get_customer_title() }}"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__capacity
+msgid "Capacity"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_side
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_slot
+msgid "Change"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_question__choices
+msgid "Choices"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.type_cards
+msgid "Choose a time"
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_question.py:0
+msgid "Choose one of the answers."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_form
+msgid "Choose or create the customer"
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_type.py:0
+msgid ""
+"Choose the people or the resources of %s before opening it for booking."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.actions.act_window,help:om_appointment.action_om_appointment_type
+msgid ""
+"Choose who can be booked and when, open it for booking, and share the link "
+"of its page."
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_booking.py:0
+msgid "Choose with whom or in which resource the appointment is."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "Close"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_kanban
+msgid "Closed"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__closed_on_holidays
+msgid "Closed on Public Holidays"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__color
+msgid "Color"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__booking_count
+msgid "Coming Bookings"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_res_config_settings__om_appointment_max_per_email
+msgid "Coming Bookings per Email"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__company_id
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__company_id
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__company_id
+msgid "Company"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model,name:om_appointment.model_res_config_settings
+msgid "Config Settings"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.ui.menu,name:om_appointment.menu_om_appointment_config
+msgid "Configuration"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_form
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_list
+msgid "Confirm"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__needs_approval
+msgid "Confirm by Hand"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_form
+msgid "Confirm the Appointment"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__confirmation_message
+msgid "Confirmation Message"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_booking__state__confirmed
+msgid "Confirmed"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,subject:om_appointment.mail_template_confirmed
+msgid "Confirmed: {{ object._get_customer_title() }}"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__contact_name
+msgid "Contact Name"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.actions.act_window,help:om_appointment.action_om_appointment_type
+msgid "Create your first appointment type"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_answer__create_uid
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__create_uid
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hit__create_uid
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hours__create_uid
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_question__create_uid
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__create_uid
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_answer__create_date
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__create_date
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hit__create_date
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hours__create_date
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_question__create_date
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__create_date
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__partner_id
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_form
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_list
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_search
+msgid "Customer"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__lang
+msgid "Customer Language"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__customer_url
+msgid "Customer Page"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__tz
+msgid "Customer Time Zone"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__allow_cancel
+msgid "Customers Can Cancel It"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__allow_move
+msgid "Customers Can Move It"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.constraint,message:om_appointment.constraint_om_appointment_type_days_valid
+msgid "Customers can book from 1 to 366 days ahead."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__is_published
+msgid "Customers can open the page and book."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_search
+msgid "Date"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hours__weekday
+msgid "Day"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__max_days
+msgid "Days Ahead"
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_resource.py:0
+msgid "Days Off"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_resource__resource_calendar_id
+msgid ""
+"Define the working schedule of the resource. If not set, the resource will "
+"have fully flexible working hours."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__description
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__description
+msgid "Description"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_calendar_attendee__display_name
+#: model:ir.model.fields,field_description:om_appointment.field_calendar_event__display_name
+#: model:ir.model.fields,field_description:om_appointment.field_calendar_popover_delete_wizard__display_name
+#: model:ir.model.fields,field_description:om_appointment.field_calendar_recurrence__display_name
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_agenda__display_name
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_answer__display_name
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__display_name
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hit__display_name
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hours__display_name
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_question__display_name
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__display_name
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__display_name
+#: model:ir.model.fields,field_description:om_appointment.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:om_appointment.field_resource_resource__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_booking__state__done
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_form
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_list
+msgid "Done"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__duration
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__duration
+msgid "Duration"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_hours__hour_to
+msgid "Earlier than the start: the next day."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__email
+msgid "Email"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_form
+msgid "Email *"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__email_normalized
+msgid "Email Normalized"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__notify_staff
+msgid "Email the Team"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "Embed"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__embed_code
+msgid "Embed Code"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "Empty: a video call of Odoo Discuss"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model,name:om_appointment.model_calendar_recurrence
+msgid "Event Recurrence Rule"
+msgstr ""
+
+#. module: om_appointment
+#: model:om.appointment.type,name:om_appointment.type_consultation
+msgid "First Consultation"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__message_follower_ids
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__message_follower_ids
+msgid "Followers"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__message_partner_ids
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__message_partner_ids
+msgid "Followers (Partners)"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_booking__activity_type_icon
+msgid "Font awesome icon e.g. fa-tasks"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__max_per_day
+msgid "For each person or resource, with this appointment type. 0: no limit."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__buffer_after
+msgid "Free Time After"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__buffer_before
+msgid "Free Time Before"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.constraint,message:om_appointment.constraint_om_appointment_type_positive_values
+msgid ""
+"Free time, notice and limits cannot be negative, and the free time is one "
+"day at most."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_hours__weekday__4
+msgid "Friday"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hours__hour_from
+msgid "From"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_type__assign_method__auto
+msgid "Given to the least busy"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking
+msgid "Google Calendar"
+msgstr ""
+
+#. module: om_appointment
+#: model:om.appointment.resource,description:om_appointment.resource_room_2
+msgid "Ground floor, projector and daylight"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__has_message
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__has_message
+msgid "Has Message"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__change_limit
+msgid ""
+"Hours before the appointment after which customers cannot move or cancel it."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__max_days
+msgid "How far ahead customers can book."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_resource__capacity
+msgid "How many people fit in: the seats of a room, of a table or of a class."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_calendar_attendee__id
+#: model:ir.model.fields,field_description:om_appointment.field_calendar_event__id
+#: model:ir.model.fields,field_description:om_appointment.field_calendar_popover_delete_wizard__id
+#: model:ir.model.fields,field_description:om_appointment.field_calendar_recurrence__id
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_agenda__id
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_answer__id
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__id
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hit__id
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hours__id
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_question__id
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__id
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__id
+#: model:ir.model.fields,field_description:om_appointment.field_res_config_settings__id
+#: model:ir.model.fields,field_description:om_appointment.field_resource_resource__id
+msgid "ID"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__activity_exception_icon
+msgid "Icon"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_booking__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_booking__message_needaction
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_booking__message_has_error
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_booking__message_has_sms_error
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__message_has_error
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_resource__active
+msgid ""
+"If the active field is set to False, it will allow you to hide the resource "
+"record without removing it."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__image_1920
+msgid "Image"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__image_1024
+msgid "Image 1024"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__image_128
+msgid "Image 128"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__image_256
+msgid "Image 256"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__image_512
+msgid "Image 512"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__duration
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__min_notice
+msgid "In hours."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__buffer_after
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__buffer_before
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__slot_step
+msgid "In minutes."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__is_listed
+msgid "In the List of Appointments"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hit__ip
+msgid "Ip"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__is_conflict
+msgid "Is Conflict"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__message_is_follower
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__message_is_follower
+msgid "Is Follower"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking
+msgid "Join the video call"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_move
+msgid "Keep the current time"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_answer__write_uid
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__write_uid
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hit__write_uid
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hours__write_uid
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_question__write_uid
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__write_uid
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_answer__write_date
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__write_date
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hit__write_date
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hours__write_date
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_question__write_date
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__write_date
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_form
+msgid "Leave this empty"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_question__question_type__text
+msgid "Long text"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_time
+msgid "Look at the next one"
+msgstr ""
+
+#. module: om_appointment
+#: model:res.groups,name:om_appointment.group_appointment_manager
+msgid "Manager"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__event_id
+msgid "Meeting"
+msgstr ""
+
+#. module: om_appointment
+#: model:om.appointment.type,name:om_appointment.type_room
+msgid "Meeting Room"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__message_has_error
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__message_has_error
+msgid "Message Delivery error"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__message_ids
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__message_ids
+msgid "Messages"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__min_notice
+msgid "Minimum Notice"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_hours__weekday__0
+msgid "Monday"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__max_per_day
+msgid "Most Bookings per Day"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__max_seats
+msgid "Most People per Booking"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking
+msgid "Move"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_move
+msgid "Move My Appointment Here"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_search
+msgid "My Bookings"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__name
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__name
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking
+msgid "Name"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,subject:om_appointment.mail_template_moved
+msgid "New time: {{ object._get_customer_title() }}"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__activity_calendar_event_id
+msgid "Next Activity Calendar Event"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__activity_summary
+msgid "Next Activity Summary"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__activity_type_id
+msgid "Next Activity Type"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_time
+msgid "Next month"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.actions.act_window,help:om_appointment.action_om_appointment_booking
+msgid "No booking yet"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_time
+msgid "No free time this month."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_booking__state__no_show
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_form
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_list
+msgid "No-Show"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_search
+msgid "Not Cancelled"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.actions.act_window,help:om_appointment.action_om_appointment_booking_request
+msgid "Nothing to confirm"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type
+msgid "Now on"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__message_needaction_counter
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__message_needaction_counter
+msgid "Number of Actions"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__message_has_error_counter
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__message_has_error_counter
+msgid "Number of errors"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_booking__message_needaction_counter
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_booking__message_has_error_counter
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__is_listed
+msgid "Off: only those who have the link of the page find it."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "On the booking page"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_question__question_type__select
+msgid "One choice"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "One choice per line"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_question__choices
+msgid "One choice per line."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_type__location_type__online
+msgid "Online"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.res_config_settings_view_form
+msgid ""
+"Online bookings accepted in one hour from the same network address (0: no "
+"limit)"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_res_config_settings__om_appointment_max_per_hour
+msgid ""
+"Online bookings accepted in one hour from the same network address. 0: no "
+"limit."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.res_config_settings_view_form
+msgid ""
+"Online bookings still to come that one email address can have (0: no limit)"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_res_config_settings__om_appointment_max_per_email
+msgid ""
+"Online bookings still to come that one email address can have. 0: no limit."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_search
+msgid "Open"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__is_published
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_kanban
+msgid "Open for Booking"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.calendar_event_view_form
+msgid "Open the Booking"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_kanban
+msgid "Open the Page"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__hour_ids
+msgid "Opening Hours"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "Other"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_search
+msgid "Over, Not Marked"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__slug
+msgid "Page Address"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.portal_my_appointments
+msgid "Past and cancelled"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__embed_code
+msgid "Paste it in the page of any website."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "Paste this code in the page of any website."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__seats
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__user_ids
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_type__book_with__user
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_list
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_time
+msgid "People"
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_booking.py:0
+msgid "People: %s"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__phone
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_form
+msgid "Phone"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__phone_required
+msgid "Phone Number Needed"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_question__placeholder
+msgid "Placeholder"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:om.appointment.type,confirmation_message:om_appointment.type_consultation
+msgid "Please test your camera and microphone before the call."
+msgstr ""
+
+#. module: om_appointment
+#: model:om.appointment.type,name:om_appointment.type_class
+msgid "Pottery Class"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_time
+msgid "Previous month"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.res_config_settings_view_form
+msgid "Protection of the Booking Page"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__closed_on_holidays
+msgid ""
+"Public holidays are the time off of the working schedule without a person or"
+" resource."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_answer__name
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_question__name
+msgid "Question"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_answer__question_id
+msgid "Question Asked"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__question_ids
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "Questions"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking
+msgid "Reason (optional)"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__user_id
+msgid ""
+"Receives the bookings of rooms and other resources, and the requests to "
+"confirm."
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,subject:om_appointment.mail_template_reminder
+msgid "Reminder: {{ object.event_id.name }}"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__alarm_ids
+msgid "Reminders"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.ui.menu,name:om_appointment.menu_om_appointment_report
+msgid "Reporting"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,subject:om_appointment.mail_template_request
+msgid "Request received: {{ object._get_customer_title() }}"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.actions.act_window,help:om_appointment.action_om_appointment_booking_request
+msgid ""
+"Requests wait here when the appointment type is set to Confirm by Hand."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_question__required
+msgid "Required"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_agenda__resource_id
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__resource_id
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__resource_id
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_search
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_resource_view_form
+msgid "Resource"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.actions.act_window,name:om_appointment.action_om_appointment_resource
+#: model:ir.model,name:om_appointment.model_resource_resource
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__resource_ids
+#: model:ir.ui.menu,name:om_appointment.menu_om_appointment_resources
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_resource_view_list
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_resource_view_search
+msgid "Resources"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__user_id
+msgid "Responsible"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__activity_user_id
+msgid "Responsible User"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_agenda__revision
+msgid "Revision"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_type__book_with__resource
+msgid "Rooms and other resources"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__message_has_sms_error
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__message_has_sms_error
+msgid "SMS Delivery error"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_hours__weekday__5
+msgid "Saturday"
+msgstr ""
+
+#. module: om_appointment
+#: model:om.appointment.resource,description:om_appointment.resource_room_1
+msgid "Second floor, screen and whiteboard"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.portal_my_home_appointment
+msgid "See, move or cancel your appointments"
+msgstr ""
+
+#. module: om_appointment
+#: model:res.groups,comment:om_appointment.group_appointment_user
+msgid ""
+"Sees and manages their own bookings and those of the rooms and other "
+"resources."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_form
+msgid "Send the Request"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,description:om_appointment.mail_template_reminder
+msgid ""
+"Sent to the customer before the appointment, when it is the template of a "
+"reminder"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,description:om_appointment.mail_template_moved
+msgid ""
+"Sent to the customer when the appointment has another time or another person"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,description:om_appointment.mail_template_cancelled
+msgid ""
+"Sent to the customer when the appointment is cancelled or the request is "
+"refused"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,description:om_appointment.mail_template_confirmed
+msgid ""
+"Sent to the customer when the appointment is confirmed, with the calendar "
+"file"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,description:om_appointment.mail_template_request
+msgid "Sent to the customer when the appointment waits for the team"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,description:om_appointment.mail_template_staff
+msgid ""
+"Sent to the person booked, or to the responsible of the appointment type"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_question__sequence
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__sequence
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__sequence
+msgid "Sequence"
+msgstr ""
+
+#. module: om_appointment
+#: model:res.groups,comment:om_appointment.group_appointment_manager
+msgid ""
+"Sets up the appointment types and resources, and manages every booking."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.actions.act_window,name:om_appointment.action_om_appointment_settings
+#: model:ir.ui.menu,name:om_appointment.menu_om_appointment_settings
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_kanban
+msgid "Settings"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__share_slots
+msgid "Several Bookings at the Same Time"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_question__question_type__checkbox
+msgid "Several choices"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "Share"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.actions.act_window,help:om_appointment.action_om_appointment_booking
+msgid ""
+"Share the link of an appointment type, or add a booking taken by phone."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_question__question_type__char
+msgid "Short text"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__confirmation_message
+msgid ""
+"Shown after the booking and in the confirmation email: what to bring, how to"
+" get there..."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__description
+msgid "Shown on the booking page."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_resource__description
+msgid "Shown to the customer who chooses."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__start
+msgid "Start"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__state
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_search
+msgid "Status"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_booking__activity_state
+msgid ""
+"Status based on activities\n"
+"Overdue: Due date is already passed\n"
+"Today: Activity date is today\n"
+"Planned: Future activities."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__stop
+msgid "Stop"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_hours__weekday__6
+msgid "Sunday"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__is_exclusive
+msgid "Takes the Whole Resource"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:om.appointment.type,description:om_appointment.type_consultation
+msgid ""
+"Tell us about your project and get a first answer to your questions. Free of"
+" charge."
+msgstr ""
+
+#. module: om_appointment
+#: model:om.appointment.question,name:om_appointment.question_details
+msgid "Tell us more"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "Texts"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.constraint,message:om_appointment.constraint_om_appointment_resource_capacity_positive
+msgid "The capacity must be at least one."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_booking__cancelled_by__customer
+msgid "The customer"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_type__assign_method__choose
+msgid "The customer chooses"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_form
+msgid "The customer gets an email. Cancel this booking?"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.constraint,message:om_appointment.constraint_om_appointment_booking_access_token_unique
+msgid "The customer link must be unique."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.constraint,message:om_appointment.constraint_om_appointment_type_duration_valid
+msgid "The duration must be between 5 minutes and 24 hours."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__slug
+msgid "The last part of the address of the booking page."
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_booking.py:0
+msgid "The meeting of a booking is set by the booking itself."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_type__availability__hours
+msgid "The opening hours below"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.constraint,message:om_appointment.constraint_om_appointment_hours_hours_valid
+msgid "The opening hours go from 0:00 to 24:00, and the end is not the start."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_type__availability__both
+msgid "The opening hours, inside the working schedule"
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_type.py:0
+msgid ""
+"The page address can only have small letters, digits and dashes, and cannot "
+"be a reserved word."
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/controllers/main.py:0
+msgid "The page was open for too long. Please confirm again."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__notify_staff
+msgid "The person booked, or the responsible for a resource."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_booking__cancelled_by__team
+msgid "The team"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.constraint,message:om_appointment.constraint_om_appointment_type_step_valid
+msgid "The time between two starts must be between 5 minutes and one day."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking_status
+msgid "The time is held for you. You get an email as soon as it is confirmed."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_booking__tz
+msgid "The time zone in which the customer reads the time."
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_type.py:0
+msgid "The video link must start with https://"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_type__availability__schedule
+msgid "The working schedule of each one"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_time
+msgid "There is no free time at the moment."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_list
+msgid "There is nothing to book online at the moment."
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_question.py:0
+msgid "This answer is needed."
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_booking.py:0
+msgid "This appointment can no longer be cancelled online. Please contact us."
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_booking.py:0
+msgid "This appointment can no longer be moved online. Please contact us."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking_status
+msgid "This appointment is over"
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_type.py:0
+msgid "This appointment type has bookings. Archive it instead."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_resource__tz
+msgid ""
+"This field is used in order to define in which timezone the resources will "
+"work."
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/controllers/main.py:0
+msgid "This phone number is not valid."
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/models/om_appointment_resource.py:0
+msgid "This resource has bookings. Archive it instead."
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/controllers/main.py:0
+msgid "This time cannot be booked. Please choose another one."
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/controllers/main.py:0
+#: code:addons/om_appointment/models/om_appointment_type.py:0
+msgid "This time is no longer free. Please choose another one."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_hours__weekday__3
+msgid "Thursday"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__tz
+msgid "Time Zone"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__tz
+msgid ""
+"Time zone of the opening hours, and of the page for an appointment at an "
+"address."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_time
+msgid "Times are in"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__tz
+msgid "Timezone"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hours__hour_to
+msgid "To"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_search
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "To Come"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.actions.act_window,name:om_appointment.action_om_appointment_booking_request
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__request_count
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_booking__state__request
+#: model:ir.ui.menu,name:om_appointment.menu_om_appointment_booking_request
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_search
+msgid "To Confirm"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking
+msgid "To change this appointment, please contact us."
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/controllers/main.py:0
+msgid ""
+"Too many bookings were sent from your network. Please try again later, or "
+"contact us."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_hours__weekday__1
+msgid "Tuesday"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_hours__type_id
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_question__type_id
+msgid "Type"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_booking__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__change_limit
+msgid "Until"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_agenda__user_id
+#: model:res.groups,name:om_appointment.group_appointment_user
+msgid "User"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__video_url
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__video_url
+msgid "Video Link"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking
+msgid "We call you on"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking_status
+msgid "We have received your request"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__website_message_ids
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__website_message_ids
+msgid "Website Messages"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_booking__website_message_ids
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__website_message_ids
+msgid "Website communication history"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields.selection,name:om_appointment.selection__om_appointment_hours__weekday__2
+msgid "Wednesday"
+msgstr ""
+
+#. module: om_appointment
+#: model:om.appointment.question,name:om_appointment.question_topic
+msgid "What is it about?"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_resource_view_form
+msgid ""
+"What the customer reads when choosing: projector, window side, floor..."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking
+msgid "When"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_type__location_type
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking
+msgid "Where"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_who
+msgid "Which one?"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_booking__user_id
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_booking_view_search
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking
+msgid "With"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_who
+msgid "With whom?"
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,field_description:om_appointment.field_om_appointment_resource__resource_calendar_id
+msgid "Working Hours"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking
+msgid "Yes, Cancel It"
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/controllers/main.py:0
+msgid ""
+"You already have several appointments to come. Move or cancel one of them, "
+"or contact us."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.portal_my_appointments
+msgid "You have no appointment to come."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_booking_status
+msgid "Your appointment is confirmed"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_form
+msgid "Your name *"
+msgstr ""
+
+#. module: om_appointment
+#. odoo-python
+#: code:addons/om_appointment/controllers/main.py:0
+msgid "Your name is needed."
+msgstr ""
+
+#. module: om_appointment
+#: model:ir.model.fields,help:om_appointment.field_om_appointment_type__video_url
+msgid "Your own meeting link. Empty: a video call of Odoo Discuss."
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_time
+msgid "Your time zone"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "before"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "e.g. First Consultation"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_resource_view_form
+msgid "e.g. Meeting Room 1"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "e.g. What would you like to talk about?"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_form
+msgid "minutes"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_slot
+#: model_terms:ir.ui.view,arch_db:om_appointment.page_type_who
+msgid "people"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_kanban
+msgid "to come"
+msgstr ""
+
+#. module: om_appointment
+#: model_terms:ir.ui.view,arch_db:om_appointment.om_appointment_type_view_kanban
+msgid "to confirm"
+msgstr ""
+
+#. module: om_appointment
+#: model:mail.template,subject:om_appointment.mail_template_staff
+msgid ""
+"{{ {'moved': 'Appointment moved', 'cancelled': 'Appointment "
+"cancelled'}.get(ctx.get('om_appointment_notice')) or (object.state == "
+"'request' and 'Appointment to confirm') or 'New appointment' }}: {{ "
+"object.contact_name }}"
+msgstr ""

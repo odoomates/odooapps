@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <record id="mail_template_confirmed" model="mail.template">
+            <field name="name">Appointment: Confirmed</field>
+            <field name="model_id" ref="om_appointment.model_om_appointment_booking"/>
+            <field name="subject">Confirmed: {{ object._get_customer_title() }}</field>
+            <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="email_to">{{ object._get_customer_email() }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="lang">{{ object.lang }}</field>
+            <field name="description">Sent to the customer when the appointment is confirmed, with the calendar file</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
+            <field name="body_html" type="html">
+<div style="font-size: 13px;">
+    <p>Hello <t t-out="object.contact_name or ''">Anna Smith</t>,</p>
+    <p>Your appointment <strong t-out="object.type_id.name or ''">Consultation</strong> is confirmed.</p>
+    <table style="border-collapse: collapse; margin: 16px 0;">
+        <tr><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">When</td>
+            <td style="padding: 4px 0;"><strong t-out="object._appointment_when()">Monday, 12 January 2026, 10:00 - 11:00 (Europe/Paris)</strong></td></tr>
+        <tr t-if="object._get_booked()"><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">With</td>
+            <td style="padding: 4px 0;" t-out="object._get_booked().name or ''">Marc Demo</td></tr>
+        <tr t-if="object.seats &gt; 1"><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">People</td>
+            <td style="padding: 4px 0;" t-out="object.seats">2</td></tr>
+        <tr><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">Where</td>
+            <td style="padding: 4px 0;">
+                <a t-if="object.video_url and object.state != 'cancelled'" t-att-href="object.video_url" style="color: #714B67;">Join the video call</a>
+                <t t-else="" t-out="object.type_id._get_place()">Online</t>
+            </td></tr>
+    </table>
+    <div t-if="object.type_id._get_confirmation_message()" t-out="object.type_id._get_confirmation_message()"/>
+    <div style="margin: 24px 0;">
+        <a t-att-href="object.customer_url" style="background-color: #714B67; padding: 8px 16px; text-decoration: none; color: #FFFFFF; border-radius: 5px;">View, Move or Cancel</a>
+    </div>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <record id="mail_template_request" model="mail.template">
+            <field name="name">Appointment: Request Received</field>
+            <field name="model_id" ref="om_appointment.model_om_appointment_booking"/>
+            <field name="subject">Request received: {{ object._get_customer_title() }}</field>
+            <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="email_to">{{ object._get_customer_email() }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="lang">{{ object.lang }}</field>
+            <field name="description">Sent to the customer when the appointment waits for the team</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
+            <field name="body_html" type="html">
+<div style="font-size: 13px;">
+    <p>Hello <t t-out="object.contact_name or ''">Anna Smith</t>,</p>
+    <p>We have received your request for <strong t-out="object.type_id.name or ''">Consultation</strong>. The time is held for you, and you get another email when it is confirmed.</p>
+    <table style="border-collapse: collapse; margin: 16px 0;">
+        <tr><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">When</td>
+            <td style="padding: 4px 0;"><strong t-out="object._appointment_when()">Monday, 12 January 2026, 10:00 - 11:00 (Europe/Paris)</strong></td></tr>
+        <tr t-if="object._get_booked()"><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">With</td>
+            <td style="padding: 4px 0;" t-out="object._get_booked().name or ''">Marc Demo</td></tr>
+        <tr t-if="object.seats &gt; 1"><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">People</td>
+            <td style="padding: 4px 0;" t-out="object.seats">2</td></tr>
+        <tr><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">Where</td>
+            <td style="padding: 4px 0;">
+                <a t-if="object.video_url and object.state != 'cancelled'" t-att-href="object.video_url" style="color: #714B67;">Join the video call</a>
+                <t t-else="" t-out="object.type_id._get_place()">Online</t>
+            </td></tr>
+    </table>
+    <div style="margin: 24px 0;">
+        <a t-att-href="object.customer_url" style="background-color: #714B67; padding: 8px 16px; text-decoration: none; color: #FFFFFF; border-radius: 5px;">View My Request</a>
+    </div>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <record id="mail_template_moved" model="mail.template">
+            <field name="name">Appointment: Moved</field>
+            <field name="model_id" ref="om_appointment.model_om_appointment_booking"/>
+            <field name="subject">New time: {{ object._get_customer_title() }}</field>
+            <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="email_to">{{ object._get_customer_email() }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="lang">{{ object.lang }}</field>
+            <field name="description">Sent to the customer when the appointment has another time or another person</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
+            <field name="body_html" type="html">
+<div style="font-size: 13px;">
+    <p>Hello <t t-out="object.contact_name or ''">Anna Smith</t>,</p>
+    <p>Your appointment <strong t-out="object.type_id.name or ''">Consultation</strong> has changed. This is how it is now:</p>
+    <table style="border-collapse: collapse; margin: 16px 0;">
+        <tr><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">When</td>
+            <td style="padding: 4px 0;"><strong t-out="object._appointment_when()">Monday, 12 January 2026, 10:00 - 11:00 (Europe/Paris)</strong></td></tr>
+        <tr t-if="object._get_booked()"><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">With</td>
+            <td style="padding: 4px 0;" t-out="object._get_booked().name or ''">Marc Demo</td></tr>
+        <tr t-if="object.seats &gt; 1"><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">People</td>
+            <td style="padding: 4px 0;" t-out="object.seats">2</td></tr>
+        <tr><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">Where</td>
+            <td style="padding: 4px 0;">
+                <a t-if="object.video_url and object.state != 'cancelled'" t-att-href="object.video_url" style="color: #714B67;">Join the video call</a>
+                <t t-else="" t-out="object.type_id._get_place()">Online</t>
+            </td></tr>
+    </table>
+    <div style="margin: 24px 0;">
+        <a t-att-href="object.customer_url" style="background-color: #714B67; padding: 8px 16px; text-decoration: none; color: #FFFFFF; border-radius: 5px;">View, Move or Cancel</a>
+    </div>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <record id="mail_template_cancelled" model="mail.template">
+            <field name="name">Appointment: Cancelled</field>
+            <field name="model_id" ref="om_appointment.model_om_appointment_booking"/>
+            <field name="subject">Cancelled: {{ object._get_customer_title() }}</field>
+            <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="email_to">{{ object._get_customer_email() }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="lang">{{ object.lang }}</field>
+            <field name="description">Sent to the customer when the appointment is cancelled or the request is refused</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
+            <field name="body_html" type="html">
+<div style="font-size: 13px;">
+    <p>Hello <t t-out="object.contact_name or ''">Anna Smith</t>,</p>
+    <p t-if="ctx.get('om_appointment_refused')">We are sorry, we cannot confirm this appointment: <strong t-out="object.type_id.name or ''">Consultation</strong>.</p>
+    <p t-else="">Your appointment <strong t-out="object.type_id.name or ''">Consultation</strong> is cancelled.</p>
+    <table style="border-collapse: collapse; margin: 16px 0;">
+        <tr><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">When</td>
+            <td style="padding: 4px 0;"><strong t-out="object._appointment_when()">Monday, 12 January 2026, 10:00 - 11:00 (Europe/Paris)</strong></td></tr>
+        <tr t-if="object._get_booked()"><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">With</td>
+            <td style="padding: 4px 0;" t-out="object._get_booked().name or ''">Marc Demo</td></tr>
+        <tr t-if="object.seats &gt; 1"><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">People</td>
+            <td style="padding: 4px 0;" t-out="object.seats">2</td></tr>
+        <tr><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">Where</td>
+            <td style="padding: 4px 0;">
+                <a t-if="object.video_url and object.state != 'cancelled'" t-att-href="object.video_url" style="color: #714B67;">Join the video call</a>
+                <t t-else="" t-out="object.type_id._get_place()">Online</t>
+            </td></tr>
+    </table>
+    <div style="margin: 24px 0;">
+        <a t-att-href="object.customer_url" style="background-color: #714B67; padding: 8px 16px; text-decoration: none; color: #FFFFFF; border-radius: 5px;">Book Another Time</a>
+    </div>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <record id="mail_template_staff" model="mail.template">
+            <field name="name">Appointment: Email to the Team</field>
+            <field name="model_id" ref="om_appointment.model_om_appointment_booking"/>
+            <field name="subject">{{ {'moved': 'Appointment moved', 'cancelled': 'Appointment cancelled'}.get(ctx.get('om_appointment_notice')) or (object.state == 'request' and 'Appointment to confirm') or 'New appointment' }}: {{ object.contact_name }}</field>
+            <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="email_to">{{ (object.user_id or object.type_id.user_id).email_formatted }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="lang">{{ (object.user_id or object.type_id.user_id).lang }}</field>
+            <field name="description">Sent to the person booked, or to the responsible of the appointment type</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
+            <field name="body_html" type="html">
+<div style="font-size: 13px;">
+    <p t-if="ctx.get('om_appointment_notice') == 'moved'">This appointment has a new time.</p>
+    <p t-elif="ctx.get('om_appointment_notice') == 'cancelled'">This appointment is cancelled.<t t-if="object.cancel_reason"> Reason given: <t t-out="object.cancel_reason"/></t></p>
+    <p t-elif="object.state == 'request'">A customer asks for this appointment. Accept it, or cancel it to free the time.</p>
+    <p t-else="">You have a new appointment.</p>
+    <p><strong t-out="object.type_id.name or ''">Consultation</strong></p>
+    <table style="border-collapse: collapse; margin: 16px 0;">
+        <tr><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">When</td>
+            <td style="padding: 4px 0;"><strong t-out="object._appointment_when(ctx.get('om_appointment_user'))">Monday, 12 January 2026, 10:00 - 11:00 (Europe/Paris)</strong></td></tr>
+        <tr t-if="object._get_booked()"><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">With</td>
+            <td style="padding: 4px 0;" t-out="object._get_booked().name or ''">Marc Demo</td></tr>
+        <tr t-if="object.seats &gt; 1"><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">People</td>
+            <td style="padding: 4px 0;" t-out="object.seats">2</td></tr>
+        <tr><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">Where</td>
+            <td style="padding: 4px 0;">
+                <a t-if="object.video_url and object.state != 'cancelled'" t-att-href="object.video_url" style="color: #714B67;">Join the video call</a>
+                <t t-else="" t-out="object.type_id._get_place()">Online</t>
+            </td></tr>
+        <tr><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">Customer</td>
+            <td style="padding: 4px 0;"><t t-out="object.contact_name or ''">Anna Smith</t><br/><t t-out="object.email or ''">anna@example.com</t><br/><t t-out="object.phone or ''">+1 555 0100</t></td></tr>
+        <t t-foreach="object.answer_ids" t-as="answer">
+            <tr><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;" t-out="answer.name">Question</td>
+                <td style="padding: 4px 0;" t-out="answer.value or ''">Answer</td></tr>
+        </t>
+    </table>
+    <div style="margin: 24px 0;">
+        <a t-attf-href="{{ object.get_base_url() }}/odoo/om.appointment.booking/{{ object.id }}" style="background-color: #714B67; padding: 8px 16px; text-decoration: none; color: #FFFFFF; border-radius: 5px;">Open the Booking</a>
+    </div>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <record id="mail_template_reminder" model="mail.template">
+            <field name="name">Appointment: Reminder</field>
+            <field name="model_id" ref="calendar.model_calendar_attendee"/>
+            <field name="subject">Reminder: {{ object.event_id.name }}</field>
+            <field name="email_from">{{ (object.event_id.user_id.email_formatted or user.email_formatted or '') }}</field>
+            <field name="use_default_to" eval="True"/>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="description">Sent to the customer before the appointment, when it is the template of a reminder</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
+            <field name="body_html" type="html">
+<div style="font-size: 13px;">
+    <t t-set="booking" t-value="object.event_id.sudo().om_appointment_booking_ids[:1]"/>
+    <p>Hello <t t-out="object.common_name or ''">Anna Smith</t>,</p>
+    <p>This is a reminder of your appointment <strong t-out="booking.type_id.name or object.event_id.name or ''">Consultation</strong>.</p>
+    <t t-if="booking">
+    <table style="border-collapse: collapse; margin: 16px 0;">
+        <tr><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">When</td>
+            <td style="padding: 4px 0;"><strong t-out="booking._appointment_when()">Monday, 12 January 2026, 10:00 - 11:00 (Europe/Paris)</strong></td></tr>
+        <tr t-if="booking._get_booked()"><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">With</td>
+            <td style="padding: 4px 0;" t-out="booking._get_booked().name or ''">Marc Demo</td></tr>
+        <tr t-if="booking.seats &gt; 1"><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">People</td>
+            <td style="padding: 4px 0;" t-out="booking.seats">2</td></tr>
+        <tr><td style="padding: 4px 16px 4px 0; color: #6B7280; vertical-align: top;">Where</td>
+            <td style="padding: 4px 0;">
+                <a t-if="booking.video_url and booking.state != 'cancelled'" t-att-href="booking.video_url" style="color: #714B67;">Join the video call</a>
+                <t t-else="" t-out="booking.type_id._get_place()">Online</t>
+            </td></tr>
+    </table>
+    <div style="margin: 24px 0;">
+        <a t-att-href="booking.customer_url" style="background-color: #714B67; padding: 8px 16px; text-decoration: none; color: #FFFFFF; border-radius: 5px;">View, Move or Cancel</a>
+    </div>
+    </t>
+    <p t-else=""><strong t-out="object.event_id.get_display_time_tz(tz=object.partner_id.tz) or ''">12 January 2026 at 10:00</strong></p>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+    </data>
+</odoo>
