@@ -1,5 +1,8 @@
-from odoo.tests import tagged
+import importlib.util
+from pathlib import Path
+
 from odoo.exceptions import ValidationError
+from odoo.tests import tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -55,6 +58,53 @@ class TestBalanceSheet(AccountTestInvoicingCommon):
     # -------------------------------------------------------------------------
     # It balances
     # -------------------------------------------------------------------------
+
+    def test_other_expenses_are_in_the_profit_and_loss(self):
+        """ The profit of the Profit and Loss is the one of the Balance Sheet """
+        other = self.env['account.account'].create({
+            'code': 'OTHEXP', 'name': 'Loss on Disposal', 'account_type': 'expense_other',
+        })
+        self.env['account.move'].create({
+            'journal_id': self.company_data['default_journal_misc'].id,
+            'date': '2025-06-01',
+            'line_ids': [
+                (0, 0, {'name': 'loss', 'balance': 300.0, 'account_id': other.id}),
+                (0, 0, {'name': 'loss', 'balance': -300.0,
+                        'account_id': self.company_data['default_account_assets'].id}),
+            ],
+        }).action_post()
+        profit_and_loss = self.env.ref('accounting_pdf_reports.account_financial_report_profitandloss0')
+        balances = self.env['report.accounting_pdf_reports.report_financial'].with_context(
+            date_from='2025-01-01', date_to='2025-12-31', state='posted', strict_range=True,
+            company_id=self.env.company.id,
+        )._compute_report_balance(profit_and_loss)
+        self.assertAlmostEqual(balances[profit_and_loss.id]['balance'], 300.0)
+
+    def test_migration_adds_the_other_expenses_type(self):
+        """ To the sections of the customer adding up the expenses, not to a report that counts it already """
+        account = self.env['account.account'].create({
+            'code': 'OTHEXP', 'name': 'Loss on Disposal', 'account_type': 'expense_other',
+        })
+        Report = self.env['account.financial.report']
+        expenses = self.env.ref('accounting_pdf_reports.data_account_type_expenses')
+        other = self.env.ref('accounting_pdf_reports.data_account_type_other_expenses')
+
+        def section(name):
+            root = Report.create({'name': name, 'type': 'sum'})
+            return Report.create({'name': name, 'type': 'account_type', 'parent_id': root.id,
+                                  'account_type_ids': [(6, 0, expenses.ids)]})
+
+        own, counted = section('Own'), section('Counted')
+        Report.create({'name': 'Listed', 'type': 'accounts', 'parent_id': counted.parent_id.id,
+                       'account_ids': [(6, 0, account.ids)]})
+        path = Path(__file__).parent.parent / 'migrations' / '1.3.15' / 'post-migrate.py'
+        spec = importlib.util.spec_from_file_location('accounting_pdf_reports_post_migrate', path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for _run in range(2):  # idempotent
+            module.migrate(self.env.cr, '1.3.14')
+            self.assertEqual(own.account_type_ids, expenses | other)
+            self.assertEqual(counted.account_type_ids, expenses)
 
     def test_balance_sheet_balances_with_current_year_earnings_postings(self):
         self.init_invoice('out_invoice', amounts=[1000.0], invoice_date='2025-06-01', taxes=[], post=True)
