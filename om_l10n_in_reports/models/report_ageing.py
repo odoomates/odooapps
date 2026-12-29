@@ -123,7 +123,7 @@ class OmL10nInAgeing(models.AbstractModel):
     @api.model
     def _in_trade_accounts(self, mapping):
         """{account: category} of the accounts whose rule is a trade receivable (payable) category."""
-        accounts = self.env['account.account'].search([
+        accounts = self.env['account.account']._get_report_accounts([
             ('company_ids', 'in', self._odr_company_ids()),
             ('account_type', 'not in', ('income', 'income_other', 'expense', 'expense_other', 'expense_depreciation',
                                         'expense_direct_cost', 'equity_unaffected', 'off_balance')),

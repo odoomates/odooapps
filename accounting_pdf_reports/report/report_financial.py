@@ -114,7 +114,7 @@ class ReportFinancial(models.AbstractModel):
                         res[report.id][field] += value.get(field)
             elif report.type == 'account_type':
                 # it's the sum the leaf accounts with such an account type
-                accounts = self.env['account.account'].search(
+                accounts = self.env['account.account']._get_report_accounts(
                     [('account_type', 'in', report.account_type_ids.mapped('type'))])
 
                 res[report.id]['account'] = self._compute_account_balance(accounts)
