@@ -7,18 +7,23 @@
         <field name="arch" type="xml">
             <form string="Asset">
                 <header>
-                    <button name="validate" states="draft" string="Confirm" type="object" class="oe_highlight"/>
+                    <button name="validate" states="draft" string="Confirm" type="object" class="oe_highlight"
+                            groups="account.group_account_manager"/>
                     <button type="object" name="compute_depreciation_board" string="Compute Depreciation"
-                            states="draft"/>
+                            states="draft"
+                            groups="account.group_account_manager"/>
                     <button type="object" name="compute_depreciation_board" string="Compute Depreciation"
                             states="open" groups="account.group_account_manager"
                             confirm="The depreciation entries not posted yet are computed again from the method of the asset; the posted ones stay as they are. Continue?"/>
                     <button name="%(action_asset_sell)d" type="action" string="Sell or Dispose"
                             attrs="{'invisible': ['|', ('state', 'not in', ('open', 'paused', 'close')), ('disposal_date', '!=', False)]}"
-                            class="oe_highlight"/>
+                            class="oe_highlight"
+                            groups="account.group_account_manager"/>
                     <button name="set_to_draft" string="Set to Draft" type="object"
-                            attrs="{'invisible': ['|', ('entry_count', '!=', 0), ('state', '!=', 'open')]}"/>
-                    <button name="%(action_asset_modify)d" states="open" string="Modify Depreciation" type="action"/>
+                            attrs="{'invisible': ['|', ('entry_count', '!=', 0), ('state', '!=', 'open')]}"
+                            groups="account.group_account_manager"/>
+                    <button name="%(action_asset_modify)d" states="open" string="Modify Depreciation" type="action"
+                            groups="account.group_account_manager"/>
                     <button name="%(action_asset_pause)d" string="Resume Depreciation" type="action" class="btn-primary"
                             states="paused" groups="account.group_account_manager"/>
                     <button name="%(action_asset_pause)d" string="Pause" type="action"
@@ -94,7 +99,8 @@
                             <field name="partner_id" string="Vendor" widget="res_partner_many2one"
                                    context="{'res_partner_search_mode': 'supplier'}"/>
                             <field name="invoice_id" string="Invoice" options="{'no_create': True}"/>
-                            <field name="analytic_distribution" widget="analytic_distribution"/>
+                            <field name="analytic_distribution" widget="analytic_distribution"
+                                   groups="analytic.group_analytic_accounting"/>
 <!--                            <field name="analytic_tag_ids"-->
 <!--                                   groups="analytic.group_analytic_accounting" widget="many2many_tags"/>-->
                         </group>
