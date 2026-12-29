@@ -46,7 +46,6 @@ on Enterprise.
 |---|---|
 | `om_approval` | Approval flows for any app: a button waits for its approval before it runs |
 | `om_automation_studio` | Workflows designed as a flowchart, without code |
-| `om_sign`, `om_sign_print_template` | PDF files sent for electronic signature |
 | `om_print_template`, `om_print_template_document` | Certificates and letters printed from any record, with a verification QR code |
 | `om_document` | Expiring documents on any record, with reminders and renewals |
 | `om_file_layout` | CSV, fixed width or Excel files designed and exported from the Action menu |

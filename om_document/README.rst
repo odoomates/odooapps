@@ -71,8 +71,8 @@ Actions
 Workflow actions per folder (and tags or a filter): move the documents, add or
 remove tags, set the owner or the contact, schedule an activity, archive them,
 and create a record of any model from each document, its file attached and,
-optionally, put in a field of the record. The bridges add more: vendor bills,
-invoices, signature requests.
+optionally, put in a field of the record. The bridges add more: vendor bills
+and invoices.
 
 Expiring documents
 ==================
@@ -129,8 +129,6 @@ Bridges
 
 * Documents - Accounting: bills, invoices and credit notes from documents, and
   the files of the invoices in an Accounting folder.
-* Documents - Sign: signature requests from PDF documents, the signed PDF saved
-  back as a new version.
 * Documents - Project: a folder per project with the files of its tasks,
   shared with the customer of the project.
 * Documents - Product: a folder per product with its sheets and manuals.
