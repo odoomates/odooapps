@@ -1,5 +1,8 @@
-from odoo import _, api, models, fields
+from ast import literal_eval
+
+from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
+from odoo.fields import Domain
 
 
 class AccountFinancialReport(models.Model):
@@ -33,7 +36,7 @@ class AccountFinancialReport(models.Model):
     type = fields.Selection([
         ('sum', 'View'),
         ('accounts', 'Accounts'),
-        ('account_type', 'Account Type'),
+        ('account_type', 'Accounts Filter'),
         ('account_report', 'Report Value'),
         ('earnings', 'Unallocated Earnings'),
         ], 'Type', default='sum')
@@ -46,15 +49,12 @@ class AccountFinancialReport(models.Model):
              "unaffected earnings account, which start again at zero every fiscal year.")
     account_ids = fields.Many2many(
         'account.account', 'account_account_financial_report',
-        'report_line_id', 'account_id', 'Accounts'
+        'report_line_id', 'account_id', 'Accounts', context={'active_test': False}
     )
     account_report_id = fields.Many2one('account.financial.report', 'Report Value')
-    # TODO in 21.0: replace by a domain on account.account, with a migration of the sections, and remove
-    # account.account.type
-    account_type_ids = fields.Many2many(
-        'account.account.type', 'account_account_financial_report_type',
-        'report_id', 'account_type_id', 'Account Types'
-    )
+    account_domain = fields.Char(
+        string='Accounts Filter',
+        help="The accounts this section adds up. An account created later that matches the filter is added up too.")
     report_domain = fields.Char(string="Report Domain")
     sign = fields.Selection(
         [('-1', 'Reverse balance sign'), ('1', 'Preserve balance sign')], 'Sign on Reports',
@@ -83,11 +83,38 @@ class AccountFinancialReport(models.Model):
              "If you leave the automatic formatting, it will be computed based on the "
              "financial reports hierarchy (auto-computed field 'level').")
     children_ids = fields.One2many('account.financial.report', 'parent_id', string='Children')
+    check_missing_accounts = fields.Boolean(
+        string='Check for Missing Accounts',
+        help="Tell the accountants, on screen only, when accounts with a balance are in no section of this report. "
+             "For a report of income and expenses, only the income and expense accounts are checked.")
 
     @api.constrains('parent_id')
     def _check_parent_id(self):
         if self._has_cycle():
             raise ValidationError(_('A section of a financial report cannot be placed under itself or under one of its sub-sections.'))
+
+    @api.constrains('account_domain')
+    def _check_account_domain(self):
+        for report in self:
+            try:
+                self.env['account.account'].search(report._get_account_domain(), limit=1)
+            except Exception as error:
+                raise ValidationError(self.env._(
+                    'The filter of the accounts of the section "%(section)s" is not valid: %(error)s',
+                    section=report.name, error=error)) from error
+
+    def _get_account_domain(self):
+        """ :return: the domain of the accounts of a section filtering them; without a filter, none """
+        self.ensure_one()
+        return Domain(literal_eval(self.account_domain)) if self.account_domain else Domain.FALSE
+
+    def _get_filtered_accounts(self):
+        """ :return: the accounts the filter of the section selects """
+        return self.env['account.account']._get_report_accounts(self._get_account_domain())
+
+    def _filter_accounts(self, accounts):
+        """ :return: the accounts, among the ones given, that the filter of the section selects """
+        return accounts.filtered_domain(self._get_account_domain())
 
     def _get_amount_sources(self):
         """ The sections the amount of this one is computed from """
@@ -97,6 +124,53 @@ class AccountFinancialReport(models.Model):
         if self.type == 'account_report':
             return self.account_report_id
         return self.browse()
+
+    def _get_missing_accounts(self, accounts):
+        """ :return: the accounts, among the ones given, that this report should count and that none of the sections
+        its amount comes from does """
+        self.ensure_one()
+        sections = todo = self
+        while todo:
+            todo = todo[0]._get_amount_sources() - sections | todo[1:]
+            sections |= todo
+        listed = sections.filtered(lambda section: section.type == 'accounts').account_ids
+        filtered = sections.filtered(lambda section: section.type == 'account_type')
+        with_earnings = 'earnings' in sections.mapped('type')
+        # a report of income and expenses only, as the Profit and Loss, leaves the other accounts out on purpose
+        with_balances = with_earnings or any(
+            account.internal_group not in ('income', 'expense')
+            for account in listed | self.env['account.account'].union(*(
+                section._get_filtered_accounts() for section in filtered)))
+        expected = accounts.filtered(lambda account: (
+            account.account_type != 'off_balance'
+            and (with_balances or account.internal_group in ('income', 'expense'))
+            and not (with_earnings and not account.include_initial_balance)))
+        for section in filtered:
+            expected -= section._filter_accounts(expected)
+        return expected - listed
+
+    def _shows_missing_accounts(self):
+        """ Whether the user is told about the accounts missing in this report: the accountants, who can tell where
+        they belong """
+        return bool(self.check_missing_accounts) and (
+            self.env.user.has_group('account.group_account_user')
+            or self.env.user.has_group('account.group_account_manager'))
+
+    def _get_missing_accounts_notice(self, balances):
+        """ :param balances: {account id: balance} of the period of the report
+        :return: the message about the accounts with a balance that this report leaves out, or an empty string """
+        currency = self.env.company.currency_id
+        accounts = self.env['account.account'].with_context(active_test=False).browse(
+            [account_id for account_id, balance in balances.items() if not currency.is_zero(balance)])
+        missing = self._get_missing_accounts(accounts).sorted(lambda account: (account.code or '', account.id))
+        if not missing:
+            return ''
+        names = ', '.join(' '.join(filter(None, [account.code, account.name])) for account in missing[:5])
+        if len(missing) > 5:
+            names = self.env._('%(accounts)s and %(count)s more', accounts=names, count=len(missing) - 5)
+        return self.env._(
+            'Accounts with a balance are in no section of this report, its totals do not include them: '
+            '%(accounts)s. Add them to a section in the Financial Reports of the configuration.', accounts=names)
 
     @api.constrains('type', 'account_report_id', 'parent_id')
     def _check_amount_sources(self):

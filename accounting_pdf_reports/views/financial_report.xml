@@ -20,6 +20,7 @@
                             <field name="name"/>
                             <field name="parent_id"/>
                             <field name="sequence"/>
+                            <field name="check_missing_accounts" invisible="parent_id"/>
                             <field name="menu_id" invisible="not menu_id"/>
                             <field name="menu_action_id" invisible="1"/>
                         </group>
@@ -41,7 +42,8 @@
                                        invisible="type != 'account_report'"/>
                             </group>
                             <field name="account_ids" invisible="type != 'accounts'"/>
-                            <field name="account_type_ids" invisible="type != 'account_type'"/>
+                            <field name="account_domain" widget="domain" options="{'model': 'account.account', 'in_dialog': True}"
+                                   invisible="type != 'account_type'" required="type == 'account_type'"/>
                         </page>
                         <page string="Childrens">
                             <field name="children_ids" nolabel="1">
@@ -97,7 +99,7 @@
                 Create a financial report
             </p>
             <p>
-                A financial report, like the balance sheet or the profit and loss, is a tree of lines summing accounts, account types or other lines.
+                A financial report, like the balance sheet or the profit and loss, is a tree of lines summing accounts, filters of accounts or other lines.
             </p>
         </field>
     </record>
