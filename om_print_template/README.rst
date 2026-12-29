@@ -28,9 +28,6 @@ Features
   on the company letterhead of the document layout.
 * Users see the prints they made; the print administrators see and cancel all
   of them.
-* With Document Expiry installed, a template can file each print as a
-  document of the record, expiring after a number of days (Print Templates:
-  Documents, installed by itself).
 
 Configuration
 =============
