@@ -46,7 +46,7 @@ class AccountFinancialReport(models.Model):
              "unaffected earnings account, which start again at zero every fiscal year.")
     account_ids = fields.Many2many(
         'account.account', 'account_account_financial_report',
-        'report_line_id', 'account_id', 'Accounts'
+        'report_line_id', 'account_id', 'Accounts', context={'active_test': False}
     )
     account_report_id = fields.Many2one('account.financial.report', 'Report Value')
     account_type_ids = fields.Many2many(
