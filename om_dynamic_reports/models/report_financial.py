@@ -133,9 +133,10 @@ class OmDynamicReportFinancial(models.AbstractModel):
         # the values of the columns are those of the accounts of the statement only
         domain = super()._odr_horizontal_scope(options)
         sections = self._odr_root_report()._get_children_by_order()
-        account_ids = sections.filtered(lambda s: s.type == 'accounts').account_ids.ids
-        types = sections.filtered(lambda s: s.type == 'account_type').account_type_ids.mapped('type')
-        scope = ['|', ('account_id', 'in', account_ids), ('account_id.account_type', 'in', types)]
+        accounts = sections.filtered(lambda s: s.type == 'accounts').account_ids
+        for section in sections.filtered(lambda s: s.type == 'account_type'):
+            accounts |= section._get_filtered_accounts()
+        scope = [('account_id', 'in', accounts.ids)]
         if 'earnings' in sections.mapped('type'):
             scope = ['|', ('account_id.include_initial_balance', '=', False)] + scope
         return domain + scope
@@ -156,9 +157,8 @@ class OmDynamicReportFinancial(models.AbstractModel):
         if section.type == 'accounts':
             return set(section.account_ids.ids)
         if section.type == 'account_type':
-            types = set(section.account_type_ids.mapped('type'))
             Account = self.env['account.account'].with_context(active_test=False)
-            return {account.id for account in Account.browse(list(account_sums)) if account.account_type in types}
+            return set(section._filter_accounts(Account.browse(list(account_sums))).ids)
         return set()
 
     @api.model
