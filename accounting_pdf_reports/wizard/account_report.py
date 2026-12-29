@@ -31,6 +31,7 @@ class AccountingReport(models.TransientModel):
     date_from_cmp = fields.Date(string='Date From')
     date_to_cmp = fields.Date(string='Date To')
     is_balance_sheet = fields.Boolean(compute='_compute_is_balance_sheet')
+    missing_accounts_notice = fields.Char(compute='_compute_missing_accounts_notice')
     debit_credit = fields.Boolean(string='Display Debit/Credit Columns',
                                   help="This option allows you to get more details about "
                                        "the way your balances are computed."
@@ -43,6 +44,26 @@ class AccountingReport(models.TransientModel):
                                      raise_if_not_found=False)
         for wizard in self:
             wizard.is_balance_sheet = bool(balance_sheet) and wizard.account_report_id == balance_sheet
+
+    @api.depends('account_report_id', 'company_id', 'date_from', 'date_to', 'journal_ids', 'ledger', 'target_move')
+    def _compute_missing_accounts_notice(self):
+        for wizard in self:
+            report = wizard.account_report_id
+            if not report._shows_missing_accounts():
+                wizard.missing_accounts_notice = False
+                continue
+            context = wizard._build_contexts({'form': {
+                'company_id': (wizard.company_id.id, wizard.company_id.name),
+                'date_from': wizard.date_from,
+                'date_to': wizard.date_to,
+                'journal_ids': wizard.journal_ids._origin.ids,
+                'ledger': wizard.ledger,
+                'target_move': wizard.target_move,
+            }})
+            MoveLine = self.env['account.move.line'].with_context(**context)
+            groups = MoveLine._read_group(MoveLine._query_get_domain(), ['account_id'], ['balance:sum'])
+            wizard.missing_accounts_notice = report._get_missing_accounts_notice(
+                {account.id: balance for account, balance in groups})
 
     def _build_contexts(self, data):
         result = super()._build_contexts(data)
