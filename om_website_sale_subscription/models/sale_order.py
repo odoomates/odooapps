@@ -59,6 +59,25 @@ class SaleOrder(models.Model):
         self._website_subscription_clear_plan()
         return res
 
+    def _website_subscription_merge(self, plan):
+        """Bring the subscription products of a cart merged with an older one, whose plan was `plan`, to one
+        plan and its prices. The products that are not offered with this plan are removed."""
+        self.ensure_one()
+        lines = self._website_subscription_lines()
+        if lines:
+            plan = self.subscription_plan_id or plan or self._website_subscription_plan_for(lines[:1].product_id)
+            refused = lines.filtered(
+                lambda line: plan not in line.product_id.product_tmpl_id._get_website_subscription_plans(
+                    self.website_id, product=line.product_id, pricelist=self.pricelist_id))
+            if refused:
+                self.shop_warning = self.env._(
+                    'Removed from your cart, not available with the plan "%(plan)s": %(products)s',
+                    plan=plan.name, products=', '.join(refused.product_id.mapped('display_name')))
+                refused.unlink()
+            self.subscription_plan_id = plan
+            self._recompute_prices()
+        self._website_subscription_clear_plan()
+
     def _website_subscription_clear_plan(self):
         """A cart without subscription products is not a subscription anymore."""
         for order in self.filtered(lambda o: o.website_id and o.state == 'draft' and o.subscription_plan_id):

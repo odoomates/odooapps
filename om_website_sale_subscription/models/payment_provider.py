@@ -24,14 +24,3 @@ class PaymentProvider(models.Model):
             if order and order.website_id.subscription_payment_mode == 'any':
                 return False
         return required
-
-    def _find_available_payment_methods(
-        self, partner_id, *, currency_id=None, force_tokenization=False, is_express_checkout=False,
-        report=None, **kwargs
-    ):
-        if not force_tokenization:
-            order = self._get_website_subscription_order(kwargs)
-            force_tokenization = bool(order) and order.website_id.subscription_payment_mode != 'any'
-        return super()._find_available_payment_methods(
-            partner_id, currency_id=currency_id, force_tokenization=force_tokenization,
-            is_express_checkout=is_express_checkout, report=report, **kwargs)
