@@ -83,6 +83,10 @@ class AccountFinancialReport(models.Model):
              "If you leave the automatic formatting, it will be computed based on the "
              "financial reports hierarchy (auto-computed field 'level').")
     children_ids = fields.One2many('account.financial.report', 'parent_id', string='Children')
+    check_missing_accounts = fields.Boolean(
+        string='Check for Missing Accounts',
+        help="Tell the accountants, on screen only, when accounts with a balance are in no section of this report. "
+             "For a report of income and expenses, only the income and expense accounts are checked.")
 
     @api.constrains('parent_id')
     def _check_parent_id(self):
@@ -97,6 +101,52 @@ class AccountFinancialReport(models.Model):
         if self.type == 'account_report':
             return self.account_report_id
         return self.browse()
+
+    def _get_missing_accounts(self, accounts):
+        """ :return: the accounts, among the ones given, that this report should count and that none of the sections
+        its amount comes from does """
+        self.ensure_one()
+        sections = todo = self
+        while todo:
+            todo = todo[0]._get_amount_sources() - sections | todo[1:]
+            sections |= todo
+        listed = sections.filtered(lambda section: section.type == 'accounts').account_ids
+        types = set(sections.filtered(lambda section: section.type == 'account_type').account_type_ids.mapped('type'))
+        with_earnings = 'earnings' in sections.mapped('type')
+        # a report of income and expenses only, as the Profit and Loss, leaves the other accounts out on purpose
+        with_balances = (
+            with_earnings
+            or any(not account_type.startswith(('income', 'expense')) for account_type in types)
+            or any(account.internal_group not in ('income', 'expense') for account in listed))
+        return accounts.filtered(lambda account: (
+            account.account_type != 'off_balance'
+            and (with_balances or account.internal_group in ('income', 'expense'))
+            and account not in listed
+            and account.account_type not in types
+            and not (with_earnings and not account.include_initial_balance)))
+
+    def _shows_missing_accounts(self):
+        """ Whether the user is told about the accounts missing in this report: the accountants, who can tell where
+        they belong """
+        return bool(self.check_missing_accounts) and (
+            self.env.user.has_group('account.group_account_user')
+            or self.env.user.has_group('account.group_account_manager'))
+
+    def _get_missing_accounts_notice(self, balances):
+        """ :param balances: {account id: balance} of the period of the report
+        :return: the message about the accounts with a balance that this report leaves out, or an empty string """
+        currency = self.env.company.currency_id
+        accounts = self.env['account.account'].with_context(active_test=False).browse(
+            [account_id for account_id, balance in balances.items() if not currency.is_zero(balance)])
+        missing = self._get_missing_accounts(accounts).sorted(lambda account: (account.code or '', account.id))
+        if not missing:
+            return ''
+        names = ', '.join(' '.join(filter(None, [account.code, account.name])) for account in missing[:5])
+        if len(missing) > 5:
+            names = self.env._('%(accounts)s and %(count)s more', accounts=names, count=len(missing) - 5)
+        return self.env._(
+            'Accounts with a balance are in no section of this report, its totals do not include them: '
+            '%(accounts)s. Add them to a section in the Financial Reports of the configuration.', accounts=names)
 
     @api.constrains('type', 'account_report_id', 'parent_id')
     def _check_amount_sources(self):
