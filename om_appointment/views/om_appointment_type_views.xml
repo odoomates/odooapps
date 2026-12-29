@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_appointment_type_view_list" model="ir.ui.view">
+        <field name="name">om.appointment.type.list</field>
+        <field name="model">om.appointment.type</field>
+        <field name="arch" type="xml">
+            <list string="Appointment Types">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="duration" widget="float_time"/>
+                <field name="location_type"/>
+                <field name="user_ids" widget="many2many_avatar_user"/>
+                <field name="resource_ids" widget="many2many_tags" optional="show"/>
+                <field name="booking_count"/>
+                <field name="share_url" widget="CopyClipboardURL" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="is_published" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_appointment_type_view_kanban" model="ir.ui.view">
+        <field name="name">om.appointment.type.kanban</field>
+        <field name="model">om.appointment.type</field>
+        <field name="arch" type="xml">
+            <kanban highlight_color="color">
+                <field name="is_published"/>
+                <templates>
+                    <t t-name="menu">
+                        <a role="menuitem" type="open" class="dropdown-item">Settings</a>
+                        <field name="color" widget="kanban_color_picker"/>
+                    </t>
+                    <t t-name="card">
+                        <widget name="web_ribbon" title="Closed" bg_color="text-bg-secondary" invisible="is_published"/>
+                        <field name="name" class="fw-bold fs-4 me-5"/>
+                        <div class="d-flex gap-2 text-muted"><field name="duration" widget="float_time"/><field name="location_type"/></div>
+                        <div class="d-flex gap-3 my-2">
+                            <a type="object" name="action_view_bookings"><field name="booking_count"/> to come</a>
+                            <span t-if="record.request_count.raw_value" class="text-warning"><field name="request_count"/> to confirm</span>
+                        </div>
+                        <footer>
+                            <button name="action_open_page" type="object" class="btn btn-sm btn-secondary" invisible="not is_published">Open the Page</button>
+                            <button name="action_toggle_published" type="object" class="btn btn-sm btn-primary" invisible="is_published"
+                                groups="om_appointment.group_appointment_manager">Open for Booking</button>
+                            <field name="user_ids" widget="many2many_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="om_appointment_type_view_form" model="ir.ui.view">
+        <field name="name">om.appointment.type.form</field>
+        <field name="model">om.appointment.type</field>
+        <field name="arch" type="xml">
+            <form string="Appointment Type">
+                <header>
+                    <button name="action_toggle_published" type="object" string="Open for Booking" class="btn-primary" invisible="is_published or not id"/>
+                    <button name="action_open_page" type="object" string="Open the Page" invisible="not is_published"/>
+                    <button name="action_toggle_published" type="object" string="Close" invisible="not is_published"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_bookings" type="object" class="oe_stat_button" icon="event_available">
+                            <field name="booking_count" widget="statinfo" string="To Come"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <widget name="web_ribbon" title="Open" invisible="not active or not is_published"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. First Consultation"/></h1>
+                    </div>
+                    <group>
+                        <group name="what">
+                            <field name="active" invisible="1"/>
+                            <field name="is_published" invisible="1"/>
+                            <label for="duration"/>
+                            <div class="o_row"><field name="duration" widget="float_time" class="oe_inline"/></div>
+                            <field name="location_type"/>
+                            <field name="location_id" invisible="location_type != 'address'" required="location_type == 'address' and is_published"
+                                context="{'show_address': 1}"/>
+                            <field name="video_url" invisible="location_type != 'online'" placeholder="Empty: a video call of Odoo Discuss"/>
+                            <field name="phone_required"/>
+                        </group>
+                        <group name="who">
+                            <field name="book_with" widget="radio" options="{'horizontal': true}"/>
+                            <field name="user_ids" widget="many2many_avatar_user" invisible="book_with != 'user'"/>
+                            <field name="resource_ids" widget="many2many_tags" invisible="book_with != 'resource'"/>
+                            <field name="assign_method" widget="radio"/>
+                            <field name="share_slots" invisible="book_with != 'resource'"/>
+                            <field name="ask_seats" invisible="book_with != 'resource'"/>
+                            <field name="max_seats" invisible="book_with != 'resource' or not ask_seats"/>
+                        </group>
+                    </group>
+                    <group string="Share" name="share">
+                        <field name="share_url" widget="CopyClipboardURL" invisible="not share_url"/>
+                        <field name="slug"/>
+                        <field name="is_listed"/>
+                    </group>
+                    <notebook>
+                        <page string="Availability" name="availability">
+                            <group>
+                                <group name="hours">
+                                    <field name="availability" widget="radio"/>
+                                    <field name="tz"/>
+                                    <field name="closed_on_holidays"/>
+                                    <field name="hour_ids" invisible="availability == 'schedule'" nolabel="1" colspan="2">
+                                        <list editable="bottom">
+                                            <field name="weekday"/>
+                                            <field name="hour_from" widget="float_time"/>
+                                            <field name="hour_to" widget="float_time"/>
+                                        </list>
+                                    </field>
+                                </group>
+                                <group name="limits">
+                                    <label for="slot_step"/>
+                                    <div class="o_row"><field name="slot_step" class="oe_inline"/> minutes</div>
+                                    <label for="buffer_before"/>
+                                    <div class="o_row"><field name="buffer_before" class="oe_inline"/> minutes</div>
+                                    <label for="buffer_after"/>
+                                    <div class="o_row"><field name="buffer_after" class="oe_inline"/> minutes</div>
+                                    <label for="min_notice"/>
+                                    <div class="o_row"><field name="min_notice" widget="float_time" class="oe_inline"/></div>
+                                    <field name="max_days"/>
+                                    <field name="max_per_day"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Questions" name="questions">
+                            <field name="question_ids">
+                                <list>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="question_type"/>
+                                    <field name="required"/>
+                                </list>
+                                <form>
+                                    <group>
+                                        <field name="name" placeholder="e.g. What would you like to talk about?"/>
+                                        <field name="question_type"/>
+                                        <field name="choices" invisible="question_type not in ('select', 'checkbox')" placeholder="One choice per line"/>
+                                        <field name="placeholder" invisible="question_type == 'checkbox'"/>
+                                        <field name="required"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="After the Booking" name="after">
+                            <group>
+                                <group name="team">
+                                    <field name="needs_approval"/>
+                                    <field name="user_id" widget="many2one_avatar_user"/>
+                                    <field name="notify_staff"/>
+                                </group>
+                                <group name="customer">
+                                    <field name="alarm_ids" widget="many2many_tags"/>
+                                    <field name="allow_move"/>
+                                    <field name="allow_cancel"/>
+                                    <label for="change_limit" invisible="not allow_move and not allow_cancel"/>
+                                    <div class="o_row" invisible="not allow_move and not allow_cancel">
+                                        <field name="change_limit" widget="float_time" class="oe_inline"/> before
+                                    </div>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Texts" name="texts">
+                            <label for="description" string="On the booking page"/>
+                            <field name="description"/>
+                            <label for="confirmation_message" string="After the booking and in the email"/>
+                            <field name="confirmation_message"/>
+                        </page>
+                        <page string="Embed" name="embed">
+                            <p class="text-muted">Paste this code in the page of any website.</p>
+                            <field name="embed_code" widget="CopyClipboardChar" invisible="not embed_code"/>
+                        </page>
+                        <page string="Other" name="other" groups="base.group_multi_company">
+                            <group>
+                                <field name="company_id"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_appointment_type_view_search" model="ir.ui.view">
+        <field name="name">om.appointment.type.search</field>
+        <field name="model">om.appointment.type</field>
+        <field name="arch" type="xml">
+            <search string="Appointment Types">
+                <field name="name"/>
+                <field name="user_ids"/>
+                <field name="resource_ids"/>
+                <filter name="published" string="Open" domain="[('is_published', '=', True)]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_appointment_type" model="ir.actions.act_window">
+        <field name="name">Appointment Types</field>
+        <field name="path">appointments</field>
+        <field name="res_model">om.appointment.type</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first appointment type</p>
+            <p>Choose who can be booked and when, open it for booking, and share the link of its page.</p>
+        </field>
+    </record>
+
+</odoo>

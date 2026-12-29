@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_mrp_mps.MaterialPlan">
+        <div class="o_action o_material_plan">
+            <Layout display="this.display">
+                <t t-set-slot="control-panel-buttons">
+                    <div t-if="this.data.can_edit" class="d-flex flex-wrap gap-1">
+                        <button type="button" class="btn btn-primary" name="order" t-att-disabled="!this.orderLines.length" t-on-click="() => this.openOrder()">Order</button>
+                        <button type="button" class="btn btn-secondary" name="add_products" t-on-click="() => this.addProducts()">Add Products</button>
+                    </div>
+                </t>
+                <div class="o_material_plan_bar d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom">
+                    <select t-if="this.data.warehouses.length > 1" name="warehouse" class="form-select form-select-sm w-auto" aria-label="Warehouse" t-on-change="(ev) => this.setWarehouse(ev)">
+                        <option t-foreach="this.data.warehouses" t-as="warehouse" t-key="warehouse.id" t-att-value="warehouse.id"
+                            t-att-selected="warehouse.id === this.data.warehouse_id" t-out="warehouse.name"/>
+                    </select>
+                    <div class="btn-group btn-group-sm">
+                        <button t-foreach="this.scales" t-as="scale" t-key="scale.id" type="button" class="btn btn-secondary" t-att-name="scale.id"
+                            t-att-class="{ active: this.data.period === scale.id }" t-on-click="() => this.setPeriod(scale.id)" t-out="scale.label"/>
+                    </div>
+                    <div class="btn-group btn-group-sm">
+                        <button t-foreach="this.filters" t-as="filter" t-key="filter.id" type="button" class="btn btn-secondary" t-att-name="'filter_' + filter.id"
+                            t-att-class="{ active: this.state.filter === filter.id }" t-on-click="() => this.setFilter(filter.id)" t-out="filter.label"/>
+                    </div>
+                    <input type="search" class="form-control form-control-sm w-auto" placeholder="Search a product" aria-label="Search a product"
+                        t-att-value="this.state.search" t-on-input="(ev) => this.onSearch(ev)"/>
+                    <button type="button" class="btn btn-sm btn-link" name="refresh" t-on-click="() => this.load()"><i class="oi me-1" data-icon="refresh"/>Refresh</button>
+                    <button type="button" class="btn btn-sm btn-link" name="help" t-on-click="() => { this.state.help = !this.state.help; }"><i class="oi me-1" data-icon="help"/>How is this computed?</button>
+                    <div t-if="this.rows.length > this.pageSize" class="ms-auto">
+                        <Pager offset="this.state.offset" limit="this.pageSize" total="this.rows.length" isEditable="false" onUpdate="(page) => this.onPage(page)"/>
+                    </div>
+                </div>
+                <div class="p-3">
+                    <div t-if="this.state.help" class="alert alert-info">
+                        <ul class="mb-0">
+                            <li>The stock at the end of a period is the stock before it, minus what leaves, plus what comes in and what is to order.</li>
+                            <li><b>A forecast is used up by customer deliveries.</b> Deliveries, open or done, dated within the dates of the forecast are taken off it, and only the rest is planned. When they exceed the forecast, they are the demand.</li>
+                            <li>Components, transfers and other outgoing goods come on top of the forecast.</li>
+                            <li>Draft manufacturing orders and requests for quotation already count as coming in.</li>
+                            <li>Lead times move the need of a component to the start of the production that uses it. A need that can no longer be met in time is marked late, with the day it can arrive.</li>
+                            <li>Products with an automatic reordering rule are shown, but the rule orders them.</li>
+                            <li>Nothing is ordered until you press Order and confirm.</li>
+                        </ul>
+                    </div>
+                    <div t-foreach="this.data.loops" t-as="loop" t-key="loop_index" class="alert alert-danger" t-out="loop"/>
+                    <div t-if="!this.data.rows.length" class="text-center text-muted py-5">
+                        <h4>Nothing is planned in this warehouse yet</h4>
+                        <p t-if="this.data.can_edit">Add the products you sell or make. Their components are planned with them, through all levels of the bills of materials.</p>
+                        <p t-else="">A manufacturing administrator chooses the products to plan.</p>
+                    </div>
+                    <p t-elif="!this.rows.length" class="text-muted">No product matches.</p>
+                    <div t-else="" class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="o_plan_product">Product</th>
+                                    <th t-foreach="this.data.periods" t-as="period" t-key="period.key" class="text-end text-nowrap" t-att-title="period.title" t-out="period.label"/>
+                                </tr>
+                            </thead>
+                            <tbody t-foreach="this.pageRows" t-as="row" t-key="row.id" t-att-data-product-id="row.product_id">
+                                <tr class="o_plan_main">
+                                    <th class="o_plan_product fw-normal">
+                                        <div class="d-flex align-items-start gap-1" t-att-style="'padding-left: ' + Math.min(row.level, 6) * 0.75 + 'rem;'">
+                                            <button type="button" class="btn btn-sm btn-link p-0" name="toggle" t-att-aria-expanded="this.state.open[row.id] ? 'true' : 'false'"
+                                                title="Show the details" aria-label="Show the details" t-on-click="() => this.toggle(row)">
+                                                <i class="oi" t-att-data-icon="this.state.open[row.id] ? 'expand_more' : 'chevron_right'"/>
+                                            </button>
+                                            <div class="flex-grow-1">
+                                                <a href="#" class="fw-bold" t-on-click.prevent="() => this.openProduct(row)" t-out="row.name"/>
+                                                <div class="small text-muted">
+                                                    <t t-if="row.kind_label"><t t-out="row.kind_label"/>, </t>
+                                                    <t t-if="row.kind !== 'kit'"><t t-out="row.lead"/> days, <t t-out="this.number(row.stock)"/> <t t-out="row.unit"/> in stock</t>
+                                                </div>
+                                                <div t-if="row.rule" class="small text-muted">Ordered by reordering rule <t t-out="row.rule"/></div>
+                                                <div t-if="row.problem" class="small text-danger" t-out="row.problem"/>
+                                                <div t-if="this.state.open[row.id]">
+                                                    <div t-foreach="row.notes" t-as="note" t-key="note_index" class="small text-muted" t-out="note"/>
+                                                    <button t-if="this.data.can_edit" type="button" class="btn btn-sm btn-link p-0 me-2" name="settings" t-on-click="() => this.openSettings(row)">Settings</button>
+                                                    <button t-if="row.kind !== 'kit'" type="button" class="btn btn-sm btn-link p-0 me-2" name="forecasted" t-on-click="() => this.openForecast(row)">Forecast report</button>
+                                                    <button t-if="this.data.can_edit and row.orders.some((order) => order.can_order)" type="button" class="btn btn-sm btn-link p-0" name="order_product" t-on-click="() => this.openOrder(row)">Order</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </th>
+                                    <td t-foreach="this.data.periods" t-as="period" t-key="period.key" class="text-end text-nowrap" t-att-data-period="period.key">
+                                        <t t-set="own" t-value="this.getOwnOrder(row, period_index)"/>
+                                        <t t-set="parent" t-value="this.getParentQuantity(row, period_index)"/>
+                                        <t t-if="row.kind !== 'kit'">
+                                            <div t-if="!this.state.open[row.id] and (own and (own.quantity or own.typed) or parent)">
+                                                <span class="badge" t-att-title="this.orderTitle(row, period_index)"
+                                                    t-att-class="row.rule or !own ? 'text-bg-light' : own.late ? 'text-bg-danger' : 'text-bg-primary'"
+                                                    t-out="'+' + this.number((own ? own.quantity : 0) + parent)"/>
+                                            </div>
+                                            <button type="button" class="o_plan_stock btn btn-sm btn-link p-0 text-reset"
+                                                t-att-title="this.stockTitle(row, period_index)" t-on-click="() => this.openDetails(row, period_index)">
+                                                <i t-if="row.dips[period_index]" class="oi text-warning me-1" data-icon="warning"/>
+                                                <span t-att-class="this.stockClass(row, period_index)" t-out="this.number(row.projected[period_index])"/>
+                                            </button>
+                                        </t>
+                                        <button t-elif="row.forecast and row.forecast[period_index]" type="button" class="btn btn-sm btn-link p-0 text-muted" t-on-click="() => this.toggle(row)" t-out="this.number(row.forecast[period_index])"/>
+                                    </td>
+                                </tr>
+                                <t t-if="this.state.open[row.id]">
+                                    <tr t-foreach="this.getLines(row)" t-as="line" t-key="line.id" class="o_plan_line" t-att-data-line="line.id">
+                                        <th class="o_plan_product fw-normal small" t-out="line.label"/>
+                                        <td t-foreach="this.data.periods" t-as="period" t-key="period.key" class="text-end small" t-att-data-period="period.key">
+                                            <input t-if="line.edit and this.data.can_edit and period_index" type="text" inputmode="decimal" class="o_plan_input o_input text-end" autocomplete="off"
+                                                t-att-aria-label="line.label + ', ' + period.title"
+                                                t-att-value="line.values and line.values[period_index] ? this.number(line.values[period_index]) : ''"
+                                                t-on-change="(ev) => this.onForecast(ev, row, period_index)"/>
+                                            <t t-elif="line.values and line.values[period_index]" t-out="(line.sign || '') + this.number(line.values[period_index])"/>
+                                        </td>
+                                    </tr>
+                                    <tr t-if="row.kind !== 'kit'" class="o_plan_line" data-line="order">
+                                        <th class="o_plan_product fw-bold small">To order</th>
+                                        <td t-foreach="this.data.periods" t-as="period" t-key="period.key" class="text-end small fw-bold" t-att-data-period="period.key" t-att-title="this.orderTitle(row, period_index)">
+                                            <t t-set="own" t-value="this.getOwnOrder(row, period_index)"/>
+                                            <t t-set="parent" t-value="this.getParentQuantity(row, period_index)"/>
+                                            <input t-if="this.canType(row, period_index)" type="text" inputmode="decimal" class="o_plan_input o_input text-end" autocomplete="off"
+                                                t-att-aria-label="'To order, ' + period.title"
+                                                t-att-class="{ 'text-danger': own and own.late, 'o_plan_typed': this.isTyped(row, period_index) }"
+                                                t-att-value="own and (own.quantity or own.typed) ? this.number(own.quantity) : ''"
+                                                t-on-change="(ev) => this.onQuantity(ev, row, period_index)"/>
+                                            <span t-elif="own and own.quantity" t-att-class="{ 'text-danger': own.late }" t-out="this.number(own.quantity)"/>
+                                            <div t-if="parent" class="text-muted fw-normal">+<t t-out="this.number(parent)"/> with its parent</div>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </Layout>
+        </div>
+    </t>
+
+    <t t-name="om_mrp_mps.PlanDetailsDialog">
+        <Dialog title="this.title" size="'lg'">
+            <p t-if="!this.state.demand.length and !this.state.supply.length" class="text-muted mb-0">Nothing leaves or comes in during this period.</p>
+            <t t-foreach="['demand', 'supply']" t-as="side" t-key="side">
+                <t t-if="this.state[side].length">
+                    <h5 t-if="side === 'demand'">Needed</h5>
+                    <h5 t-else="">Coming in</h5>
+                    <table class="table table-sm" t-att-data-side="side">
+                        <tbody>
+                            <tr t-foreach="this.state[side]" t-as="line" t-key="line_index">
+                                <td>
+                                    <a t-if="line.model" href="#" t-on-click.prevent="() => this.open(line)" t-out="line.name"/>
+                                    <t t-else="" t-out="line.name"/>
+                                </td>
+                                <td class="text-nowrap" t-out="line.date"/>
+                                <td class="text-end text-nowrap" t-out="this.number(line.quantity)"/>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold">
+                                <td colspan="2">Total</td>
+                                <td class="text-end text-nowrap"><t t-out="this.total(this.state[side])"/> <t t-out="this.props.unit"/></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </t>
+            </t>
+            <t t-set-slot="footer">
+                <button type="button" class="btn btn-primary" t-on-click="() => this.props.close()">Close</button>
+            </t>
+        </Dialog>
+    </t>
+
+    <t t-name="om_mrp_mps.PlanOrderDialog">
+        <Dialog title.translate="Order from the Plan" size="'xl'">
+            <p t-if="!this.lines.length" class="text-muted">Nothing has to be ordered in this period.</p>
+            <table t-else="" class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" class="form-check-input" aria-label="Select all" t-att-checked="this.allChosen" t-on-change="() => this.toggleAll()"/></th>
+                        <th>Product</th>
+                        <th>How</th>
+                        <th class="text-end">Quantity</th>
+                        <th>Needed</th>
+                        <th>Arrives</th>
+                        <th>Order by</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="this.lines" t-as="line" t-key="line.id" t-on-click="() => this.toggle(line)">
+                        <td><input type="checkbox" class="form-check-input" t-att-aria-label="line.name" t-att-checked="this.state.chosen[line.id]" t-on-click.stop="" t-on-change="() => this.toggle(line)"/></td>
+                        <td t-out="line.name"/>
+                        <td t-out="line.kind"/>
+                        <td class="text-end text-nowrap"><b t-out="this.number(line.quantity)"/> <t t-out="line.unit"/></td>
+                        <td t-out="line.needed"/>
+                        <td t-att-class="{ 'text-danger': line.arrives_late }" t-out="line.arrival"/>
+                        <td>
+                            <span t-if="line.late" class="badge text-bg-danger">Late</span>
+                            <t t-else="" t-out="line.order_by"/>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div t-if="this.laterCount" class="form-check">
+                <input type="checkbox" id="o_plan_later" class="form-check-input" t-att-checked="this.state.all" t-on-change="() => this.toggleLater()"/>
+                <label for="o_plan_later" class="form-check-label">Show also what can be ordered later (<t t-out="this.laterCount"/>)</label>
+            </div>
+            <t t-set-slot="footer">
+                <button type="button" class="btn btn-primary" name="confirm_order" t-att-disabled="this.state.busy or !this.chosen.length" t-on-click="() => this.confirm()">Create <t t-out="this.chosen.length"/> Orders</button>
+                <button type="button" class="btn btn-secondary" t-on-click="() => this.props.close()">Cancel</button>
+            </t>
+        </Dialog>
+    </t>
+
+</templates>

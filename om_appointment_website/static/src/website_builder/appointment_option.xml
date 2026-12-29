@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_appointment_website.AppointmentOption">
+        <BuilderRow label.translate="Appointment">
+            <BuilderMany2One
+                action="'omAppointmentType'"
+                model="'om.appointment.type'"
+                domain="[['is_published', '=', true]]"
+                defaultMessage.translate="All in the list"
+            />
+        </BuilderRow>
+    </t>
+
+    <t t-inherit="website.BuilderOptions" t-inherit-mode="extension">
+        <xpath expr="//t[@id='snippet_specific_options']" position="after">
+            <om_appointment_option
+                template="om_appointment_website.AppointmentOption"
+                selector=".s_om_appointment"/>
+        </xpath>
+    </t>
+
+</templates>

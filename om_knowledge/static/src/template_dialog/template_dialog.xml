@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_knowledge.TemplateDialog">
+        <Dialog title.translate="New Article from a Template" size="'lg'" footer="false">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <span class="fw-medium">Create it in</span>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn"
+                            t-att-class="this.state.section === 'workspace' ? 'btn-primary' : 'btn-outline-primary'"
+                            t-on-click="() => this.setSection('workspace')">
+                        <i class="oi me-1" data-icon="apartment"/>Workspace
+                    </button>
+                    <button type="button" class="btn"
+                            t-att-class="this.state.section === 'private' ? 'btn-primary' : 'btn-outline-primary'"
+                            t-on-click="() => this.setSection('private')">
+                        <i class="oi me-1" data-icon="lock"/>Private
+                    </button>
+                </div>
+            </div>
+            <div class="row g-3 o_om_knowledge_templates">
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="card h-100 o_om_knowledge_template_card" t-on-click="() => this.select(false)">
+                        <div class="card-body">
+                            <div class="fs-2 mb-2">📄</div>
+                            <h5 class="card-title mb-1">Blank Page</h5>
+                            <p class="card-text small text-muted">Start from an empty article.</p>
+                        </div>
+                    </div>
+                </div>
+                <t t-foreach="this.state.templates" t-as="template" t-key="template.id">
+                    <div class="col-12 col-md-6 col-lg-4">
+                        <div class="card h-100 o_om_knowledge_template_card" t-att-data-template-id="template.id"
+                             t-on-click="() => this.select(template.id)">
+                            <div class="card-body">
+                                <div class="fs-2 mb-2" t-out="template.icon or '📄'"/>
+                                <h5 class="card-title mb-1" t-out="template.name"/>
+                                <p class="card-text small text-muted" t-out="template.description or ''"/>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </Dialog>
+    </t>
+
+</templates>

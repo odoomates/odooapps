@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="type_price" name="Appointments: Price">
+        <li t-if="appointment_type.price" class="mb-1 o_om_appointment_price">
+            <i class="oi oi-fw me-1" data-icon="payments"/>
+            <span t-out="appointment_type.price" t-options="{'widget': 'monetary', 'display_currency': appointment_type.currency_id}"/>
+            <t t-if="appointment_type.price_per_person"> per person</t>
+        </li>
+    </template>
+
+    <template id="type_facts" inherit_id="om_appointment.type_facts">
+        <xpath expr="//ul" position="inside">
+            <t t-call="om_appointment_payment.type_price"/>
+        </xpath>
+    </template>
+
+    <template id="page_type_form" inherit_id="om_appointment.page_type_form">
+        <xpath expr="//button[@type='submit']" position="inside">
+            <t t-if="appointment_type.price"> (<span t-out="appointment_type._get_price(seats)"
+                t-options="{'widget': 'monetary', 'display_currency': appointment_type.currency_id}"/>)</t>
+        </xpath>
+        <xpath expr="//button[@type='submit']/t" position="before">
+            <t t-if="appointment_type.price">Continue to the Payment</t>
+        </xpath>
+        <xpath expr="//button[@type='submit']/t[@t-if='appointment_type.needs_approval']" position="attributes">
+            <attribute name="t-if"/>
+            <attribute name="t-elif">appointment_type.needs_approval</attribute>
+        </xpath>
+    </template>
+
+    <template id="page_booking_status" inherit_id="om_appointment.page_booking_status">
+        <xpath expr="//t[@t-if=&quot;booking.state == 'cancelled'&quot;]" position="before">
+            <t t-if="booking.state == 'payment'">
+                <i class="oi oi-filled text-warning o_om_appointment_icon" data-icon="hourglass_top"/>
+                <h1 class="h3 mt-2">One more step: the payment</h1>
+                <p class="text-muted">Your time is held for some minutes. It is confirmed as soon as you have paid.</p>
+                <a class="btn btn-primary o_om_appointment_pay" t-attf-href="{{ booking_url }}/pay" t-att-target="'_blank' if embed else None">
+                    Pay <span t-out="booking.amount" t-options="{'widget': 'monetary', 'display_currency': booking.currency_id}"/>
+                </a>
+                <form t-attf-action="{{ booking_url }}/release" method="post" class="mt-2">
+                    <input t-if="embed" type="hidden" name="embed" value="1"/>
+                    <button type="submit" class="btn btn-link">Choose another time</button>
+                </form>
+            </t>
+            <t t-elif="booking.state == 'cancelled' and booking.cancelled_by == 'late'">
+                <i class="oi oi-filled text-danger o_om_appointment_icon" data-icon="cancel"/>
+                <t t-if="booking.payment_state == 'paid'">
+                    <h1 class="h3 mt-2">Your payment came too late for this time</h1>
+                    <p class="text-muted mb-0">We have received your payment, but the time has been taken. We contact you to agree on another time or to pay you back.</p>
+                </t>
+                <t t-else="">
+                    <h1 class="h3 mt-2">This time is no longer held</h1>
+                    <p class="text-muted mb-0">The payment did not come in time. You have not paid anything.</p>
+                </t>
+            </t>
+        </xpath>
+        <xpath expr="//t[@t-if=&quot;booking.state == 'cancelled'&quot;]" position="attributes">
+            <attribute name="t-if"/>
+            <attribute name="t-elif">booking.state == 'cancelled'</attribute>
+        </xpath>
+    </template>
+
+    <template id="page_booking" inherit_id="om_appointment.page_booking">
+        <xpath expr="//div[hasclass('card')]" position="before">
+            <t t-if="booking.state in ('request', 'confirmed') and booking.payment_state == 'pending'">
+                <t t-call="payment.state_header" tx="booking._get_pending_transaction()"/>
+            </t>
+        </xpath>
+        <xpath expr="//dl" position="inside">
+            <t t-if="booking.amount">
+                <dt class="col-sm-3 fw-normal text-muted">Price</dt>
+                <dd class="col-sm-9 mb-0 o_om_appointment_paid">
+                    <span t-out="booking.amount" t-options="{'widget': 'monetary', 'display_currency': booking.currency_id}"/>
+                    <span t-if="booking.payment_state == 'paid'" class="badge text-bg-success ms-1">Paid</span>
+                    <span t-elif="booking.payment_state == 'refunded'" class="badge text-bg-secondary ms-1">Refunded</span>
+                </dd>
+            </t>
+        </xpath>
+    </template>
+
+    <template id="page_pay" name="Appointments: Payment">
+        <t t-call="portal.frontend_layout">
+            <t t-set="additional_title">Payment</t>
+            <div id="wrap" class="o_om_appointment_page">
+                <div class="container py-4 py-lg-5">
+                    <div class="row justify-content-center">
+                        <div class="col-12 col-lg-7">
+                            <h1 class="h3 mb-3">Payment</h1>
+                            <div class="card mb-4">
+                                <div class="card-body d-flex flex-wrap gap-3 justify-content-between">
+                                    <div>
+                                        <div class="fw-bold" t-out="appointment_type.name"/>
+                                        <div t-out="when"/>
+                                        <div class="text-muted small">The time is held for you for <t t-out="minutes_left"/> minutes.</div>
+                                    </div>
+                                    <div class="h4 mb-0" t-out="amount" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                </div>
+                            </div>
+                            <t t-call="payment.form"/>
+                            <form t-attf-action="{{ booking_url }}/release" method="post" class="text-center mt-3">
+                                <button type="submit" class="btn btn-link">Choose another time</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+</odoo>

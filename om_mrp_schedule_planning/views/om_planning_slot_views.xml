@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_planning_slot_view_form" model="ir.ui.view">
+        <field name="name">om.planning.slot.form.workorder</field>
+        <field name="model">om.planning.slot</field>
+        <field name="inherit_id" ref="om_planning.om_planning_slot_view_form"/>
+        <field name="arch" type="xml">
+            <field name="source_ref" position="attributes">
+                <attribute name="readonly">workorder_id</attribute>
+            </field>
+            <field name="source_ref" position="after">
+                <field name="workorder_id" invisible="1"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="om_planning_slot_view_search" model="ir.ui.view">
+        <field name="name">om.planning.slot.search.workorder</field>
+        <field name="model">om.planning.slot</field>
+        <field name="inherit_id" ref="om_planning.om_planning_slot_view_search"/>
+        <field name="arch" type="xml">
+            <filter name="material" position="after">
+                <filter name="workorder" string="Work Orders" domain="[('workorder_id', '!=', False)]"/>
+            </filter>
+        </field>
+    </record>
+
+</odoo>

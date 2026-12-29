@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_knowledge.Comments">
+        <button type="button" class="btn btn-link p-1 text-muted position-relative o_om_knowledge_comments_toggle"
+                t-ref="this.buttonRef" t-att-title="this.buttonTitle" t-on-click="() => this.toggle()">
+            <i class="oi fs-5" data-icon="comment" t-att-class="{ 'text-primary': this.state.open }"/>
+            <span t-if="this.openThreads.length" class="badge rounded-pill text-bg-primary o_om_knowledge_comments_count"
+                  t-out="this.openThreads.length"/>
+        </button>
+        <button t-if="this.state.floating" type="button"
+                class="btn btn-sm btn-primary shadow o_om_knowledge_comment_add"
+                t-att-style="'top:' + this.state.floating.top + 'px;left:' + this.state.floating.left + 'px;'"
+                t-on-mousedown="(ev) => ev.preventDefault()" t-on-click="() => this.startComment()">
+            <i class="oi me-1" data-icon="add_comment"/>Comment
+        </button>
+        <aside t-if="this.state.open" class="o_om_knowledge_comments_panel d-flex flex-column shadow"
+               t-att-style="'top:' + this.state.top + 'px;'">
+            <header class="d-flex align-items-center gap-2 px-3 py-2 border-bottom">
+                <span class="fw-bold flex-grow-1">Comments</span>
+                <label t-if="this.resolvedThreads.length" class="small text-muted d-flex align-items-center gap-1 mb-0">
+                    <input type="checkbox" class="form-check-input mt-0 o_om_knowledge_comments_show_resolved"
+                           t-att-checked="this.state.showResolved"
+                           t-on-change="(ev) => this.state.showResolved = ev.target.checked"/>
+                    Resolved (<t t-out="this.resolvedThreads.length"/>)
+                </label>
+                <button type="button" class="btn btn-link text-muted p-0" title="Refresh" t-on-click="() => this.load()">
+                    <i class="oi" data-icon="refresh"/>
+                </button>
+                <button type="button" class="btn-close" aria-label="Close" t-on-click="() => this.close()"/>
+            </header>
+            <div class="flex-grow-1 overflow-auto p-2">
+                <div t-if="this.state.draft" class="card mb-2 border-primary o_om_knowledge_comment_draft">
+                    <div class="card-body p-2">
+                        <blockquote class="o_om_knowledge_comment_quote small mb-2" t-out="this.state.draft.quote"/>
+                        <textarea class="form-control form-control-sm mb-2" rows="3" placeholder="Add a comment..."
+                                  t-on-input="(ev) => this.state.draft.body = ev.target.value"
+                                  t-on-keydown="(ev) => this.onDraftKeydown(ev)" autofocus="autofocus"/>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-primary o_om_knowledge_comment_post"
+                                    t-att-disabled="!this.state.draft.body.trim()" t-on-click="() => this.saveDraft()">
+                                Comment
+                            </button>
+                            <button type="button" class="btn btn-sm btn-secondary" t-on-click="() => this.state.draft = null">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div t-if="!this.state.draft and !this.visibleThreads.length" class="text-muted small p-2">
+                    No comment yet. Select some text of the article, then click Comment.
+                </div>
+                <t t-foreach="this.visibleThreads" t-as="thread" t-key="thread.id">
+                    <div class="card mb-2 o_om_knowledge_comment_thread"
+                         t-att-class="{ 'border-primary': this.state.activeId === thread.id, 'opacity-75': thread.is_resolved }"
+                         t-att-data-thread-id="thread.id">
+                        <div class="card-body p-2">
+                            <blockquote class="o_om_knowledge_comment_quote small mb-2" role="button"
+                                        t-on-click="() => this.openThread(thread.id)">
+                                <t t-out="thread.quote"/>
+                            </blockquote>
+                            <div t-if="this.isDetached(thread)" class="small text-warning mb-1 o_om_knowledge_comment_detached">
+                                <i class="oi me-1" data-icon="link_off"/>This text was removed from the article.
+                            </div>
+                            <div t-if="thread.is_resolved" class="small text-success mb-1">
+                                <i class="oi me-1" data-icon="check_circle"/>Resolved by <t t-out="thread.resolved_by"/>
+                            </div>
+                            <t t-foreach="thread.messages" t-as="message" t-key="message.id">
+                                <div class="mb-2 o_om_knowledge_comment_message">
+                                    <div class="d-flex align-items-center gap-1 small">
+                                        <img class="rounded o_om_knowledge_comment_avatar"
+                                             t-att-src="'/web/image/res.users/' + message.author_id + '/avatar_128'" alt=""/>
+                                        <span class="fw-bold" t-out="message.author"/>
+                                        <span class="text-muted" t-out="this.formatDate(message.date)"/>
+                                    </div>
+                                    <div class="o_om_knowledge_comment_body" t-out="message.body"/>
+                                </div>
+                            </t>
+                            <textarea class="form-control form-control-sm mb-2" rows="1" placeholder="Reply..."
+                                      t-on-keydown="(ev) => this.onReplyKeydown(thread, ev)"/>
+                            <div class="d-flex gap-2 align-items-center">
+                                <button type="button" class="btn btn-sm btn-secondary o_om_knowledge_comment_reply"
+                                        t-on-click="(ev) => this.reply(thread, ev)">Reply</button>
+                                <button t-if="!thread.is_resolved" type="button"
+                                        class="btn btn-sm btn-link o_om_knowledge_comment_resolve"
+                                        t-on-click="() => this.resolve(thread)">
+                                    <i class="oi me-1" data-icon="check"/>Resolve
+                                </button>
+                                <button t-else="" type="button" class="btn btn-sm btn-link o_om_knowledge_comment_reopen"
+                                        t-on-click="() => this.reopen(thread)">Reopen</button>
+                                <button t-if="thread.can_delete" type="button"
+                                        class="btn btn-sm btn-link text-danger ms-auto p-0 o_om_knowledge_comment_delete"
+                                        title="Delete the thread" t-on-click="() => this.deleteThread(thread)">
+                                    <i class="oi" data-icon="delete"/>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </aside>
+    </t>
+
+</templates>

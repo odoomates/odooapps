@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="demo_article_help" model="om.knowledge.article">
+        <field name="name">Customer Help</field>
+        <field name="icon">&#128218;</field>
+        <field name="internal_permission">write</field>
+        <field name="sequence">50</field>
+        <field name="is_published" eval="True"/>
+        <field name="website_meta_description">Answers to the common questions of our customers: accounts, orders, delivery and billing.</field>
+        <field name="body" type="html">
+            <p>Welcome to our help center. Pick a topic below, or search for an answer.</p>
+            <p>Can't find what you need? Write to us and we will get back to you within one working day.</p>
+        </field>
+    </record>
+
+    <record id="demo_article_help_account" model="om.knowledge.article">
+        <field name="name">Create Your Account</field>
+        <field name="icon">&#128100;</field>
+        <field name="parent_id" ref="demo_article_help"/>
+        <field name="is_published" eval="True"/>
+        <field name="body" type="html">
+            <p>An account lets you follow your orders and download your invoices.</p>
+            <ol>
+                <li><p>Click <strong>Sign in</strong> at the top of the page, then <strong>Don't have an account?</strong></p></li>
+                <li><p>Enter your email and choose a password.</p></li>
+                <li><p>Open the email we send you and confirm your address.</p></li>
+            </ol>
+        </field>
+    </record>
+
+    <record id="demo_article_help_password" model="om.knowledge.article">
+        <field name="name">Reset Your Password</field>
+        <field name="icon">&#128273;</field>
+        <field name="parent_id" ref="demo_article_help_account"/>
+        <field name="is_published" eval="True"/>
+        <field name="body" type="html">
+            <p>Forgot your password? Click <strong>Reset Password</strong> on the sign-in page and follow the link we email you. The link is valid for 24 hours.</p>
+        </field>
+    </record>
+
+    <record id="demo_article_help_delivery" model="om.knowledge.article">
+        <field name="name">Delivery Times</field>
+        <field name="icon">&#128666;</field>
+        <field name="parent_id" ref="demo_article_help"/>
+        <field name="is_published" eval="True"/>
+        <field name="body" type="html">
+            <table class="table table-bordered">
+                <tbody>
+                    <tr><th><p>Zone</p></th><th><p>Delivery</p></th></tr>
+                    <tr><td><p>Same country</p></td><td><p>2 to 3 working days</p></td></tr>
+                    <tr><td><p>Europe</p></td><td><p>4 to 6 working days</p></td></tr>
+                    <tr><td><p>Rest of the world</p></td><td><p>7 to 12 working days</p></td></tr>
+                </tbody>
+            </table>
+            <p>You get a tracking link by email as soon as your parcel leaves our warehouse.</p>
+        </field>
+    </record>
+
+    <record id="demo_article_help_billing" model="om.knowledge.article">
+        <field name="name">Billing FAQ</field>
+        <field name="icon">&#128179;</field>
+        <field name="parent_id" ref="demo_article_help"/>
+        <field name="is_published" eval="True"/>
+        <field name="body" type="html">
+            <h2>Which payment methods do you accept?</h2>
+            <p>Cards, bank transfers and, for business customers, payment on invoice within 30 days.</p>
+            <h2>Where do I find my invoices?</h2>
+            <p>Sign in and open <strong>My Account</strong>: all your invoices are there as PDF.</p>
+        </field>
+    </record>
+
+    <record id="demo_article_help_internal" model="om.knowledge.article">
+        <field name="name">Support Team Notes</field>
+        <field name="icon">&#128221;</field>
+        <field name="parent_id" ref="demo_article_help"/>
+        <field name="body" type="html">
+            <p>Internal notes of the support team: this article is not published, so it stays off the website.</p>
+        </field>
+    </record>
+
+    <record id="demo_article_help_returns" model="om.knowledge.article">
+        <field name="name">Returns and Refunds</field>
+        <field name="icon">&#8617;&#65039;</field>
+        <field name="internal_permission">write</field>
+        <field name="sequence">51</field>
+        <field name="is_published" eval="True"/>
+        <field name="body" type="html">
+            <p>You can return any product within 30 days of delivery, in its original packaging.</p>
+            <ul class="o_checklist">
+                <li><p>Sign in and open the order.</p></li>
+                <li><p>Click <strong>Return</strong> and print the label.</p></li>
+                <li><p>Drop the parcel at any post office.</p></li>
+            </ul>
+            <p>We refund you within 5 working days after we receive the parcel.</p>
+        </field>
+    </record>
+
+    <record id="demo_article_help_guides" model="om.knowledge.article">
+        <field name="name">Product Guides</field>
+        <field name="icon">&#128295;</field>
+        <field name="internal_permission">write</field>
+        <field name="sequence">52</field>
+        <field name="is_published" eval="True"/>
+        <field name="body" type="html">
+            <p>Step-by-step guides to set up and care for your products.</p>
+        </field>
+    </record>
+
+    <record id="demo_article_help_guide_setup" model="om.knowledge.article">
+        <field name="name">Set Up Your Desk</field>
+        <field name="icon">&#129681;</field>
+        <field name="parent_id" ref="demo_article_help_guides"/>
+        <field name="is_published" eval="True"/>
+        <field name="body" type="html">
+            <h2>What is in the box</h2>
+            <p>The desktop, two legs, the cross bar, eight screws and the key.</p>
+            <h2>Assembly</h2>
+            <p>Screw the legs to the cross bar first, then lay the desktop on top. It takes about 15 minutes.</p>
+        </field>
+    </record>
+
+</odoo>

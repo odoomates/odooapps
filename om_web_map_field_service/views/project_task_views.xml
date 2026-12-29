@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="project_task_view_map_fs" model="ir.ui.view">
+        <field name="name">project.task.view.map.fs</field>
+        <field name="model">project.task</field>
+        <field name="arch" type="xml">
+            <map res_partner="site_partner_id" routing="1" default_order="planned_start asc, id asc"
+                panel_title="Jobs">
+                <field name="job_number"/>
+                <field name="partner_id" string="Customer"/>
+                <field name="job_type_id"/>
+                <field name="planned_start"/>
+                <field name="technician_ids"/>
+                <field name="job_state"/>
+            </map>
+        </field>
+    </record>
+
+    <!-- no sequence: after the views of the actions, which have none -->
+    <record id="action_om_fs_job_view_map" model="ir.actions.act_window.view">
+        <field name="view_mode">map</field>
+        <field name="view_id" ref="project_task_view_map_fs"/>
+        <field name="act_window_id" ref="om_field_service.action_om_fs_job"/>
+    </record>
+    <record id="action_om_fs_job_my_view_map" model="ir.actions.act_window.view">
+        <field name="view_mode">map</field>
+        <field name="view_id" ref="project_task_view_map_fs"/>
+        <field name="act_window_id" ref="om_field_service.action_om_fs_job_my"/>
+    </record>
+    <record id="action_om_fs_job_unplanned_view_map" model="ir.actions.act_window.view">
+        <field name="view_mode">map</field>
+        <field name="view_id" ref="project_task_view_map_fs"/>
+        <field name="act_window_id" ref="om_field_service.action_om_fs_job_unplanned"/>
+    </record>
+</odoo>

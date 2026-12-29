@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_knowledge_article_view_form_access" model="ir.ui.view">
+        <field name="name">om.knowledge.article.form.access.om.ai.knowledge</field>
+        <field name="model">om.knowledge.article</field>
+        <field name="inherit_id" ref="om_knowledge.om_knowledge_article_view_form_access"/>
+        <field name="arch" type="xml">
+            <xpath expr="//footer" position="before">
+                <field name="category" invisible="1"/>
+                <field name="om_ai_excluded" invisible="1"/>
+                <group string="AI">
+                    <field name="om_ai_hidden" readonly="not user_can_write"/>
+                </group>
+                <p class="text-muted small" invisible="om_ai_excluded">
+                    <span invisible="category == 'private'">The AI answers from this article only to people who may
+                        read it.</span>
+                    <span invisible="category != 'private'">This article is private: the AI does not use it, unless you
+                        allow your private articles in your preferences.</span>
+                </p>
+                <p class="text-muted small" invisible="not om_ai_excluded or not om_ai_hidden">
+                    No AI reads this article and its sub-articles, whoever asks.
+                </p>
+                <p class="text-muted small" invisible="not om_ai_excluded or om_ai_hidden">
+                    An article above this one is not for the AI: this one is kept away too.
+                </p>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="om_knowledge_article_view_search" model="ir.ui.view">
+        <field name="name">om.knowledge.article.search.om.ai.knowledge</field>
+        <field name="model">om.knowledge.article</field>
+        <field name="inherit_id" ref="om_knowledge.om_knowledge_article_view_search"/>
+        <field name="arch" type="xml">
+            <filter name="private" position="after">
+                <separator/>
+                <filter name="om_ai_excluded" string="Not for the AI" domain="[('om_ai_excluded', '=', True)]"/>
+            </filter>
+        </field>
+    </record>
+</odoo>

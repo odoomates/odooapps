@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_mrp_schedule.GanttButtons">
+        <button type="button" class="btn btn-primary o_schedule_button_panel" t-on-click="() => this.togglePanel()">
+            Orders to Plan
+            <span class="badge rounded-pill text-bg-light ms-1" t-out="this.panel.length"/>
+        </button>
+    </t>
+
+    <t t-name="om_mrp_schedule.GanttRenderer" t-inherit="om_web_gantt.GanttRenderer" t-inherit-mode="primary">
+        <xpath expr="//span[hasclass('o_gantt_pill_title')]" position="before">
+            <span t-if="pill.record.raw.schedule_alerts" class="o_schedule_alerts position-relative flex-shrink-0 ps-1">
+                <t t-foreach="pill.record.raw.schedule_alerts" t-as="alert" t-key="alert_index">
+                    <i class="oi" t-att-data-icon="alert.icon" t-att-data-alert="alert.code"
+                        t-att-class="alert.level === 'danger' ? 'text-danger' : 'text-warning-emphasis'"/>
+                </t>
+            </span>
+        </xpath>
+        <xpath expr="//span[hasclass('o_gantt_pill_progress')]" position="attributes">
+            <attribute name="t-if">pill.record.progress</attribute>
+        </xpath>
+        <xpath expr="//span[hasclass('o_gantt_resize_start')]/.." position="attributes">
+            <attribute name="t-if">this.canResize(pill.record)</attribute>
+        </xpath>
+    </t>
+
+    <t t-name="om_mrp_schedule.GanttController" t-inherit="om_web_gantt.GanttController" t-inherit-mode="primary">
+        <xpath expr="//h5[hasclass('o_gantt_title')]" position="after">
+            <div class="o_schedule_legend d-none d-xl-flex flex-wrap gap-2 ms-auto small text-muted">
+                <t t-foreach="this.legend" t-as="item" t-key="item.color">
+                    <span class="d-flex align-items-center gap-1">
+                        <span t-att-class="'o_schedule_legend_color rounded o_gantt_color_' + item.color"/>
+                        <t t-out="item.label"/>
+                    </span>
+                </t>
+                <t t-foreach="this.alertLegend" t-as="item" t-key="item.icon">
+                    <span class="d-flex align-items-center gap-1">
+                        <i class="oi" t-att-data-icon="item.icon"/><t t-out="item.label"/>
+                    </span>
+                </t>
+            </div>
+        </xpath>
+        <xpath expr="//t[@t-component='this.props.Renderer']" position="replace">
+            <div t-if="this.selectedIds.length" class="o_schedule_selection d-flex align-items-center gap-2 px-3 py-1 border-bottom bg-info-subtle">
+                <span class="fw-bold"><t t-out="this.selectedIds.length"/> selected</span>
+                <button type="button" class="btn btn-sm btn-secondary" name="replan" t-on-click="() => this.callSelection('schedule_replan')">Replan</button>
+                <button t-if="!this.model.isWorkorder" type="button" class="btn btn-sm btn-secondary" name="backward"
+                    t-on-click="() => this.callSelection('schedule_replan_backward')">Plan Backwards from Deadline</button>
+                <button type="button" class="btn btn-sm btn-secondary" name="unplan" t-on-click="() => this.callSelection('schedule_unplan')">Unplan</button>
+                <button type="button" class="btn btn-sm btn-link" name="clear" t-on-click="() => this.clearSelection()">Clear</button>
+            </div>
+            <div class="d-flex flex-grow-1 overflow-hidden o_schedule_body" t-att-class="{ o_schedule_dragging: this.panel.drag }">
+                <div class="d-flex flex-grow-1 overflow-hidden o_schedule_drop"
+                    t-on-dragover="(ev) => this.onDragOver(ev)"
+                    t-on-dragleave="(ev) => this.onDragLeave(ev)"
+                    t-on-drop="(ev) => this.onDrop(ev)">
+                    <t t-component="this.props.Renderer" t-props="this.rendererProps"/>
+                </div>
+                <aside t-if="this.panel.show" class="o_schedule_panel border-start bg-view d-flex flex-column">
+                    <div class="px-3 py-2 border-bottom">
+                        <div class="d-flex align-items-center">
+                            <h5 class="mb-0 me-auto">Orders to Plan</h5>
+                            <button type="button" class="btn btn-link p-0" title="Close" aria-label="Close" t-on-click="() => this.togglePanel()">
+                                <i class="oi" data-icon="close"/>
+                            </button>
+                        </div>
+                        <input type="search" class="form-control form-control-sm mt-2" placeholder="Order, product or source..."
+                            aria-label="Search orders" t-att-value="this.panel.search" t-on-input="(ev) => this.onSearchInput(ev)"/>
+                        <t t-if="this.model.canWrite">
+                            <div class="form-check mt-2">
+                                <input type="checkbox" class="form-check-input" id="o_schedule_backward" t-att-checked="this.panel.backward"
+                                    t-on-change="(ev) => { this.panel.backward = ev.target.checked; }"/>
+                                <label class="form-check-label small" for="o_schedule_backward">Backwards from the deadline</label>
+                            </div>
+                            <button t-if="this.panel.orders.length" type="button" class="btn btn-sm btn-secondary w-100 mt-2 o_schedule_plan_all"
+                                t-on-click="() => this.planAll()">
+                                Plan These <t t-out="this.panel.orders.length"/> Orders
+                            </button>
+                        </t>
+                    </div>
+                    <div class="overflow-auto flex-grow-1 p-2">
+                        <p t-if="!this.panel.orders.length" class="text-muted small p-2">Every order is planned.</p>
+                        <t t-foreach="this.panel.orders" t-as="order" t-key="order.id">
+                            <div class="card mb-2 o_schedule_order" t-att-draggable="this.model.canWrite ? 'true' : 'false'" t-att-data-order-id="order.id"
+                                title="Drag to the schedule to plan from that time"
+                                t-on-dragstart="(ev) => this.onDragStart(ev, order)" t-on-dragend="() => this.onDragEnd()">
+                                <div class="card-body p-2">
+                                    <div class="d-flex align-items-center gap-1">
+                                        <i class="oi text-muted" data-icon="drag_indicator"/>
+                                        <a href="#" class="fw-bold" t-on-click.prevent="() => this.openOrder(order)" t-out="order.name"/>
+                                        <i t-if="order.priority" class="oi oi-filled text-warning ms-auto" data-icon="star" title="Urgent"/>
+                                    </div>
+                                    <div class="small text-truncate"><t t-out="order.quantity"/> <t t-out="order.uom"/> <t t-out="order.product"/></div>
+                                    <div t-if="order.deadline" class="small" t-att-class="order.is_late ? 'text-danger' : 'text-muted'">
+                                        Deadline <t t-out="this.formatDeadline(order)"/>
+                                    </div>
+                                    <div class="d-flex align-items-center mt-1">
+                                        <button type="button" class="btn btn-sm btn-link p-0" t-on-click="() => this.toggleOrder(order)">
+                                            <i class="oi" t-att-data-icon="this.panel.unfolded[order.id] ? 'expand_less' : 'expand_more'"/>
+                                            Operations (<t t-out="order.workorders.length"/>)
+                                        </button>
+                                        <button t-if="this.model.canWrite" type="button" class="btn btn-sm btn-primary ms-auto o_schedule_plan"
+                                            t-on-click="() => this.planOrder(order)">Plan</button>
+                                    </div>
+                                    <t t-if="this.panel.unfolded[order.id]">
+                                        <div t-foreach="order.workorders" t-as="workorder" t-key="workorder.id"
+                                            class="o_schedule_workorder border rounded small px-2 py-1 mt-1 d-flex gap-1" t-att-draggable="this.model.canWrite ? 'true' : 'false'"
+                                            t-att-data-workorder-id="workorder.id" title="Drag to a work center and a time"
+                                            t-on-dragstart="(ev) => this.onDragStart(ev, order, workorder)" t-on-dragend="() => this.onDragEnd()">
+                                            <span class="text-truncate flex-grow-1"><t t-out="workorder.name"/> <span class="text-muted" t-out="workorder.workcenter"/></span>
+                                            <span t-out="this.formatDuration(workorder.duration)"/>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </t>
+                        <p t-if="this.panel.length > this.panel.orders.length" class="small text-muted p-2 mb-0">
+                            <t t-out="this.panel.length - this.panel.orders.length"/> more orders: search to find them.
+                        </p>
+                        <p class="small text-muted p-2 mb-0">
+                            Drag an order to a time to plan all its operations from there, or one operation to a work center.
+                            Ctrl + click on the bars to replan or unplan several at once.
+                        </p>
+                    </div>
+                </aside>
+            </div>
+        </xpath>
+    </t>
+
+</templates>

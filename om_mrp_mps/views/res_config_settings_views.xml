@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.form.om.mrp.mps</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="mrp.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='mrp_mps']/.." position="inside">
+                <setting id="om_mrp_mps" string="Material Plan" company_dependent="1" help="Periods shown when the material plan is opened">
+                    <div class="content-group mt16">
+                        <div class="row">
+                            <label for="om_mps_period" class="col-lg-4 o_light_label"/>
+                            <field name="om_mps_period"/>
+                        </div>
+                        <div class="row">
+                            <label for="om_mps_period_count" class="col-lg-4 o_light_label"/>
+                            <field name="om_mps_period_count"/>
+                        </div>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

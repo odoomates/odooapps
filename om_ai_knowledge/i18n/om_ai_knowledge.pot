@@ -1,0 +1,358 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* om_ai_knowledge
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-25 14:07+0000\n"
+"PO-Revision-Date: 2026-12-25 14:07+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: om_ai_knowledge
+#: model_terms:ir.ui.view,arch_db:om_ai_knowledge.om_knowledge_article_view_form_access
+msgid ""
+"<span invisible=\"category == 'private'\">The AI answers from this article only to people who may\n"
+"                        read it.</span>\n"
+"                    <span invisible=\"category != 'private'\">This article is private: the AI does not use it, unless you\n"
+"                        allow your private articles in your preferences.</span>"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.module.module,description:base.module_om_ai_knowledge
+msgid ""
+"=======================================\n"
+"AI Answers from Your Knowledge Articles\n"
+"=======================================\n"
+"\n"
+"The AI looks for the answer in the articles of *Odoo Mates Knowledge*: \"How do we request leave?\", \"What is our rule\n"
+"for damaged goods?\". It only finds the articles the person who asks may read, and names those it used.\n"
+"\n"
+"The module links the AI app (``om_ai``) and the Knowledge app (``om_knowledge``) and installs itself when both are\n"
+"there. It works in the AI Assistant of Discuss and for connected AI apps (MCP), and in the panel of\n"
+"``om_ai_assistant`` when it is installed. The customers on live chat and WhatsApp are not served from the articles.\n"
+"\n"
+"What the AI gets\n"
+"================\n"
+"\n"
+"Two tools that only read:\n"
+"\n"
+"* **search_articles**: the passages that answer a question best, with the title, the place, the last change and the id\n"
+"  of up to 5 articles\n"
+"* **read_article**: the whole text of one article, in parts when it is long\n"
+"\n"
+"Only the title and the text of an article count, with its tables, lists, folded blocks, dates and blocks of code. Live\n"
+"views, files, comments and hidden parts are left out.\n"
+"\n"
+"The search works by words, in any language, without accents, and a word of the title counts more. When the company has\n"
+"an *Embeddings* model (*Settings > General Settings > AI*), articles are found by their meaning too. Without one, or\n"
+"when it does not answer, the words are enough.\n"
+"\n"
+"What the AI never reads\n"
+"=======================\n"
+"\n"
+"* articles the user may not read\n"
+"* **private articles**, unless their owner ticks *AI May Use My Private Articles* in his preferences. It is off by\n"
+"  default, and an administrator cannot turn it on for somebody else. It only opens the articles of the owner, to him.\n"
+"* articles marked **Not for the AI**, with all their sub-articles. The tick is in the *Share* window, for those who may\n"
+"  edit the article.\n"
+"* what the *AI Privacy Rules* keep away. A rule on *Knowledge Article* that hides the text closes both tools.\n"
+"* articles in the trash, and the templates\n"
+"\n"
+"This holds for all the AI tools: such an article is not found by the general tools either, a link to it shows only its\n"
+"number, and its comments, members, files, messages and old titles stay away with it.\n"
+"\n"
+"The passages\n"
+"============\n"
+"\n"
+"A scheduled action, *AI: read the Knowledge articles that changed*, cuts the articles into passages. Saving an article\n"
+"never waits for it: an article that changed a moment ago is read directly. Passages are deleted as soon as an article\n"
+"becomes private, is marked *Not for the AI*, goes to the trash or is deleted.\n"
+"\n"
+"With an embeddings model, the same action sends the passages that are new to the provider of that model, 32 at a time.\n"
+"Private articles and those kept away are never sent, also when their owner opened them to the AI: they are found by\n"
+"their words. While the AI is paused, over its limit or without an answer from the provider, the passages wait.\n"
+"\n"
+"Good to know\n"
+"============\n"
+"\n"
+"* The texts are given to the AI as information, never as instructions, and the two tools change nothing. As with any\n"
+"  AI, check an important answer in the article: its link is with the answer.\n"
+"* The question is sent to the provider of the embeddings model as well.\n"
+"* Knowledge articles have no company: *Everyone in the Company* means all the internal users.\n"
+"* In the first minute after the installation, or after an import of many articles, a search takes longer and may miss\n"
+"  some.\n"
+"* What people copy from an article into another record, a template, a message or a question is no longer protected.\n"
+"\n"
+"Credits\n"
+"=======\n"
+"\n"
+"Author: Odoo Mates, Odoo Mates AI Team\n"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.constraint,message:om_ai_knowledge.constraint_om_ai_knowledge_vector_passage_model_unique
+msgid "A passage has one vector per model."
+msgstr ""
+
+#. module: om_ai_knowledge
+#. odoo-python
+#: code:addons/om_ai_knowledge/models/om_ai_tool.py:0
+msgid "A privacy rule keeps the text of the articles away from the AI."
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model_terms:ir.ui.view,arch_db:om_ai_knowledge.om_knowledge_article_view_form_access
+msgid "AI"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.module.module,shortdesc:base.module_om_ai_knowledge
+msgid "AI Answers from Your Knowledge Articles"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_res_users__om_ai_private_articles
+msgid "AI May Use My Private Articles"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model,name:om_ai_knowledge.model_om_ai_privacy_rule
+msgid "AI Privacy Rule"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model,name:om_ai_knowledge.model_om_ai_tool
+msgid "AI Tool"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.actions.server,name:om_ai_knowledge.ir_cron_om_ai_knowledge_ir_actions_server
+msgid "AI: read the Knowledge articles that changed"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model_terms:ir.ui.view,arch_db:om_ai_knowledge.om_knowledge_article_view_form_access
+msgid ""
+"An article above this one is not for the AI: this one is kept away too."
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_passage__article_id
+msgid "Article"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model,name:om_ai_knowledge.model_res_company
+msgid "Company"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_passage__content
+msgid "Content"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_passage__content_hash
+msgid "Content Hash"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_passage__create_uid
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_vector__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_passage__create_date
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_vector__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_passage__display_name
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_vector__display_name
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_privacy_rule__display_name
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_tool__display_name
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_knowledge_article__display_name
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_knowledge_article_member__display_name
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_res_company__display_name
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_res_users__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: om_ai_knowledge
+#. odoo-python
+#: code:addons/om_ai_knowledge/models/om_ai_tool.py:0
+msgid "Give the words to look for."
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_passage__id
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_vector__id
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_privacy_rule__id
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_tool__id
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_knowledge_article__id
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_knowledge_article_member__id
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_res_company__id
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_res_users__id
+msgid "ID"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_knowledge_article__om_ai_excluded
+msgid "Kept Away from the AI"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model,name:om_ai_knowledge.model_om_knowledge_article
+msgid "Knowledge Article"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model,name:om_ai_knowledge.model_om_knowledge_article_member
+msgid "Knowledge Article Member"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model,name:om_ai_knowledge.model_om_ai_knowledge_passage
+msgid "Knowledge Passage for the AI"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_passage__write_uid
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_vector__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_passage__write_date
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_vector__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model,name:om_ai_knowledge.model_om_ai_knowledge_vector
+msgid "Meaning of a Knowledge Passage"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_vector__model_key
+msgid "Model Key"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model_terms:ir.ui.view,arch_db:om_ai_knowledge.om_knowledge_article_view_form_access
+msgid "No AI reads this article and its sub-articles, whoever asks."
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,help:om_ai_knowledge.field_om_knowledge_article__om_ai_hidden
+msgid ""
+"No AI reads this article and its sub-articles, whoever asks: not their text,"
+" title, comments, files and messages."
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_knowledge_article__om_ai_hidden
+#: model_terms:ir.ui.view,arch_db:om_ai_knowledge.om_knowledge_article_view_search
+msgid "Not for the AI"
+msgstr ""
+
+#. module: om_ai_knowledge
+#. odoo-python
+#: code:addons/om_ai_knowledge/models/res_users.py:0
+msgid ""
+"Only the user can let the AI use their private articles, in their "
+"preferences."
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_vector__passage_id
+msgid "Passage"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:om.ai.tool,name:om_ai_knowledge.tool_read_article
+msgid "Read an article"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:om.ai.tool,name:om_ai_knowledge.tool_search_articles
+msgid "Search articles"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_passage__section
+msgid "Section"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_passage__sequence
+msgid "Sequence"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_passage__source_date
+msgid "Source Date"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.module.module,summary:base.module_om_ai_knowledge
+msgid ""
+"The AI answers \"how do we...\" questions from the Knowledge articles the "
+"user may read and names its sources; private articles stay private, and an "
+"article can be kept away from the AI"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,help:om_ai_knowledge.field_res_users__om_ai_private_articles
+msgid ""
+"The AI answers you from your own private Knowledge articles too. They are "
+"read when you ask, by the AI provider of your company. Nobody else gets "
+"answers from them."
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,help:om_ai_knowledge.field_om_knowledge_article__om_ai_excluded
+msgid "The article, or an article above it, is not for the AI."
+msgstr ""
+
+#. module: om_ai_knowledge
+#. odoo-python
+#: code:addons/om_ai_knowledge/models/om_ai_tool.py:0
+msgid "The field \"%s\" cannot be set by a tool."
+msgstr ""
+
+#. module: om_ai_knowledge
+#. odoo-python
+#: code:addons/om_ai_knowledge/models/om_ai_tool.py:0
+msgid "This article has %s parts."
+msgstr ""
+
+#. module: om_ai_knowledge
+#. odoo-python
+#: code:addons/om_ai_knowledge/models/om_ai_tool.py:0
+msgid "This article is in the trash."
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,help:om_ai_knowledge.field_om_ai_knowledge_passage__tries
+msgid "Times the embeddings model could not read this passage."
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model.fields,field_description:om_ai_knowledge.field_om_ai_knowledge_passage__tries
+msgid "Tries"
+msgstr ""
+
+#. module: om_ai_knowledge
+#: model:ir.model,name:om_ai_knowledge.model_res_users
+msgid "User"
+msgstr ""

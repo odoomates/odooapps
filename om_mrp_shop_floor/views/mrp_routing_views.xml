@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_mrp_operation_step_view_form" model="ir.ui.view">
+        <field name="name">om.mrp.operation.step.form</field>
+        <field name="model">om.mrp.operation.step</field>
+        <field name="arch" type="xml">
+            <form string="Step">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" placeholder="e.g. Check the pressure of the press"/>
+                            <field name="kind"/>
+                            <field name="unit" invisible="kind != 'number'" placeholder="e.g. bar"/>
+                            <field name="is_required" invisible="kind == 'info'"/>
+                        </group>
+                        <group>
+                            <field name="image" widget="image" options="{'size': [0, 160]}"/>
+                            <field name="document_name" invisible="1"/>
+                            <field name="document" filename="document_name" options="{'accepted_file_extensions': 'application/pdf'}"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="What the operator has to do"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="mrp_routing_workcenter_form_view" model="ir.ui.view">
+        <field name="name">mrp.routing.workcenter.form.om.shop.floor</field>
+        <field name="model">mrp.routing.workcenter</field>
+        <field name="inherit_id" ref="mrp.mrp_routing_workcenter_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <notebook>
+                    <page string="Steps" name="om_steps">
+                        <field name="om_step_ids">
+                            <list>
+                                <field name="sequence" widget="handle"/>
+                                <field name="name"/>
+                                <field name="kind"/>
+                                <field name="is_required" invisible="kind == 'info'"/>
+                            </list>
+                        </field>
+                    </page>
+                    <page string="Operator Instructions" name="om_instructions">
+                        <field name="om_instructions" placeholder="Shown to the operators on the Shop Floor screen"/>
+                    </page>
+                </notebook>
+            </xpath>
+        </field>
+    </record>
+</odoo>
