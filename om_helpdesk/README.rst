@@ -37,11 +37,6 @@ Features
 * **Reports**: ticket analysis (open and closed tickets per team, time to first
   response and to close, ratings), SLA analysis (success rate) and ratings.
 
-Related modules
-===============
-
-* **Website Helpdesk** (om_website_helpdesk): a ticket form on the website.
-
 Usage
 =====
 
