@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- the expiring documents -->
+
+    <record id="om_documents_document_view_form_expiry" model="ir.ui.view">
+        <field name="name">om.documents.document.form.expiry</field>
+        <field name="model">om.documents.document</field>
+        <field name="priority">32</field>
+        <field name="arch" type="xml">
+            <form string="Document">
+                <header>
+                    <button name="action_renew" string="Renew" type="object" class="btn-primary"
+                            attrs="{'invisible': ['|', '|', '|', ('id', '=', False), ('active', '=', False), ('next_id', '!=', False), ('expiry_state', 'not in', ['expiring', 'expired'])]}"/>
+                    <button name="action_renew" string="Renew" type="object"
+                            attrs="{'invisible': ['|', '|', '|', ('id', '=', False), ('active', '=', False), ('next_id', '!=', False), ('expiry_state', 'in', ['expiring', 'expired'])]}"/>
+                    <button name="action_download" type="object" string="Download" attrs="{'invisible': [('attachment_id', '=', False)]}"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_record" type="object" class="oe_stat_button" icon="fa-external-link"
+                                attrs="{'invisible': [('res_name', '=', False)]}">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Holder</span>
+                                <span class="o_stat_value text-truncate" style="max-width: 120px;">
+                                    <field name="res_name" readonly="1"/>
+                                </span>
+                            </div>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Renewed" bg_color="bg-info" attrs="{'invisible': ['|', ('active', '!=', False), ('next_id', '=', False)]}"/>
+                    <widget name="web_ribbon" title="Archived" bg_color="bg-danger" attrs="{'invisible': ['|', ('active', '!=', False), ('next_id', '!=', False)]}"/>
+                    <widget name="web_ribbon" title="Expired" bg_color="bg-danger"
+                            attrs="{'invisible': ['|', ('active', '=', False), ('expiry_state', '!=', 'expired')]}"/>
+                    <widget name="web_ribbon" title="Expiring" bg_color="bg-warning"
+                            attrs="{'invisible': ['|', ('active', '=', False), ('expiry_state', '!=', 'expiring')]}"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Passport A1234567"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="record_ref" string="Holder" options="{'no_create': True}"
+                                   attrs="{'required': [('type_res_model', '!=', False)]}"/>
+                            <field name="type_id" options="{'no_create': True}" required="1"/>
+                            <field name="number" attrs="{'invisible': [('has_number', '=', False)]}"/>
+                            <field name="country_id" options="{'no_create': True}"/>
+                            <field name="partner_id" string="Contact"/>
+                        </group>
+                        <group>
+                            <field name="date_issue" attrs="{'invisible': [('has_issue_date', '=', False)]}"/>
+                            <field name="date_expiry" attrs="{'invisible': [('has_expiry_date', '=', False)]}"
+                                   decoration-danger="expiry_state == 'expired'"
+                                   decoration-warning="expiry_state == 'expiring'"/>
+                            <field name="expiry_state" widget="badge" attrs="{'invisible': [('has_expiry_date', '=', False)]}"
+                                   decoration-success="expiry_state == 'valid'"
+                                   decoration-warning="expiry_state == 'expiring'"
+                                   decoration-danger="expiry_state == 'expired'"/>
+                            <field name="previous_id" attrs="{'invisible': [('previous_id', '=', False)]}"/>
+                            <field name="next_id" attrs="{'invisible': [('next_id', '=', False)]}"/>
+                            <field name="folder_id" options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="1"/>
+                            <field name="company_id" invisible="1"/>
+                            <field name="res_model" invisible="1" force_save="1"/>
+                            <field name="res_id" invisible="1" force_save="1"/>
+                            <field name="type_res_model" invisible="1"/>
+                            <field name="has_number" invisible="1"/>
+                            <field name="has_issue_date" invisible="1"/>
+                            <field name="has_expiry_date" invisible="1"/>
+                            <field name="attachment_id" invisible="1"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Files" name="files">
+                            <group>
+                                <field name="datas" filename="file_name" string="File"
+                                       help="Upload another file to make a new version: the current one is kept in the versions."/>
+                                <field name="file_name" invisible="1"/>
+                                <field name="extra_attachment_ids" widget="many2many_binary"/>
+                            </group>
+                        </page>
+                        <page string="Note" name="note">
+                            <field name="description" placeholder="Anything worth knowing about this document"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_documents_document_view_kanban_expiry" model="ir.ui.view">
+        <field name="name">om.documents.document.kanban.expiry</field>
+        <field name="model">om.documents.document</field>
+        <field name="priority">32</field>
+        <field name="arch" type="xml">
+            <kanban string="Documents" class="o_om_documents_expiry_kanban" sample="1" quick_create="false"
+                    default_order="date_expiry, id desc">
+                <field name="expiry_state"/>
+                <field name="expiry_preview_url"/>
+                <field name="file_count"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click p-0">
+                            <div class="o_om_documents_expiry_kanban_preview">
+                                <!-- the sample records of an empty view carry the url of a made up site -->
+                                <img t-if="(record.expiry_preview_url.raw_value or '').startsWith('/web/image/')"
+                                     t-att-src="record.expiry_preview_url.raw_value" alt="Preview" loading="lazy"/>
+                                <i t-elif="record.file_count.raw_value" class="fa fa-file-text-o text-muted" title="File"/>
+                                <i t-else="" class="fa fa-cloud-upload text-muted" title="No file yet"/>
+                            </div>
+                            <div class="p-2">
+                                <div class="font-weight-bold text-truncate"><field name="type_id"/></div>
+                                <div class="text-truncate"><field name="res_name"/></div>
+                                <div class="small text-muted text-truncate"><field name="number"/></div>
+                                <div class="d-flex align-items-center mt-1">
+                                    <field name="expiry_state" widget="badge" decoration-success="expiry_state == 'valid'"
+                                           decoration-warning="expiry_state == 'expiring'"
+                                           decoration-danger="expiry_state == 'expired'"/>
+                                    <span class="small text-muted ml-1"><field name="date_expiry"/></span>
+                                    <span class="flex-grow-1"/>
+                                    <span t-if="record.file_count.raw_value" class="small text-muted">
+                                        <i class="fa fa-paperclip" title="Files"/><field name="file_count"/>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="om_documents_document_view_list_expiry" model="ir.ui.view">
+        <field name="name">om.documents.document.list.expiry</field>
+        <field name="model">om.documents.document</field>
+        <field name="priority">32</field>
+        <field name="arch" type="xml">
+            <tree string="Documents" default_order="date_expiry, id desc" decoration-danger="expiry_state == 'expired'"
+                  decoration-warning="expiry_state == 'expiring'">
+                <field name="res_name" string="Holder"/>
+                <field name="type_id"/>
+                <field name="name" optional="hide"/>
+                <field name="number" optional="show"/>
+                <field name="date_issue" optional="hide"/>
+                <field name="date_expiry"/>
+                <field name="days_left" optional="show" attrs="{'invisible': [('expiry_state', '=', 'none')]}"/>
+                <field name="country_id" optional="hide"/>
+                <field name="folder_id" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="expiry_state" widget="badge" decoration-success="expiry_state == 'valid'"
+                       decoration-warning="expiry_state == 'expiring'" decoration-danger="expiry_state == 'expired'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="om_documents_document_view_search_expiry" model="ir.ui.view">
+        <field name="name">om.documents.document.search.expiry</field>
+        <field name="model">om.documents.document</field>
+        <field name="priority">32</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="number"/>
+                <field name="type_id"/>
+                <field name="partner_id"/>
+                <field name="folder_id"/>
+                <filter name="expiring" string="Expiring" domain="[('expiry_state', 'in', ['expiring'])]"/>
+                <filter name="expired" string="Expired" domain="[('expiry_state', 'in', ['expired'])]"/>
+                <filter name="valid" string="Valid" domain="[('expiry_state', 'in', ['valid', 'none'])]"/>
+                <separator/>
+                <filter name="date_expiry" string="Expiry Date" date="date_expiry"/>
+                <separator/>
+                <filter name="activities_my" string="My Activities" domain="[('activity_user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+                <searchpanel>
+                    <field name="type_id" string="Type" icon="fa-folder" enable_counters="1"/>
+                </searchpanel>
+                <group>
+                    <filter name="group_type" string="Type" context="{'group_by': 'type_id'}"/>
+                    <filter name="group_model" string="Kind of Record" context="{'group_by': 'res_model'}"/>
+                    <filter name="group_expiry" string="Expiry Month" context="{'group_by': 'date_expiry:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_expiry_documents" model="ir.actions.act_window">
+        <field name="name">Tracked Documents</field>
+        <field name="res_model">om.documents.document</field>
+        <field name="view_mode">kanban,tree,form,activity</field>
+        <field name="domain">[('type_id', '!=', False)]</field>
+        <field name="search_view_id" ref="om_documents_document_view_search_expiry"/>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'kanban', 'view_id': ref('om_documents_document_view_kanban_expiry')}),
+            Command.create({'view_mode': 'tree', 'view_id': ref('om_documents_document_view_list_expiry')}),
+            Command.create({'view_mode': 'form', 'view_id': ref('om_documents_document_view_form_expiry')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Keep a document with its expiry date</p>
+            <p>A passport, a license or a permit: you are reminded before it expires.</p>
+        </field>
+    </record>
+
+    <record id="action_expiry_expiring" model="ir.actions.act_window">
+        <field name="name">Expiring Documents</field>
+        <field name="res_model">om.documents.document</field>
+        <field name="view_mode">kanban,tree,form,activity</field>
+        <field name="domain">[('type_id', '!=', False), ('expiry_state', 'in', ['expiring'])]</field>
+        <field name="search_view_id" ref="om_documents_document_view_search_expiry"/>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'kanban', 'view_id': ref('om_documents_document_view_kanban_expiry')}),
+            Command.create({'view_mode': 'tree', 'view_id': ref('om_documents_document_view_list_expiry')}),
+            Command.create({'view_mode': 'form', 'view_id': ref('om_documents_document_view_form_expiry')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing is about to expire</p>
+        </field>
+    </record>
+
+    <record id="action_expiry_expired" model="ir.actions.act_window">
+        <field name="name">Expired Documents</field>
+        <field name="res_model">om.documents.document</field>
+        <field name="view_mode">kanban,tree,form,activity</field>
+        <field name="domain">[('type_id', '!=', False), ('expiry_state', 'in', ['expired'])]</field>
+        <field name="search_view_id" ref="om_documents_document_view_search_expiry"/>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'kanban', 'view_id': ref('om_documents_document_view_kanban_expiry')}),
+            Command.create({'view_mode': 'tree', 'view_id': ref('om_documents_document_view_list_expiry')}),
+            Command.create({'view_mode': 'form', 'view_id': ref('om_documents_document_view_form_expiry')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing has expired</p>
+        </field>
+    </record>
+
+    <!-- the expiry on the documents of Documents -->
+
+    <record id="om_documents_document_view_form_expiry_inherit" model="ir.ui.view">
+        <field name="name">om.documents.document.form.expiry.inherit</field>
+        <field name="model">om.documents.document</field>
+        <field name="inherit_id" ref="om_document.om_documents_document_view_form"/>
+        <field name="arch" type="xml">
+            <button name="action_move" position="after">
+                <button name="action_renew" type="object" string="Renew"
+                        attrs="{'invisible': ['|', '|', '|', ('id', '=', False), ('type_id', '=', False), ('active', '=', False), ('next_id', '!=', False)]}"/>
+            </button>
+            <widget name="web_ribbon" position="before">
+                <widget name="web_ribbon" title="Renewed" bg_color="bg-info" attrs="{'invisible': ['|', ('active', '!=', False), ('next_id', '=', False)]}"/>
+                <widget name="web_ribbon" title="Expired" bg_color="bg-danger"
+                        attrs="{'invisible': ['|', ('active', '=', False), ('expiry_state', '!=', 'expired')]}"/>
+                <widget name="web_ribbon" title="Expiring" bg_color="bg-warning"
+                        attrs="{'invisible': ['|', ('active', '=', False), ('expiry_state', '!=', 'expiring')]}"/>
+            </widget>
+            <field name="record_ref" position="after">
+                <field name="type_id" options="{'no_create': True}" placeholder="Track an expiry"/>
+                <field name="number" attrs="{'invisible': ['|', ('type_id', '=', False), ('has_number', '=', False)]}"/>
+                <field name="date_issue" attrs="{'invisible': ['|', ('type_id', '=', False), ('has_issue_date', '=', False)]}"/>
+                <field name="date_expiry" attrs="{'invisible': ['|', ('type_id', '=', False), ('has_expiry_date', '=', False)]}"
+                       decoration-danger="expiry_state == 'expired'" decoration-warning="expiry_state == 'expiring'"/>
+                <field name="expiry_state" widget="badge" attrs="{'invisible': ['|', ('type_id', '=', False), ('has_expiry_date', '=', False)]}"
+                       decoration-success="expiry_state == 'valid'" decoration-warning="expiry_state == 'expiring'"
+                       decoration-danger="expiry_state == 'expired'"/>
+                <field name="country_id" options="{'no_create': True}" attrs="{'invisible': [('type_id', '=', False)]}"/>
+                <field name="previous_id" attrs="{'invisible': [('previous_id', '=', False)]}"/>
+                <field name="next_id" attrs="{'invisible': [('next_id', '=', False)]}"/>
+                <field name="has_number" invisible="1"/>
+                <field name="has_issue_date" invisible="1"/>
+                <field name="has_expiry_date" invisible="1"/>
+                <field name="res_model" invisible="1"/>
+            </field>
+            <page name="versions" position="before">
+                <page string="Extra Files" name="extra_files" attrs="{'invisible': [('type_id', '=', False), ('extra_attachment_ids', '=', [])]}">
+                    <field name="extra_attachment_ids" widget="many2many_binary"/>
+                </page>
+            </page>
+        </field>
+    </record>
+
+    <record id="om_documents_document_view_search_expiry_inherit" model="ir.ui.view">
+        <field name="name">om.documents.document.search.expiry.inherit</field>
+        <field name="model">om.documents.document</field>
+        <field name="inherit_id" ref="om_document.om_documents_document_view_search"/>
+        <field name="arch" type="xml">
+            <field name="res_model" position="after">
+                <field name="type_id"/>
+                <field name="number"/>
+            </field>
+            <filter name="linked" position="after">
+                <separator/>
+                <filter name="expiry_tracked" string="Expiry Tracked" domain="[('type_id', '!=', False)]"/>
+                <filter name="expiring" string="Expiring" domain="[('expiry_state', 'in', ['expiring'])]"/>
+                <filter name="expired" string="Expired" domain="[('expiry_state', 'in', ['expired'])]"/>
+            </filter>
+        </field>
+    </record>
+
+</odoo>
