@@ -1,8 +1,10 @@
 from datetime import date
 
+from lxml import etree
+
 from odoo import Command
-from odoo.exceptions import UserError
-from odoo.tests import tagged
+from odoo.exceptions import UserError, ValidationError
+from odoo.tests import new_test_user, tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -61,6 +63,67 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
         """ What the posted journal entries of the board depreciate, from the accumulated depreciation account. """
         moves = asset.depreciation_line_ids.move_id.filtered(lambda move: move.state == 'posted')
         return -sum(moves.line_ids.filtered(lambda line: line.account_id == self.accumulated_account).mapped('balance'))
+
+    def test_bookkeeper_posts_and_cancels_the_entries(self):
+        """ The entries change the state of their asset, which a bookkeeper cannot change by hand. """
+        bookkeeper = new_test_user(self.env, 'asset_bookkeeper', groups='account.group_account_user')
+        asset = self._create_asset()
+        self._book_until(asset, date(2025, 11, 30))
+        self.category.open_asset = False  # the entry is created as a draft
+        self._book_until(asset, date(2025, 12, 31))
+        last = self._board(asset)[-1].move_id.with_user(bookkeeper)
+        self.assertEqual(last.state, 'draft')
+        last.button_cancel()
+        self.assertEqual(last.state, 'cancel')
+        last.button_draft()
+        last.action_post()
+        self.assertEqual(asset.state, 'close')
+
+    def test_disposed_asset_has_no_book_value(self):
+        self.category.account_asset_loss_id = self.expense_account
+        asset = self._create_asset(salvage_value=100.0)
+        asset.dispose(disposal_date=date(2025, 3, 16))
+        self.assertEqual((asset.value_residual, asset.book_value), (0.0, 0.0))
+
+    def test_period_of_zero_months_is_refused(self):
+        with self.assertRaises(ValidationError):
+            self._create_asset(method_period=0)
+        with self.assertRaises(ValidationError):
+            self.category.method_period = 0
+
+    def test_standard_categories_suggest_no_wrong_account(self):
+        wizard = self.env['asset.standard.categories'].new({})
+        self.assertIn('depreciation', wizard.account_depreciation_id.name.lower())
+        self.assertNotIn('depreciation', wizard.account_asset_id.name.lower())
+        Account = self.env['account.account']
+        Account.search([('account_type', '=', 'asset_fixed')]).name = 'Fixed'
+        Account.search([('account_type', '=', 'expense_depreciation')]).account_type = 'expense'
+        wizard = self.env['asset.standard.categories'].new({})
+        self.assertFalse(wizard.account_depreciation_id or wizard.account_depreciation_expense_id)
+
+    def test_views_follow_the_rights_of_the_user(self):
+        def nodes(user, view, xpath):
+            view = self.env.ref('om_account_asset.%s' % view)
+            arch = self.env[view.model].with_user(user).get_view(view.id, 'form')['arch']
+            return etree.fromstring(arch).xpath(xpath)
+
+        administrator = new_test_user(self.env, 'asset_administrator', groups='account.group_account_manager')
+        bookkeeper = new_test_user(self.env, 'asset_reader', groups='account.group_account_user')
+        self.assertFalse(nodes(bookkeeper, 'view_account_asset_asset_form', '//header//button'))
+        self.assertTrue(nodes(administrator, 'view_account_asset_asset_form', "//header//button[@name='validate']"))
+        analytic = "//field[@name='analytic_distribution']"
+        for view in ('view_account_asset_asset_form', 'view_account_asset_category_form'):
+            self.assertFalse(nodes(administrator, view, analytic))
+        administrator.group_ids += self.env.ref('analytic.group_analytic_accounting')
+        for view in ('view_account_asset_asset_form', 'view_account_asset_category_form'):
+            self.assertTrue(nodes(administrator, view, analytic))
+        for wizard in ('asset.sell', 'asset.modify', 'asset.depreciation.confirmation.wizard'):
+            self.assertTrue(self.env[wizard].with_user(administrator).has_access('create'))
+        menu = self.env.ref('om_account_asset.menu_asset_depreciation_confirmation_wizard')
+        visible_ids = self.env['ir.ui.menu'].with_user(administrator)._visible_menu_ids()
+        while menu:
+            self.assertIn(menu.id, visible_ids)
+            menu = menu.parent_id
 
     def test_pause_resume(self):
         asset = self._create_asset()
