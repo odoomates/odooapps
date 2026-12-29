@@ -1,3 +1,4 @@
+from . import payment_method
 from . import payment_provider
 from . import payment_transaction
 from . import product_template

@@ -67,8 +67,14 @@ patch(WebsiteSale.prototype, {
 
     /**
      * Update the period next to the price and the price of each plan for the selected variant.
+     * The answers can arrive in another order: one for a plan that is no longer chosen is skipped.
      */
     _onChangeCombination(ev, parent, combination) {
+        const plans = combination.subscription_plans;
+        const chosenId = parseInt(parent.querySelector(`${PLAN_INPUT}:checked`)?.value);
+        if (chosenId !== combination.subscription_plan_id && plans?.some((plan) => plan.id === chosenId)) {
+            return;
+        }
         super._onChangeCombination(...arguments);
         const period = parent.querySelector('.o_wsub_period');
         if (period) {
@@ -76,7 +82,6 @@ patch(WebsiteSale.prototype, {
             period.querySelector('.o_wsub_period_label').textContent =
                 combination.subscription_period || '';
         }
-        const plans = combination.subscription_plans;
         if (!plans) {
             return;
         }
