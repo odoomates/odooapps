@@ -88,7 +88,7 @@ class ReportDayBook(models.AbstractModel):
         if data['form'].get('journal_ids', False):
             codes = [journal.code for journal in
                      self.env['account.journal'].browse(data['form']['journal_ids'])]
-        accounts = self.env['account.account'].search([])
+        accounts = self.env['account.account']._get_report_accounts()
         dates = []
         record = []
         days_total = date_to - date_from
