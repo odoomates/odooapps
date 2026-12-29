@@ -201,6 +201,12 @@ class AccountAssetCategory(models.Model):
             if category.method_time == 'rate' and float_compare(category.method_rate, 0.0, precision_digits=2) <= 0:
                 raise ValidationError(_('The depreciation rate of "%s" must be greater than 0.', category.name))
 
+    @api.constrains('method', 'method_period')
+    def _check_method_period(self):
+        for category in self:
+            if category.method != 'none' and category.method_period <= 0:
+                raise ValidationError(_('The period length of "%s" must be at least one month.', category.name))
+
     @api.constrains('salvage_value_pct')
     def _check_salvage_value_pct(self):
         for category in self:
@@ -1431,9 +1437,14 @@ class AccountAssetAsset(models.Model):
                     total_amount += line.amount
             rec.value_residual = rec.value - total_amount - rec.salvage_value - rec.opening_depreciation
 
-    @api.depends('value', 'opening_depreciation', 'depreciation_line_ids.move_check', 'depreciation_line_ids.amount')
+    @api.depends('value', 'opening_depreciation', 'disposal_date', 'depreciation_line_ids.move_check',
+                 'depreciation_line_ids.amount')
     def _compute_book_value(self):
         for asset in self:
+            if asset.disposal_date:
+                # sold or disposed of: nothing of it is left in the books
+                asset.book_value = 0.0
+                continue
             recorded = sum(asset.depreciation_line_ids.filtered('move_check').mapped('amount'))
             asset.book_value = asset.value - recorded - asset.opening_depreciation
 
@@ -1468,6 +1479,12 @@ class AccountAssetAsset(models.Model):
         for asset in self:
             if asset.method_time == 'rate' and float_compare(asset.method_rate, 0.0, precision_digits=2) <= 0:
                 raise ValidationError(_('The depreciation rate of "%s" must be greater than 0.', asset.name))
+
+    @api.constrains('method', 'method_period')
+    def _check_method_period(self):
+        for asset in self:
+            if asset.method != 'none' and asset.method_period <= 0:
+                raise ValidationError(_('The period length of "%s" must be at least one month.', asset.name))
 
     @api.onchange('category_id')
     def onchange_category_id(self):

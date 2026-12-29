@@ -2,7 +2,7 @@ from datetime import date
 
 from odoo import Command
 from odoo.exceptions import UserError
-from odoo.tests import tagged
+from odoo.tests import new_test_user, tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -191,3 +191,38 @@ class TestAssetDisposal(AccountTestInvoicingCommon):
         asset = self._depreciate_all(self._create_asset(salvage_value=200.0))
         with self.assertRaises(UserError):
             asset.dispose(disposal_date=date(2025, 12, 31))
+
+    def test_asset_from_a_bill_line_without_label(self):
+        """ Posted by a user who may post bills but not change the assets. """
+        self.category.open_asset = True
+        billing_user = new_test_user(self.env, 'asset_bills', groups='account.group_account_invoice')
+        bill = self.env['account.move'].create({
+            'move_type': 'in_invoice',
+            'partner_id': self.partner_a.id,
+            'invoice_date': date(2025, 1, 1),
+            'invoice_line_ids': [Command.create({
+                'name': '',
+                'price_unit': 1000.0,
+                'account_id': self.asset_account.id,
+                'asset_category_id': self.category.id,
+                'tax_ids': [],
+            })],
+        })
+        bill.with_user(billing_user).action_post()
+        self.assertEqual(bill.asset_ids.name, self.category.name)
+        self.assertEqual(bill.asset_ids.state, 'open')
+
+    def test_revenue_of_several_invoice_lines(self):
+        invoice = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'partner_id': self.partner_a.id,
+            'invoice_date': date(2025, 1, 1),
+            'invoice_line_ids': [Command.create({
+                'name': 'Subscription',
+                'price_unit': price,
+                'asset_category_id': self.category.id,
+                'tax_ids': [],
+            }) for price in (1000.0, 2000.0)],
+        })
+        months = self.category.method_number * self.category.method_period
+        self.assertEqual(invoice.invoice_line_ids.mapped('asset_mrr'), [1000.0 / months, 2000.0 / months])
