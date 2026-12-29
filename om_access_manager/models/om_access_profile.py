@@ -651,7 +651,7 @@ class OmAccessProfile(models.Model):
     user_ids = fields.Many2many(
         'res.users', 'om_access_profile_users_rel', 'profile_id', 'uid',
         string='Users', tracking=True,
-        help="The users this profile applies to. A user can be in several profiles: they add up.")
+        help="The internal users this profile applies to. A user can be in several profiles: they add up.")
     apply_to_admin = fields.Boolean(
         string='Apply to Settings Users',
         help="By default a member of the Settings group is never restricted by "
