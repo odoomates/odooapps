@@ -1,6 +1,6 @@
 {
     'name': 'OHADA - Financial Statements (SYSCOHADA)',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Bilan, Compte de résultat and Tableau des flux de trésorerie of the revised SYSCOHADA (normal '
                'system) with the REF of each line, the first notes, N and N-1, drill-down, PDF and Excel',

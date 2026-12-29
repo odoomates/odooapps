@@ -500,6 +500,7 @@ TYPE_RULES = {
     'liability_non_current': ('h4_other_creditors', False),
     'equity': ('k4_other_reserves', False),
     'equity_unaffected': ('k5_profit_loss', True),
+    'equity_retained': ('k5_profit_loss', True),
     'income': (('turnover', None), False),
     'income_other': (('other_operating_income', None), False),
     'expense': (('other_operating_expenses', 'administrative'), False),

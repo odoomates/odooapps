@@ -24,6 +24,7 @@ TYPE_RULES = {
     'liability_current': ('BJ', 'DM'),
     'liability_non_current': 'DA',
     'equity': 'CG',
+    'equity_retained': 'CH',
     'income': 'TH',
     'income_other': 'TH',
     'expense': 'RJ',

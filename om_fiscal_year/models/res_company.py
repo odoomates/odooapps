@@ -8,7 +8,7 @@ class ResCompany(models.Model):
 
     retained_earnings_account_id = fields.Many2one(
         'account.account', string='Retained Earnings Account', check_company=True,
-        domain=[('account_type', '=', 'equity')],
+        domain=[('account_type', 'in', ('equity', 'equity_retained'))],
         help='Account receiving the earnings of the fiscal years when they are closed.')
 
     def _get_unreconciled_statement_lines_redirect_action(self, unreconciled_statement_lines):

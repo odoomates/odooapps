@@ -1,6 +1,6 @@
 {
     'name': 'Germany - HGB Financial Statements (Bilanz, GuV)',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'German balance sheet (§ 266 HGB) and income statement (§ 275 HGB) from the HGB tags of the SKR03 '
                'and SKR04 charts, by size of company, nature of expense or cost of sales method, with drill-down '

@@ -35,7 +35,8 @@ class AccountChartTemplate(models.AbstractModel):
         Account = self.env['account.account'].with_company(company)
         return (
             company.retained_earnings_account_id
-            or Account.search([*Account._check_company_domain(company), ('account_type', '=', 'equity'),
+            or Account.search([*Account._check_company_domain(company),
+                               ('account_type', 'in', ('equity', 'equity_retained')),
                                ('name', 'ilike', 'Retained')], limit=1)
             or self.ref(self._om_fiscal_year_xmlid('om_fiscal_year_demo_retained_earnings'),
                         raise_if_not_found=False)

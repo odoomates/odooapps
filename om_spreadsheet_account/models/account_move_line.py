@@ -11,7 +11,7 @@ CURRENT_ASSETS = ('asset_cash', 'asset_receivable', 'asset_current', 'asset_prep
 CURRENT_LIABILITIES = ('liability_payable', 'liability_credit_card', 'liability_current')
 INCOME = ('income', 'income_other')
 EXPENSES = ('expense', 'expense_direct_cost', 'expense_depreciation', 'expense_other')
-EQUITY = ('equity', 'equity_unaffected')
+EQUITY = ('equity', 'equity_unaffected', 'equity_retained')
 
 # The figures of the finance dashboards: name, account types (none for the taxes), what is added up, and its sign.
 # The change of the cash is the opposite of the change of all the other accounts: the operating, investing and

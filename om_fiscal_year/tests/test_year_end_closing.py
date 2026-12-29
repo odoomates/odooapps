@@ -102,6 +102,11 @@ class TestYearEndClosing(AccountTestInvoicingCommon):
         self.assertEqual(self.company.fiscalyear_lock_date, date(2025, 12, 31))
         self.assertEqual(self.company.retained_earnings_account_id, self.retained_earnings)
 
+    def test_close_into_a_retained_earnings_account(self):
+        self.retained_earnings.account_type = 'equity_retained'
+        self._close(self.fy_2025)
+        self.assertEqual(self._balance(self.retained_earnings, '2025-12-31'), -600.0)
+
     def test_close_a_loss(self):
         self._create_invoice_for_year('in_invoice', 900.0, '2025-08-01')
         self._close(self.fy_2025, lock=False)

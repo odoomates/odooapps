@@ -1,7 +1,11 @@
-from odoo.tests import tagged
+import importlib.util
+from pathlib import Path
+
 from odoo.exceptions import ValidationError
+from odoo.tests import tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+from odoo.addons.accounting_pdf_reports.report.report_cash_flow import TYPE_FLOWS
 
 
 @tagged('post_install', '-at_install')
@@ -52,12 +56,94 @@ class TestBalanceSheet(AccountTestInvoicingCommon):
                 self.assertAlmostEqual(sum(lines.values()), 0.0)
                 self.assertAlmostEqual(lines['Assets'], 1000.0)
 
+    def _post_retained_earnings(self):
+        retained_earnings = self.env['account.account'].create({
+            'code': 'RETACC', 'name': 'Accumulated Retained Earnings', 'account_type': 'equity_retained',
+        })
+        self.env['account.move'].create({
+            'journal_id': self.company_data['default_journal_misc'].id,
+            'date': '2025-06-01',
+            'line_ids': [
+                (0, 0, {'name': 'opening', 'balance': 1000.0,
+                        'account_id': self.company_data['default_account_assets'].id}),
+                (0, 0, {'name': 'opening', 'balance': -1000.0, 'account_id': retained_earnings.id}),
+            ],
+        }).action_post()
+        return retained_earnings
+
+    def test_retained_earnings_type_is_in_the_equity(self):
+        self._post_retained_earnings()
+        self.assertAlmostEqual(sum(self._balance_sheet('2025-12-31').values()), 0.0)
+        self.assertAlmostEqual(self._printed('2025-12-31')['Capital and Reserves'], 1000.0)
+
+    def test_migration_adds_the_retained_earnings_type(self):
+        """ To the sections of the customer adding up the equity, not to a report that counts it already """
+        account = self._post_retained_earnings()
+        Report = self.env['account.financial.report']
+        equity = self.env.ref('accounting_pdf_reports.data_account_type_equity')
+        retained = self.env.ref('accounting_pdf_reports.data_account_type_retained_earnings')
+
+        def section(name):
+            root = Report.create({'name': name, 'type': 'sum'})
+            return Report.create({'name': name, 'type': 'account_type', 'parent_id': root.id,
+                                  'account_type_ids': [(6, 0, equity.ids)]})
+
+        own, counted = section('Own'), section('Counted')
+        Report.create({'name': 'Listed', 'type': 'accounts', 'parent_id': counted.parent_id.id,
+                       'account_ids': [(6, 0, account.ids)]})
+        path = Path(__file__).parent.parent / 'migrations' / '2.2.22' / 'post-migrate.py'
+        spec = importlib.util.spec_from_file_location('accounting_pdf_reports_post_migrate', path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for _run in range(2):  # idempotent
+            module.migrate(self.env.cr, '2.2.21')
+            self.assertEqual(own.account_type_ids, equity | retained)
+            self.assertEqual(counted.account_type_ids, equity)
+
+    def test_other_expenses_are_in_the_profit_and_loss(self):
+        """ The profit of the Profit and Loss is the one of the Balance Sheet """
+        other = self.env['account.account'].create({
+            'code': 'OTHEXP', 'name': 'Loss on Disposal', 'account_type': 'expense_other',
+        })
+        self.env['account.move'].create({
+            'journal_id': self.company_data['default_journal_misc'].id,
+            'date': '2025-06-01',
+            'line_ids': [
+                (0, 0, {'name': 'loss', 'balance': 300.0, 'account_id': other.id}),
+                (0, 0, {'name': 'loss', 'balance': -300.0,
+                        'account_id': self.company_data['default_account_assets'].id}),
+            ],
+        }).action_post()
+        profit_and_loss = self.env.ref('accounting_pdf_reports.account_financial_report_profitandloss0')
+        balances = self.env['report.accounting_pdf_reports.report_financial'].with_context(
+            date_from='2025-01-01', date_to='2025-12-31', state='posted', strict_range=True,
+            company_id=self.env.company.id,
+        )._compute_report_balance(profit_and_loss)
+        self.assertAlmostEqual(balances[profit_and_loss.id]['balance'], 300.0)
+
+    def test_every_account_type_of_odoo_is_in_the_reports(self):
+        """ Fails when Odoo adds an account type: give it a record, a section and a cash flow line """
+        types = set(self.env['account.account']._fields['account_type'].get_values(self.env))
+        earnings = {account_type for account_type in types if account_type.startswith(('income', 'expense'))}
+
+        def section_types(name):
+            sections = self.env.ref(f'accounting_pdf_reports.{name}')._get_children_by_order()
+            return [account_type for section in sections.filtered(lambda s: s.type == 'account_type')
+                    for account_type in section.account_type_ids.mapped('type')]
+
+        self.assertEqual(set(self.env['account.account.type'].search([]).mapped('type')), types)
+        self.assertCountEqual(section_types('account_financial_report_profitandloss0'), earnings)
+        # the income, the expense and the unaffected earnings are in the unallocated earnings
+        self.assertCountEqual(section_types('account_financial_report_balancesheet0'),
+                              types - earnings - {'equity_unaffected', 'off_balance'})
+        self.assertEqual(set(TYPE_FLOWS), types - {'asset_cash', 'off_balance'})
+
     def test_each_account_type_is_on_its_side(self):
         equity_types = self.env.ref('accounting_pdf_reports.account_financial_report_equity_accounts0')\
             .account_type_ids.mapped('type')
         liability_types = self.env.ref('accounting_pdf_reports.account_financial_report_liability0')\
             .account_type_ids.mapped('type')
-        self.assertEqual(set(equity_types), {'equity'},
+        self.assertEqual(set(equity_types), {'equity', 'equity_retained'},
                          'the unaffected earnings account is in the earnings, with the income and the expense')
         self.assertFalse(set(equity_types) & set(liability_types), 'nothing is counted on both sides')
         self.assertIn('liability_credit_card', liability_types,

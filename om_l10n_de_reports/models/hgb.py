@@ -216,6 +216,7 @@ TYPE_ITEMS = {
     'liability_current': 'P_C_8',
     'liability_non_current': 'P_C_8',
     'equity': 'P_A_IV',
+    'equity_retained': 'P_A_IV',
 }
 
 

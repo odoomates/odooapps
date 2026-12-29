@@ -184,6 +184,7 @@ class IfrsLayout:
         'liability_non_current': ('other_nc_liab', False),
         'equity': ('other_reserves', False),
         'equity_unaffected': ('retained_earnings', True),
+        'equity_retained': ('retained_earnings', True),
         'income': ('revenue', True),
         'income_other': ('other_income', True),
         'expense': ('other_expenses', False),

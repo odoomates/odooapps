@@ -145,8 +145,8 @@ class AccountFiscalYear(models.Model):
         unaffected_earnings_account = unaffected_earnings_account or company.get_unaffected_earnings_account()
         if unaffected_earnings_account.account_type != 'equity_unaffected':
             raise UserError(_('The earnings are transferred from an account of type Current Year Earnings.'))
-        if retained_earnings_account.account_type != 'equity':
-            # the balance of the other equity types is not carried forward to the next fiscal years
+        if retained_earnings_account.account_type not in ('equity', 'equity_retained'):
+            # the balance of the Current Year Earnings type is not carried forward to the next fiscal years
             raise UserError(_('The retained earnings account %s must be an Equity account.',
                               retained_earnings_account.display_name))
 

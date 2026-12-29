@@ -20,7 +20,7 @@ class AccountFiscalYearClosing(models.TransientModel):
                                  compute='_compute_journal_id', store=True, readonly=False, precompute=True)
     retained_earnings_account_id = fields.Many2one(
         'account.account', string='Retained Earnings Account', required=True, check_company=True,
-        domain=[('account_type', '=', 'equity')],
+        domain=[('account_type', 'in', ('equity', 'equity_retained'))],
         compute='_compute_retained_earnings_account_id', store=True, readonly=False, precompute=True,
         help='Equity account receiving the earnings. Accounts of type Current Year Earnings cannot be used: '
              'their balance is not carried forward to the next fiscal years.')

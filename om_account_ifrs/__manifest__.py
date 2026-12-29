@@ -1,6 +1,6 @@
 {
     'name': 'IFRS Financial Statements',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Accounting/Accounting',
     'summary': 'Statement of Financial Position, Profit or Loss and OCI (by nature or by function), Cash Flows '
                'and Changes in Equity under IFRS or IFRS for SMEs, with the previous year, drill-down, PDF and '

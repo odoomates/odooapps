@@ -67,6 +67,9 @@ class TestIfrsStatements(AccountTestInvoicingCommon):
         Flows, each income or expense category once in each Statement of Profit or Loss, each row has a label,
         and each type rule fits the accounts of its type."""
         self.assertEqual(IfrsLayout.problems(), [])
+        # an account type added by Odoo needs a rule
+        types = set(self.env['account.account']._fields['account_type'].get_values(self.env))
+        self.assertEqual(set(IfrsLayout.TYPE_RULES), types - {'off_balance'})
         for account_type, (rule, _known) in IfrsLayout.TYPE_RULES.items():
             earnings = account_type.startswith(('income', 'expense'))
             with self.subTest(account_type=account_type):
@@ -77,6 +80,10 @@ class TestIfrsStatements(AccountTestInvoicingCommon):
         books = self.books
         self.assertEqual(mapping.rule(books['receivable'], '911100'), ('trade_receivables', 'chart'))
         self.assertEqual(mapping.rule(books['equipment'], '912100'), ('ppe', 'chart'))
+        retained = self.env['account.account'].create({
+            'code': '930999', 'name': 'Accumulated Retained Earnings', 'account_type': 'equity_retained',
+        })
+        self.assertEqual(mapping.rule(retained, '930999'), ('retained_earnings', 'chart'))
         self.assertEqual(mapping.rule(books['salaries'], '952000'), ('employee', 'map'))
         self.assertEqual(mapping.rule(books['loan'], '925010'), ('nc_borrowings', 'map'))
         self.assertEqual(mapping.rule(books['office'], '955000'), ('other_expenses', 'type'))
