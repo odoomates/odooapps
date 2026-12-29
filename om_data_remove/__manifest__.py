@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 20 Remove Data',
-    'version': '1.6.3',
+    'version': '1.6.4',
     'author': 'Odoo Mates',
     'category': 'Tools',
     'description': 'Data Clean up, Remove Data, Database Clean UP, Reset Database',

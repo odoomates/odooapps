@@ -1,6 +1,6 @@
 {
     'name': 'Timeline View - Customer History',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Productivity',
     'summary': 'Timeline view for any model and the full history of a customer or vendor in one feed: '
                'quotations, orders, invoices, payments, leads, tasks, emails and activities by date',

@@ -1,6 +1,6 @@
 {
     'name': 'Review View - Vendor Bills',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Accounting/Accounting',
     'summary': 'Check draft vendor bills one at a time against their scan: post, edit or cancel with one key',
     'author': 'Odoo Mates',

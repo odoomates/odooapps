@@ -1,6 +1,6 @@
 {
     'name': 'Order Board for Point of Sale',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Sales/Point of Sale',
     'summary': 'The customer screen of a fast food counter: order numbers in Preparing and Ready, a chime and a '
                'voice when an order is ready, one tap when it is collected, with images, videos and YouTube',

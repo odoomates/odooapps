@@ -1,6 +1,6 @@
 {
     'name': 'Compare View',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Productivity',
     'summary': 'Compare records side by side in any app: select 2 to 6 records in a list and choose Compare, '
                'differences highlighted, best values marked, pin a reference, export to Excel',

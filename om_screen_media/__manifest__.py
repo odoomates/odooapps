@@ -1,6 +1,6 @@
 {
     'name': 'Screen Media Player',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Services',
     'summary': 'Images, videos and YouTube on the public screens of Odoo Mates: the queue display and the order board',
     'author': 'Odoo Mates',

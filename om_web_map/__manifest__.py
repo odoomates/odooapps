@@ -1,6 +1,6 @@
 {
     'name': 'Map View',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Productivity',
     'summary': 'Map view for any model with a customer or address: pins on OpenStreetMap, grouped colours, '
                'visit order and routes, side list, locate missing addresses in the background',

@@ -1,6 +1,6 @@
 {
     'name': 'File Preview - Word, Excel, PowerPoint and more',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Productivity',
     'summary': 'Open Word, Excel, PowerPoint, OpenDocument, CSV, e-mail, ZIP, HEIC, TIFF, DXF, Markdown and code '
                'files in Odoo without downloading them: chatter, file fields, images, and beside any form',
