@@ -24,21 +24,34 @@ class OmAccessProfile(models.Model):
                 raise ValidationError(_(
                     "The group of an access profile cannot give another profile: "
                     "pick the profile's users instead."))
+            for xmlid in ('base.group_portal', 'base.group_public'):
+                group = self.env.ref(xmlid, raise_if_not_found=False)
+                if group and group in profile.group_ids:
+                    raise ValidationError(_("Access profiles are for internal users only: %s cannot carry one.",
+                                            group.full_name))
+
+    @api.constrains('user_ids')
+    def _check_internal_users(self):
+        self.sudo().user_ids._om_check_internal()
 
     def _om_direct_users(self):
-        """ The users of the profile and the users it is assigned to today. """
+        """ The users of the profile and the users it is assigned to today,
+        never the portal and public ones. """
         self.ensure_one()
-        return self.user_ids | self.assignment_ids.filtered(lambda line: line.state == 'active').user_id
+        users = self.user_ids | self.assignment_ids.filtered(lambda line: line.state == 'active').user_id
+        return users.filtered(lambda user: not user.share)
 
     def _om_members(self):
         """ Every user carrying the profile, however they got it. """
         self.ensure_one()
-        return self._om_direct_users() | self.group_ids.all_user_ids
+        return self._om_direct_users() | self.group_ids.all_user_ids.filtered(lambda user: not user.share)
 
     @api.model
     def _om_profiles_of(self, user):
         """ The profiles ``user`` carries: their own, the ones assigned to them
-        today and the ones of their groups. """
+        today and the ones of their groups. Portal and public users never carry any. """
+        if user.share:
+            return self.browse()
         Assignment = self.env['om.access.profile.assignment'].sudo()
         assigned = Assignment.search([('user_id', '=', user.id), ('state', '=', 'active')]).profile_id
         by_group = self.sudo().search([('group_ids', 'in', user.all_group_ids.ids)])
@@ -65,6 +78,10 @@ class OmAccessProfileAssignment(models.Model):
     _check_dates = models.Constraint(
         'CHECK(date_to IS NULL OR date_to >= date_from)',
         "An assignment cannot end before it starts.")
+
+    @api.constrains('user_id')
+    def _check_internal_users(self):
+        self.sudo().user_id._om_check_internal()
 
     @api.depends('profile_id', 'user_id')
     def _compute_display_name(self):
