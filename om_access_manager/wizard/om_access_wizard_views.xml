@@ -116,7 +116,7 @@
         <field name="arch" type="xml">
             <form string="Set Access Profiles">
                 <group>
-                    <field name="user_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    <field name="user_ids" domain="[('share', '=', False)]" widget="many2many_tags" options="{'no_create': True}"/>
                     <field name="mode" widget="radio"/>
                     <field name="profile_ids" widget="many2many_tags" options="{'no_create': True}"
                            attrs="{'required': [('mode', '!=', 'replace')]}"/>
