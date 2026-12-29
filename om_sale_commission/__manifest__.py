@@ -1,6 +1,6 @@
 {
     'name': 'Sales Commissions',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.2',
     'category': 'Sales/Commissions',
     'summary': 'Sales commissions for salespersons, sales teams and resellers: commission plans and rules, '
                'targets with achievement tiers, team splits, commission statements, approval, '

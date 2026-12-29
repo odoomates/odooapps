@@ -1,6 +1,6 @@
 {
     'name': 'Review View - Leads',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Sales/CRM',
     'summary': 'Triage leads one at a time: assign to me, convert to opportunity or mark lost with one key',
     'author': 'Odoo Mates',

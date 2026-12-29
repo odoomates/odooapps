@@ -1,6 +1,6 @@
 {
     'name': 'Foodics Connector - All Apps',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'author': 'Odoo Mates',
     'category': 'Sales/Point of Sale',
     'summary': 'Installs all the Foodics apps: sales and switch to Odoo POS, tables, staff, loyalty and gift cards, '

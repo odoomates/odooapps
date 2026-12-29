@@ -1,6 +1,6 @@
 {
     'name': 'Floor Plan View',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Productivity',
     'summary': 'Floor plan view for any model: records as shapes on a plan image, colours with a legend, '
                'drag to place, move and resize, zoom and pan, filters, phones and tablets',

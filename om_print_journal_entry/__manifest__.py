@@ -1,6 +1,6 @@
 {
     'name': 'Print Journal Entries',
-    'version': '20.0.1.1.2',
+    'version': '20.0.1.1.3',
     'category': 'Accounting',
     'summary': 'Print Journal Entry, Journal Entries PDF, Print Accounting Entries, Journal Voucher Print, '
                'Print Journal Items, Journal Entry Report, Taxes, Tax Summary',
