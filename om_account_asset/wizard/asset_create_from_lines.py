@@ -51,7 +51,7 @@ class AssetCreateFromLines(models.TransientModel):
                                     ('company_id', '=', company.id)], limit=1)
             wizard.category_id = category
             first = lines.sorted(lambda line: (line.date, line.id))[:1]
-            wizard.name = first.name or first.product_id.display_name or category.name or _('Asset')
+            wizard.name = first.label or category.name or self.env._('Asset')
             wizard.date = first.move_id.invoice_date or first.date
 
     def _check_lines(self):

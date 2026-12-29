@@ -105,10 +105,14 @@ class AccountMoveLine(models.Model):
             rec.asset_end_date = False
             cat = rec.asset_category_id
             if cat:
-                if cat.method_number == 0 or cat.method_period == 0:
+                if cat.method_time == 'rate' and cat.method_rate > 0:
+                    # a yearly rate: 20% a year is a life of 5 years
+                    months = max(round(1200 / cat.method_rate), 1)
+                elif cat.method_number == 0 or cat.method_period == 0:
                     raise UserError(_('The number of depreciations or the period length of '
                                       'your asset category cannot be 0.'))
-                months = cat.method_number * cat.method_period
+                else:
+                    months = cat.method_number * cat.method_period
                 if rec.move_id.move_type in ['out_invoice', 'out_refund']:
                     # the amount booked in the company currency, at the rate of the invoice
                     rec.asset_mrr = abs(rec.balance) / months
@@ -172,9 +176,10 @@ class AccountMoveLine(models.Model):
         sign = -1 if move.move_type == 'in_refund' else 1
         price_subtotal = sign * currency.round(abs(self.balance + self._get_asset_capitalized_tax()))
         base_vals = {
-            'name': self.name or self.product_id.display_name or category.name,
+            # the label holds the product and its description, the name of the line only the description
+            'name': self.label or category.name,
             # the first line of the label: the product, without its description
-            'code': (self.name or '').split('\n')[0].strip() or False,
+            'code': (self.label or '').split('\n')[0].strip() or False,
             'category_id': category.id,
             'value': price_subtotal,
             'partner_id': move.partner_id.id,

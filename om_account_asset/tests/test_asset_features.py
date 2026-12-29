@@ -3,6 +3,7 @@ from datetime import date
 
 from dateutil.relativedelta import relativedelta
 from freezegun import freeze_time
+from lxml import etree
 
 from odoo import Command
 from odoo.exceptions import UserError, ValidationError
@@ -286,6 +287,30 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
             lines = self.env['account.move.line'].search([
                 ('account_id', '=', account.id), ('parent_state', '=', 'posted')])
             self.assertAlmostEqual(sum(lines.mapped('balance')), 0.0)
+
+    def test_period_of_zero_months_is_refused(self):
+        asset = self._create_asset(validate_on=None)
+        with self.assertRaises(ValidationError):
+            asset.method_period = 0
+        with self.assertRaises(ValidationError):
+            self.category.method_period = 0
+
+    def test_standard_categories_suggest_no_wrong_account(self):
+        wizard = self.env['asset.standard.categories'].new({})
+        self.assertIn('depreciation', wizard.account_depreciation_id.name.lower())
+        self.assertNotIn('depreciation', wizard.account_asset_id.name.lower())
+        fixed = self.env['account.account'].search([('account_type', '=', 'asset_fixed')])
+        fixed.name = 'Fixed'
+        self.env['account.account'].search([('account_type', '=', 'expense_depreciation')]).account_type = 'expense'
+        wizard = self.env['asset.standard.categories'].new({})
+        self.assertFalse(wizard.account_depreciation_id or wizard.account_depreciation_expense_id)
+
+    def test_administrator_sees_the_assets_menu(self):
+        manager = new_test_user(self.env, 'asset_manager', groups='account.group_account_manager')
+        menu = self.env.ref('om_account_asset.menu_action_account_asset_asset_form')
+        visible_ids = self.env['ir.ui.menu'].with_user(manager)._visible_menu_ids()
+        self.assertIn(menu.id, visible_ids)
+        self.assertIn(menu.parent_id.id, visible_ids)
 
     def test_linear_board(self):
         asset = self._create_asset()
@@ -638,6 +663,47 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
             self.accumulated_account: 251.61,
             self.loss_account: 948.39,
         })
+        # nothing of the asset is left in the books, until the disposal is cancelled
+        self.assertEqual((asset.value_residual, asset.book_value), (0.0, 0.0))
+        asset.set_to_cancelled()
+        self.assertEqual(asset.book_value, 1200.0)
+
+    def test_dispose_ahead_of_its_date(self):
+        """ A disposal dated later than today is depreciated up to its date first. """
+        asset = self._create_asset()
+        self._autopost('2025-02-28')
+        with freeze_time('2025-03-10'):
+            asset.set_to_close(disposal_date=date(2025, 4, 15))
+
+        self.assertEqual(self._board(asset).mapped('asset_depreciation_amount'), [100.0, 100.0, 100.0, 50.0])
+        self.assertEqual(set(self._board(asset).mapped('state')), {'posted'})
+        self.assertEqual(self._balances(asset.disposal_move_id), {
+            self.asset_account: -1200.0,
+            self.accumulated_account: 350.0,
+            self.loss_account: 850.0,
+        })
+
+    def test_dispose_paused_asset_with_an_entry_not_posted_yet(self):
+        for disposal_date, accumulated in ((date(2025, 4, 10), 300.0), (date(2025, 3, 16), 251.61)):
+            asset = self._create_asset()
+            self._autopost('2025-02-28')
+            with freeze_time('2025-03-10'):
+                asset.pause(date(2025, 3, 31))
+            self.assertEqual(self._drafts(asset).mapped('date'), [date(2025, 3, 31)])
+            with freeze_time('2025-04-10'):
+                asset.set_to_close(disposal_date=disposal_date)
+            self.assertFalse(self._drafts(asset))
+            self.assertEqual(self._balances(asset.disposal_move_id)[self.accumulated_account], accumulated)
+
+    def test_partial_disposal_of_a_paused_asset_with_an_entry_not_posted_yet(self):
+        asset = self._create_asset()
+        self._autopost('2025-02-28')
+        with freeze_time('2025-03-10'):
+            asset.pause(date(2025, 3, 31))
+        with freeze_time('2025-04-10'):
+            move = asset._dispose_partially(date(2025, 4, 10), 0.5)
+        self.assertEqual(self._balances(move)[self.accumulated_account], 150.0)
+        self.assertEqual(asset.book_value, 450.0)
 
     def test_operations_before_posted_entries(self):
         """ Entries posted after the date would stay in the books once the asset is disposed of or paused. """
@@ -906,6 +972,40 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
         self.assertEqual(bill.asset_ids.code, '[FURN_6667] Acoustic Bloc Screens for the open space')
         self.assertEqual(bill.asset_ids.name, label)
 
+    def test_asset_named_after_the_product_and_its_description(self):
+        self.category.create_from_bill = True
+        bill = self._create_bill()
+        bill.invoice_line_ids.write({'product_id': self.product_a.id, 'account_id': self.asset_account.id})
+        bill.invoice_line_ids.name = 'Two metres'
+        with freeze_time('2025-01-15'):
+            bill.action_post()
+        self.assertEqual(bill.asset_ids.name, '%s\nTwo metres' % self.product_a.display_name)
+        self.assertEqual(bill.asset_ids.code, self.product_a.display_name)
+
+    def test_dates_of_a_line_with_a_yearly_rate(self):
+        self.category.write({'method_time': 'rate', 'method_rate': 20.0})
+        line = self._create_bill(asset_category_id=self.category.id).invoice_line_ids
+        self.assertEqual(line.asset_end_date, line.asset_start_date + relativedelta(years=5, days=-1))
+
+    def test_views_follow_the_rights_of_the_user(self):
+        def nodes(user, view, xpath):
+            view = self.env.ref(view)
+            arch = self.env[view.model].with_user(user).get_view(view.id, 'form')['arch']
+            return etree.fromstring(arch).xpath(xpath)
+
+        administrator = new_test_user(
+            self.env, 'asset_administrator', groups='account.group_account_manager,base.group_system')
+        billing_user = new_test_user(self.env, 'asset_billing', groups='account.group_account_invoice')
+        settings = 'account.res_config_settings_view_form'
+        self.assertTrue(nodes(administrator, settings, "//field[@name='asset_gain_account_id']"))
+        asset_form = 'om_account_asset.view_account_asset_asset_form'
+        category_form = 'om_account_asset.view_account_asset_category_form'
+        self.assertFalse(nodes(billing_user, asset_form, '//header//button'))
+        self.assertTrue(nodes(administrator, asset_form, "//header//button[@name='validate']"))
+        self.assertFalse(nodes(administrator, category_form, "//field[@name='analytic_distribution']"))
+        administrator.group_ids += self.env.ref('analytic.group_analytic_accounting')
+        self.assertTrue(nodes(administrator, category_form, "//field[@name='analytic_distribution']"))
+
     def test_assets_from_auto_posted_bill(self):
         """ A bill posted on its date by the auto-post job creates its assets like a bill posted by hand """
         self.category.create_from_bill = True
@@ -927,6 +1027,19 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
     # -------------------------------------------------------------------------
     # Reversal and cancellation
     # -------------------------------------------------------------------------
+
+    def test_bookkeeper_closes_and_reopens_an_asset(self):
+        """ The entries change the state of their asset, which a bookkeeper cannot change by hand. """
+        bookkeeper = new_test_user(self.env, 'asset_bookkeeper', groups='account.group_account_user')
+        asset = self._create_asset()
+        self._autopost('2025-11-30')
+        last = self._drafts(asset).with_user(bookkeeper)
+        with freeze_time('2025-12-31'):
+            last._post()
+            self.assertEqual(asset.state, 'close')
+            last._reverse_moves(cancel=True)
+        self.assertEqual(asset.state, 'open')
+        self.assertEqual(asset.value_residual, 100.0)
 
     def test_reverse_depreciation_entry(self):
         asset = self._create_asset()
