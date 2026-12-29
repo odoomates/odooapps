@@ -1,6 +1,6 @@
 # The profiles a user carries, and the export group this module hides on purpose.
 from odoo import _, api, fields, models
-from odoo.exceptions import AccessDenied
+from odoo.exceptions import AccessDenied, ValidationError
 from odoo.http import request
 from odoo.tools import LazyTranslate
 
@@ -42,6 +42,25 @@ class ResUsers(models.Model):
         help="A user may carry several profiles. Additive profiles combine "
              "permissively, override profiles always subtract.")
 
+    @api.constrains('access_profile_ids')
+    def _check_access_profile_ids(self):
+        self.sudo().filtered('access_profile_ids')._om_check_internal()
+
+    def _om_check_internal(self):
+        """ Portal and public users keep the access Odoo gives them. """
+        external = self.filtered('share')
+        if external:
+            raise ValidationError(self.env._(
+                "Access profiles are for internal users only. Take these portal or public users out: %s.",
+                ', '.join(external.mapped('name'))))
+
+    def _om_drop_profiles(self):
+        """ Take every access profile away from these users. """
+        users = self.sudo()
+        self.env['om.access.profile.assignment'].sudo().with_context(active_test=False).search(
+            [('user_id', 'in', users.ids)]).unlink()
+        users.filtered('access_profile_ids').write({'access_profile_ids': [(5,)]})
+
     def _login(self, credential, user_agent_env):
         auth_info = super()._login(credential, user_agent_env)
         uid = auth_info.get('uid')
@@ -74,6 +93,9 @@ class ResUsers(models.Model):
     def write(self, vals):
         before = self.sudo().access_profile_ids if 'access_profile_ids' in vals else None
         result = super().write(vals)
+        if 'group_ids' in vals:
+            # an internal user turned into a portal one
+            self.sudo().filtered('share')._om_drop_profiles()
         if 'access_profile_ids' in vals:
             (before | self.sudo().access_profile_ids)._sync_group()
             # the guard against locking every administrator out applies here too
@@ -114,7 +136,8 @@ class ResUsers(models.Model):
                 raise AccessDenied(_("Your access profile does not allow you to sign in."))
             reason = rules.login_refusal(utc_now(), client_address())
             if reason:
-                raise AccessDenied(self.env._(LOGIN_REFUSALS[reason]))
+                translate = self.env._
+                raise AccessDenied(translate(LOGIN_REFUSALS[reason]))
             # 'interactive' is False for XML-RPC/JSON-RPC sign-ins, True for the browser
             if not env.get('interactive', True) and rules.has_flag('block_rpc'):
                 raise AccessDenied(_(
