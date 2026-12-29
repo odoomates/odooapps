@@ -49,14 +49,16 @@ class AssetStandardCategories(models.TransientModel):
         if kind == 'journal':
             return self.env['account.journal'].search(
                 [('type', '=', 'general'), ('company_id', '=', company.id)], limit=1)
-        if kind == 'asset':
-            return Account.search(company_domain + [('account_type', '=', 'asset_fixed')], limit=1)
+        if kind == 'expense':
+            return Account.search(company_domain + [('account_type', '=', 'expense_depreciation')], limit=1)
+        # nothing tells the two kinds of fixed asset accounts apart but their name: leave the field empty for the user
+        # to choose rather than suggest a wrong account
+        fixed_accounts = Account.search(company_domain + [('account_type', '=', 'asset_fixed')])
+        depreciation_accounts = fixed_accounts.filtered(
+            lambda account: any(word in (account.name or '').lower() for word in ('depreciation', 'amorti')))
         if kind == 'depreciation':
-            return Account.search(company_domain + [('account_type', '=', 'asset_fixed'),
-                                                    ('name', 'ilike', 'depreciation')], limit=1) \
-                or Account.search(company_domain + [('account_type', '=', 'asset_fixed')], limit=1)
-        return Account.search(company_domain + [('account_type', '=', 'expense_depreciation')], limit=1) \
-            or Account.search(company_domain + [('account_type', '=', 'expense')], limit=1)
+            return depreciation_accounts[:1]
+        return (fixed_accounts - depreciation_accounts)[:1]
 
     def action_create(self):
         self.ensure_one()
