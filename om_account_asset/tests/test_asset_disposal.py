@@ -1,8 +1,8 @@
 from datetime import date
 
 from odoo import Command
-from odoo.exceptions import UserError
-from odoo.tests import tagged
+from odoo.exceptions import UserError, ValidationError
+from odoo.tests import new_test_user, tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -196,3 +196,67 @@ class TestAssetDisposal(AccountTestInvoicingCommon):
         asset = self._depreciate_all(self._create_asset(salvage_value=200.0))
         with self.assertRaises(UserError):
             asset.dispose(disposal_date=date(2025, 12, 31))
+
+    def test_asset_from_a_bill_line_without_label(self):
+        """ Posted by a user who may post bills but not change the assets. """
+        self.category.open_asset = True
+        billing_user = new_test_user(self.env, 'asset_bills', groups='account.group_account_invoice')
+        bill = self.env['account.move'].create({
+            'move_type': 'in_invoice',
+            'partner_id': self.partner_a.id,
+            'invoice_date': date(2025, 1, 1),
+            'invoice_line_ids': [Command.create({
+                'name': '',
+                'price_unit': 1000.0,
+                'account_id': self.asset_account.id,
+                'asset_category_id': self.category.id,
+                'tax_ids': [],
+            })],
+        })
+        bill.with_user(billing_user).action_post()
+        asset = self.env['account.asset.asset'].search([('invoice_id', '=', bill.id)])
+        self.assertEqual(asset.name, self.category.name)
+        self.assertEqual(asset.state, 'open')
+
+    # -------------------------------------------------------------------------
+    # Rights and setup
+    # -------------------------------------------------------------------------
+
+    def test_bookkeeper_posts_and_cancels_the_entries(self):
+        """ The entries change the state of their asset, which a bookkeeper cannot change by hand. """
+        bookkeeper = new_test_user(self.env, 'asset_bookkeeper', groups='account.group_account_user')
+        asset = self._create_asset()
+        lines = asset.depreciation_line_ids.sorted('depreciation_date')
+        lines[:-1].create_move()
+        self.category.open_asset = False  # the entry is created as a draft
+        lines[-1].create_move()
+        last = lines[-1].move_id.with_user(bookkeeper)
+        self.assertEqual(last.state, 'draft')
+        last.button_cancel()
+        self.assertEqual(last.state, 'cancel')
+        last.button_draft()
+        last.action_post()
+        self.assertEqual(asset.state, 'close')
+
+    def test_disposed_asset_has_no_book_value(self):
+        asset = self._create_asset(salvage_value=100.0)
+        asset.dispose(disposal_date=date(2025, 3, 16))
+        self.assertEqual((asset.value_residual, asset.book_value), (0.0, 0.0))
+
+    def test_period_of_zero_months_is_refused(self):
+        with self.assertRaises(ValidationError):
+            self._create_asset(method_period=0)
+        with self.assertRaises(ValidationError):
+            self.category.method_period = 0
+
+    def test_administrator_manages_the_assets(self):
+        administrator = new_test_user(self.env, 'asset_administrator', groups='account.group_account_manager')
+        for wizard in ('asset.sell', 'asset.modify', 'asset.depreciation.confirmation.wizard'):
+            self.assertTrue(
+                self.env[wizard].with_user(administrator).check_access_rights('create', raise_exception=False))
+        visible_ids = self.env['ir.ui.menu'].with_user(administrator)._visible_menu_ids()
+        for menu in ('menu_action_account_asset_asset_form', 'menu_asset_depreciation_confirmation_wizard'):
+            menu = self.env.ref('om_account_asset.%s' % menu)
+            while menu:
+                self.assertIn(menu.id, visible_ids)
+                menu = menu.parent_id

@@ -82,6 +82,12 @@ class AccountAssetCategory(models.Model):
              ' year (depending on the periodicity of the depreciations).\n'
              '  * Based on purchase date: The depreciation dates will be based on the purchase date.')
 
+    @api.constrains('method_period')
+    def _check_method_period(self):
+        for category in self:
+            if category.method_period <= 0:
+                raise ValidationError(_('The period length of "%s" must be at least one month.', category.name))
+
     @api.onchange('account_asset_id')
     def onchange_account_asset(self):
         if self.type == "purchase":
@@ -551,9 +557,13 @@ class AccountAssetAsset(models.Model):
                     total_amount += line.amount
             rec.value_residual = rec.value - total_amount - rec.salvage_value
 
-    @api.depends('value', 'depreciation_line_ids.move_check', 'depreciation_line_ids.amount')
+    @api.depends('value', 'disposal_date', 'depreciation_line_ids.move_check', 'depreciation_line_ids.amount')
     def _compute_book_value(self):
         for asset in self:
+            if asset.disposal_date:
+                # sold or disposed of: nothing of it is left in the books
+                asset.book_value = 0.0
+                continue
             recorded = sum(asset.depreciation_line_ids.filtered('move_check').mapped('amount'))
             asset.book_value = asset.value - recorded
 
@@ -577,6 +587,12 @@ class AccountAssetAsset(models.Model):
     def _check_prorata(self):
         if self.prorata and self.method_time != 'number':
             raise ValidationError(_('Prorata temporis can be applied only for the "number of depreciations" time method.'))
+
+    @api.constrains('method_period')
+    def _check_method_period(self):
+        for asset in self:
+            if asset.method_period <= 0:
+                raise ValidationError(_('The period length of "%s" must be at least one month.', asset.name))
 
     @api.onchange('category_id')
     def onchange_category_id(self):

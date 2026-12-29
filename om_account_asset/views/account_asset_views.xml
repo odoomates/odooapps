@@ -168,15 +168,20 @@
         <field name="arch" type="xml">
             <form string="Asset">
                 <header>
-                    <button name="validate" states="draft" string="Confirm" type="object" class="oe_highlight"/>
+                    <button name="validate" states="draft" string="Confirm" type="object" class="oe_highlight"
+                            groups="account.group_account_manager"/>
                     <button type="object" name="compute_depreciation_board" string="Compute Depreciation"
-                            states="draft"/>
+                            states="draft"
+                            groups="account.group_account_manager"/>
                     <button name="%(action_asset_sell)d" type="action" string="Sell or Dispose"
                             attrs="{'invisible': ['|', ('state', 'not in', ('open', 'close')), ('disposal_date', '!=', False)]}"
-                            class="oe_highlight"/>
+                            class="oe_highlight"
+                            groups="account.group_account_manager"/>
                     <button name="set_to_draft" string="Set to Draft" type="object"
-                            attrs="{'invisible': ['|', ('entry_count', '!=', 0), ('state', '!=', 'open')]}"/>
-                    <button name="%(action_asset_modify)d" states="open" string="Modify Depreciation" type="action"/>
+                            attrs="{'invisible': ['|', ('entry_count', '!=', 0), ('state', '!=', 'open')]}"
+                            groups="account.group_account_manager"/>
+                    <button name="%(action_asset_modify)d" states="open" string="Modify Depreciation" type="action"
+                            groups="account.group_account_manager"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,open"/>
                 </header>
                 <sheet>
