@@ -46,7 +46,7 @@ class AccountFinancialReport(models.Model):
              "unaffected earnings account, which start again at zero every fiscal year.")
     account_ids = fields.Many2many(
         'account.account', 'account_account_financial_report',
-        'report_line_id', 'account_id', 'Accounts'
+        'report_line_id', 'account_id', 'Accounts', context={'active_test': False}
     )
     account_report_id = fields.Many2one('account.financial.report', 'Report Value')
     # TODO in 21.0: replace by a domain on account.account, with a migration of the sections, and remove
