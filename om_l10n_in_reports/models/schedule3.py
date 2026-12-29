@@ -253,6 +253,7 @@ TYPE_RULES = {
     'liability_non_current': ('other_nc_liab', False),
     'equity': ('other_equity', False),
     'equity_unaffected': ('other_equity', True),
+    'equity_retained': ('other_equity', True),
     'income': ('revenue', False),
     'income_other': ('other_income', False),
     'expense': ('other_expenses', False),

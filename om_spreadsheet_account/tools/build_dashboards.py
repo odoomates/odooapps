@@ -356,7 +356,7 @@ BALANCE_LINES = [
     ('equity_title', 'Equity', None, 1, 'title'),
     # not the unaffected earnings account (equity_unaffected): its balance is the profit of the years already
     # allocated to the reserves, which only makes sense with the income and expense accounts, in the earnings below
-    ('capital', 'Capital and Reserves', ('equity',), -1, 'line'),
+    ('capital', 'Capital and Reserves', ('equity', 'equity_retained'), -1, 'line'),
     # what is left once the rest is counted: the earnings of the years not closed yet into the equity
     ('previous_earnings', 'Previous Years Unallocated Earnings',
      ('total_assets', '-total_liabilities', '-capital', '-current_earnings'), 1, 'sum'),

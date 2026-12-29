@@ -25,6 +25,7 @@ TYPE_FLOWS = {
     'liability_non_current': ('financing', 'borrowing'),
     'equity': ('financing', 'equity'),
     'equity_unaffected': ('financing', 'equity'),
+    'equity_retained': ('financing', 'equity'),
 }
 LINE_ORDER = (
     'receivable', 'payable', 'income', 'expense', 'current_liability', 'current_asset', 'credit_card',

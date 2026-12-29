@@ -191,6 +191,7 @@ class SaudiLayout(GccLayout):
         'liability_non_current': ('other_nc_liab', False),
         'equity': ('other_reserves', False),
         'equity_unaffected': ('retained_earnings', True),
+        'equity_retained': ('retained_earnings', True),
         'income': ('revenue', False),
         'income_other': ('other_income', False),
         'expense': ('other_expenses', False),

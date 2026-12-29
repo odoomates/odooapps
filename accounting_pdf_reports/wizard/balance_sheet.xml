@@ -22,7 +22,7 @@
         <field name="parent_id" ref="account_financial_report_profitandloss0"/>
         <field name="display_detail">detail_with_hierarchy</field>
         <field name="type">account_type</field>
-        <field name="account_type_ids" eval="[(4,ref('accounting_pdf_reports.data_account_type_expenses')),(4,ref('accounting_pdf_reports.data_account_type_direct_costs')), (4,ref('accounting_pdf_reports.data_account_type_depreciation'))]"/>
+        <field name="account_type_ids" eval="[(4,ref('accounting_pdf_reports.data_account_type_expenses')),(4,ref('accounting_pdf_reports.data_account_type_direct_costs')), (4,ref('accounting_pdf_reports.data_account_type_depreciation')), (4,ref('accounting_pdf_reports.data_account_type_other_expenses'))]"/>
     </record>
 
     <record id="account_financial_report_balancesheet0" model="account.financial.report">
@@ -88,7 +88,7 @@
         <field name="parent_id" ref="account_financial_report_equity0"/>
         <field name="display_detail">detail_with_hierarchy</field>
         <field name="type">account_type</field>
-        <field name="account_type_ids" eval="[(6,0,[ref('accounting_pdf_reports.data_account_type_equity')])]"/>
+        <field name="account_type_ids" eval="[(6,0,[ref('accounting_pdf_reports.data_account_type_equity'), ref('accounting_pdf_reports.data_account_type_retained_earnings')])]"/>
     </record>
 
     <!-- The earnings not allocated yet to the reserves, split by fiscal year as in the Balance Sheet dashboard of

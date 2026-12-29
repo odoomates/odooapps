@@ -1,6 +1,6 @@
 {
     'name': 'Saudi Arabia - IFRS Financial Statements',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Statement of Financial Position, Profit or Loss and OCI, Cash Flows and Changes in Equity under '
                'IFRS as endorsed in Saudi Arabia, in English and Arabic, with drill-down, PDF and Excel',

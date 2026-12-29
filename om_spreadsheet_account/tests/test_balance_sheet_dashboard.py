@@ -2,6 +2,8 @@ from odoo import fields
 from odoo.tests import tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+from odoo.addons.om_spreadsheet_account.models.account_move_line import FIGURES
+
 from .common import build_script
 
 
@@ -74,6 +76,23 @@ class TestBalanceSheetDashboard(AccountTestInvoicingCommon):
 
         self.assertEquity('2026-06-30', capital=1000.0, current=300.0, previous=0.0)
         self.assertEquity('2025-12-31', capital=1000.0, current=0.0, previous=0.0)
+
+    def test_a_year_allocated_to_a_retained_earnings_account(self):
+        self.retained_earnings.account_type = 'equity_retained'
+        self._sale('2025-06-01', 1000.0)
+        self._allocate('2025-12-31', 1000.0)
+
+        self.assertEquity('2025-12-31', capital=1000.0, current=0.0, previous=0.0)
+        self.assertIn('equity_retained', FIGURES['equity'][1])
+
+    def test_every_account_type_of_odoo_is_in_the_dashboards(self):
+        """ Fails when Odoo adds an account type: give it a line of the balance sheet and a cash flow figure """
+        types = set(self.env['account.account']._fields['account_type'].get_values(self.env)) - {'off_balance'}
+        placed = [account_type for _key, _text, members, _sign, kind in self.lines if kind in ('line', 'earnings')
+                  for account_type in members]
+        self.assertCountEqual(placed, types)
+        flows = [account_type for name in ('operating', 'investing', 'financing') for account_type in FIGURES[name][1]]
+        self.assertCountEqual(flows, types - {'asset_cash'})
 
     def test_a_year_not_allocated_yet(self):
         self._sale('2025-06-01', 1000.0)

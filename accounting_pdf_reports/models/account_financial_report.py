@@ -49,6 +49,8 @@ class AccountFinancialReport(models.Model):
         'report_line_id', 'account_id', 'Accounts'
     )
     account_report_id = fields.Many2one('account.financial.report', 'Report Value')
+    # TODO in 21.0: replace by a domain on account.account, with a migration of the sections, and remove
+    # account.account.type
     account_type_ids = fields.Many2many(
         'account.account.type', 'account_account_financial_report_type',
         'report_id', 'account_type_id', 'Account Types'

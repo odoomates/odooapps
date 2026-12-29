@@ -108,7 +108,7 @@ class AccountAssetCategory(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin', 'analytic.mixin']
 
     exclude_types = ['asset_receivable', 'asset_cash', 'liability_payable',
-                     'liability_credit_card', 'equity', 'equity_unaffected']
+                     'liability_credit_card', 'equity', 'equity_unaffected', 'equity_retained']
 
     active = fields.Boolean(default=True, tracking=True)
     name = fields.Char(required=True, index=True, string="Name", tracking=True)
