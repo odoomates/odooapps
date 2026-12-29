@@ -45,6 +45,17 @@ class TestDailyBooks(AccountTestInvoicingCommon):
         )._render_qweb_html(report_name, wizard.ids, data=data)[0].decode()
         return values, html
 
+    def test_day_book_keeps_the_archived_accounts(self):
+        account = self.company_data['default_account_expense'].copy({'code': 'ARCHIVED'})
+        self._entry(self.company_data['default_journal_misc'], '2026-04-01', 70.0, account,
+                    self.company_data['default_account_receivable'])
+        account.active = False
+        wizard = self.env['account.daybook.report'].create({'date_from': '2026-04-01', 'date_to': '2026-04-01'})
+        values, _html = self._book_values(
+            wizard, ['target_move', 'date_from', 'date_to', 'journal_ids', 'account_ids'],
+            'om_account_daily_reports.report_daybook')
+        self.assertEqual((values['Accounts'][0]['debit'], values['Accounts'][0]['credit']), (70.0, 70.0))
+
     def test_day_book_lines_and_totals_per_day(self):
         misc = self.company_data['default_journal_misc']
         revenue = self.company_data['default_account_revenue']
