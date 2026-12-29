@@ -17,7 +17,7 @@ class OmAccessTestUser(models.TransientModel):
     _name = 'om.access.test.user'
     _description = 'Test the Effective Access of a User'
 
-    user_id = fields.Many2one('res.users', string='User', required=True)
+    user_id = fields.Many2one('res.users', string='User', required=True, domain=[('share', '=', False)])
     # opened from a profile: only its members can be previewed
     profile_id = fields.Many2one('om.access.profile', string='Profile')
     preview_user_ids = fields.Many2many('res.users', compute='_compute_preview_user_ids')

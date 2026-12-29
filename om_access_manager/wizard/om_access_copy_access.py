@@ -55,6 +55,7 @@ class OmAccessCopyAccess(models.TransientModel):
         targets = (self.user_ids - self.source_user_id).sudo()
         if not targets:
             raise UserError(_("Pick the users to give the access of %s to.", source.name))
+        targets._om_check_internal()
         if self.with_profiles and source.access_profile_ids:
             targets.write({'access_profile_ids': [(4, profile.id) for profile in source.access_profile_ids]})
         if self.with_assignments:
