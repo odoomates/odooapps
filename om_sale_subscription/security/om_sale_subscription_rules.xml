@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <record id="om_subscription_plan_company_rule" model="ir.rule">
+        <field name="name">Recurring plan multi-company</field>
+        <field name="model_id" ref="model_om_subscription_plan"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="om_subscription_log_company_rule" model="ir.rule">
+        <field name="name">Subscription MRR change multi-company</field>
+        <field name="model_id" ref="model_om_subscription_log"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="om_subscription_report_company_rule" model="ir.rule">
+        <field name="name">Subscription analysis multi-company</field>
+        <field name="model_id" ref="model_om_subscription_report"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+</odoo>
