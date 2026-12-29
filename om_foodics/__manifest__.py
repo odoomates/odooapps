@@ -1,6 +1,6 @@
 {
     'name': 'Foodics Connector and Switch to Odoo POS',
-    'version': '19.0.1.0.1',
+    'version': '19.0.1.0.2',
     'author': 'Odoo Mates',
     'category': 'Sales/Point of Sale',
     'summary': 'Foodics Connector: daily Foodics sales into Odoo Point of Sale, or a full switch from Foodics to '
