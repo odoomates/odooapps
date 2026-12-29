@@ -112,8 +112,19 @@ class TestGrants(TransactionCase):
                 self._profile(model_id=self.env['ir.model']._get_id(name), domain=False, grant_read=True)
         profile = self._profile(grant_read=True)
         portal = new_test_user(self.env, 'om_grants_portal', groups='base.group_portal')
-        profile.user_ids += portal
-        self.assertFalse(has_access(self.env['res.partner.bank'].with_user(portal), 'read'))
+        with self.assertRaises(ValidationError):
+            profile.user_ids += portal
+        with self.assertRaises(ValidationError):
+            portal.access_profile_ids = profile
+        with self.assertRaises(ValidationError):
+            profile.assignment_ids = [(0, 0, {'user_id': portal.id})]
+        with self.assertRaises(ValidationError):
+            profile.group_ids = self.env.ref('base.group_portal')
+        # an internal user turned into a portal one leaves the profile
+        self.user.groups_id = self.env.ref('base.group_portal')
+        self.assertFalse(self.user.access_profile_ids)
+        self.assertNotIn(profile.group_id, self.user.groups_id)
+        self.assertFalse(self.env['om.access.profile']._resolve(self.user.id).enabled)
 
     def test_warning_and_transfer(self):
         profile = self._profile(grant_read=True)

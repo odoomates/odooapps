@@ -59,6 +59,8 @@ Profiles
   you have are offered, and installing an app later brings its template. The
   profile created is an ordinary one: change anything in it afterwards.
 * A **home page** per profile: where its users land after signing in.
+* **Internal users only**: portal and public users never carry a profile, on the
+  server too. They keep exactly the access Odoo gives them.
 
 The menu tree
 -------------

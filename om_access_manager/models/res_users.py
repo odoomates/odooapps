@@ -2,7 +2,7 @@
 import hashlib
 
 from odoo import SUPERUSER_ID, _, api, fields, models, tools
-from odoo.exceptions import AccessDenied
+from odoo.exceptions import AccessDenied, ValidationError
 from odoo.http import request
 from odoo.tools.translate import _lt
 
@@ -43,6 +43,25 @@ class ResUsers(models.Model):
         help="A user may carry several profiles. Additive profiles combine "
              "permissively, override profiles always subtract.")
 
+    @api.constrains('access_profile_ids')
+    def _check_access_profile_ids(self):
+        self.sudo().filtered('access_profile_ids')._om_check_internal()
+
+    def _om_check_internal(self):
+        """ Portal and public users keep the access Odoo gives them. """
+        external = self.filtered('share')
+        if external:
+            raise ValidationError(_(
+                "Access profiles are for internal users only. Take these portal or public users out: %s.",
+                ', '.join(external.mapped('name'))))
+
+    def _om_drop_profiles(self):
+        """ Take every access profile away from these users. """
+        users = self.sudo()
+        self.env['om.access.profile.assignment'].sudo().with_context(active_test=False).search(
+            [('user_id', 'in', users.ids)]).unlink()
+        users.filtered('access_profile_ids').write({'access_profile_ids': [(5,)]})
+
     @classmethod
     def _login(cls, db, login, password, user_agent_env):
         # Odoo 16 signs in on a cursor of its own: so is the stamp written
@@ -78,6 +97,10 @@ class ResUsers(models.Model):
     def write(self, vals):
         before = self.sudo().access_profile_ids if 'access_profile_ids' in vals else None
         result = super().write(vals)
+        # the user form names its groups in_group_... and sel_groups_...
+        if any(name == 'groups_id' or name.startswith(('in_group_', 'sel_groups_')) for name in vals):
+            # an internal user turned into a portal one
+            self.sudo().filtered('share')._om_drop_profiles()
         if 'access_profile_ids' in vals:
             (before | self.sudo().access_profile_ids)._sync_group()
             # the guard against locking every administrator out applies here too
