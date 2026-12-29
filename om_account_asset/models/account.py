@@ -18,7 +18,8 @@ class AccountMove(models.Model):
 
     def button_cancel(self):
         for move in self:
-            for line in move.asset_depreciation_ids:
+            # the users of the journal entries may not change the assets
+            for line in move.asset_depreciation_ids.sudo():
                 line.move_posted_check = False
         return super(AccountMove, self).button_cancel()
 
@@ -28,6 +29,6 @@ class AccountMove(models.Model):
         # draft until super() runs, so calling it first never closed anything
         result = super(AccountMove, self).action_post()
         for move in self:
-            for depreciation_line in move.asset_depreciation_ids:
+            for depreciation_line in move.asset_depreciation_ids.sudo():
                 depreciation_line.post_lines_and_close_asset()
         return result
