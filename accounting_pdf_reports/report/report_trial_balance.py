@@ -164,7 +164,7 @@ class ReportTrialBalance(models.AbstractModel):
         model = self.env.context.get('active_model')
         docs = self.env[model].browse(self.env.context.get('active_ids', []))
         display_account = data['form'].get('display_account')
-        accounts = docs if model == 'account.account' else self.env['account.account'].search([])
+        accounts = docs if model == 'account.account' else self.env['account.account']._get_report_accounts()
         context = data['form'].get('used_context')
         analytic_accounts = []
         if data['form'].get('analytic_account_ids'):

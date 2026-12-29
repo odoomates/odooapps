@@ -196,3 +196,44 @@ class TestReportFixes(AccountTestInvoicingCommon):
         # 10 EUR debit and 5 EUR credit: 3.33 - 1.67, the balance agrees with the columns printed
         self.assertEqual((receivable['debit'], receivable['credit']), (3.33, 1.67))
         self.assertAlmostEqual(receivable['balance'], 1.66, places=6)
+
+    def test_archived_accounts_stay_in_the_reports(self):
+        """ Archiving an account changes no amount; an archived account without entries is not listed """
+        Account = self.env['account.account']
+        archived, listed, unused = Account.create([
+            {'code': code, 'name': code, 'account_type': 'asset_fixed'} for code in ('ARCHIVED', 'LISTED', 'UNUSED')])
+        self.env['account.move'].create({
+            'journal_id': self.company_data['default_journal_misc'].id,
+            'date': '2025-06-01',
+            'line_ids': [
+                (0, 0, {'name': 'a', 'balance': 700.0, 'account_id': archived.id}),
+                (0, 0, {'name': 'b', 'balance': 50.0, 'account_id': listed.id}),
+                (0, 0, {'name': 'c', 'balance': -750.0,
+                        'account_id': self.company_data['default_account_revenue'].id}),
+            ],
+        }).action_post()
+        section = self.env['account.financial.report'].create({
+            'name': 'Listed', 'type': 'accounts', 'account_ids': [(6, 0, listed.ids)]})
+        sections = section + self.env.ref('accounting_pdf_reports.account_financial_report_assets0')
+
+        def amounts():
+            financial = self.env['report.accounting_pdf_reports.report_financial'].with_context(
+                date_to='2025-12-31', state='posted', company_id=self.env.company.id)
+            result = [financial._compute_report_balance(report)[report.id]['balance'] for report in sections]
+            for model, name in (('account.balance.report', 'report_trialbalance'),
+                                ('account.report.general.ledger', 'report_general_ledger')):
+                wizard = self.env[model].create({'display_account': 'all'})
+                data = wizard.with_context(active_model=wizard._name, active_ids=wizard.ids).check_report()['data']
+                values = self.env[f'report.accounting_pdf_reports.{name}'].with_context(
+                    active_model=wizard._name, active_ids=wizard.ids)._get_report_values(wizard.ids, data)
+                result.append({line['code']: line['balance'] for line in values['Accounts']})
+            return result
+
+        before = amounts()
+        self.assertEqual(before[0], 50.0)
+        self.assertEqual(before[2]['ARCHIVED'], 700.0)
+        (archived + listed + unused).active = False
+        self.env.invalidate_all()
+        for balances in before[2:]:
+            balances.pop('UNUSED', None)
+        self.assertEqual(amounts(), before)
