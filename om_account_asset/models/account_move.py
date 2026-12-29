@@ -101,12 +101,11 @@ class AccountMoveLine(models.Model):
                                           'your asset category cannot be 0.'))
                     months = cat.method_number * cat.method_period
                 if rec.move_id.move_type in ['out_invoice', 'out_refund']:
-                    price_subtotal = self.currency_id._convert(
-                        self.price_subtotal,
-                        self.company_currency_id,
-                        self.company_id,
-                        self.move_id.invoice_date or fields.Date.context_today(
-                            self))
+                    price_subtotal = rec.currency_id._convert(
+                        rec.price_subtotal,
+                        rec.company_currency_id,
+                        rec.company_id,
+                        rec.move_id.invoice_date or fields.Date.context_today(rec))
 
                     rec.asset_mrr = price_subtotal / months
                 if rec.move_id.invoice_date:
@@ -169,7 +168,7 @@ class AccountMoveLine(models.Model):
                     move.invoice_date or fields.Date.context_today(
                         self))
             vals = {
-                'name': self.name,
+                'name': self.name or self.product_id.display_name or category.name,
                 # the first line of the label: the product, without its description
                 'code': (self.name or '').split('\n')[0].strip() or False,
                 'category_id': self.asset_category_id.id,
@@ -199,7 +198,8 @@ class AccountMoveLine(models.Model):
             units = self.quantity
             if category.type == 'purchase' and per_unit and units > 1 and units == int(units):
                 vals_list = self._split_asset_vals(vals, int(units))
-            assets = self.env['account.asset.asset'].create(vals_list)
+            # the users posting bills cannot confirm assets
+            assets = self.env['account.asset.asset'].sudo().create(vals_list)
             for asset in assets:
                 if asset.date_first_depreciation == 'manual':
                     asset.first_depreciation_manual_date = asset.date
