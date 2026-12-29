@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_document.DocumentsPreview">
+        <t t-set="shownFile" t-value="this.file"/>
+        <div class="o_om_documents_preview border rounded p-2 text-center bg-100">
+            <t t-if="!shownFile">
+                <div class="text-muted py-5">
+                    <i class="fa fa-upload fa-3x d-block mb-2"/>
+                    <t t-if="this.props.record.data.request_state === 'missing'">Waiting for the requested file.</t>
+                    <t t-else="">No file yet: upload one.</t>
+                </div>
+            </t>
+            <t t-elif="shownFile.isImage">
+                <img t-att-src="shownFile.defaultSource" t-att-alt="shownFile.name" class="img-fluid"/>
+            </t>
+            <t t-elif="shownFile.isPdf or shownFile.isText or shownFile.isUrlYoutube">
+                <iframe t-att-src="shownFile.defaultSource" t-att-title="shownFile.name"/>
+            </t>
+            <t t-elif="shownFile.isVideo">
+                <video t-att-src="shownFile.defaultSource" controls="controls"/>
+            </t>
+            <t t-else="">
+                <div class="py-5">
+                    <div class="o_image d-inline-block" style="width: 80px; height: 80px;" t-att-data-mimetype="shownFile.mimetype"/>
+                    <div class="mt-2 text-muted">No preview for this type of file.</div>
+                </div>
+            </t>
+            <div t-if="shownFile" class="mt-2">
+                <button t-if="shownFile.isViewable" type="button" class="btn btn-link btn-sm" t-on-click="this.openViewer">
+                    <i class="fa fa-external-link me-1"/>Full Screen
+                </button>
+                <a t-if="shownFile.type === 'binary'" class="btn btn-link btn-sm" t-att-href="shownFile.downloadUrl">
+                    <i class="fa fa-download me-1"/>Download
+                </a>
+                <a t-if="shownFile.type === 'url'" class="btn btn-link btn-sm" t-att-href="shownFile.url" target="_blank">
+                    <i class="fa fa-external-link me-1"/>Open the Link
+                </a>
+            </div>
+        </div>
+    </t>
+
+</templates>

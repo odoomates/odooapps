@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_appointment_booking_view_form" model="ir.ui.view">
+        <field name="name">om.appointment.booking.form.payment</field>
+        <field name="model">om.appointment.booking</field>
+        <field name="inherit_id" ref="om_appointment.om_appointment_booking_view_form"/>
+        <field name="arch" type="xml">
+            <button name="action_confirm" position="after">
+                <button name="action_confirm" type="object" string="Confirm Without Payment" invisible="state != 'payment'"/>
+            </button>
+            <field name="phone" position="after">
+                <field name="currency_id" invisible="1"/>
+                <field name="amount" invisible="not amount"/>
+                <field name="payment_state" invisible="not amount" widget="badge" decoration-success="payment_state == 'paid'"
+                    decoration-warning="payment_state == 'pending'"/>
+                <field name="payment_reference" invisible="not payment_reference"/>
+                <field name="hold_until" invisible="state != 'payment'"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="om_appointment_booking_view_list" model="ir.ui.view">
+        <field name="name">om.appointment.booking.list.payment</field>
+        <field name="model">om.appointment.booking</field>
+        <field name="inherit_id" ref="om_appointment.om_appointment_booking_view_list"/>
+        <field name="arch" type="xml">
+            <field name="state" position="before">
+                <field name="currency_id" column_invisible="True"/>
+                <field name="amount" optional="hide" sum="Price"/>
+                <field name="payment_state" optional="hide" widget="badge" invisible="not amount"
+                    decoration-success="payment_state == 'paid'" decoration-warning="payment_state == 'pending'"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>

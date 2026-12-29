@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="helpdesk_ticket_user_rule" model="ir.rule">
+        <field name="name">Helpdesk tickets: own teams</field>
+        <field name="model_id" ref="model_om_helpdesk_ticket"/>
+        <field name="domain_force">['|', '|', '|', ('user_id', '=', user.id), ('team_id', '=', False), ('team_id.member_ids', 'in', [user.id]), ('team_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_helpdesk_user'))]"/>
+    </record>
+
+    <record id="helpdesk_ticket_portal_rule" model="ir.rule">
+        <field name="name">Helpdesk tickets: portal customers</field>
+        <field name="model_id" ref="model_om_helpdesk_ticket"/>
+        <field name="domain_force">[('team_id.privacy_visibility', '=', 'portal'), ('commercial_partner_id', '=', user.partner_id.commercial_partner_id.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+
+    <record id="helpdesk_ticket_company_rule" model="ir.rule">
+        <field name="name">Helpdesk tickets: multi-company</field>
+        <field name="model_id" ref="model_om_helpdesk_ticket"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="helpdesk_team_portal_rule" model="ir.rule">
+        <field name="name">Helpdesk teams: portal customers</field>
+        <field name="model_id" ref="model_om_helpdesk_team"/>
+        <field name="domain_force">[('privacy_visibility', '=', 'portal')]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+
+    <record id="helpdesk_team_company_rule" model="ir.rule">
+        <field name="name">Helpdesk teams: multi-company</field>
+        <field name="model_id" ref="model_om_helpdesk_team"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="helpdesk_sla_company_rule" model="ir.rule">
+        <field name="name">Helpdesk SLA policies: multi-company</field>
+        <field name="model_id" ref="model_om_helpdesk_sla"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="helpdesk_sla_status_user_rule" model="ir.rule">
+        <field name="name">Helpdesk SLA status: users</field>
+        <field name="model_id" ref="model_om_helpdesk_sla_status"/>
+        <field name="domain_force">['|', '|', '|', ('ticket_id.user_id', '=', user.id), ('ticket_id.team_id', '=', False), ('ticket_id.team_id.member_ids', 'in', [user.id]), ('ticket_id.team_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_helpdesk_user'))]"/>
+    </record>
+
+    <record id="helpdesk_sla_status_company_rule" model="ir.rule">
+        <field name="name">Helpdesk SLA status: multi-company</field>
+        <field name="model_id" ref="model_om_helpdesk_sla_status"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="helpdesk_ticket_report_company_rule" model="ir.rule">
+        <field name="name">Helpdesk ticket analysis: multi-company</field>
+        <field name="model_id" ref="model_om_helpdesk_ticket_report"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="helpdesk_ticket_user_all_rule" model="ir.rule">
+        <field name="name">Helpdesk tickets: all tickets</field>
+        <field name="model_id" ref="model_om_helpdesk_ticket"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_helpdesk_user_all'))]"/>
+    </record>
+
+    <record id="helpdesk_sla_status_user_all_rule" model="ir.rule">
+        <field name="name">Helpdesk SLA status: all tickets</field>
+        <field name="model_id" ref="model_om_helpdesk_sla_status"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_helpdesk_user_all'))]"/>
+    </record>
+
+    <record id="helpdesk_team_user_rule" model="ir.rule">
+        <field name="name">Helpdesk teams: users</field>
+        <field name="model_id" ref="model_om_helpdesk_team"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_helpdesk_user'))]"/>
+    </record>
+</odoo>
