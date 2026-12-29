@@ -8,9 +8,9 @@
             <form string="Asset" js_class="om_asset_form">
                 <header>
                     <button name="validate" string="Confirm" type="object" class="btn-primary"
-                            invisible="state != 'draft'"/>
+                            invisible="state != 'draft'" groups="account.group_account_manager"/>
                     <button name="compute_depreciation_board" string="Compute Depreciation" type="object"
-                            invisible="(state != 'draft') or (method == 'none')"/>
+                            invisible="(state != 'draft') or (method == 'none')" groups="account.group_account_manager"/>
                     <button name="compute_depreciation_board" string="Compute Depreciation" type="object"
                             invisible="(state != 'open') or (method == 'none')" groups="account.group_account_manager"
                             confirm="The depreciation entries not posted yet are computed again from the method of the asset; the posted ones stay as they are. Continue?"/>
@@ -29,7 +29,8 @@
                             invisible="not can_create_acquisition" groups="account.group_account_manager"
                             help="An asset entered by hand: create the entry bringing its gross value into the books."/>
                     <button name="set_to_draft" string="Reset to Draft" type="object"
-                            invisible="entry_count != 0 or state != 'open'" confirm="The unposted depreciation entries of this asset will be deleted. Continue?"/>
+                            invisible="entry_count != 0 or state != 'open'" groups="account.group_account_manager"
+                            confirm="The unposted depreciation entries of this asset will be deleted. Continue?"/>
                     <button name="set_to_cancelled" string="Cancel" type="object"
                             invisible="state not in ('open', 'paused', 'close') or parent_id"
                             groups="account.group_account_manager"
@@ -287,6 +288,11 @@
         <field name="view_mode">list,kanban,form</field>
         <field name="view_id" ref="view_account_asset_asset_purchase_tree"/>
         <field name="domain">[('category_id.type', '=', 'purchase')]</field>
+    </record>
+
+    <!-- without the accountant app only the auditors see this menu, not the administrators managing the assets -->
+    <record id="account.menu_finance_entries" model="ir.ui.menu">
+        <field name="group_ids" eval="[(4, ref('account.group_account_manager'))]"/>
     </record>
 
     <menuitem id="menu_action_account_asset_asset_form"

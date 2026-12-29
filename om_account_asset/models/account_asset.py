@@ -271,6 +271,13 @@ class AccountAssetCategory(models.Model):
                     'The accumulated depreciation account cannot be removed from a category used by assets '
                     'already depreciated or written down.'))
 
+    @api.constrains('method', 'method_period')
+    def _check_method_period(self):
+        for category in self:
+            if category.method != 'none' and category.method_period <= 0:
+                raise ValidationError(self.env._(
+                    'The period length of "%s" must be at least one month.', category.name))
+
     @api.constrains('method', 'method_time', 'method_rate')
     def _check_method_rate(self):
         for category in self.filtered(lambda c: c.method != 'none'):
@@ -1019,8 +1026,9 @@ class AccountAssetAsset(models.Model):
         for asset in self.filtered(lambda a: a.state == 'open'):
             if asset.currency_id.is_zero(asset.value_residual) \
                     and not asset._get_board_moves().filtered(lambda m: m.state == 'draft'):
-                asset.write({'state': 'close'})
-                asset.message_post(body=_("Document closed."))
+                # a bookkeeper posts the entries of an asset without having the right to change it
+                asset.sudo().write({'state': 'close'})
+                asset.sudo().message_post(body=self.env._("Document closed."))
 
     def _with_running_increases(self, states):
         """ The assets and their value increases in `states`, which follow them when paused,
@@ -1406,6 +1414,9 @@ class AccountAssetAsset(models.Model):
         self._check_no_posted_entries_after(disposal_date)
         if self.state == 'open':
             self._depreciate_until(disposal_date)
+        else:
+            # the entries up to the pause may not be posted yet
+            self._get_board_moves().filtered(lambda m: m.state == 'draft' and m.date <= disposal_date)._post(soft=True)
 
         posted_moves = self._get_board_moves().filtered(lambda m: m.state == 'posted')
         disposed = {
@@ -1476,9 +1487,14 @@ class AccountAssetAsset(models.Model):
             raise UserError(_('"%s" cannot be disposed of before its acquisition.', self.name))
         self._check_lock_date(disposal_date)
         self._check_no_posted_entries_after(disposal_date)
-        if self.state == 'open':
+        waiting_moves = self._get_board_moves().filtered(lambda m: m.state == 'draft')
+        if self.state == 'open' or (self.state == 'paused' and waiting_moves):
             self._depreciate_until(disposal_date)
-        self._get_board_moves().filtered(lambda m: m.state == 'draft').with_context(om_asset_board_update=True).unlink()
+        # the entries left are dated up to the disposal but wait for their date: the value in the books, so the gain
+        # or the loss, depends on them
+        due_moves = self._get_board_moves().filtered(lambda m: m.state == 'draft')
+        due_moves.auto_post = 'no'
+        due_moves._post(soft=False)
 
         balances, book_value, sale_price = self._get_disposal_balances(disposal_date, sale_lines)
         label = _('%s: Sale', self.name) if sale_lines else _('%s: Disposal', self.name)
@@ -1546,10 +1562,14 @@ class AccountAssetAsset(models.Model):
         self.depreciation_move_ids.with_context(om_asset_board_update=True).unlink()
         self.write({'state': 'draft', 'pause_date': False, 'paused_months': 0.0, 'depreciation_restart_date': False})
 
-    @api.depends('value', 'salvage_value', 'opening_depreciation',
+    @api.depends('value', 'salvage_value', 'opening_depreciation', 'disposal_date',
                  'depreciation_move_ids.state', 'depreciation_move_ids.asset_depreciation_amount')
     def _amount_residual(self):
         for rec in self:
+            if rec.disposal_date:
+                # sold or disposed of: nothing of it is left in the books
+                rec.value_residual = rec.book_value = 0.0
+                continue
             posted_moves = rec._get_board_moves().filtered(lambda m: m.state == 'posted')
             rec.value_residual = (rec.value - rec.salvage_value - rec.opening_depreciation
                                   - sum(posted_moves.mapped('asset_depreciation_amount')))
@@ -1587,6 +1607,12 @@ class AccountAssetAsset(models.Model):
                 raise ValidationError(_('Set the ending date of "%s".', asset.name))
             if asset.method_time == 'rate' and float_compare(asset.method_rate, 0.0, precision_digits=2) <= 0:
                 raise ValidationError(_('The depreciation rate of "%s" must be greater than 0.', asset.name))
+
+    @api.constrains('method', 'method_period')
+    def _check_method_period(self):
+        for asset in self:
+            if asset.method != 'none' and asset.method_period <= 0:
+                raise ValidationError(self.env._('The period length of "%s" must be at least one month.', asset.name))
 
     @api.constrains('value', 'salvage_value', 'opening_depreciation')
     def _check_already_depreciated_amount(self):

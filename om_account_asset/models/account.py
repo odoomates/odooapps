@@ -221,7 +221,7 @@ class AccountAssetAsset(models.Model):
         self.ensure_one()
         amount = reversed_move.asset_depreciation_amount
         if self.state == 'close' and not self.disposal_date:
-            self.write({'state': 'open'})
+            self.sudo().write({'state': 'open'})
         if self.state == 'open':
             next_move = self._get_board_moves().filtered(
                 lambda m: m.state == 'draft').sorted(lambda m: (m.date, m.id))[:1]
@@ -232,7 +232,7 @@ class AccountAssetAsset(models.Model):
                 move = self.env['account.move'].create(
                     self._prepare_depreciation_move_vals(amount, cursor, self._get_period_end_after(cursor)))
                 move._post(soft=True)
-        self.message_post(body=_(
+        self.sudo().message_post(body=self.env._(
             'Depreciation entry %(entry)s reversed, its depreciation is added to the next entry.',
             entry=reversed_move._get_html_link(),
         ))

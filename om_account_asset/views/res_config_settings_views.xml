@@ -6,34 +6,37 @@
         <field name="model">res.config.settings</field>
         <field name="inherit_id" ref="account.res_config_settings_view_form"/>
         <field name="arch" type="xml">
-            <block id="default_accounts" position="inside">
-                <setting string="Asset gains and losses" company_dependent="1"
-                         help="Accounts booking the difference between the sale price and the book value of sold or disposed assets.">
-                    <div class="content-group">
-                        <div class="row mt8">
-                            <label for="asset_gain_account_id" string="Gain" class="col-lg-4 o_light_label"/>
-                            <field name="asset_gain_account_id"/>
+            <!-- a block of its own: without the accountant app the administrators do not see the default accounts -->
+            <block id="account_vendor_bills" position="after">
+                <block title="Assets" id="om_account_asset_settings">
+                    <setting string="Asset gains and losses" company_dependent="1"
+                             help="Accounts booking the difference between the sale price and the book value of sold or disposed assets.">
+                        <div class="content-group">
+                            <div class="row mt8">
+                                <label for="asset_gain_account_id" string="Gain" class="col-lg-4 o_light_label"/>
+                                <field name="asset_gain_account_id"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="asset_loss_account_id" string="Loss" class="col-lg-4 o_light_label"/>
+                                <field name="asset_loss_account_id"/>
+                            </div>
                         </div>
-                        <div class="row mt8">
-                            <label for="asset_loss_account_id" string="Loss" class="col-lg-4 o_light_label"/>
-                            <field name="asset_loss_account_id"/>
+                    </setting>
+                    <setting string="Book asset disposals gross" company_dependent="1"
+                             help="The sale price and the book value of a sold or disposed asset on accounts of their own, instead of their difference as a gain or a loss.">
+                        <field name="asset_disposal_gross"/>
+                        <div class="content-group" invisible="not asset_disposal_gross">
+                            <div class="row mt8">
+                                <label for="asset_disposal_proceeds_account_id" string="Proceeds" class="col-lg-4 o_light_label"/>
+                                <field name="asset_disposal_proceeds_account_id" required="asset_disposal_gross"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="asset_disposal_cost_account_id" string="Cost" class="col-lg-4 o_light_label"/>
+                                <field name="asset_disposal_cost_account_id" required="asset_disposal_gross"/>
+                            </div>
                         </div>
-                    </div>
-                </setting>
-                <setting string="Book asset disposals gross" company_dependent="1"
-                         help="The sale price and the book value of a sold or disposed asset on accounts of their own, instead of their difference as a gain or a loss.">
-                    <field name="asset_disposal_gross"/>
-                    <div class="content-group" invisible="not asset_disposal_gross">
-                        <div class="row mt8">
-                            <label for="asset_disposal_proceeds_account_id" string="Proceeds" class="col-lg-4 o_light_label"/>
-                            <field name="asset_disposal_proceeds_account_id" required="asset_disposal_gross"/>
-                        </div>
-                        <div class="row mt8">
-                            <label for="asset_disposal_cost_account_id" string="Cost" class="col-lg-4 o_light_label"/>
-                            <field name="asset_disposal_cost_account_id" required="asset_disposal_gross"/>
-                        </div>
-                    </div>
-                </setting>
+                    </setting>
+                </block>
             </block>
         </field>
     </record>
