@@ -93,6 +93,16 @@ class OmDynamicReportFinancial(models.AbstractModel):
                             'help': self.env._("Change from the compared period to this one.")})
         return columns
 
+    @api.model
+    def _om_notice(self, options):
+        notice = super()._om_notice(options)
+        root = self._odr_root_report()
+        if not root._shows_missing_accounts():
+            return notice
+        missing = root._get_missing_accounts_notice(
+            {account_id: sums['balance'] for account_id, sums in self._odr_account_sums(options).items()})
+        return ' '.join(filter(None, [notice, missing]))
+
     # ------------------------------------------------------------------
     # Amounts
     # ------------------------------------------------------------------
