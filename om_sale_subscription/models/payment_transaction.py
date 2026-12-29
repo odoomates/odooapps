@@ -1,7 +1,14 @@
+import logging
+
+import requests
 from dateutil.relativedelta import relativedelta
+from urllib3.exceptions import MaxRetryError
 
 from odoo import api, fields, models
+from odoo.exceptions import ValidationError
 from odoo.fields import Command
+
+_logger = logging.getLogger(__name__)
 
 
 class PaymentTransaction(models.Model):
@@ -26,6 +33,31 @@ class PaymentTransaction(models.Model):
         waiting = self.env['payment.data'].sudo().search([
             ('transaction_id', 'in', transactions.ids), ('errored', '=', False)])
         return transactions - waiting.transaction_id
+
+    def _subscription_charge(self):
+        """Charge the saved payment method, as `_charge_with_token` does, but a payment whose answer is lost
+        stays without a result: the customer may have been charged, so it is not tried again."""
+        self.ensure_one()
+        self._ensure_provider_is_active()
+        self._log_sent_message()
+        try:
+            self._send_payment_request()
+        except ValidationError as error:
+            if self._subscription_is_answer_lost(error.__context__):
+                _logger.warning('The answer of the provider for the payment %s is lost', self.reference)
+            else:
+                # Nothing was charged: safe to replay.
+                self.with_context(payment_safe_write=True)._set_error(str(error))
+                self._try_post_process()
+
+    @api.model
+    def _subscription_is_answer_lost(self, cause):
+        """Whether the connection failed after the provider was reached: it may have charged the customer."""
+        if isinstance(cause, requests.exceptions.ConnectionError):
+            never_reached = isinstance(cause, requests.exceptions.ConnectTimeout) or (
+                cause.args and isinstance(cause.args[0], MaxRetryError))
+            return not never_reached
+        return isinstance(cause, requests.exceptions.Timeout)
 
     def _post_process(self):
         for tx in self:

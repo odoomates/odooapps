@@ -635,7 +635,7 @@ class SaleOrder(models.Model):
         """Charge the saved payment method of the subscription for `invoice`."""
         tx = self._subscription_create_transaction(invoice)
         if tx:
-            tx._charge_with_token()
+            tx._subscription_charge()
         return tx
 
     def _subscription_create_transaction(self, invoice):
@@ -747,7 +747,7 @@ class SaleOrder(models.Model):
                     if in_cron:
                         self.env['ir.cron']._commit_progress()
                     with self.env.cr.savepoint():
-                        tx._charge_with_token()
+                        tx._subscription_charge()
             except Exception:  # noqa: BLE001
                 _logger.exception('Subscription %s: %s failed', order.name, method.__name__)
             if in_cron:
