@@ -80,8 +80,6 @@ Limits
 * Many2one fields list at most 200 allowed records to the AI; with more
   records, the name given by the AI must match one record.
 * Dates, many2many and one2many fields are not filled.
-* The No Code Customizer (om_pen) has no AI field shortcut yet: create the AI
-  field here on the field made with it.
 * Check the results with your own provider and model before you rely on them.
 
 Credits
