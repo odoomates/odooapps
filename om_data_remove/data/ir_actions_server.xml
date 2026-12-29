@@ -1,0 +1,624 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_transactions" model="ir.actions.server">
+        <field name="name">Data Cleaning: List the Transactions</field>
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# The transactions of the installed applications: a list of (application, model, number of rows)
+if not env.user.has_group('base.group_system'):
+    raise UserError('Only the administrators can delete data.')
+groups = [
+    ('Accounting and Payments', [
+        'account.partial.reconcile',
+        'account.full.reconcile',
+        'account.move.line',
+        'account.payment',
+        'account.bank.statement.line',
+        'account.bank.statement',
+        'account.move',
+        'account.analytic.line',
+        'account.lock_exception',
+        'account.edi.document',
+        'payment.transaction',
+    ]),
+    ('Sales', [
+        'sale.order.line',
+        'sale.order',
+    ]),
+    ('Point of Sale', [
+        'pos.payment',
+        'pos.pack.operation.lot',
+        'pos.order.line',
+        'pos.order',
+        'pos.session',
+    ]),
+    ('Purchases', [
+        'purchase.order.line',
+        'purchase.order',
+        'purchase.requisition.line',
+        'purchase.requisition',
+    ]),
+    ('Inventory', [
+        'stock.valuation.adjustment.lines',
+        'stock.landed.cost.lines',
+        'stock.landed.cost',
+        'stock.move.line',
+        'stock.move',
+        'stock.quant',
+        'stock.package',
+        'stock.picking',
+        'stock.picking.batch',
+        'stock.lot',
+        'stock.reference',
+    ]),
+    ('Manufacturing', [
+        'mrp.workcenter.productivity',
+        'mrp.workorder',
+        'mrp.unbuild',
+        'mrp.production',
+    ]),
+    ('Employees', [
+        'hr.expense',
+        'hr.leave',
+        'hr.leave.allocation',
+        'hr.attendance',
+        'hr.applicant',
+    ]),
+    ('CRM', [
+        'crm.lead',
+    ]),
+    ('Projects', [
+        'project.update',
+        'project.task',
+        'project.task.recurrence',
+    ]),
+    ('Repairs', [
+        'repair.order',
+    ]),
+    ('Maintenance', [
+        'maintenance.request',
+    ]),
+    ('Fleet', [
+        'fleet.vehicle.log.services',
+        'fleet.vehicle.log.contract',
+        'fleet.vehicle.odometer',
+    ]),
+    ('Events', [
+        'event.registration',
+    ]),
+    ('Surveys', [
+        'survey.user_input.line',
+        'survey.user_input',
+    ]),
+    ('Email and SMS Marketing', [
+        'mailing.trace',
+        'sms.sms',
+        'mail.mail',
+    ]),
+    ('Website', [
+        'website.track',
+        'website.visitor',
+    ]),
+    ('Lunch', [
+        'lunch.order',
+        'lunch.cashmove',
+    ]),
+    ('Loyalty', [
+        'loyalty.history',
+        'loyalty.card',
+    ]),
+    ('Calendar', [
+        'calendar.attendee',
+        'calendar.event',
+    ]),
+    ('Discuss and Chatter', [
+        'mail.activity',
+        'mail.message',
+    ]),
+]
+env.flush_all()
+found = []
+for label, names in groups:
+    for name in names:
+        if name in env and not env[name]._abstract and env[name]._auto:
+            env.cr.execute('SELECT count(*) FROM "%s"' % env[name]._table)
+            found.append((label, name, env.cr.fetchone()[0]))
+action = found
+]]></field>
+    </record>
+
+    <record id="action_delete_tables" model="ir.actions.server">
+        <field name="name">Data Cleaning: Empty Tables</field>
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# Empty the tables of the models named in the context, then what is attached to their records.
+# A table the database refuses to empty yet is tried again once the others are gone.
+if not env.user.has_group('base.group_system'):
+    raise UserError('Only the administrators can delete data.')
+protected = (
+    'decimal_precision', 'report_paperformat', 'res_bank', 'res_company', 'res_country', 'res_country_group',
+    'res_country_state', 'res_currency', 'res_groups', 'res_lang', 'res_partner_title', 'res_users',
+)
+prefixes = (
+    'ir_', 'res_users_', 'res_groups_', 'res_company_', 'res_currency_', 'bus_', 'x_om_data_remove',
+)
+linked = [
+    ('mail_message', 'model'),
+    ('mail_followers', 'res_model'),
+    ('mail_activity', 'res_model'),
+    ('ir_attachment', 'res_model'),
+    ('rating_rating', 'res_model'),
+    ('ir_model_data', 'model'),
+]
+targets = []
+for name in env.context.get('om_models') or []:
+    if name in env and not env[name]._abstract and env[name]._auto:
+        table = env[name]._table
+        if table not in protected and not table.startswith(prefixes):
+            targets.append((name, table))
+env.flush_all()
+deleted = {}
+errors = {}
+pending = list(targets)
+while pending:
+    blocked = []
+    for name, table in pending:
+        env.cr.execute('SAVEPOINT om_data_remove')
+        try:
+            env.cr.execute('DELETE FROM "%s"' % table, log_exceptions=False)
+            deleted[table] = deleted.get(table, 0) + env.cr.rowcount
+            errors.pop(table, None)
+        except Exception as e:
+            # changed by another transaction meanwhile: let Odoo run the whole request again
+            if e.pgcode in ('40001', '40P01', '55P03'):
+                raise
+            env.cr.execute('ROLLBACK TO SAVEPOINT om_data_remove')
+            errors[table] = str(e).strip().splitlines()[0]
+            blocked.append((name, table))
+        env.cr.execute('RELEASE SAVEPOINT om_data_remove')
+    if len(blocked) == len(pending):
+        break
+    pending = blocked
+names = tuple([name for name, table in targets if table not in errors])
+for table, column in linked:
+    env.cr.execute('SELECT to_regclass(%s) IS NOT NULL', [table])
+    if names and env.cr.fetchone()[0]:
+        env.cr.execute('DELETE FROM "%s" WHERE "%s" IN %%s' % (table, column), [names])
+        deleted[table] = deleted.get(table, 0) + env.cr.rowcount
+env.invalidate_all()
+# the XML ids of the deleted records are gone: forget the lookups cached for them
+env.transaction.invalidate_ormcache()
+_logger.info('Data Cleaning by %s: %s rows deleted, %s tables not emptied' % (
+    env.user.login, sum(deleted.values()), len(errors)))
+action = {'deleted': deleted, 'errors': errors}
+]]></field>
+    </record>
+
+    <record id="action_open" model="ir.actions.server">
+        <field name="name">Data Cleaning</field>
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# Show what the clearing would delete, application by application
+found = env.ref('om_data_remove.action_transactions').run() or []
+rows = {}
+for label, name, count in found:
+    text = (env[name]._description or name).replace('&', '&amp;').replace('<', '&lt;')
+    rows.setdefault(label, []).append((text, count))
+body = ''
+for label, members in rows.items():
+    details = ', '.join(['%s (%s)' % member for member in members])
+    body += '<tr><td><b>%s</b></td><td>%s</td><td class="text-end">%s</td></tr>' % (
+        label, details, '{:,}'.format(sum([member[1] for member in members])))
+total = sum([line[2] for line in found])
+head = '<tr><th>Application</th><th>Documents</th><th class="text-end">Records</th></tr>'
+cleaning = env['x_om_data_remove'].create({
+    'x_name': 'Data Cleaning',
+    'x_summary': '<table class="table table-sm"><thead>%s</thead><tbody>%s</tbody></table>' % (head, body),
+    'x_total': total,
+    'x_has_packages': bool(env['ir.module.module'].sudo().search_count([
+        ('imported', '=', True), ('state', '=', 'installed'), ('name', '!=', 'om_data_remove')])),
+    'x_result': env.context.get('om_result') or False,
+})
+action = {
+    'type': 'ir.actions.act_window',
+    'name': 'Data Cleaning',
+    'res_model': 'x_om_data_remove',
+    'res_id': cleaning.id,
+    'views': [(env.ref('om_data_remove.view_data_remove_form').id, 'form')],
+    'target': 'current',
+}
+]]></field>
+    </record>
+
+    <record id="action_clear" model="ir.actions.server">
+        <field name="name">Data Cleaning: Clear All Transactions</field>
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# Delete the transactions of every installed application and start their numbering again
+found = env.ref('om_data_remove.action_transactions').run() or []
+if not record or (record.x_confirmation or '').strip().upper() != 'DELETE':
+    raise UserError('Type DELETE to confirm that the transactions are deleted for good.')
+codes = [
+    'sale.order',
+    'purchase.order',
+    'purchase.requisition.blanket.order',
+    'purchase.requisition.purchase.template',
+    'account.payment',
+    'stock.picking',
+    'picking.batch',
+    'stock.lot.serial',
+    'stock.package',
+    'stock.landed.cost',
+    'mrp.production',
+    'mrp.unbuild',
+    'repair_operation',
+    'pos.order',
+    'pos.session',
+    'hr.expense',
+    'lunch.order',
+]
+outcome = env.ref('om_data_remove.action_delete_tables').with_context(
+    om_models=[name for _label, name, _count in found]).run()
+sequences = env['ir.sequence'].sudo().search([('code', 'in', codes)])
+if 'stock.picking.type' in env:
+    sequences |= env['stock.picking.type'].sudo().with_context(active_test=False).search([]).sequence_id
+sequences.write({'number_next': 1})
+sequences.date_range_ids.write({'number_next': 1})
+result = '<p>%s rows deleted, %s sequences start again from 1.</p>' % (
+    '{:,}'.format(sum(outcome['deleted'].values())), len(sequences))
+if outcome['errors']:
+    reasons = ['<li>%s: %s</li>' % (table, reason.replace('<', '&lt;')) for table, reason in outcome['errors'].items()]
+    result += '<p>Not emptied, because records that are kept still use them:</p><ul>%s</ul>' % ''.join(reasons)
+action = env.ref('om_data_remove.action_open').with_context(om_result=result).run()
+]]></field>
+    </record>
+
+    <record id="action_tables" model="ir.actions.server">
+        <field name="name">Data Cleaning: Database Tables</field>
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# List every table of the database with its exact number of rows
+found = env.ref('om_data_remove.action_transactions').run() or []
+if not record:
+    raise UserError('Open Data Cleaning first.')
+protected = (
+    'decimal_precision', 'report_paperformat', 'res_bank', 'res_company', 'res_country', 'res_country_group',
+    'res_country_state', 'res_currency', 'res_groups', 'res_lang', 'res_partner_title', 'res_users',
+)
+prefixes = (
+    'ir_', 'res_users_', 'res_groups_', 'res_company_', 'res_currency_', 'bus_', 'x_om_data_remove',
+)
+framework = (
+    'account_analytic_applicability', 'calendar_alarm', 'calendar_filters', 'crm_recurring_plan',
+    'decimal_precision', 'discuss_call_history', 'discuss_gif_favorite', 'discuss_voice_metadata',
+    'event_type_mail', 'fetchmail_server', 'hr_time_rule', 'hr_work_entry_type', 'mail_activity_plan',
+    'mail_activity_plan_template', 'mail_activity_type', 'mail_alias', 'mail_alias_domain', 'mail_blacklist',
+    'mail_call_artifact', 'mail_canned_response', 'mail_gateway_allowed', 'mail_guest', 'mail_ice_server',
+    'mail_link_preview', 'mail_message_link_preview', 'mail_message_subtype', 'mail_push', 'mail_push_device',
+    'mail_template', 'onboarding_onboarding', 'onboarding_onboarding_step', 'onboarding_progress',
+    'onboarding_progress_step', 'payment_method', 'payment_provider', 'phone_blacklist', 'portal_entry',
+    'privacy_log', 'properties_base_definition', 'report_layout', 'report_paperformat', 'res_bank', 'res_city',
+    'res_company', 'res_config', 'res_config_settings', 'res_country', 'res_country_group', 'res_country_state',
+    'res_currency', 'res_device', 'res_device_log', 'res_groups', 'res_lang', 'res_partner_industry',
+    'res_partner_title', 'res_role', 'res_users', 'res_users_settings_volumes', 'sale_pdf_form_field',
+    'spreadsheet_dashboard_group', 'spreadsheet_revision',
+)
+framework_prefixes = (
+    'ir_', 'res_users_', 'res_groups_', 'res_company_', 'res_currency_', 'bus_', 'x_om_data_remove', 'res_lang',
+    'res_country', 'res_currency', 'res_groups', 'res_users', 'res_company', 'base_', 'web_', 'auth_', 'iap_',
+    'digest_', 'utm_', 'l10n_', 'sms_template', 'snailmail_', 'html_editor_', 'google_', 'microsoft_',
+    'discuss_', 'barcode_', 'website', 'account_report', 'crm_iap_', 'crm_lead_scoring_', 'gamification_',
+    'spreadsheet_', 'link_tracker', 'theme_',
+)
+linked = (
+    'mail_message', 'mail_followers', 'mail_activity', 'ir_attachment', 'rating_rating', 'ir_model_data',
+)
+outcome = env.context.get('om_outcome') or {'deleted': {}, 'errors': {}}
+transactions = [env[name]._table for _label, name, _count in found]
+models = {}
+for name in env['ir.model'].sudo().search([]).mapped('model'):
+    if name in env and not env[name]._abstract and env[name]._auto:
+        # several models may share a table: the regular one names it
+        table = env[name]._table
+        if table not in models or env[models[table]]._transient:
+            models[table] = name
+env['x_om_data_remove_table'].search([('x_cleaning_id', '=', record.id)]).unlink()
+env.flush_all()
+env.cr.execute("""
+    SELECT t.table_name,
+           (xpath('/row/n/text()', query_to_xml(format('SELECT count(*) AS n FROM %I.%I', t.table_schema,
+                                                        t.table_name), false, true, '')))[1]::text::bigint
+      FROM information_schema.tables t
+     WHERE t.table_schema = current_schema() AND t.table_type = 'BASE TABLE'
+""")
+values = []
+for table, rows in env.cr.fetchall():
+    name = models.get(table)
+    if table in transactions:
+        kind = 'Transactions'
+    elif table in framework or table.startswith(framework_prefixes) or (name and env[name]._transient):
+        kind = 'Framework and configuration'
+    elif table in linked:
+        kind = 'Attached to documents'
+    elif name:
+        kind = 'Kept records'
+    else:
+        kind = 'Relation or technical'
+    data = kind in ('Transactions', 'Attached to documents', 'Kept records')
+    values.append({
+        'x_name': table,
+        'x_cleaning_id': record.id,
+        'x_model': name or False,
+        'x_type': name and (env[name]._description or name),
+        'x_rows': rows or 0,
+        'x_kind': kind,
+        'x_data': data,
+        'x_deleted': outcome['deleted'].get(table, 0),
+        'x_error': outcome['errors'].get(table, False),
+        'x_can_delete': bool(data and name and table not in protected and not table.startswith(prefixes)),
+    })
+env['x_om_data_remove_table'].create(values)
+action = {
+    'type': 'ir.actions.act_window',
+    'name': 'Database Tables',
+    'res_model': 'x_om_data_remove_table',
+    'views': [(env.ref('om_data_remove.view_data_remove_table_list').id, 'list')],
+    'search_view_id': [env.ref('om_data_remove.view_data_remove_table_search').id],
+    'domain': [('x_cleaning_id', '=', record.id)],
+    'context': {'search_default_with_rows': 1, 'search_default_data': 1},
+    'target': 'current',
+}
+]]></field>
+    </record>
+
+    <record id="action_ask_tables" model="ir.actions.server">
+        <field name="name">Data Cleaning: Select Tables</field>
+        <field name="model_id" ref="model_data_remove_table"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# Ask for the confirmation of emptying the selected tables
+if not env.user.has_group('base.group_system'):
+    raise UserError('Only the administrators can delete data.')
+lines = records and records.filtered('x_can_delete')
+if not lines:
+    raise UserError('None of these tables can be emptied here: the tables of the framework are protected, '
+                    'and a relation table is emptied with the records it links.')
+cleaning = lines.x_cleaning_id
+if len(cleaning) != 1:
+    raise UserError('Open the tables again from Data Cleaning.')
+env['x_om_data_remove_table'].search([('x_cleaning_id', '=', cleaning.id)]).write({'x_selected': False})
+lines.write({'x_selected': True})
+cleaning.write({
+    'x_confirmation': False,
+    'x_selected_count': sum(lines.mapped('x_rows')),
+    'x_selected_names': ', '.join(['%s (%s)' % (line.x_name, line.x_type) for line in lines]),
+})
+action = {
+    'type': 'ir.actions.act_window',
+    'name': 'Delete Rows',
+    'res_model': 'x_om_data_remove',
+    'res_id': cleaning.id,
+    'views': [(env.ref('om_data_remove.view_data_remove_tables_confirm_form').id, 'form')],
+    'target': 'new',
+}
+]]></field>
+    </record>
+
+    <record id="action_delete_rows" model="ir.actions.server">
+        <field name="name">Data Cleaning: Delete Rows</field>
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# Empty the selected tables, then show the tables again
+if not env.user.has_group('base.group_system'):
+    raise UserError('Only the administrators can delete data.')
+if not record or (record.x_confirmation or '').strip().upper() != 'DELETE':
+    raise UserError('Type DELETE to confirm that the rows are deleted for good.')
+lines = env['x_om_data_remove_table'].search([('x_cleaning_id', '=', record.id), ('x_selected', '=', True)])
+if not lines:
+    raise UserError('There is no table to empty.')
+outcome = env.ref('om_data_remove.action_delete_tables').with_context(om_models=lines.mapped('x_model')).run()
+tables = env.ref('om_data_remove.action_tables').with_context(om_outcome=outcome).run()
+if outcome['errors']:
+    tables['context'] = {'search_default_not_emptied': 1}
+action = {
+    'type': 'ir.actions.client',
+    'tag': 'display_notification',
+    'params': {
+        'type': 'warning' if outcome['errors'] else 'success',
+        'message': '%s rows deleted, %s tables could not be emptied.' % (
+            '{:,}'.format(sum(outcome['deleted'].values())), len(outcome['errors'])),
+        'next': tables,
+    },
+}
+]]></field>
+    </record>
+
+    <record id="action_review" model="ir.actions.server">
+        <field name="name">Data Cleaning: Review the Records</field>
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# List the records an imported package created, for the user to choose
+found = env.ref('om_data_remove.action_transactions').run() or []
+module = record and record.x_module_id.sudo()
+if not module:
+    raise UserError('Choose the imported package to review.')
+if not module.imported or module.name == 'om_data_remove':
+    raise UserError('Only the records of an imported package can be reviewed.')
+master = (
+    'res.partner', 'res.partner.category', 'product.template', 'product.product', 'product.supplierinfo',
+    'product.pricelist', 'product.tag', 'hr.employee', 'hr.department', 'hr.job', 'project.project', 'project.tags',
+    'crm.tag', 'crm.team', 'fleet.vehicle', 'event.event', 'survey.survey', 'maintenance.equipment', 'mrp.bom',
+    'loyalty.program', 'resource.resource', 'mailing.mailing', 'mailing.contact', 'mailing.list', 'blog.post',
+    'slide.channel', 'slide.slide', 'lunch.product', 'lunch.supplier', 'res.partner.bank',
+)
+# the framework, the accounting setup and the website: deleting them could break the database
+excluded = (
+    'ir.', 'base.', 'report.', 'res.company', 'res.users', 'res.groups', 'res.lang', 'res.currency', 'res.country',
+    'res.config', 'account.', 'uom.', 'website', 'theme.', 'web', 'mail.', 'bus.', 'digest.', 'payment.', 'studio.',
+    'x_om_data_remove',
+)
+transactions = [name for _label, name, _count in found]
+record.write({'x_confirmation': False})
+env['x_om_data_remove_record'].search([('x_cleaning_id', '=', record.id)]).unlink()
+values = []
+for data in env['ir.model.data'].sudo().search([('module', '=', module.name)], order='model, res_id'):
+    name = data.model
+    if name not in env or name in transactions or name.startswith(excluded):
+        continue
+    target = env[name].sudo()
+    if target._abstract or target._transient or not target._auto:
+        continue
+    target = target.browse(data.res_id).exists()
+    if target:
+        values.append({
+            'x_name': target.display_name or data.name,
+            'x_cleaning_id': record.id,
+            'x_model': name,
+            'x_type': target._description or name,
+            'x_res_id': target.id,
+            'x_xmlid': data.name,
+            'x_master': name in master,
+        })
+if not values:
+    raise UserError('This package has no record left to review.')
+env['x_om_data_remove_record'].create(values)
+action = {
+    'type': 'ir.actions.act_window',
+    'name': 'Records of %s' % (module.shortdesc or module.name),
+    'res_model': 'x_om_data_remove_record',
+    'views': [(env.ref('om_data_remove.view_data_remove_record_list').id, 'list')],
+    'search_view_id': [env.ref('om_data_remove.view_data_remove_record_search').id],
+    'domain': [('x_cleaning_id', '=', record.id)],
+    'context': {'search_default_master': 1, 'search_default_group_type': 1},
+    'target': 'current',
+}
+]]></field>
+    </record>
+
+    <record id="action_ask_delete" model="ir.actions.server">
+        <field name="name">Data Cleaning: Select Records</field>
+        <field name="model_id" ref="model_data_remove_record"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# Ask for the confirmation of deleting the selected records
+if not env.user.has_group('base.group_system'):
+    raise UserError('Only the administrators can delete data.')
+if not records:
+    raise UserError('Select the records to delete.')
+cleaning = records.x_cleaning_id
+if len(cleaning) != 1:
+    raise UserError('Review the records of one package at a time.')
+env['x_om_data_remove_record'].search([('x_cleaning_id', '=', cleaning.id)]).write({'x_selected': False})
+records.write({'x_selected': True})
+cleaning.write({'x_confirmation': False, 'x_selected_count': len(records)})
+action = {
+    'type': 'ir.actions.act_window',
+    'name': 'Delete Records',
+    'res_model': 'x_om_data_remove',
+    'res_id': cleaning.id,
+    'views': [(env.ref('om_data_remove.view_data_remove_confirm_form').id, 'form')],
+    'target': 'new',
+}
+]]></field>
+    </record>
+
+    <record id="action_delete" model="ir.actions.server">
+        <field name="name">Data Cleaning: Delete Records</field>
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# Delete the selected records as a user would: Odoo refuses the ones still in use, and they are kept
+if not env.user.has_group('base.group_system'):
+    raise UserError('Only the administrators can delete data.')
+if not record or (record.x_confirmation or '').strip().upper() != 'DELETE':
+    raise UserError('Type DELETE to confirm that the records are deleted for good.')
+Line = env['x_om_data_remove_record']
+lines = Line.search([('x_cleaning_id', '=', record.id), ('x_selected', '=', True)])
+if not lines:
+    raise UserError('Select the records to delete.')
+package = record.x_module_id.sudo()
+pending = [(line.id, line.x_model, line.x_res_id, line.x_xmlid) for line in lines]
+done = []
+errors = {}
+env.flush_all()
+while pending:
+    blocked = []
+    for item in pending:
+        line_id, name, res_id, xmlid = item
+        # only what the package created, whatever the lines say
+        if not env['ir.model.data'].sudo().search_count([
+            ('module', '=', package.name), ('name', '=', xmlid), ('model', '=', name), ('res_id', '=', res_id),
+        ]):
+            done.append(line_id)
+            continue
+        reason = False
+        env.cr.execute('SAVEPOINT om_data_remove')
+        try:
+            env[name].sudo().browse(res_id).exists().unlink()
+            env.flush_all()
+        except Exception as e:
+            error = ('%r' % e).split('(')[0]
+            # changed by another transaction meanwhile: let Odoo run the whole request again
+            if error in ('SerializationFailure', 'DeadlockDetected', 'LockNotAvailable'):
+                raise
+            if error in ('ForeignKeyViolation', 'RestrictViolation'):
+                reason = 'Still used by: %s' % e.diag.table_name
+            else:
+                reason = (('%s' % (e.args and e.args[0] or '')).strip() or error).splitlines()[0]
+        if reason:
+            env.cr.execute('ROLLBACK TO SAVEPOINT om_data_remove')
+            env.transaction.clear()
+            errors[line_id] = reason
+            blocked.append(item)
+        else:
+            done.append(line_id)
+        env.cr.execute('RELEASE SAVEPOINT om_data_remove')
+    if len(blocked) == len(pending):
+        break
+    pending = blocked
+env.invalidate_all()
+Line.browse(done).unlink()
+for item in pending:
+    Line.browse(item[0]).write({'x_error': errors[item[0]], 'x_selected': False})
+_logger.info('Data Cleaning by %s: %s records of %s deleted, %s kept' % (
+    env.user.login, len(done), package.name, len(pending)))
+action = {
+    'type': 'ir.actions.client',
+    'tag': 'display_notification',
+    'params': {
+        'type': 'warning' if pending else 'success',
+        'message': '%s records deleted, %s kept because they are still used.' % (len(done), len(pending)),
+        'next': {
+            'type': 'ir.actions.act_window',
+            'name': 'Records of %s' % (package.shortdesc or package.name),
+            'res_model': 'x_om_data_remove_record',
+            'views': [(env.ref('om_data_remove.view_data_remove_record_list').id, 'list')],
+            'search_view_id': [env.ref('om_data_remove.view_data_remove_record_search').id],
+            'domain': [('x_cleaning_id', '=', record.id)],
+            'context': {'search_default_kept': 1} if pending else {'search_default_group_type': 1},
+            'target': 'current',
+        },
+    },
+}
+]]></field>
+    </record>
+
+</odoo>

@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="model_data_remove" model="ir.model">
+        <field name="name">Data Cleaning</field>
+        <field name="model">x_om_data_remove</field>
+        <field name="transient" eval="True"/>
+    </record>
+    <record id="model_data_remove_record" model="ir.model">
+        <field name="name">Data Cleaning Record</field>
+        <field name="model">x_om_data_remove_record</field>
+        <field name="transient" eval="True"/>
+    </record>
+
+    <record id="field_cleaning_name" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="name">x_name</field>
+        <field name="field_description">Name</field>
+        <field name="ttype">char</field>
+    </record>
+    <record id="field_cleaning_summary" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="name">x_summary</field>
+        <field name="field_description">Transactions</field>
+        <field name="ttype">html</field>
+    </record>
+    <record id="field_cleaning_total" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="name">x_total</field>
+        <field name="field_description">Records</field>
+        <field name="ttype">integer</field>
+    </record>
+    <record id="field_cleaning_result" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="name">x_result</field>
+        <field name="field_description">Result</field>
+        <field name="ttype">html</field>
+    </record>
+    <record id="field_cleaning_confirmation" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="name">x_confirmation</field>
+        <field name="field_description">Confirmation</field>
+        <field name="ttype">char</field>
+    </record>
+    <record id="field_cleaning_module" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="name">x_module_id</field>
+        <field name="field_description">Imported Package</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">ir.module.module</field>
+        <field name="on_delete">cascade</field>
+    </record>
+    <record id="field_cleaning_selected" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="name">x_selected_count</field>
+        <field name="field_description">Selected Records</field>
+        <field name="ttype">integer</field>
+    </record>
+
+    <record id="field_record_name" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_record"/>
+        <field name="name">x_name</field>
+        <field name="field_description">Name</field>
+        <field name="ttype">char</field>
+    </record>
+    <record id="field_record_cleaning" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_record"/>
+        <field name="name">x_cleaning_id</field>
+        <field name="field_description">Data Cleaning</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">x_om_data_remove</field>
+        <field name="on_delete">cascade</field>
+    </record>
+    <record id="field_record_model" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_record"/>
+        <field name="name">x_model</field>
+        <field name="field_description">Model</field>
+        <field name="ttype">char</field>
+    </record>
+    <record id="field_record_type" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_record"/>
+        <field name="name">x_type</field>
+        <field name="field_description">Type</field>
+        <field name="ttype">char</field>
+    </record>
+    <record id="field_record_res_id" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_record"/>
+        <field name="name">x_res_id</field>
+        <field name="field_description">Record ID</field>
+        <field name="ttype">integer</field>
+    </record>
+    <record id="field_record_xmlid" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_record"/>
+        <field name="name">x_xmlid</field>
+        <field name="field_description">External ID</field>
+        <field name="ttype">char</field>
+    </record>
+    <record id="field_record_master" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_record"/>
+        <field name="name">x_master</field>
+        <field name="field_description">Master Data</field>
+        <field name="ttype">boolean</field>
+    </record>
+    <record id="field_record_selected" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_record"/>
+        <field name="name">x_selected</field>
+        <field name="field_description">Selected</field>
+        <field name="ttype">boolean</field>
+    </record>
+    <record id="field_record_error" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_record"/>
+        <field name="name">x_error</field>
+        <field name="field_description">Why It Was Kept</field>
+        <field name="ttype">char</field>
+    </record>
+    <record id="field_cleaning_names" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="name">x_selected_names</field>
+        <field name="field_description">Selected Tables</field>
+        <field name="ttype">text</field>
+    </record>
+    <record id="field_cleaning_packages" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove"/>
+        <field name="name">x_has_packages</field>
+        <field name="field_description">Has Imported Packages</field>
+        <field name="ttype">boolean</field>
+    </record>
+
+    <record id="model_data_remove_table" model="ir.model">
+        <field name="name">Data Cleaning Table</field>
+        <field name="model">x_om_data_remove_table</field>
+        <field name="transient" eval="True"/>
+    </record>
+    <record id="field_table_name" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_table"/>
+        <field name="name">x_name</field>
+        <field name="field_description">Table</field>
+        <field name="ttype">char</field>
+    </record>
+    <record id="field_table_model" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_table"/>
+        <field name="name">x_model</field>
+        <field name="field_description">Model</field>
+        <field name="ttype">char</field>
+    </record>
+    <record id="field_table_type" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_table"/>
+        <field name="name">x_type</field>
+        <field name="field_description">Description</field>
+        <field name="ttype">char</field>
+    </record>
+    <record id="field_table_rows" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_table"/>
+        <field name="name">x_rows</field>
+        <field name="field_description">Rows</field>
+        <field name="ttype">integer</field>
+    </record>
+    <record id="field_table_deleted" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_table"/>
+        <field name="name">x_deleted</field>
+        <field name="field_description">Deleted</field>
+        <field name="ttype">integer</field>
+    </record>
+    <record id="field_table_kind" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_table"/>
+        <field name="name">x_kind</field>
+        <field name="field_description">Kind</field>
+        <field name="ttype">char</field>
+    </record>
+    <record id="field_table_data" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_table"/>
+        <field name="name">x_data</field>
+        <field name="field_description">Data</field>
+        <field name="ttype">boolean</field>
+    </record>
+    <record id="field_table_error" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_table"/>
+        <field name="name">x_error</field>
+        <field name="field_description">Why It Was Not Emptied</field>
+        <field name="ttype">char</field>
+    </record>
+    <record id="field_table_can_delete" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_table"/>
+        <field name="name">x_can_delete</field>
+        <field name="field_description">Can Be Emptied</field>
+        <field name="ttype">boolean</field>
+    </record>
+    <record id="field_table_selected" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_table"/>
+        <field name="name">x_selected</field>
+        <field name="field_description">Selected</field>
+        <field name="ttype">boolean</field>
+    </record>
+    <record id="field_table_cleaning" model="ir.model.fields">
+        <field name="model_id" ref="model_data_remove_table"/>
+        <field name="name">x_cleaning_id</field>
+        <field name="field_description">Data Cleaning</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">x_om_data_remove</field>
+        <field name="on_delete">cascade</field>
+    </record>
+
+</odoo>
