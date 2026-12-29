@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_document.FileViewer" owl="1">
+        <div class="o_om_documents_viewer d-flex flex-column" tabindex="0" t-ref="autofocus" role="dialog"
+             t-on-keydown.stop="this.onKeydown">
+            <div class="o_om_documents_viewer_header d-flex align-items-center">
+                <span class="text-truncate flex-grow-1 px-3" t-esc="this.file.name"/>
+                <t t-if="this.file.isImage">
+                    <button type="button" class="btn" title="Zoom In (+)" aria-label="Zoom In" t-on-click="() => this.zoom(1)">
+                        <i class="fa fa-search-plus"/>
+                    </button>
+                    <button type="button" class="btn" title="Zoom Out (-)" aria-label="Zoom Out"
+                            t-att-disabled="this.state.scale === this.minScale" t-on-click="() => this.zoom(-1)">
+                        <i class="fa fa-search-minus"/>
+                    </button>
+                    <button type="button" class="btn" title="Rotate (r)" aria-label="Rotate" t-on-click="this.rotate">
+                        <i class="fa fa-repeat"/>
+                    </button>
+                </t>
+                <a t-if="this.file.type === 'binary'" class="btn o_om_documents_viewer_download" title="Download"
+                   aria-label="Download" t-att-href="this.file.downloadUrl" download="">
+                    <i class="fa fa-download"/>
+                </a>
+                <button type="button" class="btn o_om_documents_viewer_close" title="Close (Esc)" aria-label="Close"
+                        t-on-click="this.props.close">
+                    <i class="fa fa-times"/>
+                </button>
+            </div>
+            <div class="o_om_documents_viewer_main d-flex align-items-center justify-content-center flex-grow-1"
+                 t-on-click.self="this.props.close">
+                <img t-if="this.file.isImage" t-key="this.file.id" t-att-src="this.file.source" t-att-alt="this.file.name"
+                     t-att-style="this.imageStyle"/>
+                <video t-elif="this.file.isVideo" t-key="this.file.id" t-att-src="this.file.source" controls="controls"/>
+                <iframe t-else="" t-key="this.file.id" t-att-src="this.file.source" t-att-title="this.file.name"
+                        t-att-class="{'bg-white': this.file.isText}"/>
+            </div>
+            <t t-if="this.props.files.length > 1">
+                <button type="button" class="btn o_om_documents_viewer_arrow start-0 ms-3" title="Previous (Left)"
+                        aria-label="Previous" t-on-click="() => this.move(-1)">
+                    <i class="fa fa-chevron-left"/>
+                </button>
+                <button type="button" class="btn o_om_documents_viewer_arrow end-0 me-3" title="Next (Right)"
+                        aria-label="Next" t-on-click="() => this.move(1)">
+                    <i class="fa fa-chevron-right"/>
+                </button>
+            </t>
+        </div>
+    </t>
+
+</templates>
