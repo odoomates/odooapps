@@ -1,6 +1,6 @@
 {
     'name': 'Odoo 20 Accounting Financial Reports',
-    'version': '2.2.22',
+    'version': '2.3.0',
     'category': 'Invoicing Management',
     'description': 'Accounting Reports For Odoo 20, Odoo 20 Financial Reports, Accounting Financial Reports, '
                    'Financial Statements, Accounting PDF Reports, Annual Report, Balance Sheet, Profit and Loss, '
@@ -21,7 +21,6 @@
     'live_test_url': 'https://www.youtube.com/watch?v=yA4NLwOLZms',
     'data': [
         'security/ir.access.csv',
-        'data/account_account_type.xml',
         'views/menu.xml',
         'views/ledger_menu.xml',
         'views/financial_report.xml',

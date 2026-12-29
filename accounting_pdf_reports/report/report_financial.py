@@ -113,9 +113,8 @@ class ReportFinancial(models.AbstractModel):
                     for field in fields:
                         res[report.id][field] += value.get(field)
             elif report.type == 'account_type':
-                # it's the sum the leaf accounts with such an account type
-                accounts = self.env['account.account']._get_report_accounts(
-                    [('account_type', 'in', report.account_type_ids.mapped('type'))])
+                # it's the sum of the accounts the filter selects
+                accounts = report._get_filtered_accounts()
 
                 res[report.id]['account'] = self._compute_account_balance(accounts)
                 for value in res[report.id]['account'].values():
