@@ -115,7 +115,7 @@ class AccountMoveLine(models.Model):
                 self.move_id.invoice_date or fields.Date.context_today(
                     self))
             vals = {
-                'name': self.name,
+                'name': self.name or self.product_id.display_name or self.asset_category_id.name,
                 # the first line of the label: the product, without its description
                 'code': (self.name or '').split('\n')[0].strip() or False,
                 'category_id': self.asset_category_id.id,
@@ -128,7 +128,8 @@ class AccountMoveLine(models.Model):
             }
             changed_vals = self.env['account.asset.asset'].onchange_category_id_values(vals['category_id'])
             vals.update(changed_vals['value'])
-            asset = self.env['account.asset.asset'].create(vals)
+            # the users posting bills cannot confirm assets
+            asset = self.env['account.asset.asset'].sudo().create(vals)
             if self.asset_category_id.open_asset:
                 if asset.date_first_depreciation == 'manual':
                     asset.first_depreciation_manual_date = asset.date
