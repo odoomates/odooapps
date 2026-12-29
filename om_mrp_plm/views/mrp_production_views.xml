@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="mrp_production_view_form" model="ir.ui.view">
+        <field name="name">mrp.production.form.om.plm</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='bom_div']" position="after">
+                <field name="om_bom_revision_state" invisible="1"/>
+                <field name="om_bom_revision" invisible="not bom_id or (om_bom_revision &lt; 2 and om_bom_revision_state != 'old')"/>
+                <div colspan="2" class="text-warning" invisible="state != 'draft' or om_bom_revision_state != 'old' or not om_current_bom_id">
+                    An earlier revision. In use now: <field name="om_current_bom_id" class="oe_inline" readonly="1"/>
+                    <button name="action_om_use_current_revision" type="object" string="Use the Revision in Use" class="btn-link"
+                            confirm="The components and operations of the order are made again, what was edited by hand on them is lost. Continue?"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="mrp_production_view_list" model="ir.ui.view">
+        <field name="name">mrp.production.list.om.plm</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_tree_view"/>
+        <field name="arch" type="xml">
+            <field name="bom_id" position="after">
+                <field name="om_bom_revision" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="mrp_production_view_search" model="ir.ui.view">
+        <field name="name">mrp.production.search.om.plm</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.view_mrp_production_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <filter string="Earlier BoM Revision" name="om_earlier_revision" domain="[('bom_id.om_revision_state', '=', 'old')]"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

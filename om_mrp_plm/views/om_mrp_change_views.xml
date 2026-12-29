@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_mrp_change_view_form" model="ir.ui.view">
+        <field name="name">om.mrp.change.form</field>
+        <field name="model">om.mrp.change</field>
+        <field name="arch" type="xml">
+            <form string="Engineering Change">
+                <header>
+                    <button name="action_submit" type="object" string="Ask for Approval" class="btn-primary"
+                            invisible="not id or state != 'draft'" groups="om_mrp_plm.group_plm_user" data-hotkey="q"/>
+                    <button name="action_agree" type="object" string="Agree" class="btn-primary"
+                            invisible="not can_agree" context="{'om_submission': submission}" data-hotkey="q"/>
+                    <button name="action_refuse" type="object" string="Refuse" invisible="not can_agree" data-hotkey="r"/>
+                    <button name="action_put_in_use" type="object" string="Put in Use" class="btn-primary"
+                            invisible="state != 'approved'" groups="om_mrp_plm.group_plm_user" data-hotkey="q"
+                            confirm="The proposal replaces the revision in use. The orders already made keep the earlier one. Continue?"/>
+                    <button name="action_back_to_draft" type="object" string="Back to Preparation"
+                            invisible="state not in ('review', 'approved', 'cancel')" groups="om_mrp_plm.group_plm_user" data-hotkey="w"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="not id or state not in ('draft', 'review', 'approved')" groups="om_mrp_plm.group_plm_user" data-hotkey="x"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,review,approved,done"/>
+                </header>
+                <div class="alert alert-danger mb-0" role="alert" invisible="not refusal">
+                    <strong>Refused.</strong> <field name="refusal" readonly="1"/>
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not problem">
+                    <strong>Not put in use on its date.</strong> <field name="problem" readonly="1"/>
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not has_conflict">
+                    <strong>The bill of materials in use was changed since this proposal was made.</strong>
+                    Nothing is overwritten before you decide: start again from what is in use now, or keep the proposal.
+                    <field name="conflict" readonly="1" class="mt-2" invisible="not conflict"/>
+                    <div class="mt-2" groups="om_mrp_plm.group_plm_user">
+                        <button name="action_start_again" type="object" string="Start Again" class="btn-secondary me-2"
+                                confirm="The proposal is made again from the revision in use. What it contained is kept in the discussion only. Continue?"/>
+                        <button name="action_keep_proposal" type="object" string="Keep the Proposal" class="btn-secondary"/>
+                    </div>
+                </div>
+                <div class="alert alert-info mb-0" role="alert" invisible="not other_change_ids">
+                    Also open on this bill of materials:
+                    <field name="other_change_ids" widget="many2many_tags" readonly="1" options="{'no_open': False}"/>
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_proposal" type="object" class="oe_stat_button" icon="edit" invisible="not new_bom_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text" invisible="state == 'done'">Proposed<br/>Bill of Materials</span>
+                                <span class="o_stat_text" invisible="state != 'done'">New<br/>Revision</span>
+                            </div>
+                        </button>
+                        <button name="action_open_base" type="object" class="oe_stat_button" icon="account_tree" invisible="not new_bom_id">
+                            <div class="o_stat_info"><span class="o_stat_text">Revision<br/>Changed</span></div>
+                        </button>
+                        <button name="action_where_used" type="object" class="oe_stat_button" icon="search" invisible="not new_bom_id">
+                            <div class="o_stat_info"><span class="o_stat_text">Where Used</span></div>
+                        </button>
+                        <button name="action_open_draft_orders" type="object" class="oe_stat_button" icon="build"
+                                invisible="not draft_order_count" groups="om_mrp_plm.group_plm_user">
+                            <field name="draft_order_count" widget="statinfo" string="Draft Orders"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Stronger screws" readonly="state in ('done', 'cancel')"/></h1>
+                        <field name="code" invisible="not code"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="base_bom_id" readonly="id" options="{'no_create': True}" force_save="1"
+                                   domain="[('om_revision_state', '=', 'current')]"/>
+                            <field name="restored_bom_id" invisible="not restored_bom_id" readonly="1" force_save="1"/>
+                            <field name="base_revision" invisible="not id"/>
+                            <field name="revision" invisible="state != 'done'"/>
+                        </group>
+                        <group>
+                            <field name="user_id" widget="many2one_avatar_user" readonly="state in ('done', 'cancel')"/>
+                            <field name="effective_date" readonly="state in ('done', 'cancel')" placeholder="When Put in Use is clicked"/>
+                            <field name="applied_date" invisible="not applied_date"/>
+                            <field name="applied_uid" invisible="not applied_uid" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company" invisible="not id" placeholder="All companies"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Comparison" name="comparison" invisible="not id">
+                            <field name="comparison" readonly="1" invisible="not comparison"/>
+                            <p class="text-muted" invisible="comparison">
+                                The proposal is the same as the revision it starts from. Open the Proposed Bill of
+                                Materials to edit its components, operations and by-products.
+                            </p>
+                        </page>
+                        <page string="Reason" name="reason">
+                            <field name="reason" readonly="state in ('done', 'cancel')" placeholder="Why this change, and what it changes for the production"/>
+                        </page>
+                        <page string="Approvals" name="approvals" invisible="not approval_ids">
+                            <field name="approval_ids" readonly="1">
+                                <list no_open="1" decoration-success="state == 'agreed'">
+                                    <field name="name"/>
+                                    <field name="user_ids" widget="many2many_tags"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'agreed'" decoration-warning="state == 'pending'"/>
+                                    <field name="user_id" widget="many2one_avatar_user"/>
+                                    <field name="date"/>
+                                </list>
+                            </field>
+                            <div class="text-muted" invisible="not contributor_ids">
+                                Prepared by <field name="contributor_ids" widget="many2many_tags" readonly="1" class="d-inline-block"/>
+                            </div>
+                        </page>
+                    </notebook>
+                    <field name="submission" invisible="1"/>
+                    <field name="can_agree" invisible="1"/>
+                    <field name="has_conflict" invisible="1"/>
+                    <field name="new_bom_id" invisible="1"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_mrp_change_view_list" model="ir.ui.view">
+        <field name="name">om.mrp.change.list</field>
+        <field name="model">om.mrp.change</field>
+        <field name="arch" type="xml">
+            <list string="Engineering Changes">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="product_tmpl_id"/>
+                <field name="base_bom_id" optional="hide"/>
+                <field name="revision" optional="hide"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="effective_date"/>
+                <field name="applied_date" optional="hide"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state == 'approved'" decoration-warning="state == 'review'" decoration-muted="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_mrp_change_view_kanban" model="ir.ui.view">
+        <field name="name">om.mrp.change.kanban</field>
+        <field name="model">om.mrp.change</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" records_draggable="0" group_create="0" group_delete="0" group_edit="0" quick_create="0">
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="code" class="text-muted"/>
+                            <field name="effective_date"/>
+                        </div>
+                        <field name="name" class="fw-bold fs-5"/>
+                        <field name="product_tmpl_id"/>
+                        <footer class="pt-1">
+                            <field name="activity_ids" widget="kanban_activity"/>
+                            <field name="user_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="om_mrp_change_view_calendar" model="ir.ui.view">
+        <field name="name">om.mrp.change.calendar</field>
+        <field name="model">om.mrp.change</field>
+        <field name="arch" type="xml">
+            <calendar string="Engineering Changes" date_start="effective_date" mode="month" color="state" create="0" delete="0" edit="0">
+                <field name="product_tmpl_id"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="om_mrp_change_view_search" model="ir.ui.view">
+        <field name="name">om.mrp.change.search</field>
+        <field name="model">om.mrp.change</field>
+        <field name="arch" type="xml">
+            <search string="Engineering Changes">
+                <field name="name" string="Change" filter_domain="['|', ('code', 'ilike', self), ('name', 'ilike', self)]"/>
+                <field name="product_tmpl_id"/>
+                <field name="user_id"/>
+                <filter name="open" string="Open" domain="[('is_open', '=', True)]"/>
+                <filter name="to_approve" string="To Approve by Me" domain="[('state', '=', 'review'), ('approval_ids', 'any', [('state', '=', 'pending'), ('user_ids', 'in', uid)])]"/>
+                <filter name="mine" string="My Changes" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="filter_effective_date" string="Effective Date" date="effective_date"/>
+                <filter name="filter_problem" string="Not Put in Use on Their Date" domain="[('problem', '!=', False)]"/>
+                <group>
+                    <filter name="group_by_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_by_product" string="Product" context="{'group_by': 'product_tmpl_id'}"/>
+                    <filter name="group_by_user" string="Responsible" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_by_date" string="Effective Date" context="{'group_by': 'effective_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_mrp_change" model="ir.actions.act_window">
+        <field name="name">Engineering Changes</field>
+        <field name="res_model">om.mrp.change</field>
+        <field name="path">engineering-changes</field>
+        <field name="view_mode">kanban,list,form,calendar</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Propose the first change of a bill of materials</p>
+            <p>A change is a copy of the revision in use that you edit while the production goes on. Once it is
+                approved, it becomes the next revision.</p>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="portal_breadcrumbs_appointment" name="Portal layout: appointments entry" inherit_id="portal.portal_breadcrumbs" priority="40">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name == 'om_appointments'" class="breadcrumb-item active">Appointments</li>
+        </xpath>
+    </template>
+
+    <template id="portal_my_appointments" name="My Appointments">
+        <t t-call="portal.portal_layout">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h1 class="h3 mb-0">Appointments</h1>
+                <a href="/appointment" class="btn btn-primary">Book an Appointment</a>
+            </div>
+            <p t-if="not coming" class="text-muted">You have no appointment to come.</p>
+            <t t-if="coming" t-call="om_appointment.portal_appointment_rows" bookings="coming"/>
+            <t t-if="past">
+                <h2 class="h5 mt-4">Past and cancelled</h2>
+                <t t-call="om_appointment.portal_appointment_rows" bookings="past"/>
+            </t>
+        </t>
+    </template>
+
+    <template id="portal_appointment_rows" name="My Appointments: Rows">
+        <div class="list-group o_om_appointment_rows">
+            <t t-set="badges" t-value="{'confirmed': 'text-bg-success', 'request': 'text-bg-warning', 'cancelled': 'text-bg-danger'}"/>
+            <a t-foreach="bookings" t-as="booking" class="list-group-item list-group-item-action d-flex align-items-center gap-3"
+                t-attf-href="/appointment/booking/{{ booking.access_token }}">
+                <div class="flex-grow-1">
+                    <div class="fw-bold" t-out="booking._get_customer_title()"/>
+                    <div class="small text-muted" t-out="booking._appointment_when()"/>
+                </div>
+                <span t-attf-class="badge rounded-pill #{badges.get(booking.state, 'text-bg-light border')}"
+                    t-out="dict(booking._fields['state']._description_selection(booking.env))[booking.state]"/>
+            </a>
+        </div>
+    </template>
+
+</odoo>

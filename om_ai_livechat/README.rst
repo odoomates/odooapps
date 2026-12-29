@@ -38,6 +38,8 @@ Tools
   quantity).
 * **Create a lead** (with CRM): with the contact details the visitor gives
   and the transcript, linked to the chat.
+* **Create a helpdesk ticket** (with Odoo Mates Helpdesk): with the email of
+  the visitor and the transcript; the ticket number is given to the visitor.
 * **Hand over to an operator**.
 
 The tools only appear when the apps are installed; nothing else is needed.

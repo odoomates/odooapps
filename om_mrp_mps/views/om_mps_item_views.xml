@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_mps_item_view_form" model="ir.ui.view">
+        <field name="name">om.mps.item.form</field>
+        <field name="model">om.mps.item</field>
+        <field name="arch" type="xml">
+            <form string="Planned Product">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="product_id" readonly="id"/>
+                            <field name="warehouse_id" readonly="id" groups="stock.group_stock_multi_warehouses"/>
+                            <field name="uom_id" groups="uom.group_uom"/>
+                            <field name="sequence" string="Position"/>
+                        </group>
+                        <group>
+                            <field name="safety_stock"/>
+                            <field name="min_qty"/>
+                            <field name="multiple_qty"/>
+                            <field name="loss_percent"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_mps_item_view_list" model="ir.ui.view">
+        <field name="name">om.mps.item.list</field>
+        <field name="model">om.mps.item</field>
+        <field name="arch" type="xml">
+            <list string="Planned Products" editable="bottom" multi_edit="1">
+                <field name="sequence" widget="handle"/>
+                <field name="product_id" readonly="id"/>
+                <field name="warehouse_id" readonly="id" groups="stock.group_stock_multi_warehouses"/>
+                <field name="safety_stock"/>
+                <field name="min_qty"/>
+                <field name="multiple_qty"/>
+                <field name="loss_percent" optional="show"/>
+                <field name="uom_id" groups="uom.group_uom" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_mps_item_view_search" model="ir.ui.view">
+        <field name="name">om.mps.item.search</field>
+        <field name="model">om.mps.item</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <field name="warehouse_id" groups="stock.group_stock_multi_warehouses"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_mps_item" model="ir.actions.act_window">
+        <field name="name">Planned Products</field>
+        <field name="res_model">om.mps.item</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Choose the products to plan</p>
+            <p>Their components are planned with them. Add a component here only to give it a safety stock, a minimum or a multiple.</p>
+        </field>
+    </record>
+
+</odoo>

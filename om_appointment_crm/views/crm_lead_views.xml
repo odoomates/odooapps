@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="crm_lead_view_form" model="ir.ui.view">
+        <field name="name">crm.lead.form.om.appointment</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_om_appointment_bookings" type="object" class="oe_stat_button" icon="event_available"
+                    invisible="not om_appointment_booking_count" groups="om_appointment.group_appointment_user">
+                    <field name="om_appointment_booking_count" widget="statinfo" string="Bookings"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

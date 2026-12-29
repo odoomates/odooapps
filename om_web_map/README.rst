@@ -6,8 +6,9 @@ A ``map`` view type for Odoo 20 Community. Each record with a contact
 address becomes a pin on an OpenStreetMap map, next to a list of the records.
 
 The module depends on ``web`` and ``base_geolocalize``. Small bridges add a
-map to Contacts (``om_web_map_contacts``) and Deliveries
-(``om_web_map_stock``); they install themselves with their app.
+map to Contacts (``om_web_map_contacts``), Deliveries (``om_web_map_stock``)
+and Field Service jobs (``om_web_map_field_service``); they install
+themselves with their app.
 
 Features
 ========

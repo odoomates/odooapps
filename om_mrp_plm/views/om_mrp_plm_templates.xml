@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="comparison" name="Comparison of two revisions">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0 o_om_plm_comparison">
+                <thead>
+                    <tr>
+                        <th style="width: 30%;"/>
+                        <th style="width: 20%;"/>
+                        <th style="width: 25%;"><t t-out="old_title"/></th>
+                        <th style="width: 25%;"><t t-out="new_title"/></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <t t-foreach="sections" t-as="section">
+                        <tr class="table-light"><th colspan="4"><t t-out="section['title']"/></th></tr>
+                        <tr t-foreach="section['rows']" t-as="row">
+                            <td><t t-out="row['item']"/></td>
+                            <td>
+                                <span t-if="row['kind'] == 'added'" class="badge text-bg-success">Added</span>
+                                <span t-elif="row['kind'] == 'removed'" class="badge text-bg-danger">Removed</span>
+                                <span t-else="" t-out="row['label']" class="text-muted"/>
+                            </td>
+                            <td t-att-class="'text-danger' if row['old'] else 'text-muted'" style="white-space: pre-line;"><t t-out="row['old'] or '-'"/></td>
+                            <td t-att-class="'text-success' if row['new'] else 'text-muted'" style="white-space: pre-line;"><t t-out="row['new'] or '-'"/></td>
+                        </tr>
+                    </t>
+                </tbody>
+            </table>
+        </div>
+    </template>
+
+</odoo>

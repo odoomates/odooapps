@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_mrp_change_reason_view_form" model="ir.ui.view">
+        <field name="name">om.mrp.change.reason.form</field>
+        <field name="model">om.mrp.change.reason</field>
+        <field name="arch" type="xml">
+            <form string="Reason">
+                <field name="change_id" invisible="1"/>
+                <field name="mode" invisible="1"/>
+                <div invisible="mode != 'keep'">
+                    <p>The proposal does not contain these changes. They are undone when it is put in use:</p>
+                    <field name="conflict" readonly="1"/>
+                </div>
+                <group>
+                    <field name="reason" placeholder="Written in the discussion of the change"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Refuse" class="btn-primary" invisible="mode != 'refuse'" data-hotkey="q"/>
+                    <button name="action_confirm" type="object" string="Keep the Proposal" class="btn-primary" invisible="mode != 'keep'" data-hotkey="q"/>
+                    <button string="Discard" special="cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

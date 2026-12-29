@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_mrp_schedule.WorkcenterLoad">
+        <div class="o_action o_workcenter_load">
+            <Layout display="this.display">
+                <t t-set-slot="control-panel-buttons">
+                    <div class="d-flex flex-wrap gap-1">
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-secondary" title="Previous" aria-label="Previous" t-on-click="() => this.navigate(-1)">
+                                <i class="oi" data-icon="arrow_back"/>
+                            </button>
+                            <button type="button" class="btn btn-secondary" title="Next" aria-label="Next" t-on-click="() => this.navigate(1)">
+                                <i class="oi" data-icon="arrow_forward"/>
+                            </button>
+                        </div>
+                        <button type="button" class="btn btn-secondary" t-on-click="() => this.navigate(0)">Today</button>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-secondary" name="day" t-att-class="{ active: this.state.scale === 'day' }"
+                                t-on-click="() => this.setScale('day')">Days</button>
+                            <button type="button" class="btn btn-secondary" name="week" t-att-class="{ active: this.state.scale === 'week' }"
+                                t-on-click="() => this.setScale('week')">Weeks</button>
+                        </div>
+                    </div>
+                </t>
+                <div class="p-3">
+                    <p t-if="!this.workcenters.length" class="text-muted">No work center yet.</p>
+                    <t t-else="">
+                        <h5>Planned against available hours</h5>
+                        <div class="table-responsive mb-4">
+                            <table class="table table-sm align-middle o_workcenter_load_table">
+                                <thead>
+                                    <tr>
+                                        <th>Work Center</th>
+                                        <th t-foreach="this.state.data.periods" t-as="period" t-key="period.date" class="text-center" t-out="period.label"/>
+                                        <th class="text-end">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="this.workcenters" t-as="workcenter" t-key="workcenter.id" t-att-data-workcenter-id="workcenter.id">
+                                        <th class="text-nowrap">
+                                            <t t-out="workcenter.name"/>
+                                            <span t-if="workcenter.working_state === 'blocked'" class="badge text-bg-danger ms-1">
+                                                <i class="oi me-1" data-icon="block"/>Blocked
+                                            </span>
+                                        </th>
+                                        <td t-foreach="workcenter.cells" t-as="cell" t-key="cell_index" class="p-1">
+                                            <button type="button" class="o_workcenter_load_cell btn btn-sm w-100 border-0 px-1"
+                                                t-att-class="{ o_over: cell.over, o_closed: !cell.available and !cell.planned }"
+                                                t-att-title="this.cellTitle(workcenter, this.state.data.periods[cell_index], cell)"
+                                                t-on-click="() => this.openSchedule(workcenter, this.state.data.periods[cell_index])">
+                                                <t t-if="!cell.available and !cell.planned">closed</t>
+                                                <t t-else="">
+                                                    <span class="d-block text-nowrap">
+                                                        <i t-if="cell.over" class="oi me-1 text-danger" data-icon="warning"/>
+                                                        <t t-out="this.number(cell.planned)"/> / <t t-out="this.number(cell.available)"/>
+                                                    </span>
+                                                    <span class="o_workcenter_load_track d-block rounded-pill mt-1">
+                                                        <span class="d-block h-100 rounded-pill" t-att-style="'width: ' + Math.min(cell.available ? this.percent(cell) : 100, 100) + '%;'"/>
+                                                    </span>
+                                                </t>
+                                            </button>
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <t t-out="this.number(workcenter.planned)"/> / <t t-out="this.number(workcenter.available)"/>
+                                            <div t-if="this.percent(workcenter) !== null" class="small text-muted"><t t-out="this.percent(workcenter)"/>%</div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <h5>Effectiveness over the last month</h5>
+                        <div class="table-responsive">
+                            <table class="table align-middle o_workcenter_load_oee">
+                                <thead>
+                                    <tr>
+                                        <th>Work Center</th>
+                                        <th class="text-end">Late Work Orders</th>
+                                        <th class="text-end">OEE</th>
+                                        <th class="text-end">Target</th>
+                                        <th>Lost Time by Reason</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="this.workcenters" t-as="workcenter" t-key="workcenter.id" t-att-data-workcenter-id="workcenter.id">
+                                        <th t-out="workcenter.name"/>
+                                        <td class="text-end">
+                                            <button t-if="workcenter.late" type="button" class="btn btn-sm btn-link p-0" name="late" t-on-click="() => this.openLate(workcenter)">
+                                                <i class="oi me-1 text-danger" data-icon="warning"/><t t-out="workcenter.late"/>
+                                            </button>
+                                            <t t-else="">0</t>
+                                        </td>
+                                        <td class="text-end">
+                                            <t t-if="workcenter.oee">
+                                                <i t-if="workcenter.oee &lt; workcenter.oee_target" class="oi me-1 text-danger" data-icon="south" title="Below the target"/>
+                                                <t t-out="this.number(workcenter.oee)"/>%
+                                            </t>
+                                            <span t-else="" class="text-muted">no data</span>
+                                        </td>
+                                        <td class="text-end text-muted"><t t-out="this.number(workcenter.oee_target, 0)"/>%</td>
+                                        <td>
+                                            <button t-if="workcenter.losses.length" type="button" class="btn btn-sm btn-link p-0 text-start" name="losses" t-on-click="() => this.openLosses(workcenter)">
+                                                <t t-foreach="workcenter.losses" t-as="loss" t-key="loss.id">
+                                                    <span class="me-3"><t t-out="loss.name"/> <b><t t-out="this.number(loss.hours)"/> h</b></span>
+                                                </t>
+                                            </button>
+                                            <span t-else="" class="text-muted">none</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </t>
+                </div>
+            </Layout>
+        </div>
+    </t>
+
+</templates>

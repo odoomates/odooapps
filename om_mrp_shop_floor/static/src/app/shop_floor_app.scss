@@ -1,0 +1,463 @@
+// Read at arm's length, used with gloves: large text, large targets, few colours.
+$om-sf-dark: #3E2D4F;
+$om-sf-main: #714B67;
+$om-sf-border: #E8DFEC;
+$om-sf-red: #B91C1C;
+$om-sf-amber: #B45309;
+$om-sf-green: #047857;
+
+// (the class twice: the button sizes of touch devices would win otherwise)
+.o_web_client .o_om_shop_floor.o_om_shop_floor {
+    position: relative;
+    background-color: #F4F2F6;
+    color: #1F2937;
+    font-size: 1.1rem;
+    touch-action: manipulation;
+
+    .oi {
+        font-size: 1.5em;
+        vertical-align: middle;
+    }
+
+    .btn {
+        min-height: 48px;
+        font-size: 1.05rem;
+        border-radius: 10px;
+    }
+    .btn-light {
+        background-color: #FFFFFF;
+        border: 1px solid #C9BED0;
+    }
+
+    h3 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin-bottom: 12px;
+    }
+    h4 {
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .o_om_sf_header {
+        min-height: 64px;
+        background-color: $om-sf-main;
+        color: #FFFFFF;
+        flex-shrink: 0;
+    }
+    .o_om_sf_title {
+        font-size: 1.3rem;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+    .o_om_sf_subtitle {
+        font-size: 0.95rem;
+        opacity: 0.9;
+    }
+    .o_om_sf_icon {
+        color: #FFFFFF;
+        min-width: 48px;
+    }
+    .o_om_sf_switch {
+        color: #FFFFFF;
+        font-size: 1.3rem;
+        font-weight: 700;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        max-width: 100%;
+    }
+
+    .o_om_sf_feedback {
+        flex-shrink: 0;
+        font-weight: 600;
+        background-color: #E0E7FF;
+        color: #3730A3;
+        cursor: pointer;
+    }
+    .o_om_sf_feedback_success, .o_om_sf_feedback_done {
+        background-color: #D1FAE5;
+        color: #065F46;
+    }
+    .o_om_sf_feedback_warning {
+        background-color: #FEF3C7;
+        color: #92400E;
+    }
+    .o_om_sf_feedback_error {
+        background-color: $om-sf-red;
+        color: #FFFFFF;
+    }
+
+    .o_om_sf_camera {
+        flex-shrink: 0;
+        height: 34vh;
+        overflow: hidden;
+        background-color: #000000;
+    }
+
+    .o_om_sf_blocked {
+        flex-shrink: 0;
+        background-color: $om-sf-red;
+        color: #FFFFFF;
+    }
+    .o_om_sf_unblock {
+        font-weight: 700;
+        padding: 0 24px;
+    }
+
+    .o_om_sf_section {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: $om-sf-dark;
+        margin: 16px 0 10px;
+    }
+    .o_om_sf_grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+        gap: 12px;
+    }
+    .o_om_sf_tile, .o_om_sf_card {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        text-align: start;
+        min-height: 130px;
+        padding: 14px;
+        background-color: #FFFFFF;
+        border: 1px solid $om-sf-border;
+        &:active {
+            background-color: #F0E8F0;
+        }
+    }
+    .o_om_sf_tile_name {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: $om-sf-dark;
+    }
+    .o_om_sf_tile_counts {
+        display: flex;
+        gap: 14px;
+    }
+    .o_om_sf_tile_blocked {
+        border-color: $om-sf-red;
+    }
+    .o_om_sf_late {
+        color: $om-sf-red;
+        font-weight: 700;
+    }
+
+    .o_om_sf_search, .o_om_sf_manual {
+        min-height: 48px;
+        font-size: 1.1rem;
+    }
+    .o_om_sf_manual {
+        max-width: 280px;
+    }
+
+    .o_om_sf_card {
+        border-left: 8px solid #9CA3AF;
+    }
+    .o_om_sf_card_ready {
+        border-left-color: #2563EB;
+    }
+    .o_om_sf_card_running, .o_om_sf_card_progress {
+        border-left-color: $om-sf-green;
+    }
+    .o_om_sf_card_paused, .o_om_sf_card_to_close {
+        border-left-color: $om-sf-amber;
+    }
+    .o_om_sf_card_late {
+        border-color: $om-sf-red;
+        border-left-color: $om-sf-red;
+    }
+    .o_om_sf_badge_late {
+        background-color: $om-sf-red;
+        color: #FFFFFF;
+    }
+    .o_om_sf_star {
+        color: $om-sf-amber;
+        font-size: 1.1em;
+    }
+    .o_om_sf_card_order {
+        font-weight: 600;
+        color: #4B5563;
+    }
+    .o_om_sf_card_product {
+        font-size: 1.2rem;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+    .o_om_sf_card_qty b {
+        font-size: 1.5rem;
+    }
+    .o_om_sf_card_time {
+        font-size: 1.2rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+    .o_om_sf_card_foot {
+        font-size: 0.95rem;
+        color: #4B5563;
+    }
+
+    .o_om_sf_panel {
+        background-color: #FFFFFF;
+        border: 1px solid $om-sf-border;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 12px;
+    }
+    .o_om_sf_columns {
+        display: grid;
+        gap: 0 12px;
+        align-items: start;
+        @media (min-width: 900px) {
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(0, 1fr);
+        }
+    }
+    .o_om_sf_product_image {
+        width: 72px;
+        height: 72px;
+        object-fit: contain;
+    }
+    .o_om_sf_summary_product {
+        flex: 1 1 220px;
+    }
+    .o_om_sf_product {
+        font-size: 1.35rem;
+        font-weight: 700;
+    }
+    .o_om_sf_label {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #4B5563;
+        min-width: 100px;
+    }
+    .o_om_sf_round {
+        min-width: 56px;
+        min-height: 56px;
+    }
+    .o_om_sf_qty_value {
+        min-width: 110px;
+        border: 2px solid $om-sf-main;
+        background-color: #FFFFFF;
+        b {
+            font-size: 1.8rem;
+            margin-right: 4px;
+        }
+        &:disabled {
+            border-color: $om-sf-border;
+            opacity: 1;
+        }
+    }
+    .o_om_sf_clock {
+        font-size: 2.2rem;
+        font-weight: 700;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+    }
+    .o_om_sf_progress {
+        height: 8px;
+        min-width: 160px;
+        border-radius: 4px;
+        background-color: #E5E7EB;
+        overflow: hidden;
+        margin: 4px 0;
+        div {
+            height: 100%;
+            background-color: $om-sf-green;
+        }
+        .o_om_sf_over {
+            background-color: $om-sf-red;
+        }
+    }
+    .o_om_sf_working .oi {
+        font-size: 1.1em;
+    }
+
+    .o_om_sf_component, .o_om_sf_step {
+        padding: 10px 0;
+        border-top: 1px solid $om-sf-border;
+    }
+    .o_om_sf_component_name {
+        font-weight: 600;
+        line-height: 1.25;
+    }
+    .o_om_sf_check {
+        min-width: 52px;
+        min-height: 52px;
+        border: 2px solid #9CA3AF;
+        padding: 0;
+    }
+    .o_om_sf_component_done .o_om_sf_check {
+        background-color: $om-sf-green;
+        border-color: $om-sf-green;
+        color: #FFFFFF;
+    }
+    .o_om_sf_component_part .o_om_sf_check {
+        background-color: #FEF3C7;
+        border-color: $om-sf-amber;
+        color: $om-sf-amber;
+    }
+    .o_om_sf_component_qty {
+        border: 1px solid $om-sf-border;
+        white-space: nowrap;
+        b {
+            font-size: 1.3rem;
+        }
+    }
+    .o_om_sf_lot {
+        display: inline-flex;
+        align-items: center;
+        border: 1px dashed #9CA3AF;
+        border-radius: 10px;
+        color: #4B5563;
+    }
+    .o_om_sf_lot_taken {
+        border: 1px solid $om-sf-green;
+        background-color: #ECFDF5;
+        color: #065F46;
+        font-weight: 600;
+        padding-left: 12px;
+        .btn {
+            color: inherit;
+            padding: 0 8px;
+            min-width: 44px;
+            opacity: 1;
+            border-color: transparent;
+        }
+    }
+
+    .o_om_sf_btn {
+        min-width: 56px;
+        font-weight: 600;
+    }
+    .o_om_sf_step_number {
+        flex-shrink: 0;
+        width: 34px;
+        height: 34px;
+        line-height: 34px;
+        border-radius: 17px;
+        text-align: center;
+        font-weight: 700;
+        background-color: #F6F1F7;
+        color: $om-sf-dark;
+    }
+    .o_om_sf_step_done .o_om_sf_step_number {
+        background-color: $om-sf-green;
+        color: #FFFFFF;
+    }
+    .o_om_sf_step_failed .o_om_sf_step_number {
+        background-color: $om-sf-red;
+        color: #FFFFFF;
+    }
+    .o_om_sf_step_name {
+        font-weight: 700;
+    }
+    .o_om_sf_step_note {
+        margin: 8px 0 0 44px;
+    }
+    .o_om_sf_step_image {
+        display: block;
+        max-width: calc(100% - 44px);
+        max-height: 220px;
+        margin: 8px 0 0 44px;
+        border-radius: 8px;
+        cursor: zoom-in;
+    }
+
+    .o_om_sf_target {
+        flex-shrink: 0;
+        background-color: $om-sf-dark;
+        color: #FFFFFF;
+    }
+    .o_om_sf_footer {
+        flex-shrink: 0;
+        background-color: #FFFFFF;
+        border-top: 1px solid $om-sf-border;
+    }
+    .o_om_sf_main {
+        min-height: 64px;
+        font-size: 1.2rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .o_om_sf_overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        background-color: rgba(31, 41, 55, 0.6);
+    }
+    .o_om_sf_dialog {
+        position: relative;
+        width: 100%;
+        max-width: 520px;
+        max-height: 100%;
+        overflow: auto;
+        background-color: #FFFFFF;
+        border-radius: 16px;
+        padding: 20px;
+        h3 {
+            padding-right: 48px;
+        }
+    }
+    .o_om_sf_dialog_picture, .o_om_sf_dialog_document {
+        max-width: 1100px;
+    }
+    .o_om_sf_dialog_close {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        min-width: 48px;
+    }
+    .o_om_sf_choices {
+        display: grid;
+        gap: 10px;
+    }
+    .o_om_sf_keypad {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        .btn {
+            min-height: 62px;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+    }
+    .o_om_sf_keypad_value {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+        input {
+            font-size: 2rem;
+            font-weight: 700;
+            text-align: end;
+        }
+    }
+    .o_om_sf_done .oi {
+        font-size: 4rem;
+        color: $om-sf-green;
+    }
+    .o_om_sf_picture {
+        width: 100%;
+        max-height: 75vh;
+        object-fit: contain;
+    }
+    .o_om_sf_document {
+        width: 100%;
+        height: 75vh;
+        border: 0;
+    }
+    .o_om_sf_busy {
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        cursor: progress;
+    }
+}

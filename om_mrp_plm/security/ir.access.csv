@@ -1,0 +1,17 @@
+id,name,model_id,group_id/id,operation,domain
+access_om_mrp_change_mrp_user,Engineering changes: manufacturing users read,om.mrp.change,mrp.group_mrp_user,r,
+access_om_mrp_change_plm_user,Engineering changes: engineers,om.mrp.change,om_mrp_plm.group_plm_user,crud,
+om_mrp_change_company_rule,Engineering changes: multi-company,om.mrp.change,,crud,"[('company_id', 'in', company_ids + [False])]"
+access_om_mrp_change_approval_mrp_user,Change approvals: manufacturing users read,om.mrp.change.approval,mrp.group_mrp_user,r,
+access_om_mrp_change_approver_plm_user,Change approvers: engineers read,om.mrp.change.approver,om_mrp_plm.group_plm_user,r,
+access_om_mrp_change_approver_plm_manager,Change approvers: administrators,om.mrp.change.approver,om_mrp_plm.group_plm_manager,crud,
+om_mrp_change_approver_company_rule,Change approvers: multi-company,om.mrp.change.approver,,crud,"[('company_id', 'in', company_ids + [False])]"
+access_mrp_bom_plm_user,Proposed bills of materials: engineers,mrp.bom,om_mrp_plm.group_plm_user,ru,"[('om_revision_state', '=', 'proposed')]"
+access_mrp_bom_line_plm_user,Proposed components: engineers,mrp.bom.line,om_mrp_plm.group_plm_user,crud,"[('bom_id.om_revision_state', '=', 'proposed')]"
+access_mrp_bom_byproduct_plm_user,Proposed by-products: engineers,mrp.bom.byproduct,om_mrp_plm.group_plm_user,crud,"[('bom_id.om_revision_state', '=', 'proposed')]"
+access_mrp_routing_workcenter_plm_user,Proposed operations: engineers,mrp.routing.workcenter,om_mrp_plm.group_plm_user,crud,"[('bom_id.om_revision_state', '=', 'proposed')]"
+access_om_mrp_change_reason_mrp_user,Reason of a change,om.mrp.change.reason,mrp.group_mrp_user,crud,
+access_om_mrp_change_orders_plm_user,Draft orders of a change,om.mrp.change.orders,om_mrp_plm.group_plm_user,crud,
+access_om_mrp_bom_compare_mrp_user,Comparison of revisions,om.mrp.bom.compare,mrp.group_mrp_user,crud,
+access_om_mrp_where_used_mrp_user,Where used,om.mrp.where.used,mrp.group_mrp_user,crud,
+access_om_mrp_where_used_line_mrp_user,Where used lines,om.mrp.where.used.line,mrp.group_mrp_user,crud,

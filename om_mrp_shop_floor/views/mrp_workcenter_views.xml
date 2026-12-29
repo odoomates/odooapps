@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mrp_workcenter_view" model="ir.ui.view">
+        <field name="name">mrp.workcenter.form.om.shop.floor</field>
+        <field name="model">mrp.workcenter</field>
+        <field name="inherit_id" ref="mrp.mrp_workcenter_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="%(om_mrp_shop_floor.action_om_mrp_shop_floor)d" type="action" class="oe_stat_button"
+                        icon="precision_manufacturing" context="{'om_shop_floor_workcenter_id': id}">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Shop Floor</span>
+                    </div>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='code']" position="after">
+                <field name="barcode" placeholder="Scanned to open the work centre on the Shop Floor screen"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

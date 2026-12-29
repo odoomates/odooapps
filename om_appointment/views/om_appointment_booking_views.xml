@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_appointment_booking_view_list" model="ir.ui.view">
+        <field name="name">om.appointment.booking.list</field>
+        <field name="model">om.appointment.booking</field>
+        <field name="arch" type="xml">
+            <list string="Bookings" default_order="start" decoration-muted="state == 'cancelled'">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm"/>
+                    <button name="action_done" type="object" string="Done"/>
+                    <button name="action_no_show" type="object" string="No-Show"/>
+                </header>
+                <field name="start"/>
+                <field name="type_id"/>
+                <field name="contact_name" string="Customer"/>
+                <field name="phone" widget="phone" optional="show"/>
+                <field name="email" widget="email" optional="hide"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="resource_id" optional="show"/>
+                <field name="seats" optional="hide" sum="People"/>
+                <field name="duration" widget="float_time" optional="hide"/>
+                <field name="is_conflict" column_invisible="True"/>
+                <field name="activity_ids" widget="list_activity" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-warning="state == 'request'" decoration-info="state == 'confirmed'"
+                    decoration-success="state == 'done'" decoration-danger="state == 'no_show'"/>
+                <button name="action_confirm" type="object" string="Confirm" icon="check" invisible="state != 'request'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_appointment_booking_view_form" model="ir.ui.view">
+        <field name="name">om.appointment.booking.form</field>
+        <field name="model">om.appointment.booking</field>
+        <field name="arch" type="xml">
+            <form string="Booking">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary" invisible="state != 'request'"/>
+                    <button name="action_done" type="object" string="Done" class="btn-primary" invisible="state != 'confirmed' or not id"/>
+                    <button name="action_no_show" type="object" string="No-Show" invisible="state not in ('confirmed', 'done') or not id"/>
+                    <button name="action_cancel" type="object" string="Cancel Booking" invisible="state not in ('request', 'confirmed') or not id"
+                        confirm="The customer gets an email. Cancel this booking?"/>
+                    <field name="state" widget="statusbar" statusbar_visible="request,confirmed,done"/>
+                </header>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not is_conflict">
+                    Already busy at this time, or on a day off.
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_event" type="object" class="oe_stat_button" icon="calendar_today" invisible="not event_id">
+                            <div class="o_stat_info"><span class="o_stat_text">Meeting</span></div>
+                        </button>
+                        <button name="action_open_customer_page" type="object" class="oe_stat_button" icon="open_in_new" invisible="not id">
+                            <div class="o_stat_info"><span class="o_stat_text">Customer Page</span></div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="partner_id" string="Customer"/>
+                        <h1><field name="partner_id" placeholder="Choose or create the customer" context="{'show_email': 0}"/></h1>
+                    </div>
+                    <group>
+                        <group name="what">
+                            <field name="type_id" options="{'no_create': True}"/>
+                            <field name="book_with" invisible="1"/>
+                            <field name="user_id" widget="many2one_avatar_user" invisible="book_with == 'resource'" required="book_with == 'user'"/>
+                            <field name="resource_id" invisible="book_with != 'resource'" required="book_with == 'resource'" options="{'no_create': True}"/>
+                            <field name="start"/>
+                            <field name="duration" widget="float_time"/>
+                            <field name="seats" invisible="book_with != 'resource'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group name="customer">
+                            <field name="contact_name"/>
+                            <field name="email" widget="email"/>
+                            <field name="phone" widget="phone"/>
+                            <field name="video_url" widget="url" invisible="not video_url"/>
+                            <field name="tz" readonly="1" invisible="not tz"/>
+                            <field name="cancelled_by" invisible="state != 'cancelled'"/>
+                            <field name="cancel_reason" invisible="state != 'cancelled' or not cancel_reason"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Answers" name="answers">
+                            <field name="answer_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="value"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_appointment_booking_view_kanban" model="ir.ui.view">
+        <field name="name">om.appointment.booking.kanban</field>
+        <field name="model">om.appointment.booking</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false" group_create="false" group_delete="false" default_order="start">
+                <templates>
+                    <t t-name="card">
+                        <field name="contact_name" class="fw-bold fs-5"/>
+                        <field name="type_id"/>
+                        <div class="text-muted"><field name="start"/></div>
+                        <footer>
+                            <span><field name="resource_id"/></span>
+                            <field name="user_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="om_appointment_booking_view_calendar" model="ir.ui.view">
+        <field name="name">om.appointment.booking.calendar</field>
+        <field name="model">om.appointment.booking</field>
+        <field name="arch" type="xml">
+            <calendar string="Bookings" date_start="start" date_stop="stop" color="type_id" mode="week" quick_create="0" event_limit="5">
+                <field name="contact_name"/>
+                <field name="phone"/>
+                <field name="type_id" filters="1"/>
+                <field name="user_id" filters="1" avatar_field="avatar_128"/>
+                <field name="resource_id" filters="1" invisible="not resource_id"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="om_appointment_booking_view_pivot" model="ir.ui.view">
+        <field name="name">om.appointment.booking.pivot</field>
+        <field name="model">om.appointment.booking</field>
+        <field name="arch" type="xml">
+            <pivot string="Bookings">
+                <field name="type_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="duration" type="measure" widget="float_time"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="om_appointment_booking_view_graph" model="ir.ui.view">
+        <field name="name">om.appointment.booking.graph</field>
+        <field name="model">om.appointment.booking</field>
+        <field name="arch" type="xml">
+            <graph string="Bookings">
+                <field name="start" interval="week"/>
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="om_appointment_booking_view_search" model="ir.ui.view">
+        <field name="name">om.appointment.booking.search</field>
+        <field name="model">om.appointment.booking</field>
+        <field name="arch" type="xml">
+            <search string="Bookings">
+                <field name="contact_name" string="Customer" filter_domain="['|', '|', ('contact_name', 'ilike', self), ('email', 'ilike', self), ('phone', 'ilike', self)]"/>
+                <field name="type_id"/>
+                <field name="user_id"/>
+                <field name="resource_id"/>
+                <filter name="my" string="My Bookings" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="upcoming" string="To Come" domain="[('stop', '&gt;=', 'now'), ('state', 'in', ('request', 'confirmed'))]"/>
+                <filter name="to_confirm" string="To Confirm" domain="[('state', '=', 'request')]"/>
+                <filter name="to_close" string="Over, Not Marked" domain="[('stop', '&lt;', 'now'), ('state', '=', 'confirmed')]"/>
+                <filter name="not_cancelled" string="Not Cancelled" domain="[('state', '!=', 'cancelled')]"/>
+                <separator/>
+                <filter name="start" date="start"/>
+                <group>
+                    <filter name="group_type" string="Appointment" context="{'group_by': 'type_id'}"/>
+                    <filter name="group_user" string="With" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_resource" string="Resource" context="{'group_by': 'resource_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_start" string="Date" context="{'group_by': 'start:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_appointment_booking" model="ir.actions.act_window">
+        <field name="name">Bookings</field>
+        <field name="path">appointment-bookings</field>
+        <field name="res_model">om.appointment.booking</field>
+        <field name="view_mode">list,calendar,kanban,form,pivot,graph</field>
+        <field name="context">{'search_default_upcoming': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No booking yet</p>
+            <p>Share the link of an appointment type, or add a booking taken by phone.</p>
+        </field>
+    </record>
+
+    <record id="action_om_appointment_booking_calendar" model="ir.actions.act_window">
+        <field name="name">Calendar</field>
+        <field name="res_model">om.appointment.booking</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="context">{'search_default_not_cancelled': 1}</field>
+    </record>
+
+    <record id="action_om_appointment_booking_request" model="ir.actions.act_window">
+        <field name="name">To Confirm</field>
+        <field name="res_model">om.appointment.booking</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', '=', 'request')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to confirm</p>
+            <p>Requests wait here when the appointment type is set to Confirm by Hand.</p>
+        </field>
+    </record>
+
+    <record id="action_om_appointment_booking_report" model="ir.actions.act_window">
+        <field name="name">Booking Analysis</field>
+        <field name="res_model">om.appointment.booking</field>
+        <field name="view_mode">graph,pivot,list</field>
+    </record>
+
+</odoo>

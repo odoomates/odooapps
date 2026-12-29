@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="knowledge_search_form" name="Knowledge Search Form">
+        <form action="/knowledge" method="get" role="search" class="o_om_knowledge_website_search mx-auto">
+            <div class="input-group input-group-lg">
+                <input type="search" name="search" class="form-control" t-att-value="search"
+                       placeholder="Search the articles..." aria-label="Search the articles"/>
+                <button type="submit" class="btn btn-primary" aria-label="Search" title="Search">
+                    <i class="oi" data-icon="search"/>
+                </button>
+            </div>
+        </form>
+    </template>
+
+    <template id="knowledge_index" name="Knowledge Help Center">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Help Center</t>
+            <div id="wrap" class="o_om_knowledge_website">
+                <section class="o_om_knowledge_website_hero py-5 text-center">
+                    <div class="container">
+                        <h1 class="display-5 fw-bold mb-3">Help Center</h1>
+                        <p class="lead mb-4">Guides, answers and how-tos.</p>
+                        <t t-call="om_knowledge_website.knowledge_search_form"/>
+                    </div>
+                </section>
+                <div class="container py-5">
+                    <t t-if="search">
+                        <h2 class="h4 mb-4">
+                            <t t-if="results">Results for "<t t-out="search"/>"</t>
+                            <t t-else="">No article matches "<t t-out="search"/>"</t>
+                        </h2>
+                        <div class="list-group o_om_knowledge_website_results">
+                            <t t-foreach="results" t-as="result">
+                                <t t-set="found" t-value="result[0]"/>
+                                <a t-att-href="found.website_url" class="list-group-item list-group-item-action py-3">
+                                    <div class="fw-bold">
+                                        <span t-if="found.icon" class="me-1" t-out="found.icon"/>
+                                        <t t-out="found.name"/>
+                                    </div>
+                                    <div class="text-muted small" t-out="result[1]"/>
+                                </a>
+                            </t>
+                        </div>
+                        <a href="/knowledge" class="btn btn-link px-0 mt-3">All the articles</a>
+                    </t>
+                    <t t-else="">
+                        <div t-if="not roots" class="text-center text-muted py-5">
+                            <p class="h5">No article is published yet.</p>
+                        </div>
+                        <div class="row g-4">
+                            <div t-foreach="roots" t-as="root" class="col-md-6 col-lg-4">
+                                <div class="card h-100 o_om_knowledge_website_card">
+                                    <div class="card-body position-relative">
+                                        <a t-att-href="root.website_url" class="stretched-link text-reset text-decoration-none">
+                                            <div class="o_om_knowledge_website_card_icon mb-2" t-out="root.icon or '&#128196;'"/>
+                                            <h2 class="h5 card-title" t-out="root.name"/>
+                                        </a>
+                                        <p class="card-text text-muted small mb-0" t-out="root.website_meta_description or root._website_description()"/>
+                                    </div>
+                                    <t t-set="sub_articles" t-value="root._website_children(website)"/>
+                                    <ul t-if="sub_articles" class="list-unstyled small px-3 pb-3 mb-0">
+                                        <li t-foreach="sub_articles[:5]" t-as="sub_article" class="py-1">
+                                            <a t-att-href="sub_article.website_url" t-out="sub_article.name"/>
+                                        </li>
+                                        <li t-if="len(sub_articles) &gt; 5" class="py-1">
+                                            <a t-att-href="root.website_url" class="text-muted">
+                                                <t t-out="len(sub_articles) - 5"/> more
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="knowledge_nav_node" name="Knowledge Navigation Item">
+        <li>
+            <a t-att-href="node.website_url" t-attf-class="d-block rounded px-2 py-1 text-decoration-none #{'active fw-bold' if node == article else 'text-reset'}">
+                <span t-if="node.icon" class="me-1" t-out="node.icon"/>
+                <t t-out="node.name"/>
+            </a>
+            <t t-set="node_children" t-value="node._website_children(website)"/>
+            <ul t-if="node_children" class="list-unstyled ms-3">
+                <t t-foreach="node_children" t-as="node">
+                    <t t-call="om_knowledge_website.knowledge_nav_node"/>
+                </t>
+            </ul>
+        </li>
+    </template>
+
+    <template id="knowledge_article" name="Knowledge Article">
+        <t t-call="website.layout">
+            <div id="wrap" class="o_om_knowledge_website">
+                <div class="container py-4">
+                    <div class="row">
+                        <aside class="col-lg-3 d-none d-lg-block o_om_knowledge_website_nav">
+                            <t t-call="om_knowledge_website.knowledge_search_form"/>
+                            <ul class="list-unstyled mt-3">
+                                <t t-set="node" t-value="top"/>
+                                <t t-call="om_knowledge_website.knowledge_nav_node"/>
+                            </ul>
+                        </aside>
+                        <article class="col-lg-9">
+                            <nav aria-label="breadcrumb">
+                                <ol class="breadcrumb small">
+                                    <li class="breadcrumb-item"><a href="/knowledge">Help Center</a></li>
+                                    <li t-foreach="ancestors" t-as="ancestor" class="breadcrumb-item">
+                                        <a t-att-href="ancestor.website_url" t-out="ancestor.name"/>
+                                    </li>
+                                    <li class="breadcrumb-item active" aria-current="page" t-out="article.name"/>
+                                </ol>
+                            </nav>
+                            <img t-if="article.cover_image" class="o_om_knowledge_website_cover w-100 rounded mb-4"
+                                 t-attf-src="/web/image/om.knowledge.article/#{article.id}/cover_image" alt=""/>
+                            <h1 class="mb-4">
+                                <span t-if="article.icon" class="me-2" t-out="article.icon"/>
+                                <span t-out="article.name"/>
+                            </h1>
+                            <div class="o_om_knowledge_website_body" t-out="body"/>
+                            <section t-if="children" class="mt-5">
+                                <h2 class="h5 mb-3">In this section</h2>
+                                <div class="row g-3">
+                                    <div t-foreach="children" t-as="child" class="col-md-6">
+                                        <a t-att-href="child.website_url" class="card h-100 text-reset text-decoration-none o_om_knowledge_website_card">
+                                            <div class="card-body">
+                                                <div class="fw-bold">
+                                                    <span t-if="child.icon" class="me-1" t-out="child.icon"/>
+                                                    <t t-out="child.name"/>
+                                                </div>
+                                                <div class="text-muted small" t-out="child._website_description()"/>
+                                            </div>
+                                        </a>
+                                    </div>
+                                </div>
+                            </section>
+                            <p class="text-muted small mt-5 mb-0">
+                                Last updated on <span t-out="article.write_date" t-options="{'widget': 'date'}"/>
+                            </p>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+</odoo>
