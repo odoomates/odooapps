@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="om_document.DocumentBoardField">
+        <t t-set="editable" t-value="widget.isEditable()"/>
+        <div t-if="!widget.res_id" class="text-muted">
+            Save the record to keep its documents.
+        </div>
+        <t t-else="">
+            <div class="d-flex flex-wrap align-items-center mb-3">
+                <span class="text-muted small flex-grow-1">
+                    <t t-if="editable">Drop a file on a card to attach it.</t>
+                </span>
+                <button t-if="editable" type="button" class="btn btn-secondary btn-sm o_om_documents_expiry_add">
+                    <i class="fa fa-plus mr-1"/>Add a Document
+                </button>
+            </div>
+            <div t-if="!widget.documents.length and !widget.missing.length" class="text-muted">
+                No document yet.
+            </div>
+            <div class="o_om_documents_expiry_grid">
+                <t t-foreach="widget.documents" t-as="doc">
+                    <t t-set="badge" t-value="widget.getBadge(doc)"/>
+                    <t t-set="first" t-value="doc.attachments[0]"/>
+                    <div class="card o_om_documents_expiry_card" t-att-data-state="doc.state" t-att-data-document-id="doc.id">
+                        <div class="o_om_documents_expiry_preview o_om_documents_expiry_open">
+                            <img t-if="first and widget.isImage(first)" class="o_om_documents_expiry_thumb"
+                                 t-att-src="'/web/image/' + first.id + '/320x200'" t-att-alt="first.name" loading="lazy"/>
+                            <i t-elif="first" t-attf-class="fa o_om_documents_expiry_icon #{widget.getFileIcon(first)}"/>
+                            <i t-else="" class="fa fa-cloud-upload o_om_documents_expiry_icon text-muted"/>
+                        </div>
+                        <div class="card-body p-2">
+                            <a href="#" class="d-block font-weight-bold text-truncate text-reset o_om_documents_expiry_open"
+                               t-esc="doc.type_name"/>
+                            <div class="small text-muted text-truncate" t-esc="doc.number || '\u00A0'"/>
+                            <span t-attf-class="badge mt-1 #{badge.cls}" t-esc="badge.label"/>
+                        </div>
+                        <div class="card-footer d-flex align-items-center p-1 px-2">
+                            <t t-foreach="doc.attachments" t-as="attachment">
+                                <button type="button" class="btn btn-link btn-sm p-0 mr-1 o_om_documents_expiry_file"
+                                        t-att-title="attachment.name" t-att-data-attachment-id="attachment.id">
+                                    <i t-attf-class="fa #{widget.getFileIcon(attachment)}"/>
+                                </button>
+                            </t>
+                            <span class="flex-grow-1"/>
+                            <button t-if="editable and ['expiring', 'expired'].includes(doc.state)" type="button"
+                                    class="btn btn-primary btn-sm py-0 o_om_documents_expiry_renew">Renew</button>
+                        </div>
+                    </div>
+                </t>
+                <t t-foreach="widget.missing" t-as="type">
+                    <div class="card o_om_documents_expiry_card o_om_documents_expiry_missing" t-att-title="type.description"
+                         t-att-data-type-id="type.id">
+                        <div t-attf-class="o_om_documents_expiry_preview #{editable ? 'o_om_documents_expiry_add' : ''}"
+                             t-att-data-type-id="type.id">
+                            <i class="fa fa-cloud-upload o_om_documents_expiry_icon text-muted"/>
+                        </div>
+                        <div class="card-body p-2">
+                            <div class="font-weight-bold text-truncate text-muted" t-esc="type.name"/>
+                            <div class="small text-muted">Missing</div>
+                        </div>
+                        <div t-if="editable" class="card-footer p-1 px-2">
+                            <button type="button" class="btn btn-link btn-sm p-0 o_om_documents_expiry_add"
+                                    t-att-data-type-id="type.id">
+                                <i class="fa fa-plus mr-1"/>Add
+                            </button>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </t>
+    </t>
+
+</templates>
