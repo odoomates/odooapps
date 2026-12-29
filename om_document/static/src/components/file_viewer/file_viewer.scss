@@ -1,0 +1,61 @@
+.o_om_documents_viewer {
+    position: fixed;
+    inset: 0;
+    z-index: $zindex-modal + 5;
+    background-color: rgba($black, 0.8);
+    outline: none;
+
+    .btn {
+        color: $white;
+
+        &:hover {
+            background-color: rgba($white, 0.15);
+        }
+    }
+
+    .o_om_documents_viewer_header {
+        min-height: $o-navbar-height;
+        color: $white;
+        background-color: rgba($black, 0.5);
+        z-index: 1;
+    }
+
+    .o_om_documents_viewer_main {
+        min-height: 0;
+        overflow: hidden;
+        padding: 1rem;
+    }
+
+    img {
+        max-width: 100%;
+        max-height: 100%;
+        transition: transform 0.2s;
+    }
+
+    video {
+        max-width: 100%;
+        max-height: 100%;
+    }
+
+    iframe {
+        width: 75%;
+        height: 100%;
+        border: 0;
+    }
+
+    .o_om_documents_viewer_arrow {
+        position: absolute;
+        top: 50%;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border-radius: 50%;
+        background-color: rgba($black, 0.6);
+    }
+}
+
+@include media-breakpoint-down(md) {
+    .o_om_documents_viewer iframe {
+        width: 100%;
+    }
+}
