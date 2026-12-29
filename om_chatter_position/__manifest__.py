@@ -1,6 +1,6 @@
 {
     'name': 'Odoo Chatter Position',
-    'version': '17.0.1.0.2',
+    'version': '17.0.1.0.3',
     'category': 'Productivity',
     'summary': 'Chatter beside or below the form, Odoo 17 Chatter Position, Chatter Side, Chatter Bottom',
     'description': """
