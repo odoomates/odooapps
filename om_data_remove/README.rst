@@ -68,11 +68,9 @@ clicking on the install button.
 Upgrade
 ============
 
-To upgrade this module, you need to:
-
-Download the module and add it to your Odoo addons folder. Restart the server
-and log on to your Odoo server. Select the Apps menu and upgrade the module by
-clicking on the upgrade button.
+Coming from version 1.x, uninstall the old version first, then install this one: Apps > Remove Data >
+Uninstall, replace the module in your addons folder, restart the server, click on "Update Apps List" and
+install the module. The module keeps no data of its own, so nothing is lost.
 
 
 Configuration
