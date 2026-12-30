@@ -46,7 +46,7 @@ UNLISTED_CLOSED = ('om.mcp.', 'om.access.', 'om.backup.', 'auth_totp.', 'res.com
 UNLISTED_READ_ONLY = ('res.users', 'res.groups', 'res.role', 'mail.template', 'sms.template', 'certificate.',
                       'gamification.goal.definition', 'data_recycle.model', 'theme.ir.', 'approval.rule',
                       'approval.step', 'approval.button', 'approval.delegation', 'om.workflow',
-                      'om.restrict.', 'om.user.audit.', 'om.data.remove', 'om.pen.', 'om.whatsapp.account',
+                      'om.restrict.', 'om.user.audit.', 'x_om_data_remove', 'om.pen.', 'om.whatsapp.account',
                       'om.shopify.store', 'om.woocommerce.store', 'om.magento.store', 'om.foodics.backend')
 # keys and codes whose names tell less than those of SECRET_FIELD: kept out of the models
 # that are not listed
