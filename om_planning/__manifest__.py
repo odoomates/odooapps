@@ -4,7 +4,7 @@
     'category': 'Services/Planning',
     'summary': 'Plan people, crews, machines, vehicles and rooms on a Gantt chart: shifts, open slots, '
                'roles, templates, rotations, recurring slots, conflicts, publish and send schedules, '
-               'claim and switch requests, portal and calendar feed',
+               'claim and switch requests, calendar feed',
     'description': 'A planning engine for any resource: people with or without an employee record, crews, '
                    'equipment, vehicles and rooms, planned on a Gantt chart and shared with the people who '
                    'do the work.',

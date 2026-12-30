@@ -41,9 +41,9 @@ Features
   an email with their slots, a link to their schedule page and a calendar
   feed (ICS).
 * Open shifts claimed, slots switched with a colleague or left, from the
-  backend, the portal or the schedule page; planning managers approve or
+  backend or on their planning page; planning managers approve or
   refuse the requests.
-* My Planning in the backend and in the portal (``/my/planning``), with the
+* My Planning for internal users, in the backend and on ``/my/planning``, with the
   open shifts of the person's roles and their requests.
 * Groups: Planning User (own published slots, open shifts and requests) and
   Planning Manager.

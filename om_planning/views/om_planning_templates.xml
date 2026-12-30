@@ -40,7 +40,7 @@
     </template>
 
     <template id="planning_message" name="Planning: message">
-        <div t-if="message == 'claimed' or message == 'sent'" class="alert alert-success">
+        <div t-if="message == 'sent'" class="alert alert-success">
             Your request was sent to your manager.
         </div>
         <div t-if="message == 'unavailable'" class="alert alert-warning">This slot is not available anymore.</div>
@@ -61,7 +61,6 @@
                         <i class="fa fa-calendar me-1"/>Add to my calendar
                     </a>
                 </div>
-                <t t-call="om_planning.planning_message"/>
                 <div t-if="schedule.note" class="alert alert-info" t-out="schedule.note"/>
                 <h4>Your slots</h4>
                 <table t-if="slots" class="table table-sm align-middle">
@@ -75,15 +74,12 @@
                 <p t-else="" class="text-muted">You have no slot in this period.</p>
                 <t t-if="open_slots">
                     <h4 class="mt-4">Open slots</h4>
-                    <p class="text-muted">Claim a slot: your manager approves it.</p>
+                    <p class="text-muted">Ask your manager, or claim a slot in the Planning app.</p>
                     <table class="table table-sm align-middle">
                         <tbody>
                             <t t-call="om_planning.planning_slot_rows">
                                 <t t-set="slot_list" t-value="open_slots"/>
-                                <t t-set="show_action" t-value="True"/>
-                                <t t-set="action_url" t-value="'/planning/schedule/%s/%s/claim/' % (token, resource_token)"/>
-                                <t t-set="action_label">Claim</t>
-                                <t t-set="action_class" t-value="'btn-primary'"/>
+                                <t t-set="show_action" t-value="False"/>
                             </t>
                         </tbody>
                     </table>
