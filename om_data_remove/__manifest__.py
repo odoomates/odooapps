@@ -1,6 +1,6 @@
 {
     'name': 'Data Cleaning - Remove Data',
-    'version': '20.0.2.0.1',
+    'version': '20.0.2.0.2',
     'author': 'Odoo Mates',
     'category': 'Tools',
     'description': 'Data Clean up, Remove Data, Database Clean UP, Reset Database',
