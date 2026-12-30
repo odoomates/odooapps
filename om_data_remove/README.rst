@@ -65,6 +65,9 @@ your Odoo server and go to the Apps menu. Trigger the debug mode and update the
 list by clicking on the "Update Apps List" link. Now install the module by
 clicking on the install button.
 
+The module holds no Python file but its manifest, so that Odoo Online accepts it. Keep it in an addons folder with
+other modules: Odoo skips an addons folder where no module has an __init__.py file.
+
 Upgrade
 ============
 
