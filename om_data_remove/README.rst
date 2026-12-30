@@ -1,11 +1,14 @@
-===================
-Odoo 20 Remove Data
-===================
+===========================
+Data Cleaning - Remove Data
+===========================
 
 This module adds a Data Cleaning screen that clears every transaction of an Odoo 20 database, Community
 or Enterprise, in one go, and reports what is left in each table of the database. Set Odoo up and test it
 in the database you go live with, clear the test transactions, keep the master data and the configuration,
 and uninstall the module before the first real transaction: the deletion cannot be undone.
+
+The module holds no Python code: it is installed as any module, or imported as a zip file from Apps > Import
+Module (developer mode), without access to the server.
 
 Features
 ========
@@ -45,7 +48,10 @@ Features
   their followers, attachments and XML ids, reports a table the database refuses to empty, and shows
   the report again. The tables of the framework (ir_*, users, groups, companies, languages,
   currencies, countries) are never offered, and a relation table is emptied with the records it links.
-* The rows are deleted with SQL statements: the Odoo ORM is bypassed, so no delete rule, no Python
+* Review Records lists what an imported industry package created: contacts, products, employees, projects.
+  Choose the samples, type DELETE, and Odoo deletes them; a record still used is kept, with the reason. The
+  accounting setup, the users, the companies and the website of a package are never listed.
+* The transactions and the tables are deleted with SQL statements: the Odoo ORM is bypassed, so no delete rule, no Python
   constraint and no override of the models is applied and nothing is logged on the records.
 * The screen, the clearing and the report are reserved to the users of the Settings group.
 
@@ -87,7 +93,7 @@ the confirmation and click Clear All Transactions. The report of the database ta
 transactions are deleted. Database Tables shows the same report without deleting anything. Click Delete
 Rows on a table of the report to empty it as well.
 The documents of custom, third-party and Enterprise-only apps are not in the standard list: the report
-shows their tables with their row count, and Delete Rows empties them. Then uninstall Remove Data from Apps.
+shows their tables with their row count, and Delete Rows empties them. Then uninstall the module from Apps.
 
 Credits
 =======
