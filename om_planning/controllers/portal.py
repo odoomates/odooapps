@@ -10,6 +10,9 @@ from odoo.addons.portal.controllers.portal import CustomerPortal
 class PlanningPortal(CustomerPortal):
 
     def _planning_resources(self):
+        """ Resources of the current user: the planning is for internal users only. """
+        if not request.env.user._is_internal():
+            return request.env['resource.resource']
         return request.env['resource.resource'].sudo().search([('user_id', '=', request.env.uid)])
 
     def _prepare_home_portal_values(self, counters):
@@ -24,6 +27,8 @@ class PlanningPortal(CustomerPortal):
 
     @http.route(['/my/planning'], type='http', auth='user', website=True)
     def portal_my_planning(self, past=False, message=None, **kwargs):
+        if not request.env.user._is_internal():
+            return request.redirect('/my')
         resources = self._planning_resources()
         Slot = request.env['om.planning.slot'].sudo()
         now = fields.Datetime.now()
@@ -60,6 +65,8 @@ class PlanningPortal(CustomerPortal):
     @http.route(['/my/planning/claim/<int:slot_id>', '/my/planning/leave/<int:slot_id>'],
                 type='http', auth='user', methods=['POST'], website=True)
     def portal_my_planning_request(self, slot_id, reason=None, **kwargs):
+        if not request.env.user._is_internal():
+            return request.redirect('/my')
         resources = self._planning_resources()
         slot = request.env['om.planning.slot'].sudo().browse(slot_id).exists()
         claim = request.httprequest.path.startswith('/my/planning/claim/')
