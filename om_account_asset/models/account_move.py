@@ -64,6 +64,7 @@ class AccountMove(models.Model):
         # ones, are posted by _post only and create their assets too
         for bill in self.filtered(lambda m: m.move_type in ('in_invoice', 'in_refund')):
             bill.invoice_line_ids.filtered(lambda line: not line.asset_category_id)._set_bill_asset_category()
+        self.filtered(lambda m: m.move_type == 'out_invoice').invoice_line_ids._set_revenue_category_account()
         posted = super()._post(soft=soft)
         context = dict(self.env.context)
         context.pop('default_type', None)
@@ -134,6 +135,17 @@ class AccountMoveLine(models.Model):
                     or Category._get_bill_categories(line.account_id, line.company_id)
                 if len(category) == 1:
                     line.asset_category_id = category
+
+    def _set_revenue_category_account(self):
+        """ Book the customer invoice lines of a revenue recognition category on the account of the category, as
+        the form does, also the lines made by code, imported or invoiced from a sales order: the category recognises
+        their revenue from that account, period by period. Left on a revenue account, the revenue would be booked
+        by the invoice and recognised again by the category. """
+        for line in self:
+            category = line.asset_category_id
+            if line.display_type == 'product' and category.type == 'sale' \
+                    and line.account_id != category.account_asset_id:
+                line.account_id = category.account_asset_id
 
     def _get_asset_capitalized_tax(self):
         """ :return: the taxes of the line booked on its own account, e.g. a tax that cannot be recovered and whose
