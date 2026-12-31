@@ -50,7 +50,7 @@ class AssetTaxAddbackLine(models.TransientModel):
 
     report_id = fields.Many2one('asset.tax.addback', required=True, ondelete='cascade', index=True)
     asset_id = fields.Many2one('account.asset.asset', required=True, ondelete='cascade')
-    category_id = fields.Many2one(related='asset_id.category_id', string='Category')
+    category_id = fields.Many2one(related='asset_id.category_id', string='Depreciation Model')
     company_id = fields.Many2one(related='asset_id.company_id', string='Company')
     currency_id = fields.Many2one(related='company_id.currency_id', string='Currency')
     gross_value = fields.Monetary(related='asset_id.value', string='Gross Value')
