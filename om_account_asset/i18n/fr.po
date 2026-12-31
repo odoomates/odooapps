@@ -491,6 +491,7 @@ msgid "Activity Type Icon"
 msgstr "Icône de type d'activité"
 
 #. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 msgid "Additional Options"
 msgstr "Options supplémentaires"
@@ -904,8 +905,8 @@ msgstr "Selon le nombre de jours par période"
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__date_first_depreciation__last_day_period
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__date_first_depreciation__last_day_period
-msgid "Based on Last Day of Purchase Period"
-msgstr "Dernier jour de la période d’acquisition"
+msgid "End of Period"
+msgstr "Fin de période"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
@@ -1475,8 +1476,8 @@ msgstr "Date d'amortissement"
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__date_first_depreciation
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__date_first_depreciation
-msgid "Depreciation Dates"
-msgstr "Dates d'amortissement"
+msgid "First Depreciation Timing"
+msgstr "Échéance de la première dotation"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__account_depreciation_id
@@ -1796,14 +1797,9 @@ msgid "Expense Account"
 msgstr "Compte de charges"
 
 #. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
-msgid "First Depreciation"
-msgstr "Première dotation"
-
-#. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__first_depreciation_manual_date
 msgid "First Depreciation Date"
-msgstr "Date de comptabilisation de la première dotation"
+msgstr "Date de première dotation"
 
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__degressive_year__fiscal
@@ -2196,13 +2192,13 @@ msgstr ""
 
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__date_first_depreciation__manual
-msgid "Manual"
-msgstr "Manuel"
+msgid "Custom Date"
+msgstr "Date personnalisée"
 
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__date_first_depreciation__manual
-msgid "Manual (Defaulted on Purchase Date)"
-msgstr "Manuel (par défaut à la date d’achat)"
+msgid "Custom Date (Defaults to Start Date)"
+msgstr "Date personnalisée (par défaut au début de l'amortissement)"
 
 #. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__activity_type_icon
@@ -2346,13 +2342,14 @@ msgstr "Note"
 #. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__first_depreciation_manual_date
 msgid ""
-"Note that this date does not alter the computation of the first journal "
-"entry in case of prorata temporis assets. It simply changes its accounting "
-"date"
+"Date of the first depreciation entry, which also anchors subsequent periods."
+" Leave empty to use the depreciation start date when prorata is enabled, "
+"otherwise the acquisition date."
 msgstr ""
-"Notez que cette date ne modifie pas le calcul de la première entrée de "
-"journal dans le cas d'actifs prorata temporis. Il change simplement sa date "
-"de comptabilisation"
+"Date de la première écriture d'amortissement, qui sert également de "
+"référence aux périodes suivantes. Laissez vide pour utiliser la date de "
+"début d'amortissement lorsque le prorata est activé, ou la date "
+"d'acquisition dans le cas contraire."
 
 #. module: om_account_asset
 #. odoo-python
@@ -3025,9 +3022,13 @@ msgstr "Commencer l'amortissement le"
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__depreciation_start_date
 msgid ""
 "Start of depreciation when prorata is enabled. Leave empty to use the "
-"acquisition date. This is independent of the date of the first journal "
-"entry."
-msgstr "Date de début de l'amortissement lorsque le prorata temporis est activé. Laissez vide pour utiliser la date d'acquisition. Cette date est indépendante de la date de comptabilisation de la première dotation."
+"acquisition date. The first entry is scheduled automatically unless a custom"
+" date is selected in Additional Options."
+msgstr ""
+"Date de début d'amortissement lorsque le prorata est activé. Laissez vide "
+"pour utiliser la date d'acquisition. La première écriture est planifiée "
+"automatiquement, sauf si une date personnalisée est choisie dans les options"
+" supplémentaires."
 
 #. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_category__method_period
@@ -3461,26 +3462,18 @@ msgid "The value is moved to the new account by %s"
 msgstr "La valeur est transférée sur le nouveau compte par %s"
 
 #. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__date_first_depreciation
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_category__date_first_depreciation
 msgid ""
-"The way to compute the date of the first depreciation.\n"
-"  * Based on last day of purchase period: The depreciation dates will be based on the last day of the purchase month or the purchase year (depending on the periodicity of the depreciations).\n"
-"  * Based on purchase date: The depreciation dates will be based on the purchase date."
+"Use the end of the month containing the depreciation start date (or the "
+"acquisition date without prorata), or the fiscal year end for annual "
+"depreciation. A custom date sets the first entry date and the calendar of "
+"subsequent entries."
 msgstr ""
-"La façon de calculer la date du premier amortissement.\n"
-"  * Basé sur le dernier jour de la période d’achat: Les dates d’amortissement seront basées sur le dernier jour du mois d’achat ou de l’année d’achat (selon la périodicité des amortissements).\n"
-"  * Basé sur la date d’achat: Les dates d’amortissement seront basées sur la date d’achat."
-
-#. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__date_first_depreciation
-msgid ""
-"The way to compute the date of the first depreciation.\n"
-"  * Based on last day of purchase period: The depreciation dates will be based on the last day of the purchase month or the purchase year (depending on the periodicity of the depreciations).\n"
-"  * Based on purchase date: The depreciation dates will be based on the purchase date.\n"
-msgstr ""
-"La façon de calculer la date de la première dotation.\n"
-"  * Selon le dernier jour de la période d’achat : Les dates d’amortissement seront basées sur le dernier jour du mois d’achat ou de l’année d’achat (selon la périodicité des amortissements).\n"
-"  * Selon la date d’achat : Les dates d’amortissement seront basées sur la date d’achat.\n"
+"Utilise la fin du mois contenant la date de début d'amortissement (ou la "
+"date d'acquisition sans prorata), ou la clôture de l'exercice pour un "
+"amortissement annuel. Une date personnalisée fixe la date de la première "
+"écriture et le calendrier des suivantes."
 
 #. module: om_account_asset
 #. odoo-python

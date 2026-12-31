@@ -35,6 +35,11 @@ PRORATA_MODE_HELP = (
     "With prorata, it starts on the depreciation start date. Constant periods weigh "
     "months equally; the daily computation weighs calendar days. Existing assets without prorata keep their weighting."
 )
+FIRST_DEPRECIATION_TIMING_HELP = (
+    "Use the end of the month containing the depreciation start date (or the acquisition date without "
+    "prorata), or the fiscal year end for annual depreciation. A custom date sets the first entry date "
+    "and the calendar of subsequent entries."
+)
 DEGRESSIVE_METHODS = ('degressive', 'degressive_then_linear')
 DEGRESSIVE_YEARS = [
     ('fiscal', 'Fiscal Year'),
@@ -216,14 +221,10 @@ class AccountAssetCategory(models.Model):
         required=True, index=True, default='purchase'
     )
     date_first_depreciation = fields.Selection([
-        ('last_day_period', 'Based on Last Day of Purchase Period'),
-        ('manual', 'Manual (Defaulted on Purchase Date)')],
-        string='Depreciation Dates', default='manual', required=True,
-        help='The way to compute the date of the first depreciation.\n'
-             '  * Based on last day of purchase period: The depreciation dates will'
-             ' be based on the last day of the purchase month or the purchase'
-             ' year (depending on the periodicity of the depreciations).\n'
-             '  * Based on purchase date: The depreciation dates will be based on the purchase date.', tracking=True)
+        ('last_day_period', 'End of Period'),
+        ('manual', 'Custom Date (Defaults to Start Date)')],
+        string='First Depreciation Timing', default='last_day_period', required=True,
+        help=FIRST_DEPRECIATION_TIMING_HELP, tracking=True)
 
     prorata_computation_type = fields.Selection(
         PRORATA_COMPUTATION_TYPES, string='Computation', required=True, default='constant_periods',
@@ -418,7 +419,7 @@ class AccountAssetAsset(models.Model):
     depreciation_start_date = fields.Date(
         string='Depreciation Start Date', tracking=True,
         help="Start of depreciation when prorata is enabled. Leave empty to use the acquisition date. "
-             "This is independent of the date of the first journal entry.")
+             "The first entry is scheduled automatically unless a custom date is selected in Additional Options.")
     state = fields.Selection([
         ('draft', 'Draft'),
         ('open', 'Running'),
@@ -518,19 +519,14 @@ class AccountAssetAsset(models.Model):
     type = fields.Selection(related="category_id.type", string='Type', required=True)
     account_analytic_id = fields.Many2one('account.analytic.account', string='Analytic Account', tracking=True)
     date_first_depreciation = fields.Selection([
-        ('last_day_period', 'Based on Last Day of Purchase Period'),
-        ('manual', 'Manual')],
-        string='Depreciation Dates', default='manual',
-        required=True,
-        help='The way to compute the date of the first depreciation.\n'
-             '  * Based on last day of purchase period: The depreciation'
-             ' dates will be based on the last day of the purchase month or the '
-             'purchase year (depending on the periodicity of the depreciations).\n'
-             '  * Based on purchase date: The depreciation dates will be based on the purchase date.\n', tracking=True)
+        ('last_day_period', 'End of Period'),
+        ('manual', 'Custom Date')],
+        string='First Depreciation Timing', default='last_day_period', required=True,
+        help=FIRST_DEPRECIATION_TIMING_HELP, tracking=True)
     first_depreciation_manual_date = fields.Date(
         string='First Depreciation Date',
-        help='Note that this date does not alter the computation of the first '
-             'journal entry in case of prorata temporis assets. It simply changes its accounting date',
+        help="Date of the first depreciation entry, which also anchors subsequent periods. Leave empty to use "
+             "the depreciation start date when prorata is enabled, otherwise the acquisition date.",
         tracking=True
     )
     pause_date = fields.Date(string='Paused Since', copy=False, readonly=True)

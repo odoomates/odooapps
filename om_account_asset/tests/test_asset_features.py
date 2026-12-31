@@ -363,6 +363,63 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
         self.assertEqual(board.mapped('asset_depreciation_amount'), [50.0] + [100.0] * 11 + [50.0])
         self.assertEqual(board[-1].date, date(2026, 2, 28))
 
+    def test_automatic_first_depreciation_defaults(self):
+        for model in ('account.asset.category', 'account.asset.asset'):
+            self.assertEqual(self.env[model].default_get(['date_first_depreciation']),
+                             {'date_first_depreciation': 'last_day_period'})
+        self.env.company.write({'fiscalyear_last_month': '12', 'fiscalyear_last_day': 31})
+        for months, first_date, second_date in (
+                (1, date(2027, 4, 30), date(2027, 5, 31)),
+                (12, date(2027, 12, 31), date(2028, 12, 31))):
+            with self.subTest(months=months):
+                # Deliberately omit the timing field to exercise the new default.
+                asset = self.env['account.asset.asset'].create({
+                    'name': 'New asset',
+                    'category_id': self.category.id,
+                    'value': 3000.0,
+                    'date': date(2025, 10, 27),
+                    'depreciation_start_date': date(2027, 4, 17),
+                    'prorata': True,
+                    'method': 'linear',
+                    'method_time': 'number',
+                    'method_number': 5,
+                    'method_period': months,
+                })
+                self.assertEqual(asset.date_first_depreciation, 'last_day_period')
+                self.assertFalse(asset.first_depreciation_manual_date)
+                self.assertEqual(asset._get_first_period_end(), first_date)
+                with freeze_time('2026-12-31'):
+                    asset.validate()
+                board = self._board(asset)
+                self.assertEqual(board[0].date, first_date)
+                self.assertEqual(board[1].date, second_date)
+                self.assertEqual(asset.currency_id.round(sum(board.mapped('asset_depreciation_amount'))), 3000.0)
+
+    def test_automatic_first_depreciation_non_calendar_year(self):
+        self.env.company.write({'fiscalyear_last_month': '6', 'fiscalyear_last_day': 30})
+        asset = self._create_asset(
+            validate_on=False, date=date(2025, 1, 1), method_period=12, prorata=True,
+            depreciation_start_date=date(2026, 8, 15))
+        self.assertEqual(asset._get_first_period_end(), date(2027, 6, 30))
+
+    def test_custom_first_depreciation_legacy_schedule(self):
+        asset = self._create_asset(
+            validate_on=False, date=date(2025, 1, 1), depreciation_start_date=date(2025, 2, 15),
+            prorata=True, date_first_depreciation='manual', first_depreciation_manual_date=date(2025, 2, 20))
+        self.assertEqual(asset._get_first_period_end(), date(2025, 2, 20))
+        self.assertEqual(asset._get_period_end_after(date(2025, 2, 20)), date(2025, 3, 20))
+        with freeze_time('2024-12-15'):
+            asset.validate()
+        board = self._board(asset)
+        self.assertEqual(board[0].date, date(2025, 2, 20))
+        self.assertEqual(board[1].date, date(2025, 3, 20))
+        self.assertEqual(asset.currency_id.round(sum(board.mapped('asset_depreciation_amount'))), 1200.0)
+        # Existing models configured for a custom date still provide that mode to new assets.
+        self.category.date_first_depreciation = 'manual'
+        vals = asset.onchange_category_id_values(self.category.id)['value']
+        self.assertEqual(vals['date_first_depreciation'], 'manual')
+        self.assertEqual(self._board(asset), board)
+
     def test_invalid_depreciation_start_date(self):
         with self.assertRaises(ValidationError), self.env.cr.savepoint():
             self._create_asset(

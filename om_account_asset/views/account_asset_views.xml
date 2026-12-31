@@ -134,10 +134,6 @@
                                     <field name="depreciation_start_date" readonly="state != 'draft'"
                                            placeholder="Acquisition Date"
                                            invisible="method == 'none' or prorata_mode == 'no_prorata'"/>
-                                    <field name="date_first_depreciation" string="First Depreciation" readonly="state != 'draft'" invisible="method == 'none'"/>
-                                    <field name="first_depreciation_manual_date" readonly="state != 'draft'"
-                                           invisible="date_first_depreciation != 'manual' or method == 'none'"
-                                           required="date_first_depreciation == 'manual' and method != 'none'"/>
                                 </group>
                                 <group string="Accounting">
                                     <field name="company_id" options="{'no_create': True}" readonly="state != 'draft'"
@@ -202,6 +198,15 @@
                                            context="{'res_partner_search_mode': 'supplier'}" readonly="state != 'draft'"/>
                                     <field name="invoice_id" string="Vendor Bill" options="{'no_create': True}"/>
                                     <field name="acquisition_move_id" invisible="not acquisition_move_id"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Additional Options" name="depreciation_options" invisible="method == 'none'">
+                            <group>
+                                <group>
+                                    <field name="date_first_depreciation" readonly="state != 'draft'"/>
+                                    <field name="first_depreciation_manual_date" readonly="state != 'draft'"
+                                           invisible="date_first_depreciation != 'manual'"/>
                                 </group>
                             </group>
                         </page>

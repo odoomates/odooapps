@@ -448,6 +448,7 @@ msgid "Activity Type Icon"
 msgstr ""
 
 #. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 msgid "Additional Options"
 msgstr ""
@@ -855,7 +856,7 @@ msgstr ""
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__date_first_depreciation__last_day_period
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__date_first_depreciation__last_day_period
-msgid "Based on Last Day of Purchase Period"
+msgid "End of Period"
 msgstr ""
 
 #. module: om_account_asset
@@ -1406,7 +1407,7 @@ msgstr ""
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__date_first_depreciation
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__date_first_depreciation
-msgid "Depreciation Dates"
+msgid "First Depreciation Timing"
 msgstr ""
 
 #. module: om_account_asset
@@ -1715,11 +1716,6 @@ msgstr ""
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 msgid "Expense Account"
-msgstr ""
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
-msgid "First Depreciation"
 msgstr ""
 
 #. module: om_account_asset
@@ -2098,12 +2094,12 @@ msgstr ""
 
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__date_first_depreciation__manual
-msgid "Manual"
+msgid "Custom Date"
 msgstr ""
 
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__date_first_depreciation__manual
-msgid "Manual (Defaulted on Purchase Date)"
+msgid "Custom Date (Defaults to Start Date)"
 msgstr ""
 
 #. module: om_account_asset
@@ -2248,9 +2244,9 @@ msgstr ""
 #. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__first_depreciation_manual_date
 msgid ""
-"Note that this date does not alter the computation of the first journal "
-"entry in case of prorata temporis assets. It simply changes its accounting "
-"date"
+"Date of the first depreciation entry, which also anchors subsequent periods."
+" Leave empty to use the depreciation start date when prorata is enabled, "
+"otherwise the acquisition date."
 msgstr ""
 
 #. module: om_account_asset
@@ -2902,8 +2898,8 @@ msgstr ""
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__depreciation_start_date
 msgid ""
 "Start of depreciation when prorata is enabled. Leave empty to use the "
-"acquisition date. This is independent of the date of the first journal "
-"entry."
+"acquisition date. The first entry is scheduled automatically unless a custom"
+" date is selected in Additional Options."
 msgstr ""
 
 #. module: om_account_asset
@@ -3282,19 +3278,13 @@ msgid "The value is moved to the new account by %s"
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__date_first_depreciation
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_category__date_first_depreciation
 msgid ""
-"The way to compute the date of the first depreciation.\n"
-"  * Based on last day of purchase period: The depreciation dates will be based on the last day of the purchase month or the purchase year (depending on the periodicity of the depreciations).\n"
-"  * Based on purchase date: The depreciation dates will be based on the purchase date."
-msgstr ""
-
-#. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__date_first_depreciation
-msgid ""
-"The way to compute the date of the first depreciation.\n"
-"  * Based on last day of purchase period: The depreciation dates will be based on the last day of the purchase month or the purchase year (depending on the periodicity of the depreciations).\n"
-"  * Based on purchase date: The depreciation dates will be based on the purchase date.\n"
+"Use the end of the month containing the depreciation start date (or the "
+"acquisition date without prorata), or the fiscal year end for annual "
+"depreciation. A custom date sets the first entry date and the calendar of "
+"subsequent entries."
 msgstr ""
 
 #. module: om_account_asset
