@@ -1,8 +1,11 @@
 import importlib.util
+from unittest.mock import patch
 
 from odoo import Command
 from odoo.tests import TransactionCase, new_test_user, tagged
 from odoo.tools import file_path
+
+from odoo.addons.base.models.ir_ui_menu import IrUiMenu as BaseIrUiMenu
 
 PARAM = 'om_dynamic_reports.show_pdf_reports'
 PDF_MENUS = (
@@ -81,6 +84,33 @@ class TestPdfReportMenus(TransactionCase):
         self.assertFalse(self._visible(self.auditor, PDF_MENUS))
         self._set(True)
         self.assertEqual(self._visible(self.auditor, PDF_MENUS), set(PDF_MENUS))
+
+    def test_menus_of_a_user_are_not_shared_with_the_same_groups(self):
+        """ A module below this one may hide a menu for some users only: another user with the same groups still
+        sees it, whoever asks first. """
+        self._set(False)
+        company = self.env.company
+        restricted, other = (
+            new_test_user(self.env, login=login, groups='account.group_account_readonly',
+                          company_id=company.id, company_ids=[Command.set(company.ids)])
+            for login in ('pdf_menu_restricted', 'pdf_menu_other'))
+        self.assertEqual(restricted._get_group_ids(), other._get_group_ids())
+        menu = self.env.ref('om_dynamic_reports.menu_balance_sheet')
+        visible_menu_ids = BaseIrUiMenu._visible_menu_ids
+
+        def _visible_menu_ids(menus, debug=False):
+            # a module hiding a menu for one user, as a restriction of menus by user does
+            visible = visible_menu_ids(menus, debug)
+            return visible - {menu.id} if menus.env.user == restricted else visible
+
+        Menu = self.env['ir.ui.menu']
+        self.addCleanup(self.env.transaction.invalidate_ormcache)
+        with patch.object(BaseIrUiMenu, '_visible_menu_ids', _visible_menu_ids):
+            for first, second in ((restricted, other), (other, restricted)):
+                self.env.transaction.invalidate_ormcache()
+                visible = {user: Menu.with_user(user)._visible_menu_ids() for user in (first, second)}
+                self.assertNotIn(menu.id, visible[restricted], "the menu is hidden for the restricted user")
+                self.assertIn(menu.id, visible[other], "the other user keeps the menu")
 
     def test_dynamic_reports_come_first(self):
         reporting = self.env.ref('account.menu_finance_reports')
