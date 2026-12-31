@@ -38,6 +38,16 @@ msgstr ""
 #. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
+"\"%s\" already has its entry in the books: from its bill, its journal items "
+"or an acquisition entry."
+msgstr ""
+"\"%s\" a déjà son écriture dans les comptes : par sa facture, ses écritures "
+"comptables ou une écriture d'acquisition."
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
 msgid "\"%s\" cannot be disposed of before its acquisition."
 msgstr "\"%s\" ne peut pas être mis au rebut avant son acquisition."
 
@@ -96,7 +106,7 @@ msgstr ""
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__entry_count
 msgid "# Asset Entries"
-msgstr "# Entrées d’Actif"
+msgstr "Nombre d'écritures d'immobilisation"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__asset_count
@@ -110,7 +120,7 @@ msgstr "# Immobilisations"
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "%(asset)s: Partial Disposal (%(share)s%%)"
-msgstr "%(asset)s : mise au rebut partielle (%(share)s%%)"
+msgstr "%(asset)s : sortie partielle (%(share)s%%)"
 
 #. module: om_account_asset
 #. odoo-python
@@ -177,7 +187,7 @@ msgstr "%s : amortissement activé"
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "%s: Disposal"
-msgstr "%s : mise au rebut"
+msgstr "%s : sortie d'immobilisation"
 
 #. module: om_account_asset
 #. odoo-python
@@ -190,6 +200,12 @@ msgstr "%s : réévaluation"
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "%s: Sale"
 msgstr "%s : vente"
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid "%s: acquisition"
+msgstr "%s : acquisition"
 
 #. module: om_account_asset
 #. odoo-python
@@ -251,11 +267,22 @@ msgstr ""
 " par unité au lieu d'une seule pour la ligne."
 
 #. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.asset_acquisition_form
+msgid ""
+"A draft entry puts the gross value of the asset on its asset account, against the counterpart\n"
+"                    account. The depreciation entries stay those of the depreciation board; an opening\n"
+"                    depreciation keeps no entry."
+msgstr ""
+"Une écriture en brouillon porte la valeur brute de l'immobilisation sur son "
+"compte d'immobilisation, en contrepartie du compte choisi. Les écritures "
+"d'amortissement restent celles du tableau d'amortissement ; un amortissement"
+" d'ouverture reste sans écriture."
+
+#. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "A partial disposal cannot be recorded in the future."
-msgstr ""
-"Une mise au rebut partielle ne peut pas être enregistrée dans le futur."
+msgstr "Une sortie partielle ne peut pas être enregistrée dans le futur."
 
 #. module: om_account_asset
 #. odoo-python
@@ -298,15 +325,11 @@ msgstr ""
 "l'immobilisation."
 
 #. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__account_depreciation_id
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_category__account_depreciation_id
 msgid "Account used in the depreciation entries, to decrease the asset value."
-msgstr ""
-"Compte utilisé dans les écritures d'amortissement, pour diminuer la valeur "
-"de l'actif."
+msgstr "Compte utilisé dans les écritures d'amortissement pour diminuer la valeur comptable de l'immobilisation."
 
 #. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__account_depreciation_expense_id
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_category__account_depreciation_expense_id
 msgid ""
 "Account used in the periodical entries to record a part of the asset as "
@@ -337,13 +360,10 @@ msgstr ""
 "vendue en dessous de sa valeur comptable ou mise au rebut."
 
 #. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__account_asset_id
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_category__account_asset_id
 msgid ""
 "Account used to record the purchase of the asset at its original price."
-msgstr ""
-"Compte utilisé pour enregistrer les achats des amortissements à son prix de "
-"base."
+msgstr "Compte utilisé pour comptabiliser l'acquisition de l'immobilisation à sa valeur d'origine."
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
@@ -365,21 +385,41 @@ msgstr ""
 "comptable des immobilisations vendues ou mises au rebut."
 
 #. module: om_account_asset
-#: model:account.account,name:om_account_asset.1_om_asset_demo_accumulated_depreciation
-msgid "Accumulated Depreciation"
-msgstr "Amortissements cumulés"
-
-#. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__account_depreciation_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_standard_categories__account_depreciation_id
 msgid "Accumulated Depreciation Account"
 msgstr "Compte d'amortissements cumulés"
 
 #. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__depreciation_account_override_id
+msgid "Accumulated Depreciation Account Override"
+msgstr "Compte d'amortissement spécifique"
+
+#. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/wizard/asset_depreciation_schedule.py:0
 msgid "Accumulated depreciation"
 msgstr "Amortissements cumulés"
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__date
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
+msgid "Acquisition Date"
+msgstr "Date d'acquisition"
+
+#. module: om_account_asset
+#: model:ir.actions.act_window,name:om_account_asset.action_asset_acquisition
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__acquisition_move_id
+#: model_terms:ir.ui.view,arch_db:om_account_asset.asset_acquisition_form
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
+msgid "Acquisition Entry"
+msgstr "Écriture d'acquisition"
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid "Acquisition entry created: %s"
+msgstr "Écriture d'acquisition créée : %s"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__action
@@ -483,16 +523,29 @@ msgid "Amount of Installment Lines"
 msgstr "Montant des lignes de versement"
 
 #. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
+"An accumulated depreciation account is required for assets with depreciation"
+" before import."
+msgstr "Un compte d'amortissement cumulé est obligatoire pour les immobilisations comportant des amortissements antérieurs à l'importation."
+
+#. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
+msgid ""
+"An asset entered by hand: create the entry bringing its gross value into the"
+" books."
+msgstr ""
+"Une immobilisation saisie à la main : créer l'écriture qui porte sa valeur "
+"brute dans les comptes."
+
+#. module: om_account_asset
 #: model_terms:ir.actions.act_window,help:om_account_asset.action_account_asset_asset_list_normal_purchase
 msgid ""
-"An asset category sets how the assets are depreciated: the accounts, the "
+"An asset model sets how the assets are depreciated: the accounts, the "
 "journal, the method and the number of depreciations. The vendor bill lines "
-"with a category create their assets."
-msgstr ""
-"Une catégorie d'immobilisation définit la façon dont les immobilisations "
-"sont amorties : les comptes, le journal, la méthode et le nombre "
-"d'amortissements. Les lignes de factures fournisseurs ayant une catégorie "
-"créent leurs immobilisations."
+"with a model create their assets."
+msgstr "Un modèle d'amortissement définit les modalités d'amortissement des immobilisations : les comptes, le journal, la méthode et le nombre de dotations. Les lignes de factures fournisseurs auxquelles un modèle est associé permettent de créer les immobilisations correspondantes."
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__account_analytic_id
@@ -518,9 +571,7 @@ msgstr "Précision analytique"
 msgid ""
 "Another category already creates its assets from the bills on the account "
 "%s."
-msgstr ""
-"Une autre catégorie crée déjà ses immobilisations à partir des factures "
-"fournisseurs sur le compte %s."
+msgstr "Un autre modèle crée déjà ses immobilisations à partir des factures fournisseurs imputées au compte %s."
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_modify_form
@@ -538,6 +589,7 @@ msgstr "Archivé"
 #: code:addons/om_account_asset/wizard/asset_create_from_lines.py:0
 #: model:ir.model.fields,field_description:om_account_asset.field_account_bank_statement_line__depreciation_asset_id
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move__depreciation_asset_id
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__asset_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__asset_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_asset_report__asset_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_modify__asset_id
@@ -555,7 +607,17 @@ msgstr "Immobilisation"
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_standard_categories__account_asset_id
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_search
 msgid "Asset Account"
-msgstr "Compte d'actif"
+msgstr "Compte d'immobilisation"
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__asset_account_override_id
+msgid "Asset Account Override"
+msgstr "Compte d'immobilisation spécifique"
+
+#. module: om_account_asset
+#: model:ir.model,name:om_account_asset.model_asset_acquisition
+msgid "Asset Acquisition Entry"
+msgstr "Écriture d'acquisition d'immobilisation"
 
 #. module: om_account_asset
 #: model:ir.ui.menu,name:om_account_asset.menu_action_asset_asset_report
@@ -564,21 +626,16 @@ msgstr "Analyse des immobilisations"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_depreciation_schedule__category_ids
-#: model:ir.ui.menu,name:om_account_asset.menu_action_account_asset_asset_list_normal_purchase
 msgid "Asset Categories"
-msgstr "Catégories d'immobilisations"
+msgstr "Modèles d'amortissement"
 
 #. module: om_account_asset
-#: model:ir.actions.act_window,name:om_account_asset.action_account_asset_asset_list_normal_purchase
 #: model:ir.model.fields,field_description:om_account_asset.field_account_account__asset_category_id
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move_line__asset_category_id
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_purchase_tree
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_search
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_asset_asset_report_search
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_invoice_asset_category
 msgid "Asset Category"
-msgstr "Catégorie d'actif"
+msgstr "Modèle d'amortissement"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_bank_statement_line__asset_currency_id
@@ -588,9 +645,23 @@ msgid "Asset Currency"
 msgstr "Devise de l'immobilisation"
 
 #. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__asset_disposal_cost_account_id
+#: model:ir.model.fields,field_description:om_account_asset.field_res_company__asset_disposal_cost_account_id
+#: model:ir.model.fields,field_description:om_account_asset.field_res_config_settings__asset_disposal_cost_account_id
+msgid "Asset Disposal Cost Account"
+msgstr "Compte de valeur comptable des immobilisations cédées"
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__asset_disposal_proceeds_account_id
+#: model:ir.model.fields,field_description:om_account_asset.field_res_company__asset_disposal_proceeds_account_id
+#: model:ir.model.fields,field_description:om_account_asset.field_res_config_settings__asset_disposal_proceeds_account_id
+msgid "Asset Disposal Proceeds Account"
+msgstr "Compte de produits des cessions d'immobilisations"
+
+#. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move_line__asset_end_date
 msgid "Asset End Date"
-msgstr "Date de fin de l'actif"
+msgstr "Date de fin de l'immobilisation"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_move_filter_asset
@@ -619,16 +690,38 @@ msgid "Asset Groups"
 msgstr "Groupes d'immobilisations"
 
 #. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_modify__asset_method
+msgid "Asset Method"
+msgstr "Méthode d'amortissement"
+
+#. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_modify__asset_method_time
 msgid "Asset Method Time"
-msgstr "Actif Méthode Temps"
+msgstr "Mode de calcul de la durée d'amortissement"
+
+#. module: om_account_asset
+#: model:ir.model,name:om_account_asset.model_account_asset_category
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__category_id
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_purchase_tree
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_tree
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_search
+msgid "Asset Model"
+msgstr "Modèle d'amortissement"
+
+#. module: om_account_asset
+#: model:ir.actions.act_window,name:om_account_asset.action_account_asset_asset_list_normal_purchase
+#: model:ir.ui.menu,name:om_account_asset.menu_action_account_asset_asset_list_normal_purchase
+msgid "Asset Models"
+msgstr "Modèles d'amortissement"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__name
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__name
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 msgid "Asset Name"
-msgstr "Nom de l'actif"
+msgstr "Nom de l'immobilisation"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__asset_properties_definition
@@ -643,7 +736,7 @@ msgstr "Registre des immobilisations"
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move_line__asset_start_date
 msgid "Asset Start Date"
-msgstr "Date de début de l’immo"
+msgstr "Date de début de l'immobilisation"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__asset_state
@@ -653,9 +746,8 @@ msgstr "Statut de l'immobilisation"
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_product_product__asset_category_id
 #: model:ir.model.fields,field_description:om_account_asset.field_product_template__asset_category_id
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 msgid "Asset Type"
-msgstr "Type d'actif"
+msgstr "Modèle d'amortissement"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
@@ -668,18 +760,21 @@ msgid "Asset Values"
 msgstr "Valeurs des immobilisations"
 
 #. module: om_account_asset
-#: model:ir.model,name:om_account_asset.model_account_asset_category
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid "Asset accounts can only be changed in draft."
+msgstr "Les comptes d'une immobilisation ne peuvent être modifiés qu'à l'état brouillon."
+
+#. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_asset_report__asset_category_id
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_tree
 msgid "Asset category"
-msgstr "Catégorie d'actif"
+msgstr "Modèle d'amortissement"
 
 #. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "Asset created"
-msgstr "Actif créé"
+msgstr "Immobilisation créée"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
@@ -705,7 +800,7 @@ msgstr ""
 #. module: om_account_asset
 #: model:ir.model,name:om_account_asset.model_account_asset_asset
 msgid "Asset/Revenue Recognition"
-msgstr "Reconnaissance des immobilisations/revenus"
+msgstr "Immobilisations / constatation des produits"
 
 #. module: om_account_asset
 #: model:ir.actions.act_window,name:om_account_asset.action_account_asset_asset_form
@@ -713,6 +808,7 @@ msgstr "Reconnaissance des immobilisations/revenus"
 #: model:ir.model.fields,field_description:om_account_asset.field_account_bank_statement_line__asset_ids
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move__asset_ids
 #: model:ir.ui.menu,name:om_account_asset.menu_action_account_asset_asset_form
+#: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_purchase_tree
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_search
@@ -729,7 +825,7 @@ msgstr "Immobilisations"
 #: model_terms:ir.ui.view,arch_db:om_account_asset.action_account_asset_report_pivot
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_asset_asset_report_search
 msgid "Assets Analysis"
-msgstr "Analyse des actifs"
+msgstr "Analyse des immobilisations"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__create_from_bill
@@ -751,7 +847,7 @@ msgstr "Amortissements terminés"
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_asset_asset_report_search
 msgid "Assets in draft state"
-msgstr "Actif Brouillon"
+msgstr "Immobilisations en brouillon"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_search
@@ -761,12 +857,12 @@ msgstr "Immobilisations aux états brouillon, en cours et en attente"
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_search
 msgid "Assets in on hold state"
-msgstr "Immobilisations à l'état en attente"
+msgstr "Immobilisations suspendues"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_asset_asset_report_search
 msgid "Assets in running state"
-msgstr "Actifs en cours d’exécution"
+msgstr "Immobilisations en cours"
 
 #. module: om_account_asset
 #. odoo-python
@@ -795,11 +891,13 @@ msgstr "Nombre de pièces jointes"
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__open_asset
 msgid "Auto-Confirm Assets"
-msgstr "Auto-confirmation les Immobilisations"
+msgstr "Confirmer automatiquement les immobilisations"
 
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__prorata_computation_type__daily_computation
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__prorata_mode__daily_computation
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__prorata_computation_type__daily_computation
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__prorata_mode__daily_computation
 msgid "Based on Days per Period"
 msgstr "Selon le nombre de jours par période"
 
@@ -820,6 +918,13 @@ msgid "Bills"
 msgstr "Factures fournisseurs"
 
 #. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__asset_disposal_gross
+#: model:ir.model.fields,field_description:om_account_asset.field_res_company__asset_disposal_gross
+#: model:ir.model.fields,field_description:om_account_asset.field_res_config_settings__asset_disposal_gross
+msgid "Book Asset Disposals Gross"
+msgstr "Comptabiliser les cessions d'immobilisations en brut"
+
+#. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__book_value
 #: model:ir.model.fields,field_description:om_account_asset.field_account_bank_statement_line__asset_book_value
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move__asset_book_value
@@ -830,6 +935,25 @@ msgstr "Valeur comptable"
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__book_value
 msgid "Book Value Today"
 msgstr "Valeur comptable à ce jour"
+
+#. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
+msgid "Book asset disposals gross"
+msgstr "Comptabiliser les cessions d'immobilisations en brut"
+
+#. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_asset_sell__asset_disposal_gross
+#: model:ir.model.fields,help:om_account_asset.field_res_company__asset_disposal_gross
+#: model:ir.model.fields,help:om_account_asset.field_res_config_settings__asset_disposal_gross
+msgid ""
+"Book the sale price of a sold asset and the book value of a sold or disposed"
+" asset apart, on the disposal proceeds and the disposal cost accounts, "
+"instead of their difference as a gain or a loss."
+msgstr ""
+"Comptabiliser séparément le prix de vente d'une immobilisation vendue et la "
+"valeur nette comptable d'une immobilisation vendue ou mise au rebut, sur les"
+" comptes de produits et de coût des cessions, au lieu de leur différence en "
+"plus-value ou moins-value."
 
 #. module: om_account_asset
 #. odoo-python
@@ -843,6 +967,14 @@ msgid "Buildings (25 years)"
 msgstr "Bâtiments (25 ans)"
 
 #. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__can_create_acquisition
+msgid "Can Create Acquisition"
+msgstr "Peut créer l'acquisition"
+
+#. module: om_account_asset
+#. odoo-javascript
+#: code:addons/om_account_asset/static/src/js/asset_delete_confirmation.js:0
+#: model_terms:ir.ui.view,arch_db:om_account_asset.asset_acquisition_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_activate_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_create_from_lines_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_depreciation_schedule_form
@@ -876,15 +1008,14 @@ msgstr ""
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_standard_categories_form
 msgid "Categories"
-msgstr "Catégories"
+msgstr "Modèles d'amortissement"
 
 #. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__category_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__category_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__category_id
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_search
 msgid "Category"
-msgstr "Catégorie"
+msgstr "Modèle d'amortissement"
 
 #. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_account__asset_category_id
@@ -892,10 +1023,7 @@ msgid ""
 "Category of the assets created by the vendor bill lines booked on this "
 "account, when they are posted. A category given by the product of the line "
 "comes first."
-msgstr ""
-"Catégorie des immobilisations créées par les lignes de factures fournisseurs"
-" imputées sur ce compte, lors de leur comptabilisation. Une catégorie donnée"
-" par le produit de la ligne prime."
+msgstr "Modèle d'amortissement des immobilisations créées par les lignes de factures fournisseurs imputées sur ce compte, lors de leur comptabilisation. Un modèle défini par le produit de la ligne prime."
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.report_depreciation_schedule
@@ -919,15 +1047,13 @@ msgstr "Vérifier l'amortissement dégressif"
 msgid ""
 "Check this if you want to automatically confirm the assets of this category "
 "when created by invoices."
-msgstr ""
-"Cochez cette case si vous souhaitez confirmer automatiquement les actifs de "
-"cette catégorie lorsqu’ils sont créés par des factures."
+msgstr "Cochez cette case pour confirmer automatiquement les immobilisations de ce modèle lorsqu'elles sont créées à partir de factures."
 
 #. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "Choose a category with a depreciation method."
-msgstr "Choisissez une catégorie avec une méthode d'amortissement."
+msgstr "Choisissez un modèle doté d'une méthode d'amortissement."
 
 #. module: om_account_asset
 #. odoo-python
@@ -939,6 +1065,7 @@ msgstr ""
 #. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__method
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_category__method
+#: model:ir.model.fields,help:om_account_asset.field_asset_modify__asset_method
 msgid ""
 "Choose the method to use to compute the amount of depreciation entries.\n"
 "  * Linear: Calculated on basis of: Gross Value / Number of Depreciations\n"
@@ -968,10 +1095,21 @@ msgstr ""
 "  * Taux d'amortissement : amortissez chaque année un pourcentage fixe de la valeur amortissable."
 
 #. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__prorata_mode
+#: model:ir.model.fields,help:om_account_asset.field_account_asset_category__prorata_mode
+msgid ""
+"Choose whether the first period is prorated and how the periods are "
+"weighted. Without prorata, depreciation starts at the beginning of the first"
+" period. With prorata, it starts on the depreciation start date. Constant "
+"periods weigh months equally; the daily computation weighs calendar days. "
+"Existing assets without prorata keep their weighting."
+msgstr "Choisissez si la première période est calculée au prorata temporis et comment les périodes sont pondérées. Sans prorata, l'amortissement commence au début de la première période. Avec prorata, il commence à la date de début d'amortissement. En périodes constantes, chaque mois a le même poids ; le calcul journalier tient compte des jours calendaires. Les immobilisations existantes sans prorata conservent leur pondération."
+
+#. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__state__close
 #: model:ir.model.fields.selection,name:om_account_asset.selection__asset_asset_report__state__close
 msgid "Close"
-msgstr "Fermer"
+msgstr "Clôturée"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_search
@@ -988,6 +1126,7 @@ msgstr "Code"
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__company_id
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__company_id
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_group__company_id
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__company_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__company_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_asset_report__company_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__company_id
@@ -1053,7 +1192,9 @@ msgstr ""
 
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__prorata_computation_type__constant_periods
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__prorata_mode__constant_periods
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__prorata_computation_type__constant_periods
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__prorata_mode__constant_periods
 msgid "Constant Periods"
 msgstr "Périodes constantes"
 
@@ -1061,8 +1202,14 @@ msgstr "Périodes constantes"
 #. odoo-python
 #: code:addons/om_account_asset/wizard/asset_depreciation_schedule.py:0
 #: model_terms:ir.ui.view,arch_db:om_account_asset.report_depreciation_schedule
+#: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
 msgid "Cost"
 msgstr "Coût"
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__counterpart_account_id
+msgid "Counterpart Account"
+msgstr "Compte de contrepartie"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_create_from_lines_form
@@ -1083,7 +1230,7 @@ msgstr "Créer les immobilisations"
 #. module: om_account_asset
 #: model:ir.actions.act_window,name:om_account_asset.action_asset_standard_categories
 msgid "Create Standard Categories"
-msgstr "Créer les catégories standard"
+msgstr "Créer les modèles standard"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_create_from_lines_form
@@ -1098,7 +1245,7 @@ msgstr "Créer une immobilisation à partir d'écritures comptables"
 #. module: om_account_asset
 #: model_terms:ir.actions.act_window,help:om_account_asset.action_account_asset_asset_list_normal_purchase
 msgid "Create an asset category"
-msgstr "Créer une catégorie d'immobilisation"
+msgstr "Créer un modèle d'amortissement"
 
 #. module: om_account_asset
 #: model_terms:ir.actions.act_window,help:om_account_asset.action_account_asset_group
@@ -1106,14 +1253,20 @@ msgid "Create an asset group"
 msgstr "Créer un groupe d'immobilisations"
 
 #. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.asset_acquisition_form
+msgid "Create the Entry"
+msgstr "Créer l'écriture"
+
+#. module: om_account_asset
 #: model:ir.model,name:om_account_asset.model_asset_standard_categories
 msgid "Create the Standard Asset Categories"
-msgstr "Créer les catégories d'immobilisations standard"
+msgstr "Créer les modèles d'amortissement standard"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__create_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__create_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_group__create_uid
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__create_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__create_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__create_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_depreciation_schedule__create_uid
@@ -1128,6 +1281,7 @@ msgstr "Créé par"
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__create_date
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__create_date
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_group__create_date
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__create_date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__create_date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__create_date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_depreciation_schedule__create_date
@@ -1173,7 +1327,7 @@ msgid "Customer Invoices"
 msgstr "Factures clients"
 
 #. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__date
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_asset_report__date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_modify__date
@@ -1197,20 +1351,20 @@ msgstr "Date d'amortissement"
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 msgid "Deferred Revenue Account"
-msgstr "Compte de revenus différé"
+msgstr "Compte de produits constatés d'avance"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_product_product__deferred_revenue_category_id
 #: model:ir.model.fields,field_description:om_account_asset.field_product_template__deferred_revenue_category_id
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 msgid "Deferred Revenue Type"
-msgstr "Type de revenus reportés"
+msgstr "Type de produits constatés d'avance"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_search
 msgid "Deferred Revenues"
-msgstr "Revenus différés"
+msgstr "Produits constatés d'avance"
 
 #. module: om_account_asset
 #. odoo-python
@@ -1240,7 +1394,13 @@ msgstr "Année dégressive"
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__method__degressive_then_linear
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__method__degressive_then_linear
 msgid "Degressive then Linear"
-msgstr "Dégressif puis linéaire"
+msgstr "Dégressive puis linéaire"
+
+#. module: om_account_asset
+#. odoo-javascript
+#: code:addons/om_account_asset/static/src/js/asset_delete_confirmation.js:0
+msgid "Delete Assets"
+msgstr "Suppression d'immobilisations"
 
 #. module: om_account_asset
 #. odoo-python
@@ -1266,9 +1426,7 @@ msgstr ""
 #: model:ir.model.fields,help:om_account_asset.field_account_bank_statement_line__asset_book_value
 #: model:ir.model.fields,help:om_account_asset.field_account_move__asset_book_value
 msgid "Depreciable value plus salvage value once this entry is posted."
-msgstr ""
-"Valeur amortissable plus valeur de récupération une fois cette écriture "
-"comptabilisée."
+msgstr "Valeur amortissable augmentée de la valeur non amortissable une fois cette écriture comptabilisée."
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.report_depreciation_schedule
@@ -1323,23 +1481,23 @@ msgstr "Dates d'amortissement"
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__account_depreciation_id
 msgid "Depreciation Entries: Asset Account"
-msgstr "Écritures d'amortissement : compte d'immobilisations"
+msgstr "Écritures d'amortissement : compte d'amortissement"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__account_depreciation_expense_id
 msgid "Depreciation Entries: Expense Account"
-msgstr "Écritures d'amortissement : compte de dépenses"
-
-#. module: om_account_asset
-#: model:account.account,name:om_account_asset.1_om_asset_demo_depreciation_expense
-msgid "Depreciation Expense"
-msgstr "Dotations aux amortissements"
+msgstr "Écritures d'amortissement : compte de dotation"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__account_depreciation_expense_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_standard_categories__account_depreciation_expense_id
 msgid "Depreciation Expense Account"
 msgstr "Compte de dotation aux amortissements"
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__expense_account_override_id
+msgid "Depreciation Expense Account Override"
+msgstr "Compte de dotation aux amortissements spécifique"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
@@ -1386,12 +1544,36 @@ msgid "Depreciation Schedule Report"
 msgstr "Rapport du plan d'amortissement"
 
 #. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__depreciation_start_date
+msgid "Depreciation Start Date"
+msgstr "Date de début d'amortissement"
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid "Depreciation accounts are required for depreciable asset categories."
+msgstr "Les comptes d'amortissement sont obligatoires pour les modèles d'immobilisations amortissables."
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid "Depreciation accounts are required for depreciable assets."
+msgstr "Les comptes d'amortissement sont obligatoires pour les immobilisations amortissables."
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
+"Depreciation accounts cannot be removed from a category used by depreciable "
+"assets."
+msgstr "Les comptes d'amortissement ne peuvent pas être supprimés d'un modèle utilisé par des immobilisations amortissables."
+
+#. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid ""
 "Depreciation activated on %(date)s with the category %(category)s. %(note)s"
-msgstr ""
-"Amortissement activé le %(date)s avec la catégorie %(category)s. %(note)s"
+msgstr "Amortissement activé le %(date)s avec le modèle %(category)s. %(note)s"
 
 #. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__opening_depreciation
@@ -1441,6 +1623,7 @@ msgstr "Ignorer"
 #: model:ir.model.fields,field_description:om_account_asset.field_account_chart_template__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move_line__display_name
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_asset_report__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__display_name
@@ -1460,35 +1643,35 @@ msgstr "Nom d'affichage"
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_move__asset_entry_type__disposal
 msgid "Disposal"
-msgstr "Mise au rebut"
+msgstr "Sortie d'immobilisation"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__disposal_date
 msgid "Disposal Date"
-msgstr "Date de mise au rebut"
+msgstr "Date de sortie"
 
 #. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "Disposal Entries"
-msgstr "Écritures de mise au rebut"
+msgstr "Écritures de sortie"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__disposal_move_id
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 msgid "Disposal Entry"
-msgstr "Écriture de mise au rebut"
+msgstr "Écriture de sortie"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__disposal_result
 msgid "Disposal Gain/Loss"
-msgstr "Plus/moins-value de mise au rebut"
+msgstr "Plus ou moins-value de sortie"
 
 #. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/wizard/asset_depreciation_schedule.py:0
 msgid "Disposals"
-msgstr "Mises au rebut"
+msgstr "Sorties"
 
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__asset_sell__action__dispose
@@ -1526,7 +1709,7 @@ msgstr "Amortissement initial mis au rebut"
 #: model:ir.model.fields,field_description:om_account_asset.field_account_bank_statement_line__asset_disposed_salvage
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move__asset_disposed_salvage
 msgid "Disposed Salvage Value"
-msgstr "Valeur de récupération mise au rebut"
+msgstr "Valeur non amortissable sortie"
 
 #. module: om_account_asset
 #. odoo-python
@@ -1615,12 +1798,12 @@ msgstr "Compte de charges"
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 msgid "First Depreciation"
-msgstr "Premier amortissement"
+msgstr "Première dotation"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__first_depreciation_manual_date
 msgid "First Depreciation Date"
-msgstr "Première date d'amortissement"
+msgstr "Date de comptabilisation de la première dotation"
 
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__degressive_year__fiscal
@@ -1630,6 +1813,7 @@ msgstr "Exercice fiscal"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__account_asset_id
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__asset_account_id
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 msgid "Fixed Asset Account"
 msgstr "Compte d'immobilisation"
@@ -1652,7 +1836,7 @@ msgid ""
 "From this report, you can have an overview on all depreciations. The\n"
 "            search bar can also be used to personalize your assets depreciation reporting."
 msgstr ""
-"À partir de ce rapport, vous pouvez avoir une vue d’ensemble de toutes les dépréciations.\n"
+"À partir de ce rapport, vous pouvez avoir une vue d’ensemble de toutes les amortissements.\n"
 "            la barre de recherche peut également être utilisée pour personnaliser la déclaration d’amortissement de vos actifs."
 
 #. module: om_account_asset
@@ -1697,7 +1881,7 @@ msgstr "Valeur brute mise au rebut"
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_depreciation_schedule__group_by_category
 msgid "Group the Register by Category"
-msgstr "Regrouper le registre par catégorie"
+msgstr "Regrouper le registre par modèle d'amortissement"
 
 #. module: om_account_asset
 #: model_terms:ir.actions.act_window,help:om_account_asset.action_account_asset_group
@@ -1705,8 +1889,14 @@ msgid ""
 "Group the assets that belong together, whatever their category: the machines of a production line,\n"
 "                the equipment of an office."
 msgstr ""
-"Regroupez les immobilisations qui vont ensemble, quelle que soit leur catégorie : les machines d'une ligne de production,\n"
+"Regroupez les immobilisations qui vont ensemble, quel que soit leur modèle d'amortissement : les machines d'une ligne de production,\n"
 "                l'équipement d'un bureau."
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_bank_statement_line__has_assets_to_cancel
+#: model:ir.model.fields,field_description:om_account_asset.field_account_move__has_assets_to_cancel
+msgid "Has Assets To Cancel"
+msgstr "Immobilisations à annuler"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__has_message
@@ -1734,6 +1924,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_asset.field_account_chart_template__id
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move__id
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move_line__id
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_asset_report__id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__id
@@ -1874,6 +2065,20 @@ msgid "Journal Items"
 msgstr "Écritures comptables"
 
 #. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__journal_override_id
+msgid "Journal Override"
+msgstr "Journal spécifique"
+
+#. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
+msgid ""
+"Journal entries related to this asset and to its value increases will be "
+"deleted or reversed. If the asset is linked to a posted invoice, cancelling "
+"it may create a discrepancy between the accounting records and the asset "
+"register. Continue?"
+msgstr "Les écritures comptables liées à cette immobilisation et à ses augmentations de valeur seront supprimées ou extournées. Si l'immobilisation est liée à une facture comptabilisée, son annulation peut créer un écart entre la comptabilité et le registre des immobilisations. Souhaitez-vous continuer ?"
+
+#. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 msgid "Label"
 msgstr "Libellé"
@@ -1893,6 +2098,7 @@ msgstr "Terrains (sans amortissement)"
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__write_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__write_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_group__write_uid
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__write_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__write_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__write_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_depreciation_schedule__write_uid
@@ -1907,6 +2113,7 @@ msgstr "Dernière mise à jour par"
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__write_date
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__write_date
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_group__write_date
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__write_date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__write_date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__write_date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_depreciation_schedule__write_date
@@ -1926,7 +2133,7 @@ msgstr "Dernier jour déjà amorti avant la période de cette écriture."
 #. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_asset_depreciation_schedule__category_ids
 msgid "Leave empty to include every asset category."
-msgstr "Laissez vide pour inclure toutes les catégories d'immobilisation."
+msgstr "Laissez vide pour inclure tous les modèles d'amortissement."
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.report_depreciation_schedule
@@ -1955,7 +2162,7 @@ msgstr "Pertes"
 #: model:ir.model.fields,field_description:om_account_asset.field_res_company__asset_loss_account_id
 #: model:ir.model.fields,field_description:om_account_asset.field_res_config_settings__asset_loss_account_id
 msgid "Loss Account on Asset Disposal"
-msgstr "Compte de moins-value sur mise au rebut d'immobilisation"
+msgstr "Compte de moins-value de sortie d'immobilisation"
 
 #. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_asset_modify__new_depreciable_value
@@ -2020,7 +2227,7 @@ msgstr "Messages"
 #: model:ir.model,name:om_account_asset.model_asset_modify
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_modify_form
 msgid "Modify Asset"
-msgstr "Modifier l'actif"
+msgstr "Modifier l'immobilisation"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
@@ -2040,7 +2247,7 @@ msgstr "Revenus récurrents mensuels"
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.report_depreciation_schedule
 msgid "Movement by Category"
-msgstr "Mouvements par catégorie"
+msgstr "Mouvements par modèle d'amortissement"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__my_activity_date_deadline
@@ -2078,7 +2285,7 @@ msgstr "Nouvelle durée"
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_modify__new_salvage_value
 msgid "New Salvage Value"
-msgstr "Nouvelle valeur de récupération"
+msgstr "Nouvelle valeur non amortissable"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_modify_form
@@ -2108,6 +2315,12 @@ msgstr "Type d'activités à venir"
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__method__none
 msgid "No Depreciation"
 msgstr "Sans amortissement"
+
+#. module: om_account_asset
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__prorata_mode__no_prorata
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__prorata_mode__no_prorata
+msgid "No Prorata"
+msgstr "Pas de prorata"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.report_depreciation_schedule
@@ -2251,9 +2464,7 @@ msgstr "Une immobilisation par unité"
 msgid ""
 "Only asset categories can create their assets from the bills on their "
 "account."
-msgstr ""
-"Seules les catégories d'immobilisation peuvent créer leurs immobilisations à"
-" partir des factures fournisseurs sur leur compte."
+msgstr "Seuls les modèles d'amortissement d'immobilisations peuvent créer leurs immobilisations à partir des factures fournisseurs imputées à leur compte."
 
 #. module: om_account_asset
 #. odoo-python
@@ -2318,7 +2529,7 @@ msgstr "Partie de l'immobilisation"
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_move__asset_entry_type__partial_disposal
 msgid "Partial Disposal"
-msgstr "Mise au rebut partielle"
+msgstr "Sortie partielle"
 
 #. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_bank_statement_line__asset_disposed_value
@@ -2326,9 +2537,7 @@ msgstr "Mise au rebut partielle"
 msgid ""
 "Partial disposal: gross value removed from the asset, in the currency of the"
 " asset."
-msgstr ""
-"Mise au rebut partielle : valeur brute retirée de l'immobilisation, dans la "
-"devise de l'immobilisation."
+msgstr "Sortie partielle : valeur brute retirée de l'immobilisation, dans sa devise."
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__partner_id
@@ -2421,6 +2630,11 @@ msgid "Print Excel"
 msgstr "Imprimer en Excel"
 
 #. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
+msgid "Proceeds"
+msgstr "Produits"
+
+#. module: om_account_asset
 #: model:ir.model,name:om_account_asset.model_product_template
 msgid "Product"
 msgstr "Produit"
@@ -2429,6 +2643,12 @@ msgstr "Produit"
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__asset_properties
 msgid "Properties"
 msgstr "Propriétés"
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__prorata_mode
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__prorata_mode
+msgid "Prorata Calculation"
+msgstr "Calcul du prorata"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__prorata
@@ -2452,6 +2672,12 @@ msgid "Purchase: Asset"
 msgstr "Achat : Immobilisation"
 
 #. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__rating_ids
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__rating_ids
+msgid "Ratings"
+msgstr "Évaluations"
+
+#. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_move__asset_entry_type__revaluation
 msgid "Re-evaluation"
 msgstr "Réévaluation"
@@ -2465,14 +2691,36 @@ msgid "Reason"
 msgstr "Motif"
 
 #. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_asset_sell__asset_disposal_cost_account_id
+#: model:ir.model.fields,help:om_account_asset.field_res_company__asset_disposal_cost_account_id
+#: model:ir.model.fields,help:om_account_asset.field_res_config_settings__asset_disposal_cost_account_id
+msgid ""
+"Receives the book value of a sold or disposed asset, when the disposals are "
+"booked gross."
+msgstr ""
+"Reçoit la valeur nette comptable d'une immobilisation vendue ou mise au "
+"rebut, quand les cessions sont comptabilisées en brut."
+
+#. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_asset_sell__asset_disposal_proceeds_account_id
+#: model:ir.model.fields,help:om_account_asset.field_res_company__asset_disposal_proceeds_account_id
+#: model:ir.model.fields,help:om_account_asset.field_res_config_settings__asset_disposal_proceeds_account_id
+msgid ""
+"Receives the sale price of a sold asset, when the disposals are booked "
+"gross."
+msgstr ""
+"Reçoit le prix de vente d'une immobilisation vendue, quand les cessions sont"
+" comptabilisées en brut."
+
+#. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 msgid "Recognition Account"
-msgstr "Compte de reconnaissance"
+msgstr "Compte de constatation des produits"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 msgid "Recognition Income Account"
-msgstr "Compte de comptabilisation des produits"
+msgstr "Compte de constatation des produits"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__code
@@ -2518,7 +2766,7 @@ msgstr "Remettre en brouillon"
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__value_residual
 msgid "Residual Value"
-msgstr "Valeur résiduelle"
+msgstr "Valeur restant à amortir"
 
 #. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__book_value
@@ -2526,9 +2774,7 @@ msgstr "Valeur résiduelle"
 msgid ""
 "Residual value plus salvage value: what the asset is still worth in the "
 "books."
-msgstr ""
-"Valeur résiduelle plus valeur de récupération : ce que vaut encore "
-"l'immobilisation dans les livres."
+msgstr "Valeur restant à amortir augmentée de la valeur non amortissable : valeur nette comptable de l'immobilisation."
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__activity_user_id
@@ -2584,7 +2830,7 @@ msgstr "Prix de vente"
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__type__sale
 msgid "Sale: Revenue Recognition"
-msgstr "Ventes : reconnaissance de revenu"
+msgstr "Vente : constatation des produits"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_search
@@ -2594,17 +2840,17 @@ msgstr "Vente"
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.report_depreciation_schedule
 msgid "Salvage"
-msgstr "Récupération"
+msgstr "Valeur non amortissable"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__salvage_value
 msgid "Salvage Value"
-msgstr "Valeur de récupération"
+msgstr "Valeur non amortissable"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__salvage_value_pct
 msgid "Salvage Value (%)"
-msgstr "Valeur de récupération (%)"
+msgstr "Valeur non amortissable (%)"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_move_filter_asset
@@ -2613,8 +2859,8 @@ msgstr "Amortissement planifié"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_search
-msgid "Search Asset Category"
-msgstr "recherche de Catégorie d’Immobilisation"
+msgid "Search Asset Models"
+msgstr "Rechercher des modèles d'amortissement"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_depreciation_schedule_form
@@ -2647,7 +2893,7 @@ msgstr "Vendre / Mettre au rebut"
 #: model:ir.actions.act_window,name:om_account_asset.action_asset_sell
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_sell_form
 msgid "Sell or Dispose"
-msgstr "Vendre ou éliminer"
+msgstr "Vendre ou mettre au rebut"
 
 #. module: om_account_asset
 #: model:ir.model,name:om_account_asset.model_asset_sell
@@ -2658,9 +2904,7 @@ msgstr "Vendre ou mettre au rebut l'immobilisation"
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__disposal_result
 msgid ""
 "Selling price minus book value at the disposal date, in company currency."
-msgstr ""
-"Prix de vente moins valeur comptable à la date de mise au rebut, dans la "
-"devise de la société."
+msgstr "Prix de vente moins valeur comptable à la date de sortie, dans la devise de la société."
 
 #. module: om_account_asset
 #. odoo-python
@@ -2696,6 +2940,24 @@ msgstr ""
 
 #. module: om_account_asset
 #. odoo-python
+#: code:addons/om_account_asset/wizard/asset_modify.py:0
+msgid ""
+"Set the depreciation accounts on the category \"%s\" to write down the value"
+" of its assets."
+msgstr "Définissez les comptes d'amortissement du modèle « %s » pour constater une dépréciation de ses immobilisations."
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
+"Set the disposal proceeds and cost accounts for assets in the Accounting "
+"settings."
+msgstr ""
+"Définissez les comptes de produits et de coût des cessions d'immobilisations"
+" dans les paramètres de la comptabilité."
+
+#. module: om_account_asset
+#. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "Set the ending date of \"%s\"."
 msgstr "Définissez la date de fin de \"%s\"."
@@ -2718,19 +2980,14 @@ msgstr "Part mise au rebut (%)"
 msgid ""
 "Share of the asset in the books today: its gross value, salvage value and "
 "depreciation decrease in the same proportion."
-msgstr ""
-"Part de l'immobilisation figurant aujourd'hui dans les livres : sa valeur "
-"brute, sa valeur de récupération et son amortissement diminuent dans la même"
-" proportion."
+msgstr "Part de l'immobilisation figurant aujourd'hui dans les livres : sa valeur brute, sa valeur non amortissable et son amortissement diminuent dans la même proportion."
 
 #. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_category__salvage_value_pct
 msgid ""
 "Share of the gross value of a new asset of this category that is not "
 "depreciated."
-msgstr ""
-"Part de la valeur brute d'une nouvelle immobilisation de cette catégorie qui"
-" n'est pas amortie."
+msgstr "Part de la valeur brute d'une nouvelle immobilisation de ce modèle qui n'est pas amortie."
 
 #. module: om_account_asset
 #. odoo-python
@@ -2752,7 +3009,7 @@ msgstr "Certaines écritures comptables ont déjà une immobilisation : %s"
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_standard_categories_form
 msgid "Standard Asset Categories"
-msgstr "Catégories d'immobilisations standard"
+msgstr "Modèles d'amortissement standard"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_depreciation_schedule__date_from
@@ -2765,9 +3022,17 @@ msgid "Start Depreciating On"
 msgstr "Commencer l'amortissement le"
 
 #. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__depreciation_start_date
+msgid ""
+"Start of depreciation when prorata is enabled. Leave empty to use the "
+"acquisition date. This is independent of the date of the first journal "
+"entry."
+msgstr "Date de début de l'amortissement lorsque le prorata temporis est activé. Laissez vide pour utiliser la date d'acquisition. Cette date est indépendante de la date de comptabilisation de la première dotation."
+
+#. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_category__method_period
 msgid "State here the time between 2 depreciations, in months"
-msgstr "Définir ici le temps entre 2 dépréciations, en mois"
+msgstr "Indiquez le nombre de mois entre deux dotations aux amortissements."
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__state
@@ -2811,9 +3076,34 @@ msgstr ""
 "ajoutés à sa durée de vie."
 
 #. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_asset_acquisition__counterpart_account_id
+msgid ""
+"The account the gross value of the asset comes from: the supplier, a capital"
+" contribution, a suspense account..."
+msgstr ""
+"Le compte d'où vient la valeur brute de l'immobilisation : le fournisseur, "
+"un apport en capital, un compte d'attente..."
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
+"The accumulated depreciation account cannot be removed from a category used "
+"by assets already depreciated or written down."
+msgstr "Le compte d'amortissements cumulés ne peut pas être supprimé d'un modèle utilisé par des immobilisations déjà amorties ou dépréciées."
+
+#. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__method_period
 msgid "The amount of time between two depreciations, in months"
 msgstr "Le temps entre deux amortissements, en mois"
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
+"The asset account cannot be changed after an acquisition entry has been "
+"created."
+msgstr "Le compte d'immobilisation ne peut plus être modifié après la création d'une écriture d'acquisition."
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_sell_form
@@ -2842,7 +3132,7 @@ msgid ""
 "                    assets on another account, a journal entry moves the value there. The time the asset waited does\n"
 "                    not shorten its life."
 msgstr ""
-"L'immobilisation commence à s'amortir avec la méthode de la catégorie choisie. Si cette catégorie comptabilise ses\n"
+"L'immobilisation commence à s'amortir avec la méthode du modèle choisi. Si ce modèle comptabilise ses\n"
 "                    immobilisations sur un autre compte, une pièce comptable y transfère la valeur. Le temps d'attente de l'immobilisation ne\n"
 "                    raccourcit pas sa durée."
 
@@ -2851,10 +3141,7 @@ msgstr ""
 msgid ""
 "The asset takes the depreciation method of this category; when the category "
 "books its assets on another account, the value is moved there."
-msgstr ""
-"L'immobilisation prend la méthode d'amortissement de cette catégorie ; si la"
-" catégorie comptabilise ses immobilisations sur un autre compte, la valeur y"
-" est transférée."
+msgstr "L'immobilisation adopte la méthode d'amortissement de ce modèle ; si celui-ci comptabilise ses immobilisations sur un autre compte, la valeur y est transférée."
 
 #. module: om_account_asset
 #. odoo-python
@@ -2879,13 +3166,7 @@ msgid ""
 "version it was applied to every period. If you entered a rate per period on "
 "purpose, enter the yearly rate instead, so that the new assets of this "
 "category depreciate as you expect."
-msgstr ""
-"Le facteur dégressif est désormais un taux annuel : %(factor)s amortit "
-"%(percent)s%% de la valeur restante au début de chaque année. Avant cette "
-"version, il était appliqué à chaque période. Si vous aviez saisi "
-"volontairement un taux par période, saisissez plutôt le taux annuel, afin "
-"que les nouvelles immobilisations de cette catégorie s'amortissent comme "
-"prévu."
+msgstr "Le facteur dégressif est désormais un taux annuel : %(factor)s amortit %(percent)s%% de la valeur restante au début de chaque année. Avant cette version, il était appliqué à chaque période. Si vous aviez saisi volontairement un taux par période, saisissez plutôt le taux annuel, afin que les nouvelles immobilisations de ce modèle s'amortissent comme prévu."
 
 #. module: om_account_asset
 #. odoo-python
@@ -2926,21 +3207,37 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid ""
+"The depreciation expense account must differ from the asset and accumulated "
+"depreciation accounts."
+msgstr "Le compte de dotation aux amortissements doit être différent du compte d'immobilisation et du compte d'amortissements cumulés."
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
 "The depreciation expense account of the asset category \"%(category)s\" must"
 " differ from its asset account and its accumulated depreciation account: "
 "booked on the same account, the depreciation would cancel itself and never "
 "reach the profit and loss."
-msgstr ""
-"Le compte de dotation aux amortissements de la catégorie d'immobilisation "
-"\"%(category)s\" doit être différent de son compte d'immobilisation et de "
-"son compte d'amortissements cumulés : comptabilisé sur le même compte, "
-"l'amortissement s'annulerait et n'atteindrait jamais le compte de résultat."
+msgstr "Le compte de dotation aux amortissements du modèle d'amortissement \"%(category)s\" doit être différent de son compte d'immobilisation et de son compte d'amortissements cumulés : comptabilisé sur le même compte, l'amortissement s'annulerait et n'atteindrait jamais le compte de résultat."
 
 #. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "The depreciation rate of \"%s\" must be greater than 0."
 msgstr "Le taux d'amortissement de \"%s\" doit être supérieur à 0."
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid "The depreciation start date cannot precede the acquisition date."
+msgstr "La date de début d'amortissement ne peut pas précéder la date d'acquisition."
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid "The ending date cannot precede the depreciation start date."
+msgstr "La date de fin ne peut pas précéder la date de début d'amortissement."
 
 #. module: om_account_asset
 #. odoo-python
@@ -2966,9 +3263,7 @@ msgstr ""
 msgid ""
 "The entry %(entry)s records the partial disposal of \"%(asset)s\": cancel "
 "the asset to remove it."
-msgstr ""
-"L'écriture %(entry)s enregistre la mise au rebut partielle de \"%(asset)s\" "
-": annulez l'immobilisation pour la supprimer."
+msgstr "L'écriture %(entry)s enregistre la sortie partielle de \"%(asset)s\" : annulez l'immobilisation pour la supprimer."
 
 #. module: om_account_asset
 #. odoo-python
@@ -2977,6 +3272,29 @@ msgid "The entry %s does not have the two journal items of a depreciation."
 msgstr ""
 "L'écriture %s ne comporte pas les deux écritures comptables d'un "
 "amortissement."
+
+#. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__acquisition_move_id
+msgid ""
+"The entry bringing an asset entered by hand into the books, created on "
+"request."
+msgstr ""
+"L'écriture qui porte une immobilisation saisie à la main dans les comptes, "
+"créée sur demande."
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
+"The first depreciation entry cannot precede the depreciation start date."
+msgstr "La date de la première écriture d'amortissement ne peut pas précéder la date de début d'amortissement."
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
+"The journal cannot be changed after an acquisition entry has been created."
+msgstr "Le journal ne peut plus être modifié après la création d'une écriture d'acquisition."
 
 #. module: om_account_asset
 #. odoo-python
@@ -3006,9 +3324,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_account_asset/wizard/asset_modify.py:0
 msgid "The new depreciable and salvage values must be positive."
-msgstr ""
-"Les nouvelles valeurs amortissable et de récupération doivent être "
-"positives."
+msgstr "Les nouvelles valeurs amortissable et non amortissable doivent être positives."
 
 #. module: om_account_asset
 #. odoo-python
@@ -3020,9 +3336,7 @@ msgstr "La nouvelle durée de \"%s\" se termine avant la date de la modification
 #. odoo-python
 #: code:addons/om_account_asset/wizard/asset_modify.py:0
 msgid "The new salvage value of \"%s\" is higher than its value in the books."
-msgstr ""
-"La nouvelle valeur de récupération de \"%s\" est supérieure à sa valeur dans"
-" les livres."
+msgstr "La nouvelle valeur non amortissable de \"%s\" est supérieure à sa valeur dans les livres."
 
 #. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__method_number
@@ -3037,9 +3351,7 @@ msgstr ""
 msgid ""
 "The number of depreciations or the period length of your asset category "
 "cannot be 0."
-msgstr ""
-"Le nombre d’amortissements ou la durée de votre catégorie d’actifs ne peut "
-"pas être égal à 0."
+msgstr "Le nombre de dotations ou la durée des périodes de votre modèle d'amortissement ne peut pas être égal à zéro."
 
 #. module: om_account_asset
 #. odoo-python
@@ -3050,6 +3362,12 @@ msgid ""
 msgstr ""
 "La date d'opération %(date)s sur \"%(asset)s\" est antérieure ou égale à la "
 "date de verrouillage %(lock_date)s."
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid "The period length of \"%s\" must be at least one month."
+msgstr "La durée de la période de « %s » doit être d’au moins un mois."
 
 #. module: om_account_asset
 #. odoo-python
@@ -3092,11 +3410,20 @@ msgstr ""
 "modifications."
 
 #. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
+msgid ""
+"The sale price and the book value of a sold or disposed asset on accounts of"
+" their own, instead of their difference as a gain or a loss."
+msgstr ""
+"Le prix de vente et la valeur nette comptable d'une immobilisation vendue ou"
+" mise au rebut sur des comptes propres, au lieu de leur différence en plus-"
+"value ou moins-value."
+
+#. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "The salvage value of \"%s\" must be between 0 and 100%%."
-msgstr ""
-"La valeur de récupération de « %s » doit être comprise entre 0 et 100%%."
+msgstr "La valeur non amortissable de « %s » doit être comprise entre 0 et 100%%."
 
 #. module: om_account_asset
 #. odoo-python
@@ -3113,13 +3440,19 @@ msgid "The start date must be before the end date."
 msgstr "La date de début doit être antérieure à la date de fin."
 
 #. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
+msgid ""
+"The unposted depreciation entries of this asset will be deleted. Continue?"
+msgstr "Les écritures d'amortissement non comptabilisées de cette immobilisation seront supprimées. Souhaitez-vous continuer ?"
+
+#. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_standard_categories_form
 msgid ""
 "The usual asset categories, with a linear depreciation over their usual life, Land without\n"
 "                    depreciation. Check the accounts once; change any category afterwards as you need."
 msgstr ""
-"Les catégories d'immobilisations usuelles, avec un amortissement linéaire sur leur durée usuelle, Terrains sans\n"
-"                    amortissement. Vérifiez les comptes une fois ; modifiez ensuite chaque catégorie selon vos besoins."
+"Les modèles d'amortissement usuels, avec un amortissement linéaire sur leur durée usuelle, Terrains sans\n"
+"                    amortissement. Vérifiez les comptes une fois ; modifiez ensuite chaque modèle selon vos besoins."
 
 #. module: om_account_asset
 #. odoo-python
@@ -3145,7 +3478,7 @@ msgid ""
 "  * Based on last day of purchase period: The depreciation dates will be based on the last day of the purchase month or the purchase year (depending on the periodicity of the depreciations).\n"
 "  * Based on purchase date: The depreciation dates will be based on the purchase date.\n"
 msgstr ""
-"La façon de calculer la date de la première dépréciation.\n"
+"La façon de calculer la date de la première dotation.\n"
 "  * Selon le dernier jour de la période d’achat : Les dates d’amortissement seront basées sur le dernier jour du mois d’achat ou de l’année d’achat (selon la périodicité des amortissements).\n"
 "  * Selon la date d’achat : Les dates d’amortissement seront basées sur la date d’achat.\n"
 
@@ -3153,18 +3486,26 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
 msgid "These categories exist already."
-msgstr "Ces catégories existent déjà."
+msgstr "Ces modèles existent déjà."
+
+#. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_invoice_asset_category
+msgid ""
+"This entry is linked to assets. Draft assets will be deleted. Running or "
+"paused assets will be cancelled. Related journal entries will be deleted or "
+"reversed. Continue?"
+msgstr "Cette pièce comptable est liée à des immobilisations. Les immobilisations en brouillon seront supprimées, celles en cours ou suspendues seront annulées. Leurs écritures associées seront supprimées ou extournées. Souhaitez-vous continuer ?"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__method_time
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__method_time
 msgid "Time Method"
-msgstr "Méthode du temps"
+msgstr "Mode de calcul de la durée"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 msgid "Time Method Based On"
-msgstr "Méthode de temps basée sur"
+msgstr "Durée basée sur"
 
 #. module: om_account_asset
 #. odoo-python
@@ -3194,6 +3535,15 @@ msgid "Unposted Amount"
 msgstr "Montant non validé"
 
 #. module: om_account_asset
+#. odoo-javascript
+#: code:addons/om_account_asset/static/src/js/asset_delete_confirmation.js:0
+msgid ""
+"Unposted depreciation entries will also be deleted. Deleting an asset linked"
+" to a posted invoice may create a discrepancy between the accounting records"
+" and the asset register. Continue?"
+msgstr "Les écritures d'amortissement non comptabilisées seront également supprimées. Si une immobilisation est liée à une facture comptabilisée, sa suppression peut créer un écart entre la comptabilité et le registre des immobilisations. Souhaitez-vous continuer ?"
+
+#. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__increase_value
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_move__asset_entry_type__value_increase
 msgid "Value Increase"
@@ -3203,6 +3553,11 @@ msgstr "Augmentation de valeur"
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_modify__increase_counterpart_account_id
 msgid "Value Increase Counterpart"
 msgstr "Contrepartie de l'augmentation de valeur"
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__value_increase_move_ids
+msgid "Value Increase Entries"
+msgstr "Écritures d'augmentation de valeur"
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__increase_move_id
@@ -3285,11 +3640,7 @@ msgstr "Facture fournisseur annulée."
 msgid ""
 "Vendor bill lines booked on the asset account of this category get this "
 "category, so that their assets are created when the bill is posted."
-msgstr ""
-"Les lignes de factures fournisseurs comptabilisées sur le compte "
-"d'immobilisation de cette catégorie reçoivent cette catégorie, afin que "
-"leurs immobilisations soient créées lors de la comptabilisation de la "
-"facture."
+msgstr "Les lignes de factures fournisseurs comptabilisées sur le compte d'immobilisation de ce modèle reçoivent ce modèle, afin que leurs immobilisations soient créées lors de la comptabilisation de la facture."
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_form_asset
@@ -3297,7 +3648,7 @@ msgid ""
 "Vendor bill lines booked on this account create assets of this category when the\n"
 "                                bill is posted, as set here. The Assets button of the bill opens them."
 msgstr ""
-"Les lignes de factures fournisseurs imputées sur ce compte créent des immobilisations de cette catégorie quand la\n"
+"Les lignes de factures fournisseurs imputées sur ce compte créent des immobilisations de ce modèle quand la\n"
 "                                facture est comptabilisée, comme paramétré ici. Le bouton Immobilisations de la facture les ouvre."
 
 #. module: om_account_asset
@@ -3371,10 +3722,7 @@ msgstr "Année"
 msgid ""
 "Yearly rate of the degressive method: 0.3 depreciates 30% of the value left "
 "at the start of each year, spread over the periods of the year."
-msgstr ""
-"Taux annuel de la méthode dégressive : 0,3 amortit, au début de chaque "
-"année, la valeur restante à hauteur de 30 %, le montant étant réparti sur "
-"les périodes de l'année."
+msgstr "Taux annuel de la méthode dégressive : 0,3 amortit 30 % de la valeur restante au début de chaque année, répartis sur les périodes de l'année."
 
 #. module: om_account_asset
 #. odoo-python
@@ -3399,12 +3747,6 @@ msgid ""
 msgstr ""
 "Vous ne pouvez pas remettre en brouillon une écriture dont les "
 "immobilisations sont clôturées, vendues ou mises au rebut : %s"
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
-msgid "computers"
-msgstr "computers"
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
@@ -3432,30 +3774,6 @@ msgid "entry of the asset"
 msgstr "écriture de l'immobilisation"
 
 #. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
-msgid "furniture"
-msgstr "furniture"
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/models/account_asset.py:0
-msgid "id"
-msgstr "id"
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
-msgid "land"
-msgstr "land"
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
-msgid "machinery"
-msgstr "machinery"
-
-#. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_modify_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
@@ -3467,253 +3785,3 @@ msgstr "mois"
 #: code:addons/om_account_asset/wizard/asset_depreciation_schedule.py:0
 msgid "until %s"
 msgstr "jusqu'au %s"
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
-msgid "vehicles"
-msgstr "vehicles"
-
-#. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__asset_disposal_cost_account_id
-#: model:ir.model.fields,field_description:om_account_asset.field_res_company__asset_disposal_cost_account_id
-#: model:ir.model.fields,field_description:om_account_asset.field_res_config_settings__asset_disposal_cost_account_id
-msgid "Asset Disposal Cost Account"
-msgstr "Compte de coût des cessions d'immobilisations"
-
-#. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__asset_disposal_proceeds_account_id
-#: model:ir.model.fields,field_description:om_account_asset.field_res_company__asset_disposal_proceeds_account_id
-#: model:ir.model.fields,field_description:om_account_asset.field_res_config_settings__asset_disposal_proceeds_account_id
-msgid "Asset Disposal Proceeds Account"
-msgstr "Compte de produits des cessions d'immobilisations"
-
-#. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__asset_disposal_gross
-#: model:ir.model.fields,field_description:om_account_asset.field_res_company__asset_disposal_gross
-#: model:ir.model.fields,field_description:om_account_asset.field_res_config_settings__asset_disposal_gross
-msgid "Book Asset Disposals Gross"
-msgstr "Comptabiliser les cessions d'immobilisations en brut"
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
-msgid "Book asset disposals gross"
-msgstr "Comptabiliser les cessions d'immobilisations en brut"
-
-#. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_asset_sell__asset_disposal_gross
-#: model:ir.model.fields,help:om_account_asset.field_res_company__asset_disposal_gross
-#: model:ir.model.fields,help:om_account_asset.field_res_config_settings__asset_disposal_gross
-msgid ""
-"Book the sale price of a sold asset and the book value of a sold or disposed"
-" asset apart, on the disposal proceeds and the disposal cost accounts, "
-"instead of their difference as a gain or a loss."
-msgstr ""
-"Comptabiliser séparément le prix de vente d'une immobilisation vendue et la "
-"valeur nette comptable d'une immobilisation vendue ou mise au rebut, sur les"
-" comptes de produits et de coût des cessions, au lieu de leur différence en "
-"plus-value ou moins-value."
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
-msgid "Proceeds"
-msgstr "Produits"
-
-#. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_asset_sell__asset_disposal_cost_account_id
-#: model:ir.model.fields,help:om_account_asset.field_res_company__asset_disposal_cost_account_id
-#: model:ir.model.fields,help:om_account_asset.field_res_config_settings__asset_disposal_cost_account_id
-msgid ""
-"Receives the book value of a sold or disposed asset, when the disposals are "
-"booked gross."
-msgstr ""
-"Reçoit la valeur nette comptable d'une immobilisation vendue ou mise au "
-"rebut, quand les cessions sont comptabilisées en brut."
-
-#. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_asset_sell__asset_disposal_proceeds_account_id
-#: model:ir.model.fields,help:om_account_asset.field_res_company__asset_disposal_proceeds_account_id
-#: model:ir.model.fields,help:om_account_asset.field_res_config_settings__asset_disposal_proceeds_account_id
-msgid ""
-"Receives the sale price of a sold asset, when the disposals are booked "
-"gross."
-msgstr ""
-"Reçoit le prix de vente d'une immobilisation vendue, quand les cessions sont"
-" comptabilisées en brut."
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/models/account_asset.py:0
-msgid ""
-"Set the disposal proceeds and cost accounts for assets in the Accounting "
-"settings."
-msgstr ""
-"Définissez les comptes de produits et de coût des cessions d'immobilisations"
-" dans les paramètres de la comptabilité."
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
-msgid ""
-"The sale price and the book value of a sold or disposed asset on accounts of"
-" their own, instead of their difference as a gain or a loss."
-msgstr ""
-"Le prix de vente et la valeur nette comptable d'une immobilisation vendue ou"
-" mise au rebut sur des comptes propres, au lieu de leur différence en plus-"
-"value ou moins-value."
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/models/account_asset.py:0
-msgid ""
-"\"%s\" already has its entry in the books: from its bill, its journal items "
-"or an acquisition entry."
-msgstr ""
-"\"%s\" a déjà son écriture dans les comptes : par sa facture, ses écritures "
-"comptables ou une écriture d'acquisition."
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/models/account_asset.py:0
-msgid "%s: acquisition"
-msgstr "%s : acquisition"
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.asset_acquisition_form
-msgid ""
-"A draft entry puts the gross value of the asset on its asset account, against the counterpart\n"
-"                    account. The depreciation entries stay those of the depreciation board; an opening\n"
-"                    depreciation keeps no entry."
-msgstr ""
-"Une écriture en brouillon porte la valeur brute de l'immobilisation sur son "
-"compte d'immobilisation, en contrepartie du compte choisi. Les écritures "
-"d'amortissement restent celles du tableau d'amortissement ; un amortissement"
-" d'ouverture reste sans écriture."
-
-#. module: om_account_asset
-#: model:ir.actions.act_window,name:om_account_asset.action_asset_acquisition
-#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__acquisition_move_id
-#: model_terms:ir.ui.view,arch_db:om_account_asset.asset_acquisition_form
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
-msgid "Acquisition Entry"
-msgstr "Écriture d'acquisition"
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/models/account_asset.py:0
-msgid "Acquisition entry created: %s"
-msgstr "Écriture d'acquisition créée : %s"
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
-msgid ""
-"An asset entered by hand: create the entry bringing its gross value into the"
-" books."
-msgstr ""
-"Une immobilisation saisie à la main : créer l'écriture qui porte sa valeur "
-"brute dans les comptes."
-
-#. module: om_account_asset
-#: model:ir.model,name:om_account_asset.model_asset_acquisition
-msgid "Asset Acquisition Entry"
-msgstr "Écriture d'acquisition d'immobilisation"
-
-#. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__can_create_acquisition
-msgid "Can Create Acquisition"
-msgstr "Peut créer l'acquisition"
-
-#. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__counterpart_account_id
-msgid "Counterpart Account"
-msgstr "Compte de contrepartie"
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.asset_acquisition_form
-msgid "Create the Entry"
-msgstr "Créer l'écriture"
-
-#. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_asset_acquisition__counterpart_account_id
-msgid ""
-"The account the gross value of the asset comes from: the supplier, a capital"
-" contribution, a suspense account..."
-msgstr ""
-"Le compte d'où vient la valeur brute de l'immobilisation : le fournisseur, "
-"un apport en capital, un compte d'attente..."
-
-#. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__acquisition_move_id
-msgid ""
-"The entry bringing an asset entered by hand into the books, created on "
-"request."
-msgstr ""
-"L'écriture qui porte une immobilisation saisie à la main dans les comptes, "
-"créée sur demande."
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_invoice_asset_category
-msgid "This entry is linked to assets. Draft assets will be deleted. Running or paused assets will be cancelled. Related journal entries will be deleted or reversed. Continue?"
-msgstr "Cette pièce comptable est liée à des immobilisations. Les immobilisations en brouillon seront supprimées, celles en cours ou suspendues seront annulées. Leurs écritures associées seront supprimées ou extournées. Souhaitez-vous continuer ?"
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
-msgid "Journal entries related to this asset and to its value increases will be deleted or reversed. If the asset is linked to a posted invoice, cancelling it may create a discrepancy between the accounting records and the asset register. Continue?"
-msgstr "Les écritures comptables liées à cette immobilisation et à ses augmentations de valeur seront supprimées ou extournées. Si l'immobilisation est liée à une facture comptabilisée, son annulation peut créer un écart entre la comptabilité et le registre des immobilisations. Souhaitez-vous continuer ?"
-
-#. module: om_account_asset
-#. odoo-javascript
-#: code:addons/om_account_asset/static/src/js/asset_delete_confirmation.js:0
-msgid "Unposted depreciation entries will also be deleted. Deleting an asset linked to a posted invoice may create a discrepancy between the accounting records and the asset register. Continue?"
-msgstr "Les écritures d'amortissement non comptabilisées seront également supprimées. Si une immobilisation est liée à une facture comptabilisée, sa suppression peut créer un écart entre la comptabilité et le registre des immobilisations. Souhaitez-vous continuer ?"
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
-msgid "The unposted depreciation entries of this asset will be deleted. Continue?"
-msgstr "Les écritures d'amortissement non comptabilisées de cette immobilisation seront supprimées. Souhaitez-vous continuer ?"
-
-#. module: om_account_asset
-#. odoo-javascript
-#: code:addons/om_account_asset/static/src/js/asset_delete_confirmation.js:0
-msgid "Delete Assets"
-msgstr "Suppression d'immobilisations"
-
-#. module: om_account_asset
-#: code:addons/om_account_asset/models/account_asset.py:0
-#, python-format
-msgid "Depreciation accounts are required for depreciable asset categories."
-msgstr "Les comptes d'amortissement sont obligatoires pour les catégories d'immobilisations amortissables."
-
-#. module: om_account_asset
-#: code:addons/om_account_asset/models/account_asset.py:0
-#, python-format
-msgid "Depreciation accounts cannot be removed from a category used by depreciable assets."
-msgstr "Les comptes d'amortissement ne peuvent pas être supprimés d'une catégorie utilisée par des immobilisations amortissables."
-
-#. module: om_account_asset
-#: code:addons/om_account_asset/models/account_asset.py:0
-#, python-format
-msgid "Depreciation accounts are required for depreciable assets."
-msgstr "Les comptes d'amortissement sont obligatoires pour les immobilisations amortissables."
-
-#. module: om_account_asset
-#: code:addons/om_account_asset/models/account_asset.py:0
-#, python-format
-msgid "An accumulated depreciation account is required for assets with depreciation before import."
-msgstr "Un compte d'amortissement cumulé est obligatoire pour les immobilisations comportant des amortissements antérieurs à l'importation."
-
-#. module: om_account_asset
-#: code:addons/om_account_asset/models/account_asset.py:0
-#, python-format
-msgid "The accumulated depreciation account cannot be removed from a category used by assets already depreciated or written down."
-msgstr "Le compte d'amortissement cumulé ne peut pas être supprimé d'une catégorie utilisée par des immobilisations déjà amorties ou dépréciées."
-
-#. module: om_account_asset
-#: code:addons/om_account_asset/wizard/asset_modify.py:0
-#, python-format
-msgid "Set the depreciation accounts on the category \"%s\" to write down the value of its assets."
-msgstr "Définissez les comptes d'amortissement sur la catégorie \"%s\" pour déprécier la valeur de ses immobilisations."
-
-#. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_asset_modify__asset_method
-msgid "Asset Method"
-msgstr "Méthode de l'immobilisation"
