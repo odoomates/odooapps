@@ -46,6 +46,8 @@
                     <field name="invoice_id" invisible="1"/>
                     <field name="disposal_move_id" invisible="1"/>
                     <field name="can_create_acquisition" invisible="1"/>
+                    <field name="acquisition_move_id" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
                     <field name="currency_id" invisible="1"/>
                     <div class="oe_button_box" name="button_box">
                         <button class="oe_stat_button" name="open_invoice" type="object" icon="article"
@@ -82,10 +84,12 @@
                                     <field name="value" string="Asset Value" widget="monetary" readonly="state != 'draft'"/>
                                     <field name="increase_value" widget="monetary" invisible="increase_value == 0"/>
                                     <field name="date" readonly="state != 'draft'"/>
-                                    <field name="category_id" string="Asset Category"
+                                    <field name="category_id" string="Asset Model"
                                            domain="[('type', '=', 'purchase')]" context="{'default_type': 'purchase'}"
                                            readonly="state != 'draft'"/>
-                                    <field name="account_asset_id" string="Fixed Asset Account"/>
+                                    <field name="account_asset_id" string="Fixed Asset Account"
+                                           readonly="state != 'draft' or not can_create_acquisition"
+                                           domain="[('company_ids', 'in', company_id)]"/>
                                     <field name="code" readonly="state != 'draft'"/>
                                     <field name="group_id" options="{'no_quick_create': True}"/>
                                 </group>
@@ -124,9 +128,12 @@
                                     <div invisible="method == 'none'">
                                         <field name="method_period" class="oe_inline" readonly="state != 'draft'"/> months
                                     </div>
-                                    <field name="prorata" readonly="state != 'draft'" invisible="method == 'none'"/>
-                                    <field name="prorata_computation_type" readonly="state != 'draft'"
-                                           invisible="method == 'none'"/>
+                                    <field name="prorata" invisible="1"/>
+                                    <field name="prorata_computation_type" invisible="1"/>
+                                    <field name="prorata_mode" readonly="state != 'draft'" invisible="method == 'none'"/>
+                                    <field name="depreciation_start_date" readonly="state != 'draft'"
+                                           placeholder="Acquisition Date"
+                                           invisible="method == 'none' or prorata_mode == 'no_prorata'"/>
                                     <field name="date_first_depreciation" string="First Depreciation" readonly="state != 'draft'" invisible="method == 'none'"/>
                                     <field name="first_depreciation_manual_date" readonly="state != 'draft'"
                                            invisible="date_first_depreciation != 'manual' or method == 'none'"
@@ -136,10 +143,12 @@
                                     <field name="company_id" options="{'no_create': True}" readonly="state != 'draft'"
                                            groups="base.group_multi_company"/>
                                     <field name="currency_id" readonly="state != 'draft'" groups="base.group_multi_currency"/>
-                                    <field name="account_depreciation_id" string="Depreciation Account"
-                                           invisible="method == 'none' and not opening_depreciation"/>
-                                    <field name="account_depreciation_expense_id" string="Expense Account" invisible="method == 'none'"/>
-                                    <field name="journal_id"/>
+                                    <field name="account_depreciation_id" string="Depreciation Account" readonly="state != 'draft'"
+                                           invisible="method == 'none' and not opening_depreciation"
+                                           domain="[('company_ids', 'in', company_id)]"/>
+                                    <field name="account_depreciation_expense_id" string="Expense Account" readonly="state != 'draft'"
+                                           invisible="method == 'none'" domain="[('company_ids', 'in', company_id)]"/>
+                                    <field name="journal_id" readonly="state != 'draft' or (acquisition_move_id and not can_create_acquisition)" domain="[('company_id', '=', company_id)]"/>
                                     <field name="account_analytic_id" groups="analytic.group_analytic_accounting"/>
                                     <field name="analytic_distribution" widget="analytic_distribution"
                                            groups="analytic.group_analytic_accounting"/>
@@ -237,7 +246,7 @@
             <list string="Assets" js_class="om_asset_list" decoration-info="(state == 'draft')" decoration-warning="(state == 'paused')"
                   decoration-muted="(state in ('close', 'cancelled'))">
                 <field name="name"/>
-                <field name="category_id" string="Asset Category"/>
+                <field name="category_id" string="Asset Model"/>
                 <field name="group_id" optional="hide"/>
                 <field name="date"/>
                 <field name="partner_id" string="Vendor"/>
@@ -268,7 +277,7 @@
                 <filter string="Sold or Disposed" name="disposed" domain="[('disposal_date','!=', False)]"/>
                 <filter string="Cancelled" name="cancelled" domain="[('state','=', 'cancelled')]"
                         help="Assets in cancelled state"/>
-                <field name="category_id" string="Asset Category"/>
+                <field name="category_id" string="Asset Model"/>
                 <field name="group_id"/>
                 <field name="partner_id" filter_domain="[('partner_id','child_of',self)]"/>
                 <filter string="Without Depreciation" name="no_depreciation" domain="[('method', '=', 'none')]"/>
@@ -276,7 +285,7 @@
                 <group>
                     <filter string="Asset Group" name="by_group" domain="[]" context="{'group_by': 'group_id'}"/>
                     <filter string="Date" name="month" domain="[]" context="{'group_by':'date'}"/>
-                    <filter string="Asset Category" name="category" domain="[]" context="{'group_by':'category_id'}"/>
+                    <filter string="Asset Model" name="category" domain="[]" context="{'group_by':'category_id'}"/>
                 </group>
             </search>
         </field>

@@ -13,7 +13,7 @@ class AssetAcquisition(models.TransientModel):
         domain="[('id', '!=', asset_account_id)]",
         help="The account the gross value of the asset comes from: the supplier, a capital contribution, a "
              "suspense account...")
-    asset_account_id = fields.Many2one(related='asset_id.category_id.account_asset_id')
+    asset_account_id = fields.Many2one(related='asset_id.account_asset_id')
 
     @api.model
     def default_get(self, fields):

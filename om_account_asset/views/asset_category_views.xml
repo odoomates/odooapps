@@ -5,7 +5,7 @@
         <field name="name">account.asset.category.form</field>
         <field name="model">account.asset.category</field>
         <field name="arch" type="xml">
-            <form string="Asset category">
+            <form string="Asset Model">
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button class="oe_stat_button" name="action_view_assets" type="object" icon="inventory_2"
@@ -17,7 +17,7 @@
                         </button>
                     </div>
                     <div class="oe_title">
-                        <label for="name" string="Asset Type"
+                        <label for="name" string="Asset Model"
                                 invisible="type != 'purchase'"/>
                         <label for="name" string="Deferred Revenue Type"
                                invisible="type == 'purchase'"/>
@@ -98,8 +98,9 @@
                             <field name="method_progress_factor"
                                    invisible="method in ('linear', 'none')" required="method not in ('linear', 'none')"/>
                             <field name="degressive_year" invisible="method not in ('degressive', 'degressive_then_linear')"/>
-                            <field name="prorata" invisible="method_time == 'end' or method == 'none'"/>
-                            <field name="prorata_computation_type" invisible="method == 'none'"/>
+                            <field name="prorata" invisible="1"/>
+                            <field name="prorata_computation_type" invisible="1"/>
+                            <field name="prorata_mode" invisible="method == 'none'"/>
                             <field name="salvage_value_pct" invisible="method == 'none'"/>
                         </group>
                     </group>
@@ -145,7 +146,7 @@
         <field name="name">account.asset.category.list</field>
         <field name="model">account.asset.category</field>
         <field name="arch" type="xml">
-            <list string="Asset category">
+            <list string="Asset Model">
                 <field name="name"/>
                 <field name="journal_id"/>
                 <field name="method"/>
@@ -158,7 +159,7 @@
         <field name="name">account.asset.category.search</field>
         <field name="model">account.asset.category</field>
         <field name="arch" type="xml">
-            <search string="Search Asset Category">
+            <search string="Search Asset Models">
                 <filter string="Sales" name="sales" domain="[('type','=', 'sale')]" help="Deferred Revenues"/>
                 <filter string="Purchase" name="purchase" domain="[('type','=', 'purchase')]" help="Assets"/>
                 <field name="name" string="Category"/>
@@ -171,7 +172,7 @@
     </record>
 
     <record id="action_account_asset_asset_list_normal_purchase" model="ir.actions.act_window">
-        <field name="name">Asset Category</field>
+        <field name="name">Asset Models</field>
         <field name="res_model">account.asset.category</field>
         <field name="domain">[('type', '=', 'purchase')]</field>
         <field name="view_mode">list,kanban,form</field>
@@ -181,13 +182,13 @@
                 Create an asset category
             </p>
             <p>
-                An asset category sets how the assets are depreciated: the accounts, the journal, the method and the number of depreciations. The vendor bill lines with a category create their assets.
+                An asset model sets how the assets are depreciated: the accounts, the journal, the method and the number of depreciations. The vendor bill lines with a model create their assets.
             </p>
         </field>
     </record>
 
     <menuitem id="menu_action_account_asset_asset_list_normal_purchase"
-              name="Asset Categories"
+              name="Asset Models"
               parent="account.account_account_menu"
               action="action_account_asset_asset_list_normal_purchase"
               sequence="110"/>

@@ -25,6 +25,16 @@ PRORATA_COMPUTATION_HELP = (
     "  * Based on Days per Period: every day counts the same, so a period of 31 days depreciates more than one "
     "of 28 days."
 )
+PRORATA_MODES = [
+    ('no_prorata', 'No Prorata'),
+    *PRORATA_COMPUTATION_TYPES,
+]
+PRORATA_MODE_HELP = (
+    "Choose whether the first period is prorated and how the periods are weighted. "
+    "Without prorata, depreciation starts at the beginning of the first period. "
+    "With prorata, it starts on the depreciation start date. Constant periods weigh "
+    "months equally; the daily computation weighs calendar days. Existing assets without prorata keep their weighting."
+)
 DEGRESSIVE_METHODS = ('degressive', 'degressive_then_linear')
 DEGRESSIVE_YEARS = [
     ('fiscal', 'Fiscal Year'),
@@ -62,7 +72,9 @@ BOARD_FIELDS = {
     'value', 'salvage_value', 'opening_depreciation', 'date', 'method', 'method_number',
     'method_period', 'method_end', 'method_rate', 'method_progress_factor', 'method_time', 'prorata',
     'date_first_depreciation', 'first_depreciation_manual_date', 'category_id', 'currency_id',
-    'prorata_computation_type', 'degressive_year',
+    'prorata_computation_type', 'degressive_year', 'depreciation_start_date',
+    'account_depreciation_id', 'account_depreciation_expense_id', 'journal_id',
+    'depreciation_account_override_id', 'expense_account_override_id', 'journal_override_id',
 }
 # a partial disposal removes a share of the depreciation from the board
 BOARD_ENTRY_TYPES = ('depreciation', 'revaluation', 'partial_disposal')
@@ -104,7 +116,7 @@ def _add_month_fraction(start, months):
 
 class AccountAssetCategory(models.Model):
     _name = 'account.asset.category'
-    _description = 'Asset category'
+    _description = 'Asset Model'
     _inherit = ['mail.thread', 'mail.activity.mixin', 'analytic.mixin']
 
     exclude_types = ['asset_receivable', 'asset_cash', 'liability_payable',
@@ -216,12 +228,32 @@ class AccountAssetCategory(models.Model):
     prorata_computation_type = fields.Selection(
         PRORATA_COMPUTATION_TYPES, string='Computation', required=True, default='constant_periods',
         help=PRORATA_COMPUTATION_HELP, tracking=True)
+    prorata_mode = fields.Selection(
+        PRORATA_MODES, string='Prorata Calculation',
+        compute='_compute_prorata_mode', inverse='_inverse_prorata_mode',
+        help=PRORATA_MODE_HELP)
     asset_properties_definition = fields.PropertiesDefinition(string='Asset Properties')
     salvage_value_pct = fields.Float(
         string='Salvage Value (%)', tracking=True,
         help='Share of the gross value of a new asset of this category that is not depreciated.')
 
     asset_count = fields.Integer(compute='_compute_asset_count', string='# Assets')
+
+    @api.depends('prorata', 'prorata_computation_type')
+    def _compute_prorata_mode(self):
+        for record in self:
+            record.prorata_mode = record.prorata_computation_type if record.prorata else 'no_prorata'
+
+    def _inverse_prorata_mode(self):
+        for record in self:
+            mode = record.prorata_mode
+            # A legacy asset without prorata can still use daily weighting.
+            if not mode or (mode == 'no_prorata' and not record.prorata):
+                continue
+            record.write({
+                'prorata': mode != 'no_prorata',
+                'prorata_computation_type': mode if mode != 'no_prorata' else 'constant_periods',
+            })
 
     @api.constrains('salvage_value_pct')
     def _check_salvage_value_pct(self):
@@ -339,7 +371,9 @@ class AccountAssetAsset(models.Model):
     _description = 'Asset/Revenue Recognition'
     _inherit = ['mail.thread', 'mail.activity.mixin', 'analytic.mixin']
 
-    @api.constrains('method', 'category_id', 'opening_depreciation')
+    @api.constrains('method', 'category_id', 'opening_depreciation',
+                    'account_asset_id', 'account_depreciation_id', 'account_depreciation_expense_id',
+                    'asset_account_override_id', 'depreciation_account_override_id', 'expense_account_override_id')
     def _check_asset_depreciation_accounts(self):
         for asset in self:
             if asset.method != 'none' and (
@@ -349,6 +383,19 @@ class AccountAssetAsset(models.Model):
             if asset.opening_depreciation and not asset.account_depreciation_id:
                 raise ValidationError(self.env._(
                     'An accumulated depreciation account is required for assets with depreciation before import.'))
+            if (asset.type == 'purchase' and asset.method != 'none'
+                    and asset.account_depreciation_expense_id in (
+                        asset.account_asset_id | asset.account_depreciation_id)):
+                raise ValidationError(self.env._(
+                    'The depreciation expense account must differ from the asset and accumulated depreciation accounts.'))
+
+    @api.constrains('company_id', 'asset_account_override_id', 'depreciation_account_override_id',
+                    'expense_account_override_id', 'journal_override_id')
+    def _check_asset_account_override_company(self):
+        self._check_company([
+            'asset_account_override_id', 'depreciation_account_override_id',
+            'expense_account_override_id', 'journal_override_id'])
+
 
     entry_count = fields.Integer(compute='_entry_count', string='# Asset Entries')
     name = fields.Char(string='Asset Name', required=True, tracking=True)
@@ -363,11 +410,15 @@ class AccountAssetAsset(models.Model):
         default=lambda self: self.env.company)
     note = fields.Text()
     category_id = fields.Many2one(
-        'account.asset.category', string='Category',
+        'account.asset.category', string='Asset Model',
         required=True, change_default=True,
         tracking=True
     )
-    date = fields.Date(string='Date', required=True, default=fields.Date.context_today, tracking=True)
+    date = fields.Date(string='Acquisition Date', required=True, default=fields.Date.context_today, tracking=True)
+    depreciation_start_date = fields.Date(
+        string='Depreciation Start Date', tracking=True,
+        help="Start of depreciation when prorata is enabled. Leave empty to use the acquisition date. "
+             "This is independent of the date of the first journal entry.")
     state = fields.Selection([
         ('draft', 'Draft'),
         ('open', 'Running'),
@@ -460,6 +511,10 @@ class AccountAssetAsset(models.Model):
     prorata_computation_type = fields.Selection(
         PRORATA_COMPUTATION_TYPES, string='Computation', required=True, default='constant_periods',
         help=PRORATA_COMPUTATION_HELP, tracking=True)
+    prorata_mode = fields.Selection(
+        PRORATA_MODES, string='Prorata Calculation',
+        compute='_compute_prorata_mode', inverse='_inverse_prorata_mode',
+        help=PRORATA_MODE_HELP)
     type = fields.Selection(related="category_id.type", string='Type', required=True)
     account_analytic_id = fields.Many2one('account.analytic.account', string='Analytic Account', tracking=True)
     date_first_depreciation = fields.Selection([
@@ -500,12 +555,26 @@ class AccountAssetAsset(models.Model):
     increase_value = fields.Monetary(
         compute='_compute_gross_increase_count', string='Value Increase',
         help="Value added to the asset by its value increases.")
-    account_asset_id = fields.Many2one(related='category_id.account_asset_id', string='Fixed Asset Account')
+    asset_account_override_id = fields.Many2one(
+        'account.account', string='Asset Account Override', check_company=True, tracking=True)
+    account_asset_id = fields.Many2one(
+        'account.account', string='Fixed Asset Account', compute='_compute_account_asset_id',
+        inverse='_inverse_account_asset_id', store=True, precompute=True, check_company=True)
+    depreciation_account_override_id = fields.Many2one(
+        'account.account', string='Accumulated Depreciation Account Override', check_company=True, tracking=True)
     account_depreciation_id = fields.Many2one(
-        related='category_id.account_depreciation_id', string='Accumulated Depreciation Account')
+        'account.account', string='Accumulated Depreciation Account', compute='_compute_account_depreciation_id',
+        inverse='_inverse_account_depreciation_id', store=True, precompute=True, check_company=True)
+    expense_account_override_id = fields.Many2one(
+        'account.account', string='Depreciation Expense Account Override', check_company=True, tracking=True)
     account_depreciation_expense_id = fields.Many2one(
-        related='category_id.account_depreciation_expense_id', string='Depreciation Expense Account')
-    journal_id = fields.Many2one(related='category_id.journal_id', string='Journal')
+        'account.account', string='Depreciation Expense Account', compute='_compute_account_depreciation_expense_id',
+        inverse='_inverse_account_depreciation_expense_id', store=True, precompute=True, check_company=True)
+    journal_override_id = fields.Many2one(
+        'account.journal', string='Journal Override', check_company=True, tracking=True)
+    journal_id = fields.Many2one(
+        'account.journal', string='Journal', compute='_compute_journal_id',
+        inverse='_inverse_journal_id', store=True, precompute=True, check_company=True)
     increase_move_id = fields.Many2one(
         'account.move', string='Value Increase Entry', copy=False, readonly=True,
     )
@@ -519,6 +588,46 @@ class AccountAssetAsset(models.Model):
     )
     can_create_acquisition = fields.Boolean(compute='_compute_can_create_acquisition')
 
+    @api.depends('category_id.account_asset_id', 'asset_account_override_id')
+    def _compute_account_asset_id(self):
+        for asset in self:
+            asset.account_asset_id = asset.asset_account_override_id or asset.category_id.account_asset_id
+
+    def _inverse_account_asset_id(self):
+        for asset in self:
+            asset.asset_account_override_id = (
+                asset.account_asset_id if asset.account_asset_id != asset.category_id.account_asset_id else False)
+
+    @api.depends('category_id.account_depreciation_id', 'depreciation_account_override_id')
+    def _compute_account_depreciation_id(self):
+        for asset in self:
+            asset.account_depreciation_id = asset.depreciation_account_override_id or asset.category_id.account_depreciation_id
+
+    def _inverse_account_depreciation_id(self):
+        for asset in self:
+            asset.depreciation_account_override_id = (
+                asset.account_depreciation_id if asset.account_depreciation_id != asset.category_id.account_depreciation_id else False)
+
+    @api.depends('category_id.account_depreciation_expense_id', 'expense_account_override_id')
+    def _compute_account_depreciation_expense_id(self):
+        for asset in self:
+            asset.account_depreciation_expense_id = asset.expense_account_override_id or asset.category_id.account_depreciation_expense_id
+
+    def _inverse_account_depreciation_expense_id(self):
+        for asset in self:
+            asset.expense_account_override_id = (
+                asset.account_depreciation_expense_id if asset.account_depreciation_expense_id != asset.category_id.account_depreciation_expense_id else False)
+
+    @api.depends('category_id.journal_id', 'journal_override_id')
+    def _compute_journal_id(self):
+        for asset in self:
+            asset.journal_id = asset.journal_override_id or asset.category_id.journal_id
+
+    def _inverse_journal_id(self):
+        for asset in self:
+            asset.journal_override_id = (
+                asset.journal_id if asset.journal_id != asset.category_id.journal_id else False)
+
     def unlink(self):
         for asset in self:
             if asset.state in ['open', 'paused', 'close']:
@@ -528,6 +637,22 @@ class AccountAssetAsset(models.Model):
         self.depreciation_move_ids.with_context(om_asset_board_update=True).unlink()
         return super().unlink()
 
+    @api.depends('prorata', 'prorata_computation_type')
+    def _compute_prorata_mode(self):
+        for record in self:
+            record.prorata_mode = record.prorata_computation_type if record.prorata else 'no_prorata'
+
+    def _inverse_prorata_mode(self):
+        for record in self:
+            mode = record.prorata_mode
+            # A legacy asset without prorata can still use daily weighting.
+            if not mode or (mode == 'no_prorata' and not record.prorata):
+                continue
+            record.write({
+                'prorata': mode != 'no_prorata',
+                'prorata_computation_type': mode if mode != 'no_prorata' else 'constant_periods',
+            })
+
     # -------------------------------------------------------------------------
     # BOARD COMPUTATION
     # -------------------------------------------------------------------------
@@ -535,13 +660,14 @@ class AccountAssetAsset(models.Model):
     def _get_first_period_end(self):
         """ Date of the first depreciation of the asset. """
         self.ensure_one()
-        first_date = self.date
+        reference_date = (self.depreciation_start_date or self.date) if self.prorata else self.date
+        first_date = reference_date
         if self.date_first_depreciation == 'last_day_period':
             first_date = first_date + relativedelta(day=31)
             if self.method_period == 12:
                 first_date = first_date + relativedelta(month=int(self.company_id.fiscalyear_last_month),
                                                         day=int(self.company_id.fiscalyear_last_day))
-                if first_date < self.date:
+                if first_date < reference_date:
                     first_date = first_date + relativedelta(years=1)
         elif self.first_depreciation_manual_date:
             first_date = self.first_depreciation_manual_date
@@ -592,11 +718,11 @@ class AccountAssetAsset(models.Model):
         return months
 
     def _get_lifetime_start(self):
-        """ Day before the depreciation starts: the purchase date with prorata temporis,
+        """ Day before the depreciation starts: the depreciation start date with prorata temporis,
         the start of the first period otherwise. """
         self.ensure_one()
         if self.prorata:
-            return self.date - timedelta(days=1)
+            return (self.depreciation_start_date or self.date) - timedelta(days=1)
         first_end = self._get_first_period_end()
         return self._get_period_end(first_end, -1)
 
@@ -884,7 +1010,6 @@ class AccountAssetAsset(models.Model):
 
     def _prepare_depreciation_move_vals(self, amount, period_start, move_date, entry_type='depreciation'):
         self.ensure_one()
-        category = self.category_id
         company = self.company_id
         company_currency = company.currency_id
         balance = self.currency_id._convert(amount, company_currency, company, move_date)
@@ -898,7 +1023,7 @@ class AccountAssetAsset(models.Model):
         return {
             'ref': name,
             'date': move_date,
-            'journal_id': category.journal_id.id,
+            'journal_id': self.journal_id.id,
             'move_type': 'entry',
             'partner_id': self.partner_id.id,
             'depreciation_asset_id': self.id,
@@ -908,13 +1033,13 @@ class AccountAssetAsset(models.Model):
             'line_ids': [
                 Command.create({
                     **line_vals,
-                    'account_id': category.account_depreciation_id.id,
+                    'account_id': self.account_depreciation_id.id,
                     'balance': -balance,
                     'amount_currency': -amount,
                 }),
                 Command.create({
                     **line_vals,
-                    'account_id': category.account_depreciation_expense_id.id,
+                    'account_id': self.account_depreciation_expense_id.id,
                     'balance': balance,
                     'amount_currency': amount,
                 }),
@@ -986,20 +1111,25 @@ class AccountAssetAsset(models.Model):
             else:
                 asset._recompute_board()
             tracked_fields = ref_tracked_fields.copy()
-            if asset.method == 'linear':
-                del(tracked_fields['method_progress_factor'])
+            if asset.method == 'none':
+                for field_name in ('method_number', 'method_period', 'method_progress_factor',
+                                   'method_time', 'method_end', 'method_rate'):
+                    tracked_fields.pop(field_name, None)
+            elif asset.method == 'linear':
+                tracked_fields.pop('method_progress_factor', None)
             if asset.method_time != 'end':
-                del(tracked_fields['method_end'])
+                tracked_fields.pop('method_end', None)
             if asset.method_time != 'number':
-                del(tracked_fields['method_number'])
+                tracked_fields.pop('method_number', None)
             if asset.method_time != 'rate':
-                del(tracked_fields['method_rate'])
-            dummy, tracking_values = asset._mail_track(tracked_fields, dict.fromkeys(fields))
+                tracked_fields.pop('method_rate', None)
+            tracking_asset = asset.with_context(lang=asset.env.lang or asset.env.user.lang or 'en_US')
+            dummy, tracking_values = tracking_asset._mail_track(tracked_fields, dict.fromkeys(fields))
             asset.message_post(subject=_('Asset created'), message_type='tracking', tracking_values=tracking_values)
 
     def _check_lock_date(self, operation_date):
         for asset in self:
-            lock_date = asset.company_id._get_user_fiscal_lock_date(asset.category_id.journal_id)
+            lock_date = asset.company_id._get_user_fiscal_lock_date(asset.journal_id)
             if lock_date and operation_date <= lock_date:
                 raise UserError(_(
                     'The operation date %(date)s on "%(asset)s" is on or before the lock date %(lock_date)s.',
@@ -1101,7 +1231,13 @@ class AccountAssetAsset(models.Model):
         values = self.onchange_category_id_values(category.id)['value']
         values.pop('account_analytic_id', None)
         values.pop('analytic_distribution', None)
-        self.write({**values, 'category_id': category.id})
+        values.update({
+            'asset_account_override_id': False,
+            'depreciation_account_override_id': False,
+            'expense_account_override_id': False,
+            'journal_override_id': False,
+        })
+        self.with_context(om_asset_account_transfer=True).write({**values, 'category_id': category.id})
         transfer = self.env['account.move']
         if transfer_lines:
             transfer = self.env['account.move'].create({
@@ -1121,7 +1257,7 @@ class AccountAssetAsset(models.Model):
         })
         self._recompute_board()
         for increase in increases:
-            increase.write({
+            increase.with_context(om_asset_account_transfer=True).write({
                 **values,
                 **self._get_increase_depreciation_values(max(on_date, increase.date) - timedelta(days=1)),
                 'category_id': category.id,
@@ -1187,6 +1323,11 @@ class AccountAssetAsset(models.Model):
             'name': name,
             'code': self.code,
             'category_id': category.id,
+            'asset_account_override_id': self.asset_account_override_id.id,
+            'depreciation_account_override_id': self.depreciation_account_override_id.id,
+            'expense_account_override_id': self.expense_account_override_id.id,
+            'journal_override_id': self.journal_override_id.id,
+            'prorata_computation_type': self.prorata_computation_type,
             'value': amount,
             'salvage_value': 0.0,
             'currency_id': self.currency_id.id,
@@ -1205,14 +1346,14 @@ class AccountAssetAsset(models.Model):
         move = self.env['account.move'].create({
             'ref': name,
             'date': increase_date,
-            'journal_id': category.journal_id.id,
+            'journal_id': child.journal_id.id,
             'move_type': 'entry',
             'depreciation_asset_id': child.id,
             'asset_entry_type': 'value_increase',
             'line_ids': [
                 Command.create({
                     'name': name,
-                    'account_id': category.account_asset_id.id,
+                    'account_id': child.account_asset_id.id,
                     'balance': balance,
                     'partner_id': self.partner_id.id,
                     'analytic_distribution': self.analytic_distribution,
@@ -1251,7 +1392,6 @@ class AccountAssetAsset(models.Model):
                                        'or an acquisition entry.', self.name))
         self._check_lock_date(acquisition_date)
         company = self.company_id
-        category = self.category_id
         currency_values = {}
         balance = self.currency_id._convert(self.value, company.currency_id, company, acquisition_date)
         if self.currency_id != company.currency_id:
@@ -1260,11 +1400,11 @@ class AccountAssetAsset(models.Model):
         move = self.env['account.move'].create({
             'ref': name,
             'date': acquisition_date,
-            'journal_id': category.journal_id.id,
+            'journal_id': self.journal_id.id,
             'move_type': 'entry',
             'line_ids': [
                 Command.create({
-                    'name': name, 'account_id': category.account_asset_id.id, 'balance': balance,
+                    'name': name, 'account_id': self.account_asset_id.id, 'balance': balance,
                     'partner_id': self.partner_id.id, 'analytic_distribution': self.analytic_distribution,
                     **currency_values, **({'amount_currency': self.value} if currency_values else {}),
                 }),
@@ -1342,7 +1482,6 @@ class AccountAssetAsset(models.Model):
         """
         company = self.company_id
         currency = company.currency_id
-        category = self.category_id
 
         if disposed:
             gross_value, accumulated = self._get_disposed_company_amounts(
@@ -1362,7 +1501,7 @@ class AccountAssetAsset(models.Model):
         if not currency.is_zero(result) and not result_account:
             raise UserError(_('Set the gain and loss accounts for assets in the Accounting settings.'))
 
-        balances = [(category.account_asset_id, -gross_value), (category.account_depreciation_id, accumulated)]
+        balances = [(self.account_asset_id, -gross_value), (self.account_depreciation_id, accumulated)]
         balances += [(account, currency.round(amount)) for account, amount in sale_price_by_account.items()]
         balances.append((result_account, -result))
         return [(account, balance) for account, balance in balances
@@ -1379,10 +1518,9 @@ class AccountAssetAsset(models.Model):
                 (not currency.is_zero(book_value) and not cost_account):
             raise UserError(self.env._(
                 'Set the disposal proceeds and cost accounts for assets in the Accounting settings.'))
-        category = self.category_id
         by_account = defaultdict(float)
-        by_account[category.account_asset_id] -= gross_value
-        by_account[category.account_depreciation_id] += accumulated
+        by_account[self.account_asset_id] -= gross_value
+        by_account[self.account_depreciation_id] += accumulated
         for account, amount in sale_price_by_account.items():
             by_account[account] += amount
         by_account[proceeds_account] -= sale_price
@@ -1436,7 +1574,7 @@ class AccountAssetAsset(models.Model):
         move = self.env['account.move'].create({
             'ref': label,
             'date': disposal_date,
-            'journal_id': self.category_id.journal_id.id,
+            'journal_id': self.journal_id.id,
             'move_type': 'entry',
             'depreciation_asset_id': self.id,
             'asset_entry_type': 'partial_disposal',
@@ -1503,7 +1641,7 @@ class AccountAssetAsset(models.Model):
             disposal_move = disposal_move.create({
                 'ref': label,
                 'date': disposal_date,
-                'journal_id': self.category_id.journal_id.id,
+                'journal_id': self.journal_id.id,
                 'move_type': 'entry',
                 'depreciation_asset_id': self.id,
                 'asset_entry_type': 'sale' if sale_lines else 'disposal',
@@ -1590,7 +1728,8 @@ class AccountAssetAsset(models.Model):
     def onchange_date_first_depreciation(self):
         for record in self:
             if record.date_first_depreciation == 'manual':
-                record.first_depreciation_manual_date = record.date
+                record.first_depreciation_manual_date = (
+                    (record.depreciation_start_date or record.date) if record.prorata_mode != 'no_prorata' else record.date)
 
     @api.depends('depreciation_move_ids.state', 'disposal_move_id', 'increase_move_id', 'value_increase_move_ids.state',
                  'acquisition_move_id.state')
@@ -1599,6 +1738,19 @@ class AccountAssetAsset(models.Model):
             moves = asset.depreciation_move_ids | asset.disposal_move_id | asset.increase_move_id \
                 | asset.value_increase_move_ids | asset.acquisition_move_id
             asset.entry_count = len(moves.filtered(lambda m: m.state == 'posted'))
+
+    @api.constrains('date', 'depreciation_start_date', 'prorata', 'method',
+                    'date_first_depreciation', 'first_depreciation_manual_date', 'method_time', 'method_end')
+    def _check_depreciation_start_date(self):
+        for asset in self.filtered(lambda a: a.method != 'none' and a.prorata and a.depreciation_start_date):
+            if asset.depreciation_start_date < asset.date:
+                raise ValidationError(self.env._('The depreciation start date cannot precede the acquisition date.'))
+            if (asset.date_first_depreciation == 'manual' and asset.first_depreciation_manual_date
+                    and asset.first_depreciation_manual_date < asset.depreciation_start_date):
+                raise ValidationError(self.env._(
+                    'The first depreciation entry cannot precede the depreciation start date.'))
+            if asset.method_time == 'end' and asset.method_end and asset.method_end < asset.depreciation_start_date:
+                raise ValidationError(self.env._('The ending date cannot precede the depreciation start date.'))
 
     @api.constrains('method', 'method_time', 'method_end', 'method_rate')
     def _check_time_method(self):
@@ -1671,6 +1823,30 @@ class AccountAssetAsset(models.Model):
         return super(AccountAssetAsset, self.with_context(mail_create_nolog=True)).create(vals_list)
 
     def write(self, vals):
+        account_fields = {
+            'account_asset_id': 'asset_account_override_id',
+            'account_depreciation_id': 'depreciation_account_override_id',
+            'account_depreciation_expense_id': 'expense_account_override_id',
+            'journal_id': 'journal_override_id',
+        }
+        if not self.env.context.get('om_asset_account_transfer'):
+            for asset in self:
+                for field, override in account_fields.items():
+                    if field not in vals and override not in vals:
+                        continue
+                    target_id = vals.get(override, vals.get(field)) or asset.category_id[field].id
+                    if target_id == asset[field].id:
+                        continue
+                    if asset.state != 'draft':
+                        raise UserError(self.env._('Asset accounts can only be changed in draft.'))
+                    if field == 'account_asset_id' and (asset.invoice_id or asset.original_move_line_ids
+                            or (asset.acquisition_move_id and asset.acquisition_move_id.state != 'cancel')):
+                        raise UserError(self.env._(
+                            'The asset account cannot be changed after an acquisition entry has been created.'))
+                    if (field == 'journal_id' and asset.acquisition_move_id
+                            and asset.acquisition_move_id.state != 'cancel'):
+                        raise UserError(self.env._(
+                            'The journal cannot be changed after an acquisition entry has been created.'))
         res = super().write(vals)
         if 'analytic_distribution' in vals:
             self._get_board_moves().filtered(
