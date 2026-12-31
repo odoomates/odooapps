@@ -1,5 +1,7 @@
 import { patch } from "@web/core/utils/patch";
+import { registry } from "@web/core/registry";
 import { SIZES } from "@web/core/ui/ui_utils";
+import { user } from "@web/core/user";
 import { session } from "@web/session";
 import { FormController } from "@web/views/form/form_controller";
 import { FormRenderer } from "@web/views/form/form_renderer";
@@ -26,7 +28,19 @@ const chatterBeside = (size) => position() === "side" && size >= SIZES.LG;
 
 // The form template picks its row layout from the screen size alone, so the
 // stacking itself is done in CSS, under this class (see chatter_position.scss).
-document.documentElement.classList.toggle("o_om_chatter_below", chatterBelow());
+// The web client waits for its services: the choice is known before the first form opens.
+registry.category("services").add("om_chatter_position", {
+    dependencies: ["orm"],
+    async start(env, { orm }) {
+        try {
+            const [values] = await orm.silent.read("res.users", [user.userId], ["x_om_chatter_position"]);
+            session.om_chatter_position = values?.x_om_chatter_position || "auto";
+        } catch {
+            session.om_chatter_position = "auto"; // the forms open as Odoo lays them out
+        }
+        document.documentElement.classList.toggle("o_om_chatter_below", chatterBelow());
+    },
+});
 
 patch(FormRenderer.prototype, {
     mailLayout() {

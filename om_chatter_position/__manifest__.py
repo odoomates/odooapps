@@ -12,11 +12,14 @@ Beside the form.
     'support': 'odoomates@gmail.com',
     'depends': ['web', 'mail'],
     'data': [
+        'data/ir_model_fields.xml',
+        'data/ir_actions_server.xml',
         'views/res_users_views.xml',
     ],
     'assets': {
         'web.assets_backend': [
-            'om_chatter_position/static/src/**/*',
+            'om_chatter_position/static/src/chatter_position.js',
+            'om_chatter_position/static/src/chatter_position.scss',
         ],
     },
     'license': 'LGPL-3',
