@@ -388,7 +388,8 @@ class AccountAssetAsset(models.Model):
                     and asset.account_depreciation_expense_id in (
                         asset.account_asset_id | asset.account_depreciation_id)):
                 raise ValidationError(self.env._(
-                    'The depreciation expense account must differ from the asset and accumulated depreciation accounts.'))
+                    'The depreciation expense account must differ from the asset '
+                    'and accumulated depreciation accounts.'))
 
     @api.constrains('company_id', 'asset_account_override_id', 'depreciation_account_override_id',
                     'expense_account_override_id', 'journal_override_id')
@@ -417,7 +418,7 @@ class AccountAssetAsset(models.Model):
     )
     date = fields.Date(string='Acquisition Date', required=True, default=fields.Date.context_today, tracking=True)
     depreciation_start_date = fields.Date(
-        string='Depreciation Start Date', tracking=True,
+        tracking=True,
         help="Start of depreciation when prorata is enabled. Leave empty to use the acquisition date. "
              "The first entry is scheduled automatically unless a custom date is selected in Additional Options.")
     state = fields.Selection([
@@ -552,7 +553,7 @@ class AccountAssetAsset(models.Model):
         compute='_compute_gross_increase_count', string='Value Increase',
         help="Value added to the asset by its value increases.")
     asset_account_override_id = fields.Many2one(
-        'account.account', string='Asset Account Override', check_company=True, tracking=True)
+        'account.account', check_company=True, tracking=True)
     account_asset_id = fields.Many2one(
         'account.account', string='Fixed Asset Account', compute='_compute_account_asset_id',
         inverse='_inverse_account_asset_id', store=True, precompute=True, check_company=True)
@@ -567,9 +568,9 @@ class AccountAssetAsset(models.Model):
         'account.account', string='Depreciation Expense Account', compute='_compute_account_depreciation_expense_id',
         inverse='_inverse_account_depreciation_expense_id', store=True, precompute=True, check_company=True)
     journal_override_id = fields.Many2one(
-        'account.journal', string='Journal Override', check_company=True, tracking=True)
+        'account.journal', check_company=True, tracking=True)
     journal_id = fields.Many2one(
-        'account.journal', string='Journal', compute='_compute_journal_id',
+        'account.journal', compute='_compute_journal_id',
         inverse='_inverse_journal_id', store=True, precompute=True, check_company=True)
     increase_move_id = fields.Many2one(
         'account.move', string='Value Increase Entry', copy=False, readonly=True,
@@ -597,22 +598,27 @@ class AccountAssetAsset(models.Model):
     @api.depends('category_id.account_depreciation_id', 'depreciation_account_override_id')
     def _compute_account_depreciation_id(self):
         for asset in self:
-            asset.account_depreciation_id = asset.depreciation_account_override_id or asset.category_id.account_depreciation_id
+            asset.account_depreciation_id = (
+                asset.depreciation_account_override_id or asset.category_id.account_depreciation_id)
 
     def _inverse_account_depreciation_id(self):
         for asset in self:
             asset.depreciation_account_override_id = (
-                asset.account_depreciation_id if asset.account_depreciation_id != asset.category_id.account_depreciation_id else False)
+                asset.account_depreciation_id
+                if asset.account_depreciation_id != asset.category_id.account_depreciation_id else False)
 
     @api.depends('category_id.account_depreciation_expense_id', 'expense_account_override_id')
     def _compute_account_depreciation_expense_id(self):
         for asset in self:
-            asset.account_depreciation_expense_id = asset.expense_account_override_id or asset.category_id.account_depreciation_expense_id
+            asset.account_depreciation_expense_id = (
+                asset.expense_account_override_id or asset.category_id.account_depreciation_expense_id)
 
     def _inverse_account_depreciation_expense_id(self):
         for asset in self:
             asset.expense_account_override_id = (
-                asset.account_depreciation_expense_id if asset.account_depreciation_expense_id != asset.category_id.account_depreciation_expense_id else False)
+                asset.account_depreciation_expense_id
+                if asset.account_depreciation_expense_id != asset.category_id.account_depreciation_expense_id
+                else False)
 
     @api.depends('category_id.journal_id', 'journal_override_id')
     def _compute_journal_id(self):
@@ -1725,7 +1731,8 @@ class AccountAssetAsset(models.Model):
         for record in self:
             if record.date_first_depreciation == 'manual':
                 record.first_depreciation_manual_date = (
-                    (record.depreciation_start_date or record.date) if record.prorata_mode != 'no_prorata' else record.date)
+                    (record.depreciation_start_date or record.date)
+                    if record.prorata_mode != 'no_prorata' else record.date)
 
     @api.depends('depreciation_move_ids.state', 'disposal_move_id', 'increase_move_id', 'value_increase_move_ids.state',
                  'acquisition_move_id.state')
