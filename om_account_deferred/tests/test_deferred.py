@@ -242,6 +242,156 @@ class TestDeferred(TransactionCase):
         with self.assertRaises(UserError):
             bill.action_om_generate_deferrals()
 
+    @freeze_time('2026-04-15')
+    def test_reposting_preserves_monthly_expenses(self):
+        self.env.company.om_deferred_expense_generation = 'on_post'
+
+        bill = self._bill()
+        original = bill._om_active_deferrals()
+        posted = original.filtered(lambda move: move.state == 'posted')
+
+        self.assertEqual(len(original), 13)
+        self.assertEqual(len(posted), 4)
+
+        bill.button_draft()
+        reversals = posted.reversal_move_ids
+
+        self.assertEqual(len(reversals), len(posted))
+        self.assertTrue(all(move.state == 'posted' for move in reversals))
+
+        bill.action_post()
+        regenerated = bill._om_active_deferrals()
+
+        self.assertEqual(len(regenerated), 13)
+
+        entries = bill | posted | reversals | regenerated
+        expenses = entries.line_ids.filtered(
+            lambda line: line.account_id == self.expense_account)
+
+        # Both posted and scheduled entries must recognise 100 per month.
+        for month in range(1, 13):
+            monthly = expenses.filtered(
+                lambda line: line.move_id.date.year == 2026
+                and line.move_id.date.month == month)
+            with self.subTest(month=month):
+                self.assertAlmostEqual(sum(monthly.mapped('balance')), 100.0, places=2)
+
+                # Only January, February and March are due on April 15.
+                booked = monthly.filtered(lambda line: line.move_id.state == 'posted')
+                self.assertAlmostEqual(
+                    sum(booked.mapped('balance')),
+                    100.0 if month <= 3 else 0.0, places=2)
+
+        for move in posted:
+            self.assertEqual(move.reversal_move_ids.date, move.date)
+
+    @freeze_time('2026-12-30')
+    def test_reposting_regenerates_deferrals(self):
+        self.env.company.write({
+            'om_deferred_expense_generation': 'on_post',
+            'om_deferred_expense_method': 'day',
+        })
+
+        bill = self._bill(
+            amount=19.17,
+            start='2026-12-25',
+            end='2027-01-24',
+            date='2026-12-25',
+        )
+
+        first = bill._om_active_deferrals()
+        self.assertEqual(len(first), 3)
+
+        posted = first.filtered(lambda move: move.state == 'posted')
+        pending = first - posted
+        self.assertEqual(len(posted), 1)
+        self.assertEqual(len(pending), 2)
+
+        bill.button_draft()
+
+        self.assertFalse(bill._om_active_deferrals())
+        self.assertFalse(pending.exists())
+        self.assertEqual(len(posted.reversal_move_ids), 1)
+        self.assertEqual(posted.reversal_move_ids.state, 'posted')
+
+        bill.action_post()
+
+        regenerated = bill._om_active_deferrals()
+        self.assertEqual(len(regenerated), 3)
+        self.assertFalse(posted & regenerated)
+        self.assertEqual(bill.om_deferral_count, 3)
+        self.assertEqual(bill.om_deferral_history_count, 2)
+        self.assertEqual(
+            set(bill._om_deferral_history().ids),
+            set((posted | posted.reversal_move_ids).ids))
+
+        releases = regenerated.filtered(
+            lambda move: move.date != bill.date).sorted('date')
+
+        self.assertEqual(
+            releases.line_ids.filtered(
+                lambda line: line.account_id == self.expense_account
+            ).mapped('balance'),
+            [4.33, 14.84])
+
+        with self.assertRaises(UserError):
+            bill.action_om_generate_deferrals()
+
+        self.assertFalse(bill._om_generate_deferrals())
+
+        # Resetting again must not reverse the original entry twice.
+        bill.button_draft()
+        self.assertEqual(len(posted.reversal_move_ids), 1)
+        self.assertFalse(bill._om_active_deferrals())
+
+        bill.action_post()
+        self.assertEqual(len(bill._om_active_deferrals()), 3)
+        self.assertEqual(len(posted.reversal_move_ids), 1)
+
+    @freeze_time('2026-02-15')
+    def test_manual_regeneration_after_reset(self):
+        bill = self._bill()
+        bill.action_om_generate_deferrals()
+
+        bill.button_draft()
+        self.assertFalse(bill._om_active_deferrals())
+
+        bill.action_post()
+        self.assertFalse(bill._om_active_deferrals())
+
+        bill.action_om_generate_deferrals()
+        self.assertEqual(len(bill._om_active_deferrals()), 13)
+
+        with self.assertRaises(UserError):
+            bill.action_om_generate_deferrals()
+
+    @freeze_time('2026-02-15')
+    def test_grouped_deferrals_ignore_reversed_history(self):
+        bill = self._bill()
+        line = self._deferred_line(bill)
+
+        bill.action_om_generate_deferrals()
+
+        grouped_lines = self.env['account.move.line']._om_deferred_lines(
+            'expense')
+
+        self.assertNotIn(line, grouped_lines)
+
+        bill.button_draft()
+        bill.action_post()
+
+        grouped_lines = self.env['account.move.line']._om_deferred_lines(
+            'expense')
+
+        self.assertIn(line, grouped_lines)
+
+        bill.action_om_generate_deferrals()
+
+        grouped_lines = self.env['account.move.line']._om_deferred_lines(
+            'expense')
+
+        self.assertNotIn(line, grouped_lines)
+
     # -- guards --------------------------------------------------------------
 
     def test_a_backwards_range_is_refused(self):
