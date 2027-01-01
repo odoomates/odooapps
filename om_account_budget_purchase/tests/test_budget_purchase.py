@@ -1,3 +1,5 @@
+from freezegun import freeze_time
+
 from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests import Form, new_test_user, tagged
@@ -6,6 +8,7 @@ from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
 
 @tagged('post_install', '-at_install')
+@freeze_time('2026-03-15')
 class TestBudgetPurchase(AccountTestInvoicingCommon):
 
     @classmethod
