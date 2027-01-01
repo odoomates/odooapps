@@ -19,9 +19,24 @@ entries in the list and print them together. The PDF, on the company letterhead,
 
 Columns that would be empty are left out.
 
-This print used to be part of Accounting PDF Reports (``accounting_pdf_reports``),
-which now depends on this module: on a database where it is installed, the
-report is handed over with what the users changed on it.
+Installation
+============
+
+The module holds no Python code: install it as any module, or import it as a zip
+file from Apps > Import Module (developer mode), without access to the server.
+
+In a folder of your own modules, keep it next to at least one module with Python code: Odoo 20 skips an
+addons folder that holds none. If it is your only module, import the zip file instead.
+
+This print used to be part of Accounting PDF Reports (``accounting_pdf_reports``):
+on a database where that module still has it, the report is handed over.
+
+Updating from an older version
+==============================
+
+The print looks the same. Only a copy of the report you made yourself needs a
+change: the ``om_print_...`` methods it may call are gone, and their values are
+now worked out in the template. Copy the lines from the new template.
 
 Credits
 =======

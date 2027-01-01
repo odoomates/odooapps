@@ -5,13 +5,13 @@
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="o">
                 <t t-set="layout_document_title">
-                    <span t-out="o.om_print_document_label()"/> <span t-field="o.name"/>
+                    <span t-field="o.move_type"/> <span t-field="o.name"/>
                 </t>
                 <t t-call="web.external_layout">
                     <!-- a column for a feature that is not used would be an empty stripe down every page -->
                     <t t-set="show_analytic" t-value="env.user.has_group('analytic.group_analytic_accounting')"/>
-                    <t t-set="show_taxes" t-value="o.om_print_has_taxes()"/>
-                    <t t-set="show_currency" t-value="o.om_print_has_foreign_currency()"/>
+                    <t t-set="show_taxes" t-value="bool(o.line_ids.tax_ids or o.line_ids.tax_line_id)"/>
+                    <t t-set="show_currency" t-value="bool(o.line_ids.currency_id - o.company_currency_id)"/>
                     <t t-set="amount_columns" t-value="3 + (show_analytic and 1 or 0) + (show_taxes and 1 or 0) + (show_currency and 1 or 0)"/>
                     <div class="page o_om_report o_om_je">
                         <t t-call="om_print_journal_entry.report_style"/>
@@ -71,12 +71,17 @@
                                     <td><span t-field="line.partner_id"/></td>
                                     <td><span t-field="line.name"/></td>
                                     <td t-if="show_analytic">
-                                        <div t-foreach="line.om_print_analytic_labels()" t-as="entry">
-                                            <t t-out="entry"/>
-                                        </div>
+                                        <!-- the analytic accounts of a line, by "id,id": percentage -->
+                                        <t t-foreach="list((line.analytic_distribution or {}).items())" t-as="share">
+                                            <t t-set="accounts" t-value="line.env['account.analytic.account'].browse([int(i) for i in share[0].split(',')]).exists()"/>
+                                            <div t-if="accounts">
+                                                <t t-out="', '.join('%s - %s' % (account.name, account.partner_id.name) if account.partner_id else account.name for account in accounts)"/>: <t t-out="share[1]"/>%
+                                            </div>
+                                        </t>
                                     </td>
                                     <td t-if="show_taxes" class="o_om_je_taxes">
-                                        <t t-out="line.om_print_tax_labels()"/>
+                                        <!-- the taxes of a line, or the tax a tax line is for -->
+                                        <t t-out="', '.join(line.tax_ids.mapped('name') + line.tax_line_id.mapped('name'))"/>
                                     </td>
                                     <td t-if="show_currency" class="text-end text-nowrap">
                                         <span t-if="line.currency_id != o.company_currency_id" t-field="line.amount_currency"
@@ -105,8 +110,9 @@
                             </tfoot>
                         </table>
 
-                        <t t-set="tax_summary" t-value="o.om_print_tax_summary()"/>
-                        <div t-if="tax_summary" class="row mt-3">
+                        <!-- base and amount of each tax of the entry, in the company currency -->
+                        <t t-set="summary_taxes" t-value="o.line_ids.tax_line_id"/>
+                        <div t-if="summary_taxes" class="row mt-3">
                             <div class="col-6 offset-6">
                                 <h4>Tax Summary</h4>
                                 <table class="table table-sm">
@@ -118,13 +124,14 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr t-foreach="tax_summary" t-as="tax_line">
-                                            <td><t t-out="tax_line['name']"/></td>
+                                        <tr t-foreach="summary_taxes" t-as="tax">
+                                            <t t-set="tax_lines" t-value="o.line_ids.filtered(lambda line: line.tax_line_id == tax)"/>
+                                            <td><t t-out="tax.name"/></td>
                                             <td class="text-end text-nowrap">
-                                                <span t-out="tax_line['base']" t-options="{'widget': 'monetary', 'display_currency': o.company_currency_id}"/>
+                                                <span t-out="sum(abs(line.tax_base_amount) for line in tax_lines)" t-options="{'widget': 'monetary', 'display_currency': o.company_currency_id}"/>
                                             </td>
                                             <td class="text-end text-nowrap">
-                                                <span t-out="tax_line['amount']" t-options="{'widget': 'monetary', 'display_currency': o.company_currency_id}"/>
+                                                <span t-out="sum(abs(line.balance) for line in tax_lines)" t-options="{'widget': 'monetary', 'display_currency': o.company_currency_id}"/>
                                             </td>
                                         </tr>
                                     </tbody>

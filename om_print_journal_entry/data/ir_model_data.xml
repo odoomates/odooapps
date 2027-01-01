@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- The report was in accounting_pdf_reports. Where that module still has it, it is handed over before the report
+         is loaded: the same records are kept, and the update of accounting_pdf_reports does not delete them. -->
+    <function model="ir.model.data" name="write">
+        <value model="ir.model.data" eval="[] if obj().search_count([
+            ('module', '=', 'om_print_journal_entry'),
+            ('name', 'in', ['report_journal_entries', 'action_report_journal_entries']),
+        ]) else obj().search([
+            ('module', '=', 'accounting_pdf_reports'),
+            ('name', 'in', ['report_journal_entries', 'action_report_journal_entries']),
+        ]).ids"/>
+        <value eval="{'module': 'om_print_journal_entry'}"/>
+    </function>
+
+</odoo>
