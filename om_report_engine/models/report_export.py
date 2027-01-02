@@ -38,12 +38,25 @@ class OmReportExport(models.AbstractModel):
             options = report._om_normalize_options(params.get('options'))
             report = report._om_prepare(options)
             export = {'title': report._om_report_title(), 'subtitle': report._om_subtitle(options)}
-            content = self.env['ir.actions.report']._render_qweb_pdf(
-                'om_report_engine.action_report_dynamic', data={'params': params})[0]
+            action = self._om_pdf_action(report, options)
+            content = self.env['ir.actions.report']._render_qweb_pdf(action, data={'params': params})[0]
         else:
             export = self._om_export(params)
             content = (build_xlsx if file_format == 'xlsx' else build_csv)(self, export)
         return content, self._om_filename(export, file_format), MIMETYPES[file_format]
+
+    @api.model
+    def _om_pdf_action(self, report, options):
+        renderer = self.env['report.om_report_engine.report_dynamic']
+        if report._report_app == 'accounting':
+            columns = [column for column in report._om_columns(options) if column['visible']]
+            extra = report._om_export_extra(options)
+            layout = renderer._om_pdf_layout(report._report_app, {
+                **extra, 'company': report.env.company,
+            })
+            if renderer._om_pdf_portrait(layout, columns):
+                return 'om_report_engine.action_report_dynamic_portrait'
+        return 'om_report_engine.action_report_dynamic'
 
     @api.model
     def _om_attachment(self, model, options, file_format='pdf', expand_all=True, name=None, res_model=False,
@@ -156,6 +169,7 @@ class ReportOmReportEngineDynamic(models.AbstractModel):
     def _get_report_values(self, docids, data=None):
         exporter = self.env['om.report.export']
         export = exporter._om_export(data['params'])
+        report = self.env['om.report']._om_get_report_model(data['params'].get('model'))
         # wkhtmltopdf knows no logical CSS properties: the sides of the language are given to the template
         rtl = self.env['res.lang']._lang_get(self.env.lang or 'en_US').direction == 'rtl'
         return {
@@ -165,6 +179,9 @@ class ReportOmReportEngineDynamic(models.AbstractModel):
             'doc_ids': docids,
             'export': export,
             'company': export['company'],
+            'pdf_layout': self._om_pdf_layout(report._report_app, export, self._om_pdf_report_action()),
+            'pdf_portrait': self._name == 'report.om_report_engine.report_dynamic_portrait',
+            'company_identifier': self._om_company_identifier(export['company']),
             'header_groups': exporter._om_header_groups(export['columns']),
             'cell': lambda line, column: exporter._om_cell(export, line, column),
             'format_kpi': lambda kpi: exporter._om_kpi_value(export, kpi),
@@ -173,6 +190,61 @@ class ReportOmReportEngineDynamic(models.AbstractModel):
             'cell_class': self._om_cell_class,
             'printed_on': format_datetime(self.env, datetime.now(), dt_format='short'),
         }
+
+    @api.model
+    def _om_pdf_layout(self, app, export, action=None):
+        # Accounting working papers need a compact frame, not the company's
+        # commercial letterhead. Statements addressed to a partner keep it.
+        if app != 'accounting' or export.get('recipient'):
+            return 'web.external_layout'
+        if not self.env['ir.config_parameter'].sudo().get_bool('om_report_engine.compact_accounting_pdf'):
+            return 'web.external_layout'
+        # Respect an explicitly configured optional report layout, when present.
+        if 'om.report.layout' in self.env:
+            action = action or self.env.ref('om_report_engine.action_report_dynamic')
+            layout = self.env['om.report.layout']._om_layout_for(export['company'], report=action)
+            if layout:
+                return 'web.external_layout'
+        return 'om_report_engine.layout_accounting'
+
+    @api.model
+    def _om_pdf_report_action(self):
+        if self._name == 'report.om_report_engine.report_dynamic_portrait':
+            return self.env.ref('om_report_engine.action_report_dynamic_portrait')
+        return self.env.ref('om_report_engine.action_report_dynamic')
+
+    @api.model
+    def _om_pdf_portrait(self, layout, columns):
+        # The name column is implicit. Up to four numeric columns fit with
+        # wrapping headers; detailed reports with text or dates need more room.
+        if layout != 'om_report_engine.layout_accounting':
+            return False
+        return len(columns) <= 2 or (
+            len(columns) <= 4 and all(column['type'] in NUMERIC_TYPES for column in columns))
+
+    @api.model
+    def _om_company_identifier(self, company):
+        registry = getattr(company, 'company_registry', False)
+        if company.country_id.code == 'FR':
+            # The French localisation is optional; use its fields when present.
+            partner = company.partner_id
+            candidates = (
+                getattr(company, 'l10n_fr_siren', False),
+                getattr(partner, 'l10n_fr_siren', False),
+                getattr(company, 'l10n_fr_siret', False),
+                getattr(partner, 'l10n_fr_siret', False),
+                registry, getattr(company, 'siret', False), getattr(partner, 'siret', False),
+            )
+            for value in candidates:
+                number = (value or '').replace(' ', '').replace('.', '').replace('-', '')
+                if number.isascii() and number.isdigit() and len(number) in (9, 14):
+                    return self.env._("SIREN: %s", '%s %s %s' % (number[:3], number[3:6], number[6:9]))
+        if registry:
+            return self.env._("Registration number: %s", registry)
+        if company.vat:
+            label = company.country_id.vat_label or self.env._("VAT")
+            return f"{label}: {company.vat}"
+        return ''
 
     @api.model
     def _om_row_class(self, line):
@@ -190,3 +262,9 @@ class ReportOmReportEngineDynamic(models.AbstractModel):
             if isinstance(value, (int, float)) and not isinstance(value, bool) and value < -0.005:
                 classes.append('o_omr_negative')
         return ' '.join(classes)
+
+
+class ReportOmReportEngineDynamicPortrait(models.AbstractModel):
+    _name = 'report.om_report_engine.report_dynamic_portrait'
+    _inherit = 'report.om_report_engine.report_dynamic'
+    _description = 'Dynamic Report PDF (Portrait)'
