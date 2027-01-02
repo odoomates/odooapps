@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="crm_lead_view_form" model="ir.ui.view">
+        <field name="name">crm.lead.form.inherit.om_crm_response</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <field name="lost_reason_id" position="after">
+                <label for="om_response_state" invisible="not om_response_state"/>
+                <div class="d-flex align-items-center gap-2" invisible="not om_response_state">
+                    <field name="om_response_state" widget="badge" class="oe_inline"
+                           decoration-info="om_response_state == 'waiting'" decoration-warning="om_response_state in ('soon', 'paused')"
+                           decoration-danger="om_response_state == 'late'"/>
+                    <field name="om_response_due" class="oe_inline" invisible="not om_response_due"/>
+                    <button name="action_om_response_view" type="object" class="btn btn-link p-0" string="History"/>
+                </div>
+            </field>
+        </field>
+    </record>
+
+    <record id="crm_lead_view_kanban" model="ir.ui.view">
+        <field name="name">crm.lead.kanban.inherit.om_crm_response</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_kanban_view_leads"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='tag_ids']" position="before">
+                <div class="d-flex align-items-center gap-1" invisible="not om_response_state">
+                    <field name="om_response_state" widget="badge" decoration-info="om_response_state == 'waiting'"
+                           decoration-warning="om_response_state in ('soon', 'paused')" decoration-danger="om_response_state == 'late'"/>
+                    <field name="om_response_due" class="small text-muted" invisible="not om_response_due"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="crm_case_tree_view_oppor" model="ir.ui.view">
+        <field name="name">crm.lead.list.opportunity.inherit.om_crm_response</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_tree_view_oppor"/>
+        <field name="arch" type="xml">
+            <field name="user_id" position="before">
+                <field name="om_response_state" widget="badge" optional="show" decoration-info="om_response_state == 'waiting'"
+                       decoration-warning="om_response_state in ('soon', 'paused')" decoration-danger="om_response_state == 'late'"/>
+                <field name="om_response_due" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="crm_case_tree_view_leads" model="ir.ui.view">
+        <field name="name">crm.lead.list.lead.inherit.om_crm_response</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_tree_view_leads"/>
+        <field name="arch" type="xml">
+            <field name="user_id" position="before">
+                <field name="om_response_state" widget="badge" optional="show" decoration-info="om_response_state == 'waiting'"
+                       decoration-warning="om_response_state in ('soon', 'paused')" decoration-danger="om_response_state == 'late'"/>
+                <field name="om_response_due" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_crm_case_opportunities_filter" model="ir.ui.view">
+        <field name="name">crm.lead.search.opportunity.inherit.om_crm_response</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.view_crm_case_opportunities_filter"/>
+        <field name="arch" type="xml">
+            <filter name="message_needaction" position="before">
+                <filter string="Waiting for an Answer" name="om_response_waiting" domain="[('om_response_state', 'in', ('waiting', 'soon', 'late'))]"/>
+                <filter string="Late Answer" name="om_response_late" domain="[('om_response_state', '=', 'late')]"/>
+                <separator/>
+            </filter>
+        </field>
+    </record>
+
+    <record id="view_crm_case_leads_filter" model="ir.ui.view">
+        <field name="name">crm.lead.search.lead.inherit.om_crm_response</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.view_crm_case_leads_filter"/>
+        <field name="arch" type="xml">
+            <filter name="filter_creation_date" position="before">
+                <filter string="Waiting for an Answer" name="om_response_waiting" domain="[('om_response_state', 'in', ('waiting', 'soon', 'late'))]"/>
+                <filter string="Late Answer" name="om_response_late" domain="[('om_response_state', '=', 'late')]"/>
+                <separator/>
+            </filter>
+        </field>
+    </record>
+</odoo>
