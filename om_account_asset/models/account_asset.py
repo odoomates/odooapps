@@ -121,7 +121,7 @@ def _add_month_fraction(start, months):
 
 class AccountAssetCategory(models.Model):
     _name = 'account.asset.category'
-    _description = 'Asset Model'
+    _description = 'Asset Category'
     _inherit = ['mail.thread', 'mail.activity.mixin', 'analytic.mixin']
 
     exclude_types = ['asset_receivable', 'asset_cash', 'liability_payable',
@@ -412,7 +412,7 @@ class AccountAssetAsset(models.Model):
         default=lambda self: self.env.company)
     note = fields.Text()
     category_id = fields.Many2one(
-        'account.asset.category', string='Asset Model',
+        'account.asset.category', string='Asset Category',
         required=True, change_default=True,
         tracking=True
     )
@@ -1726,14 +1726,6 @@ class AccountAssetAsset(models.Model):
     def onchange_company_id(self):
         self.currency_id = self.company_id.currency_id.id
 
-    @api.onchange('date_first_depreciation')
-    def onchange_date_first_depreciation(self):
-        for record in self:
-            if record.date_first_depreciation == 'manual':
-                record.first_depreciation_manual_date = (
-                    (record.depreciation_start_date or record.date)
-                    if record.prorata_mode != 'no_prorata' else record.date)
-
     @api.depends('depreciation_move_ids.state', 'disposal_move_id', 'increase_move_id', 'value_increase_move_ids.state',
                  'acquisition_move_id.state')
     def _entry_count(self):
@@ -1823,7 +1815,43 @@ class AccountAssetAsset(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        return super(AccountAssetAsset, self.with_context(mail_create_nolog=True)).create(vals_list)
+        # Billing users may create assets but cannot write on them.
+        # Resolve inverse fields before creation to avoid a subsequent write.
+        account_fields = {
+            'account_asset_id': 'asset_account_override_id',
+            'account_depreciation_id': 'depreciation_account_override_id',
+            'account_depreciation_expense_id': 'expense_account_override_id',
+            'journal_id': 'journal_override_id',
+        }
+        inverse_fields = ['prorata_mode', *account_fields]
+        defaults = self.default_get(['category_id', 'prorata', *inverse_fields])
+        prepared_vals = []
+        for vals in vals_list:
+            vals = dict(vals)
+            category = self.env['account.asset.category'].browse(
+                vals.get('category_id', defaults.get('category_id')) or False
+            )
+
+            mode = vals.pop('prorata_mode', defaults.get('prorata_mode'))
+            if mode and (mode != 'no_prorata' or vals.get('prorata', defaults.get('prorata'))):
+                vals['prorata'] = mode != 'no_prorata'
+                vals['prorata_computation_type'] = (
+                    mode if mode != 'no_prorata' else 'constant_periods'
+                )
+
+            for field, override in account_fields.items():
+                if field in vals or field in defaults:
+                    target_id = vals.pop(field, defaults.get(field))
+                    vals[override] = (
+                        target_id if target_id and target_id != category[field].id else False
+                    )
+
+            prepared_vals.append(vals)
+
+        context = dict(self.env.context, mail_create_nolog=True)
+        for field in inverse_fields:
+            context.pop(f'default_{field}', None)
+        return super(AccountAssetAsset, self.with_context(context)).create(prepared_vals)
 
     def write(self, vals):
         account_fields = {

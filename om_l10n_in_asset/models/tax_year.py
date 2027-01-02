@@ -211,7 +211,7 @@ class OmL10nInAssetYear(models.Model):
         """ Moneys payable for an asset sold with `move` (disposal, sale or partial disposal entry), in company
         currency: the sale price taken out of the income accounts of the customer invoice. """
         company = asset.company_id
-        excluded = (asset.category_id.account_asset_id | asset.category_id.account_depreciation_id
+        excluded = (asset.account_asset_id | asset.account_depreciation_id
                     | company.asset_gain_account_id | company.asset_loss_account_id)
         return company.currency_id.round(sum(
             move.line_ids.filtered(lambda line: line.account_id not in excluded).mapped('balance')))

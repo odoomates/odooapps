@@ -6,8 +6,8 @@ from freezegun import freeze_time
 from lxml import etree
 
 from odoo import Command
-from odoo.exceptions import UserError, ValidationError
-from odoo.tests import new_test_user, tagged
+from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tests import Form, new_test_user, tagged
 from odoo.tools import SQL, file_path
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
@@ -88,6 +88,96 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
     # -------------------------------------------------------------------------
     # Board computation
     # -------------------------------------------------------------------------
+
+    def test_billing_user_creates_asset_from_form(self):
+        billing_user = new_test_user(
+            self.env, login='asset_form_billing',
+            groups='account.group_account_invoice',
+            company_id=self.env.company.id,
+            company_ids=[Command.set(self.env.company.ids)],
+        )
+        Asset = self.env['account.asset.asset'].with_user(billing_user)
+        form = Form(Asset, view='om_account_asset.view_account_asset_asset_form')
+        form.category_id = self.category
+        form.name = 'Billing user asset'
+        form.value = 1200.0
+        form.date = date(2025, 1, 1)
+        form.prorata_mode = 'constant_periods'
+        asset = form.save()
+
+        self.assertEqual(asset.state, 'draft')
+        self.assertEqual(asset.prorata_mode, 'constant_periods')
+        self.assertEqual(asset.account_asset_id, self.category.account_asset_id)
+        self.assertEqual(asset.account_depreciation_id, self.category.account_depreciation_id)
+        self.assertEqual(asset.account_depreciation_expense_id, self.category.account_depreciation_expense_id)
+        self.assertEqual(asset.journal_id, self.category.journal_id)
+
+        with self.assertRaises(AccessError), self.env.cr.savepoint():
+            asset.with_user(billing_user).write({'name': 'Forbidden modification'})
+
+    def test_billing_user_creates_asset_with_overrides(self):
+        billing_user = new_test_user(
+            self.env, login='asset_override_billing',
+            groups='account.group_account_invoice',
+            company_id=self.env.company.id,
+            company_ids=[Command.set(self.env.company.ids)],
+        )
+        expense = self.env['account.account'].create({
+            'code': '681101',
+            'name': 'Alternative depreciation expense',
+            'account_type': 'expense_depreciation',
+        })
+        journal = self.env['account.journal'].create({
+            'name': 'Alternative asset journal',
+            'code': 'AST2',
+            'type': 'general',
+            'company_id': self.env.company.id,
+        })
+        asset = self.env['account.asset.asset'].with_user(billing_user).create({
+            'name': 'Asset with overridden accounts',
+            'category_id': self.category.id,
+            'value': 1200.0,
+            'date': date(2025, 1, 1),
+            'method': 'linear',
+            'method_time': 'number',
+            'method_number': 12,
+            'method_period': 1,
+            'prorata_mode': 'constant_periods',
+            'account_asset_id': self.accumulated_account.id,
+            'account_depreciation_id': self.asset_account.id,
+            'account_depreciation_expense_id': expense.id,
+            'journal_id': journal.id,
+        })
+
+        self.assertEqual(asset.prorata_mode, 'constant_periods')
+        self.assertEqual(asset.account_asset_id, self.accumulated_account)
+        self.assertEqual(asset.account_depreciation_id, self.asset_account)
+        self.assertEqual(asset.account_depreciation_expense_id, expense)
+        self.assertEqual(asset.journal_id, journal)
+        self.assertEqual(asset.asset_account_override_id, self.accumulated_account)
+        self.assertEqual(asset.depreciation_account_override_id, self.asset_account)
+        self.assertEqual(asset.expense_account_override_id, expense)
+        self.assertEqual(asset.journal_override_id, journal)
+
+    def test_manual_first_depreciation_date_from_form(self):
+        with freeze_time('2026-03-15'):
+            form = Form(
+                self.env['account.asset.asset'],
+                view='om_account_asset.view_account_asset_asset_form',
+            )
+            form.category_id = self.category
+            form.name = 'Historical acquisition'
+            form.value = 1200.0
+            form.date = date(2025, 1, 1)
+            form.prorata_mode = 'no_prorata'
+            form.date_first_depreciation = 'manual'
+            self.assertFalse(form.first_depreciation_manual_date)
+
+            form.first_depreciation_manual_date = date(2025, 2, 15)
+            asset = form.save()
+
+        self.assertEqual(asset.first_depreciation_manual_date, date(2025, 2, 15))
+        self.assertEqual(asset._get_first_period_end(), date(2025, 2, 15))
 
     def test_non_depreciable_asset_without_accounts(self):
         category = self.category.copy({

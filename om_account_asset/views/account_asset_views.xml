@@ -84,7 +84,7 @@
                                     <field name="value" string="Asset Value" widget="monetary" readonly="state != 'draft'"/>
                                     <field name="increase_value" widget="monetary" invisible="increase_value == 0"/>
                                     <field name="date" readonly="state != 'draft'"/>
-                                    <field name="category_id" string="Asset Model"
+                                    <field name="category_id" string="Asset Category"
                                            domain="[('type', '=', 'purchase')]" context="{'default_type': 'purchase'}"
                                            readonly="state != 'draft'"/>
                                     <field name="account_asset_id" string="Fixed Asset Account"
@@ -251,7 +251,7 @@
             <list string="Assets" js_class="om_asset_list" decoration-info="(state == 'draft')" decoration-warning="(state == 'paused')"
                   decoration-muted="(state in ('close', 'cancelled'))">
                 <field name="name"/>
-                <field name="category_id" string="Asset Model"/>
+                <field name="category_id" string="Asset Category"/>
                 <field name="group_id" optional="hide"/>
                 <field name="date"/>
                 <field name="partner_id" string="Vendor"/>
@@ -282,7 +282,7 @@
                 <filter string="Sold or Disposed" name="disposed" domain="[('disposal_date','!=', False)]"/>
                 <filter string="Cancelled" name="cancelled" domain="[('state','=', 'cancelled')]"
                         help="Assets in cancelled state"/>
-                <field name="category_id" string="Asset Model"/>
+                <field name="category_id" string="Asset Category"/>
                 <field name="group_id"/>
                 <field name="partner_id" filter_domain="[('partner_id','child_of',self)]"/>
                 <filter string="Without Depreciation" name="no_depreciation" domain="[('method', '=', 'none')]"/>
@@ -290,7 +290,7 @@
                 <group>
                     <filter string="Asset Group" name="by_group" domain="[]" context="{'group_by': 'group_id'}"/>
                     <filter string="Date" name="month" domain="[]" context="{'group_by':'date'}"/>
-                    <filter string="Asset Model" name="category" domain="[]" context="{'group_by':'category_id'}"/>
+                    <filter string="Asset Category" name="category" domain="[]" context="{'group_by':'category_id'}"/>
                 </group>
             </search>
         </field>
