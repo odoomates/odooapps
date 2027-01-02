@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_whatsapp_bot_step_view_form" model="ir.ui.view">
+        <field name="name">om.whatsapp.bot.step.form</field>
+        <field name="model">om.whatsapp.bot.step</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <field name="bot_id" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Main menu"/></h1>
+                    </div>
+                    <group>
+                        <group name="step">
+                            <field name="kind"/>
+                            <field name="menu_kind" widget="radio" invisible="kind != 'menu'"
+                                   required="kind == 'menu'"/>
+                            <field name="list_button" invisible="kind != 'menu' or menu_kind != 'list'"
+                                   required="kind == 'menu' and menu_kind == 'list'"/>
+                            <field name="answer_type" invisible="kind != 'question'" required="kind == 'question'"/>
+                            <field name="answer_name" placeholder="e.g. order_number" invisible="kind != 'question'"/>
+                            <field name="condition_kind" invisible="kind != 'condition'"
+                                   required="kind == 'condition'"/>
+                            <field name="question_id" options="{'no_create': True}"
+                                   invisible="kind != 'condition' or condition_kind != 'answer'"/>
+                            <label for="operator" string="Answer"
+                                   invisible="kind != 'condition' or condition_kind != 'answer'"/>
+                            <div class="o_row" invisible="kind != 'condition' or condition_kind != 'answer'">
+                                <field name="operator" class="oe_inline"
+                                       required="kind == 'condition' and condition_kind == 'answer'"/>
+                                <field name="value" class="oe_inline ms-2" placeholder="Value"
+                                       invisible="operator == 'set'"/>
+                            </div>
+                            <field name="document_kind" invisible="kind != 'document'"/>
+                            <field name="document_limit" invisible="kind != 'document'"/>
+                            <field name="document_link" invisible="kind != 'document'"/>
+                            <field name="document_pdf" invisible="kind != 'document'"/>
+                            <field name="template_id" invisible="kind != 'template'"
+                                   context="{'default_model': 'res.partner'}"/>
+                            <field name="user_ids" widget="many2many_tags_avatar" options="{'no_create': True}"
+                                   placeholder="The people of the bot" invisible="kind != 'handover'"/>
+                        </group>
+                        <group name="next">
+                            <field name="next_step_id" context="{'default_bot_id': bot_id}"
+                                   invisible="kind in ('menu', 'condition', 'handover', 'end')"/>
+                            <label for="next_step_id" string="If So" invisible="kind != 'condition'"/>
+                            <field name="next_step_id" nolabel="1" context="{'default_bot_id': bot_id}"
+                                   invisible="kind != 'condition'"/>
+                            <field name="no_step_id" context="{'default_bot_id': bot_id}"
+                                   invisible="kind != 'condition'"/>
+                            <field name="unknown_step_id" context="{'default_bot_id': bot_id}"
+                                   placeholder="A person takes over" invisible="kind != 'document'"/>
+                            <field name="file" filename="file_name"
+                                   invisible="kind not in ('message', 'menu', 'question', 'end')"/>
+                            <field name="file_name" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="contact_domain" widget="domain" options="{'model': 'res.partner'}"
+                           invisible="kind != 'condition' or condition_kind != 'contact'"/>
+                    <group invisible="kind in ('condition', 'template')">
+                        <field name="text" placeholder="What the bot says. {{ object.name ||| dear customer }} is the name of the customer."/>
+                        <field name="document_none_text" invisible="kind != 'document'"/>
+                        <field name="error_text" placeholder="The message of the bot"
+                               invisible="kind not in ('menu', 'question', 'document')"/>
+                    </group>
+                    <field name="option_ids" invisible="kind != 'menu'" context="{'default_bot_id': bot_id}">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="name" placeholder="e.g. My orders"/>
+                            <field name="description" column_invisible="parent.menu_kind != 'list'"/>
+                            <field name="words" placeholder="e.g. order, status"/>
+                            <field name="next_step_id" domain="[('bot_id', '=', parent.bot_id)]"
+                                   context="{'default_bot_id': parent.bot_id}"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_bot_step_view_list" model="ir.ui.view">
+        <field name="name">om.whatsapp.bot.step.list</field>
+        <field name="model">om.whatsapp.bot.step</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="kind" widget="badge"/>
+                <field name="text" optional="show"/>
+                <field name="leads_to"/>
+                <field name="bot_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+</odoo>

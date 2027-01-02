@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="demo_bot_orders" model="om.whatsapp.bot">
+        <field name="name">My Orders</field>
+        <field name="sequence" eval="30"/>
+    </record>
+
+    <record id="demo_bot_orders_welcome" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_orders"/>
+        <field name="sequence" eval="10"/>
+        <field name="name">Main menu</field>
+        <field name="kind">menu</field>
+        <field name="menu_kind">list</field>
+        <field name="list_button">Choose</field>
+        <field name="text">Hello {{ object.name ||| and welcome }}! What would you like to see?</field>
+    </record>
+
+    <record id="demo_bot_orders_orders" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_orders"/>
+        <field name="sequence" eval="20"/>
+        <field name="name">My orders</field>
+        <field name="kind">document</field>
+        <field name="document_kind">order</field>
+        <field name="document_pdf" eval="True"/>
+        <field name="text">Which order?</field>
+    </record>
+
+    <record id="demo_bot_orders_person" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_orders"/>
+        <field name="sequence" eval="30"/>
+        <field name="name">A colleague</field>
+        <field name="kind">handover</field>
+    </record>
+
+    <record id="demo_bot_orders_bye" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_orders"/>
+        <field name="sequence" eval="40"/>
+        <field name="name">Goodbye</field>
+        <field name="kind">end</field>
+        <field name="text">Write menu to start again.</field>
+    </record>
+
+    <record id="demo_bot_orders_orders" model="om.whatsapp.bot.step">
+        <field name="next_step_id" ref="demo_bot_orders_bye"/>
+    </record>
+
+    <record id="demo_bot_orders_welcome_orders" model="om.whatsapp.bot.option">
+        <field name="step_id" ref="demo_bot_orders_welcome"/>
+        <field name="sequence" eval="10"/>
+        <field name="name">My orders</field>
+        <field name="description">Status, amount and PDF</field>
+        <field name="words">order, orders</field>
+        <field name="next_step_id" ref="demo_bot_orders_orders"/>
+    </record>
+
+    <record id="demo_bot_orders_welcome_person" model="om.whatsapp.bot.option">
+        <field name="step_id" ref="demo_bot_orders_welcome"/>
+        <field name="sequence" eval="20"/>
+        <field name="name">Talk to a person</field>
+        <field name="next_step_id" ref="demo_bot_orders_person"/>
+    </record>
+</odoo>

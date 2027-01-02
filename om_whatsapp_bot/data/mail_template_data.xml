@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mail_template_code" model="mail.template">
+        <field name="name">WhatsApp Bot: Code</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="subject">Your code for {{ ctx.get('om_bot_company') or '' }}: {{ ctx.get('om_bot_code') or '' }}</field>
+        <field name="email_from">{{ object.env.company.email_formatted or user.email_formatted }}</field>
+        <field name="email_to">{{ object.email_formatted }}</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="lang">{{ object.lang }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px;">
+    <p>Hello,</p>
+    <p>Somebody asked for your documents on WhatsApp. Write this code in the chat to see them:</p>
+    <p style="font-size: 24px; font-weight: bold;"><t t-out="ctx.get('om_bot_code') or ''"/></p>
+    <p>It works for 15 minutes. If it was not you, do nothing and give this code to nobody.</p>
+</div>
+        </field>
+    </record>
+</odoo>

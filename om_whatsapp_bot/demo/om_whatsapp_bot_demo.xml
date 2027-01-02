@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="demo_bot_service" model="om.whatsapp.bot">
+        <field name="name">Customer Service</field>
+        <field name="calendar_id" ref="resource.resource_calendar_std"/>
+        <field name="closed_text">We are closed now: a colleague reads your message on the next working day.</field>
+    </record>
+
+    <record id="demo_bot_service_welcome" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_service"/>
+        <field name="sequence" eval="10"/>
+        <field name="name">Main menu</field>
+        <field name="kind">menu</field>
+        <field name="menu_kind">buttons</field>
+        <field name="text">Hello {{ object.name ||| and welcome }}! How can we help you?</field>
+    </record>
+
+    <record id="demo_bot_service_hours" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_service"/>
+        <field name="sequence" eval="20"/>
+        <field name="name">Opening hours</field>
+        <field name="kind">message</field>
+        <field name="text">We are open from Monday to Friday, 8:00 to 17:00.</field>
+    </record>
+
+    <record id="demo_bot_service_again" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_service"/>
+        <field name="sequence" eval="30"/>
+        <field name="name">Anything else?</field>
+        <field name="kind">menu</field>
+        <field name="menu_kind">buttons</field>
+        <field name="text">Can we do anything else for you?</field>
+    </record>
+
+    <record id="demo_bot_service_order" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_service"/>
+        <field name="sequence" eval="40"/>
+        <field name="name">Order number</field>
+        <field name="kind">question</field>
+        <field name="answer_type">text</field>
+        <field name="answer_name">order_number</field>
+        <field name="text">What is the number of your order?</field>
+    </record>
+
+    <record id="demo_bot_service_what" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_service"/>
+        <field name="sequence" eval="50"/>
+        <field name="name">What happened</field>
+        <field name="kind">question</field>
+        <field name="answer_type">text</field>
+        <field name="answer_name">what</field>
+        <field name="text">What is the problem with order [[order_number]]?</field>
+    </record>
+
+    <record id="demo_bot_service_person" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_service"/>
+        <field name="sequence" eval="60"/>
+        <field name="name">A colleague</field>
+        <field name="kind">handover</field>
+        <field name="text">Thank you! A colleague will answer you here.</field>
+    </record>
+
+    <record id="demo_bot_service_bye" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_service"/>
+        <field name="sequence" eval="70"/>
+        <field name="name">Goodbye</field>
+        <field name="kind">end</field>
+        <field name="text">Have a nice day! Write menu to start again.</field>
+    </record>
+
+    <record id="demo_bot_service_hours" model="om.whatsapp.bot.step">
+        <field name="next_step_id" ref="demo_bot_service_again"/>
+    </record>
+
+    <record id="demo_bot_service_order" model="om.whatsapp.bot.step">
+        <field name="next_step_id" ref="demo_bot_service_what"/>
+    </record>
+
+    <record id="demo_bot_service_what" model="om.whatsapp.bot.step">
+        <field name="next_step_id" ref="demo_bot_service_person"/>
+    </record>
+
+    <record id="demo_bot_service_welcome_hours" model="om.whatsapp.bot.option">
+        <field name="step_id" ref="demo_bot_service_welcome"/>
+        <field name="sequence" eval="10"/>
+        <field name="name">Opening hours</field>
+        <field name="words">hours, open</field>
+        <field name="next_step_id" ref="demo_bot_service_hours"/>
+    </record>
+
+    <record id="demo_bot_service_welcome_problem" model="om.whatsapp.bot.option">
+        <field name="step_id" ref="demo_bot_service_welcome"/>
+        <field name="sequence" eval="20"/>
+        <field name="name">Report a problem</field>
+        <field name="words">problem, broken</field>
+        <field name="next_step_id" ref="demo_bot_service_order"/>
+    </record>
+
+    <record id="demo_bot_service_welcome_person" model="om.whatsapp.bot.option">
+        <field name="step_id" ref="demo_bot_service_welcome"/>
+        <field name="sequence" eval="30"/>
+        <field name="name">Talk to a person</field>
+        <field name="next_step_id" ref="demo_bot_service_person"/>
+    </record>
+
+    <record id="demo_bot_service_again_yes" model="om.whatsapp.bot.option">
+        <field name="step_id" ref="demo_bot_service_again"/>
+        <field name="sequence" eval="10"/>
+        <field name="name">Yes</field>
+        <field name="next_step_id" ref="demo_bot_service_welcome"/>
+    </record>
+
+    <record id="demo_bot_service_again_no" model="om.whatsapp.bot.option">
+        <field name="step_id" ref="demo_bot_service_again"/>
+        <field name="sequence" eval="20"/>
+        <field name="name">No, thank you</field>
+        <field name="words">no, thanks</field>
+        <field name="next_step_id" ref="demo_bot_service_bye"/>
+    </record>
+
+    <record id="demo_bot_booking" model="om.whatsapp.bot">
+        <field name="name">Table Reservation</field>
+        <field name="sequence" eval="20"/>
+        <field name="start_mode">words</field>
+        <field name="start_words">table, reservation, booking</field>
+    </record>
+
+    <record id="demo_bot_booking_day" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_booking"/>
+        <field name="sequence" eval="10"/>
+        <field name="name">Which day</field>
+        <field name="kind">question</field>
+        <field name="answer_type">date</field>
+        <field name="answer_name">day</field>
+        <field name="text">Which day would you like to come? For example 24/12.</field>
+        <field name="error_text">Please write a date, for example 24/12.</field>
+    </record>
+
+    <record id="demo_bot_booking_guests" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_booking"/>
+        <field name="sequence" eval="20"/>
+        <field name="name">How many</field>
+        <field name="kind">question</field>
+        <field name="answer_type">number</field>
+        <field name="answer_name">guests</field>
+        <field name="text">For how many people?</field>
+        <field name="error_text">Please write a number.</field>
+    </record>
+
+    <record id="demo_bot_booking_large" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_booking"/>
+        <field name="sequence" eval="30"/>
+        <field name="name">More than 8 people</field>
+        <field name="kind">condition</field>
+        <field name="condition_kind">answer</field>
+        <field name="operator">&gt;</field>
+        <field name="value">8</field>
+    </record>
+
+    <record id="demo_bot_booking_confirm" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_booking"/>
+        <field name="sequence" eval="40"/>
+        <field name="name">Confirm</field>
+        <field name="kind">menu</field>
+        <field name="menu_kind">buttons</field>
+        <field name="text">A table for [[guests]] on [[day]]. Is this right?</field>
+    </record>
+
+    <record id="demo_bot_booking_noted" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_booking"/>
+        <field name="sequence" eval="50"/>
+        <field name="name">Noted</field>
+        <field name="kind">handover</field>
+        <field name="text">Thank you! We confirm your table here in a moment.</field>
+    </record>
+
+    <record id="demo_bot_booking_call" model="om.whatsapp.bot.step">
+        <field name="bot_id" ref="demo_bot_booking"/>
+        <field name="sequence" eval="60"/>
+        <field name="name">Large table</field>
+        <field name="kind">handover</field>
+        <field name="text">For a large table, a colleague answers you here.</field>
+    </record>
+
+    <record id="demo_bot_booking_day" model="om.whatsapp.bot.step">
+        <field name="next_step_id" ref="demo_bot_booking_guests"/>
+    </record>
+
+    <record id="demo_bot_booking_guests" model="om.whatsapp.bot.step">
+        <field name="next_step_id" ref="demo_bot_booking_large"/>
+    </record>
+
+    <record id="demo_bot_booking_large" model="om.whatsapp.bot.step">
+        <field name="question_id" ref="demo_bot_booking_guests"/>
+        <field name="next_step_id" ref="demo_bot_booking_call"/>
+        <field name="no_step_id" ref="demo_bot_booking_confirm"/>
+    </record>
+
+    <record id="demo_bot_booking_confirm_yes" model="om.whatsapp.bot.option">
+        <field name="step_id" ref="demo_bot_booking_confirm"/>
+        <field name="sequence" eval="10"/>
+        <field name="name">Yes</field>
+        <field name="next_step_id" ref="demo_bot_booking_noted"/>
+    </record>
+
+    <record id="demo_bot_booking_confirm_no" model="om.whatsapp.bot.option">
+        <field name="step_id" ref="demo_bot_booking_confirm"/>
+        <field name="sequence" eval="20"/>
+        <field name="name">No, change it</field>
+        <field name="words">no, change</field>
+        <field name="next_step_id" ref="demo_bot_booking_day"/>
+    </record>
+</odoo>
