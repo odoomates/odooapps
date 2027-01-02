@@ -28,9 +28,10 @@ class OmWorkflow(models.Model):
         return res
 
     @api.model
-    def _button_gate(self, model, method, ids):
+    def _button_gate(self, model, method, ids, clicked=True):
         """ What the click of the button ``method`` on the records ``ids`` of
-        ``model`` may do.
+        ``model`` may do. Called without a click, by a script, only the
+        workflows with an approval are asked.
 
         :return: None when no workflow waits on the button, else the ids
             that go on and the messages about the others
@@ -42,7 +43,10 @@ class OmWorkflow(models.Model):
         blocked = records.browse()
         messages = []
         for workflow in self.sudo().browse(workflow_ids).exists().filtered(lambda w: w.state == 'active'):
-            config = (workflow._start_node(workflow.version_id.graph) or {}).get('config') or {}
+            graph = workflow.version_id.graph or {}
+            if not clicked and not any(node.get('type') == 'approval' for node in graph.get('nodes') or []):
+                continue
+            config = (workflow._start_node(graph) or {}).get('config') or {}
             domain = eval_domain(self.env, config.get('domain'))
             for record in (records - blocked).sudo().filtered_domain(domain):
                 message = workflow._button_check(record, config)

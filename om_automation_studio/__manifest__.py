@@ -13,7 +13,7 @@
     'live_test_url': 'https://www.youtube.com/watch?v=hD0A9-cpaWw',
     'license': 'LGPL-3',
     'images': ['static/description/banner.gif'],
-    'depends': ['base_automation', 'web'],
+    'depends': ['base_automation', 'rpc', 'web'],
     'data': [
         'security/om_automation_studio_security.xml',
         'security/ir.access.csv',
