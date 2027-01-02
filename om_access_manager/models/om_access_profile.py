@@ -18,6 +18,7 @@ from .om_access_allowed import ALLOWED_KINDS
 from .conditions import condition_fields
 from .value_filters import and_domains, names_read, or_domains
 from .login_tools import parse_networks
+from .product_fields import product_twins, reads_only_shared
 
 from .om_access_profile_model import DOMAIN_FIELD_OF_OPERATION, DOMAIN_FIELDS
 from .om_access_profile_element import SETTINGS_MODEL
@@ -112,7 +113,11 @@ COST_FIELDS = (
 )
 SALE_PRICE_FIELDS = (
     ('product.template', 'list_price'),
+    ('product.product', 'list_price'),
     ('product.product', 'lst_price'),
+    # the price with its taxes, next to the taxes
+    ('product.template', 'tax_string'),
+    ('product.product', 'tax_string'),
     ('sale.order', 'amount_untaxed'),
     ('sale.order', 'amount_tax'),
     ('sale.order', 'amount_total'),
@@ -1088,6 +1093,29 @@ class OmAccessProfile(models.Model):
                     "['&'] + %s + %s" % (filters[model_name], domain) if model_name in filters else domain)
         return filters
 
+    def _om_share_product_rules(self, field_modes, field_options, field_domains, field_conditions):
+        """ Apply the field rules of products to their variants and back, in place: the value hidden on one
+        is readable on the other. A field with a rule of its own keeps it. Required is not shared: a product
+        with several variants has no reference or barcode of its own. """
+        own = {(line.model_id.model, line.field_id.name) for line in self.field_ids}
+        for line in self.field_ids:
+            model_name, field_name = line.model_id.model, line.field_id.name
+            condition, value_filter = (line.condition or '').strip(), (line.field_domain or '').strip()
+            for key in product_twins(self.env, model_name, field_name):
+                if key in own:
+                    continue
+                if line.mode in ('hide', 'readonly'):
+                    if not condition:
+                        if FIELD_MODES.index(field_modes.get(key)) < FIELD_MODES.index(line.mode):
+                            field_modes[key] = line.mode
+                    elif reads_only_shared(self.env, condition_fields(condition), model_name, key[0]):
+                        field_conditions[key] = field_conditions.get(key, ()) + ((line.mode, condition),)
+                options = frozenset(option for option in FIELD_OPTIONS if line[option])
+                if options:
+                    field_options[key] = field_options.get(key, frozenset()) | options
+                if value_filter and reads_only_shared(self.env, names_read(value_filter), model_name, key[0]):
+                    field_domains[key] = value_filter
+
     def _build_rules(self, user=None):
         """ Freeze this profile into a ProfileRules, free of any recordset.
 
@@ -1151,6 +1179,7 @@ class OmAccessProfile(models.Model):
                 field_options[key] = options
             if (line.field_domain or '').strip():
                 field_domains[key] = line.field_domain.strip()
+        profile._om_share_product_rules(field_modes, field_options, field_domains, field_conditions)
         for switch, switch_fields in FIELD_SWITCHES:
             if not profile[switch]:
                 continue
