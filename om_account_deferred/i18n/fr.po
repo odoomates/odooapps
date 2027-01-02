@@ -90,7 +90,7 @@ msgstr "Par jours"
 #: model:ir.model.fields.selection,name:om_account_deferred.selection__res_company__om_deferred_expense_method__full_month
 #: model:ir.model.fields.selection,name:om_account_deferred.selection__res_company__om_deferred_revenue_method__full_month
 msgid "By Full Months"
-msgstr "Par mois complets"
+msgstr "Par mois entiers"
 
 #. module: om_account_deferred
 #: model:ir.model.fields.selection,name:om_account_deferred.selection__res_company__om_deferred_expense_method__month
@@ -152,7 +152,7 @@ msgstr "Créé le"
 #: model_terms:ir.ui.view,arch_db:om_account_deferred.om_deferred_report_line_view_list
 #: model_terms:ir.ui.view,arch_db:om_account_deferred.report_deferred
 msgid "Current"
-msgstr "En cours"
+msgstr "Période"
 
 #. module: om_account_deferred
 #: model_terms:ir.ui.view,arch_db:om_account_deferred.res_config_settings_view_form
@@ -174,8 +174,18 @@ msgstr "Compte de report"
 #: code:addons/om_account_deferred/wizard/deferred_report.py:0
 #: model:ir.model.fields,field_description:om_account_deferred.field_account_bank_statement_line__om_deferral_ids
 #: model:ir.model.fields,field_description:om_account_deferred.field_account_move__om_deferral_ids
+#: model_terms:ir.ui.view,arch_db:om_account_deferred.view_move_deferral_list
 msgid "Deferral Entries"
 msgstr "Écritures de report"
+
+#. module: om_account_deferred
+#. odoo-python
+#: code:addons/om_account_deferred/models/account_move.py:0
+#: model:ir.model.fields,field_description:om_account_deferred.field_account_bank_statement_line__om_deferral_history_count
+#: model:ir.model.fields,field_description:om_account_deferred.field_account_move__om_deferral_history_count
+#: model_terms:ir.ui.view,arch_db:om_account_deferred.view_move_form_om_deferred
+msgid "Deferral History"
+msgstr "Historique des reports"
 
 #. module: om_account_deferred
 #: model:ir.model.fields,field_description:om_account_deferred.field_account_bank_statement_line__om_deferred_kind
@@ -204,7 +214,7 @@ msgstr "Report de %(document)s"
 #. module: om_account_deferred
 #: model_terms:ir.ui.view,arch_db:om_account_deferred.view_move_form_om_deferred
 msgid "Deferrals"
-msgstr "Reports"
+msgstr "Reports actifs"
 
 #. module: om_account_deferred
 #: model:ir.actions.act_window,name:om_account_deferred.action_om_deferred_expense_report
@@ -401,7 +411,7 @@ msgstr ""
 "Mode de répartition d'un montant sur les périodes qu'il couvre.\n"
 "Par mois : chaque mois compte pour 30 jours, et un mois partiel pour ses jours.\n"
 "Par jours : chaque période pour son nombre de jours.\n"
-"Par mois complets : seuls les mois entiers entre les deux dates comptent, à parts égales."
+"Par mois entiers : seuls les mois entiers entre les deux dates comptent, à parts égales."
 
 #. module: om_account_deferred
 #: model:ir.model.fields,field_description:om_account_deferred.field_account_account__id
@@ -480,7 +490,7 @@ msgstr "Dernier jour de la période à laquelle appartient cette ligne."
 #: model_terms:ir.ui.view,arch_db:om_account_deferred.om_deferred_report_line_view_list
 #: model_terms:ir.ui.view,arch_db:om_account_deferred.report_deferred
 msgid "Later"
-msgstr "Plus tard"
+msgstr "Après"
 
 #. module: om_account_deferred
 #: model:ir.model.fields,field_description:om_account_deferred.field_om_deferred_report__line_ids
@@ -493,7 +503,7 @@ msgstr "Lignes"
 #: model:ir.model.fields.selection,name:om_account_deferred.selection__res_company__om_deferred_expense_generation__manual
 #: model:ir.model.fields.selection,name:om_account_deferred.selection__res_company__om_deferred_revenue_generation__manual
 msgid "Manually & Grouped"
-msgstr "Manuellement et groupé"
+msgstr "Manuellement (écritures groupées)"
 
 #. module: om_account_deferred
 #: model:ir.model.fields.selection,name:om_account_deferred.selection__res_company__om_deferred_expense_periodicity__month
@@ -539,7 +549,7 @@ msgstr "Rien n'est reporté après le %(date)s."
 #: model:ir.model.fields,field_description:om_account_deferred.field_account_bank_statement_line__om_deferral_count
 #: model:ir.model.fields,field_description:om_account_deferred.field_account_move__om_deferral_count
 msgid "Om Deferral Count"
-msgstr "Nombre de reports"
+msgstr "Nombre de reports actifs"
 
 #. module: om_account_deferred
 #: model:ir.model.fields,field_description:om_account_deferred.field_account_bank_statement_line__om_deferred_generation
@@ -557,7 +567,7 @@ msgstr "Avertissement de report"
 #: model:ir.model.fields,field_description:om_account_deferred.field_account_bank_statement_line__om_has_deferrals
 #: model:ir.model.fields,field_description:om_account_deferred.field_account_move__om_has_deferrals
 msgid "Om Has Deferrals"
-msgstr "A des reports"
+msgstr "Comporte des reports"
 
 #. module: om_account_deferred
 #: model:ir.model.fields.selection,name:om_account_deferred.selection__res_company__om_deferred_expense_generation__on_post
@@ -572,7 +582,7 @@ msgid ""
 "Manually & Grouped: one entry per period for all the deferred bills, generated from the Deferred Expense report and reversed on the first day of the next period."
 msgstr ""
 "À la validation de la facture fournisseur : les écritures de report d'une facture fournisseur sont créées lors de sa comptabilisation.\n"
-"Manuellement et groupé : une écriture par période pour toutes les factures fournisseur reportées, générée depuis le rapport des charges constatées d'avance et extournée au premier jour de la période suivante."
+"Manuellement (écritures groupées) : une écriture par période pour toutes les factures fournisseur reportées, générée depuis le rapport des charges constatées d'avance et extournée au premier jour de la période suivante."
 
 #. module: om_account_deferred
 #: model:ir.model.fields.selection,name:om_account_deferred.selection__res_company__om_deferred_revenue_generation__on_post
@@ -587,7 +597,7 @@ msgid ""
 "Manually & Grouped: one entry per period for all the deferred invoices, generated from the Deferred Revenue report and reversed on the first day of the next period."
 msgstr ""
 "À la validation de la facture : les écritures de report d'une facture sont créées lors de sa comptabilisation.\n"
-"Manuellement et groupé : une écriture par période pour toutes les factures reportées, générée depuis le rapport des produits constatés d'avance et extournée au premier jour de la période suivante."
+"Manuellement (écritures groupées) : une écriture par période pour toutes les factures reportées, générée depuis le rapport des produits constatés d'avance et extournée au premier jour de la période suivante."
 
 #. module: om_account_deferred
 #: model:ir.model.fields.selection,name:om_account_deferred.selection__account_move__om_deferred_generation__on_post
@@ -603,7 +613,7 @@ msgstr "Ouvrir le document"
 #. module: om_account_deferred
 #: model:ir.model.fields,field_description:om_account_deferred.field_account_account__om_is_deferred
 msgid "Own Deferral Account"
-msgstr "Compte de report propre"
+msgstr "Compte de report dédié"
 
 #. module: om_account_deferred
 #: model:ir.model.fields,help:om_account_deferred.field_account_account__om_is_deferred
@@ -729,7 +739,7 @@ msgid ""
 "from this report."
 msgstr ""
 "Les écritures de report sont générées à la validation de chaque facture "
-"client et fournisseur. Choisissez Manuellement et groupé dans les paramètres"
+"client et fournisseur. Choisissez Manuellement (écritures groupées) dans les paramètres"
 " comptables pour les générer depuis ce rapport."
 
 #. module: om_account_deferred
@@ -787,7 +797,7 @@ msgid ""
 "                    Before, Current and Later: what is recognised before the period, in it and after it."
 msgstr ""
 "Total : le montant de chaque ligne reportée. Non commencé : lignes commençant après la période.\n"
-"                    Avant, En cours et Plus tard : ce qui est comptabilisé avant la période, pendant et après."
+"                    Avant, Période et Après : montants comptabilisés avant, pendant et après la période."
 
 #. module: om_account_deferred
 #: model_terms:ir.ui.view,arch_db:om_account_deferred.res_config_settings_view_form
@@ -821,15 +831,3 @@ msgstr "charges constatées d'avance"
 #: code:addons/om_account_deferred/models/account_move.py:0
 msgid "deferred revenue"
 msgstr "produits constatés d'avance"
-
-#. module: om_account_deferred
-#. odoo-python
-#: code:addons/om_account_deferred/wizard/deferred_report.py:0
-msgid "id"
-msgstr "id"
-
-#. module: om_account_deferred
-#. odoo-python
-#: code:addons/om_account_deferred/models/account_move.py:0
-msgid "om_deferred_origin_id"
-msgstr "om_deferred_origin_id"

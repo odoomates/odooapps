@@ -15,6 +15,8 @@ class AccountMove(models.Model):
         'account.move', 'om_deferred_origin_id', string='Deferral Entries',
         readonly=True)
     om_deferral_count = fields.Integer(compute='_compute_om_deferral_count')
+    om_deferral_history_count = fields.Integer(
+        string='Deferral History', compute='_compute_om_deferral_count')
     om_has_deferrals = fields.Boolean(
         compute='_compute_om_has_deferrals',
         help="Technical: whether any line on this document asks to be deferred.")
@@ -47,10 +49,12 @@ class AccountMove(models.Model):
                 "Check the deferral dates of %(lines)s: they are more than a year away from the date of the "
                 "document, or end before its month.", lines=', '.join(labels)) if labels else False
 
-    @api.depends('om_deferral_ids')
+    @api.depends('om_deferral_ids.state',
+                 'om_deferral_ids.reversal_move_ids.state')
     def _compute_om_deferral_count(self):
         for move in self:
-            move.om_deferral_count = len(move.om_deferral_ids)
+            move.om_deferral_count = len(move._om_active_deferrals())
+            move.om_deferral_history_count = len(move._om_deferral_history())
 
     @api.depends('line_ids.om_deferred_start_date', 'line_ids.om_deferred_end_date')
     def _compute_om_has_deferrals(self):
@@ -103,12 +107,27 @@ class AccountMove(models.Model):
         (moves - due).auto_post = 'at_date'
         return moves
 
+    def _om_active_deferrals(self):
+        """Deferrals still in effect, excluding cancelled or reversed entries."""
+        self.ensure_one()
+        return self.om_deferral_ids.filtered(
+            lambda move: move.state != 'cancel'
+            and not move.reversal_move_ids.filtered(
+                lambda reversal: reversal.state == 'posted'))
+
+    def _om_deferral_history(self):
+        """Keep cancelled deferrals and their reversals accessible."""
+        self.ensure_one()
+        historical = self.om_deferral_ids - self._om_active_deferrals()
+        return historical | historical.reversal_move_ids
+
     def _om_generate_deferrals(self, kinds=('expense', 'revenue')):
         """ Park the amount of each deferred line of the sides ``kinds``, then release it period by
         period: one entry per date and journal for the whole document. """
         created = self.env['account.move']
         for move in self:
-            if move.state != 'posted' or move.om_deferred_origin_id:
+            if (move.state != 'posted' or move.om_deferred_origin_id
+                    or move._om_active_deferrals()):
                 continue
             lines = move.line_ids.filtered(lambda line: line._om_deferral_kind() in kinds and line._om_needs_deferral())
             if not lines:
@@ -147,7 +166,7 @@ class AccountMove(models.Model):
 
     def action_om_generate_deferrals(self):
         self.ensure_one()
-        if self.om_deferral_ids:
+        if self._om_active_deferrals():
             raise UserError(_(
                 "This document already has deferral entries. Reset it to draft "
                 "to start again."))
@@ -158,6 +177,15 @@ class AccountMove(models.Model):
                 "one period."))
         return True
 
+    def action_om_open_deferral_history(self):
+        self.ensure_one()
+        action = self.action_om_open_deferrals()
+        action.update({
+            'name': self.env._("Deferral History"),
+            'domain': [('id', 'in', self._om_deferral_history().ids)],
+        })
+        return action
+
     def action_om_open_deferrals(self):
         self.ensure_one()
         return {
@@ -165,7 +193,12 @@ class AccountMove(models.Model):
             'name': _("Deferral Entries"),
             'res_model': 'account.move',
             'view_mode': 'list,form',
-            'domain': [('om_deferred_origin_id', '=', self.id)],
+            'views': [
+                (self.env.ref(
+                    'om_account_deferred.view_move_deferral_list').id, 'list'),
+                (False, 'form'),
+            ],
+            'domain': [('id', 'in', self._om_active_deferrals().ids)],
             'context': {'create': False},
         }
 
@@ -225,7 +258,7 @@ class AccountMove(models.Model):
     def _post(self, soft=True):
         posted = super()._post(soft=soft)
         for move in posted.filtered(lambda move: not move.om_deferred_origin_id and not move.om_deferred_kind
-                                    and not move.om_deferral_ids):
+                                    and not move._om_active_deferrals()):
             kinds = tuple(kind for kind in ('expense', 'revenue')
                           if move.company_id._om_deferred_settings(kind)['generation'] == 'on_post')
             if kinds:
@@ -236,13 +269,13 @@ class AccountMove(models.Model):
         # A deferral only makes sense against a posted document: left behind, it
         # would go on recognising something that is no longer there.
         for move in self:
-            deferrals = move.om_deferral_ids
+            deferrals = move._om_active_deferrals()
             if not deferrals:
                 continue
             posted = deferrals.filtered(lambda deferral: deferral.state == 'posted')
             if posted:
                 # Already in the books. Reverse rather than delete, so a period
                 # that has been closed keeps its history.
-                posted._reverse_moves(cancel=True)
+                posted._reverse_moves([{'date': deferral.date} for deferral in posted], cancel=True)
             (deferrals - posted).unlink()
         return super().button_draft()

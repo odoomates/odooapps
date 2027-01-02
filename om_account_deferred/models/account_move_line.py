@@ -183,9 +183,10 @@ class AccountMoveLine(models.Model):
             ('display_type', 'in', ('product', 'cogs')),
             ('account_id.internal_group', '=', 'expense' if kind == 'expense' else 'income'),
         ]
-        if grouped_only:
-            domain.append(('move_id.om_deferral_ids', '=', False))
         lines = self.search(domain, order='om_deferred_start_date, id')
+        if grouped_only:
+            lines = lines.filtered(
+                lambda line: not line.move_id._om_active_deferrals())
         return lines.filtered(lambda line: line._om_needs_deferral())
 
     def _om_deferral_split(self, date_from, date_to):
