@@ -7,7 +7,7 @@ from lxml import etree
 
 from odoo import Command
 from odoo.exceptions import UserError, ValidationError
-from odoo.tests import new_test_user, tagged
+from odoo.tests import Form, new_test_user, tagged
 from odoo.tools import SQL, file_path
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
@@ -1324,3 +1324,63 @@ class TestAssetFeatures(AccountTestInvoicingCommon):
         # an asset of a bill is already in the books
         bill = self.init_invoice('in_invoice', amounts=[500.0], invoice_date='2025-01-10', post=True)
         self.assertFalse(self._create_asset(invoice_id=bill.id).can_create_acquisition)
+
+    # -------------------------------------------------------------------------
+    # Revenue recognition
+    # -------------------------------------------------------------------------
+
+    def test_revenue_of_an_invoice_made_by_code_recognised_once(self):
+        """ A customer invoice line of a revenue recognition category is booked on the account of the category, also
+        when made by code or imported, not in the form: its revenue is recognised by the category only. """
+        revenue = self.product_a.property_account_income_id
+        deferred = self.env['account.account'].create({
+            'code': '249100', 'name': 'Deferred Revenue', 'account_type': 'liability_current'})
+        category = self.env['account.asset.category'].create({
+            'name': 'Yearly Subscription',
+            'type': 'sale',
+            'journal_id': self.company_data['default_journal_misc'].id,
+            'account_asset_id': deferred.id,
+            'account_depreciation_id': revenue.id,
+            'account_depreciation_expense_id': deferred.id,
+            'method_number': 12,
+            'method_period': 1,
+            'date_first_depreciation': 'last_day_period',
+            'open_asset': True,
+        })
+        self.product_a.deferred_revenue_category_id = category
+
+        def form():
+            with Form(self.env['account.move'].with_context(default_move_type='out_invoice')) as invoice:
+                invoice.partner_id = self.partner_a
+                invoice.invoice_date = date(2025, 1, 1)
+                with invoice.invoice_line_ids.new() as line:
+                    line.product_id = self.product_a
+                    line.price_unit = 1200.0
+                    line.tax_ids.clear()
+            return invoice.record
+
+        def code(**line_vals):
+            return lambda: self.env['account.move'].create({
+                'move_type': 'out_invoice',
+                'partner_id': self.partner_a.id,
+                'invoice_date': '2025-01-01',
+                'invoice_line_ids': [Command.create({
+                    'name': 'Subscription', 'quantity': 1.0, 'price_unit': 1200.0, 'tax_ids': [], **line_vals})],
+            })
+
+        for how, create in (
+            ('form', form),
+            ('product, as a sales order invoices it', code(product_id=self.product_a.id)),
+            ('category and revenue account, as an import', code(asset_category_id=category.id, account_id=revenue.id)),
+        ):
+            with self.subTest(how=how):
+                invoice = create()
+                self.assertEqual(invoice.invoice_line_ids.asset_category_id, category)
+                with freeze_time('2025-01-15'):
+                    invoice.action_post()
+                self.assertEqual(invoice.invoice_line_ids.account_id, deferred)
+                asset = invoice.asset_ids
+                self.assertEqual(asset.value, 1200.0)
+                balances = self._balances(invoice | self._board(asset))
+                self.assertAlmostEqual(balances.get(revenue, 0.0), -1200.0, msg="the revenue is recognised once")
+                self.assertAlmostEqual(balances.get(deferred, 0.0), 0.0)
