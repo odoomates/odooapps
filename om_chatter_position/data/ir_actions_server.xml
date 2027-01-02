@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- A user may not write a custom field of their own user record: this action does it for
+         them, on their own record only, whatever record it is called on. -->
+    <record id="action_set_chatter_position" model="ir.actions.server">
+        <field name="name">Set My Chatter Position</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_user')])]"/>
+        <field name="state">code</field>
+        <field name="code">
+position = env.context.get('om_chatter_position')
+if position in ('auto', 'bottom', 'side'):
+    env.user.sudo().write({'x_om_chatter_position': position})
+    action = {'type': 'ir.actions.client', 'tag': 'reload'}
+        </field>
+    </record>
+</odoo>
