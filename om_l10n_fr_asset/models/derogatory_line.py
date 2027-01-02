@@ -10,7 +10,7 @@ class AccountAssetDerogatoryLine(models.Model):
     asset_id = fields.Many2one('account.asset.asset', required=True, ondelete='cascade', index=True)
     company_id = fields.Many2one(related='asset_id.company_id', store=True, index=True)
     currency_id = fields.Many2one(related='company_id.currency_id', string='Currency')
-    category_id = fields.Many2one(related='asset_id.category_id', store=True, string='Category')
+    category_id = fields.Many2one(related='asset_id.category_id', store=True, string='Depreciation Model')
     line_type = fields.Selection(
         [('year', 'Fiscal Year'), ('disposal', 'Disposal')], string='Type', required=True, default='year')
     date_from = fields.Date(string='From', required=True)

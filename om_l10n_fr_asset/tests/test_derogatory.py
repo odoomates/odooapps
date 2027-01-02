@@ -302,6 +302,38 @@ class TestDerogatoryDepreciation(AccountTestInvoicingCommon):
             self.assertFalse(asset.derogatory_move_ids)
             self.assertFalse(any(asset.derogatory_line_ids.mapped('amount')))
 
+    def test_fiscal_plan_uses_actual_depreciation_start(self):
+        if 'depreciation_start_date' not in self.env['account.asset.asset']._fields:
+            self.skipTest("Independent depreciation start date is not available")
+        service_date = date(2025, 7, 1)
+        asset = self._create_asset(
+            validate_on=False, fiscal_method='linear', depreciation_start_date=service_date,
+            fiscal_start_date=date(2025, 4, 1),
+        )
+        self.assertFalse(asset._is_fiscal_plan_accounting_plan())
+        row = asset._compute_derogatory_rows(running=0.0)[0]
+        self.assertEqual(row['fiscal_amount'], 1500.0)
+        self.assertEqual(row['accounting_amount'], 1000.0)
+        self.assertEqual(row['amount'], 500.0)
+        asset.fiscal_start_date = service_date
+        self.assertTrue(asset._is_fiscal_plan_accounting_plan())
+
+    def test_derogatory_entry_uses_asset_journal(self):
+        if self.env['account.asset.asset']._fields['journal_id'].related:
+            self.skipTest("Asset-specific journals are not available")
+        journal = self.env['account.journal'].create({
+            'name': 'Asset Depreciation Test',
+            'type': 'general',
+            'code': 'ADPT',
+            'company_id': self.env.company.id,
+        })
+        asset = self._create_asset(validate_on=False, journal_id=journal.id)
+        self.assertEqual(asset.journal_id, journal)
+        self.assertNotEqual(asset.journal_id, self.category.journal_id)
+        for amount in (100.0, -100.0):
+            vals = asset._prepare_derogatory_move_vals(amount, date(2025, 12, 31))
+            self.assertEqual(vals['journal_id'], journal.id)
+
     def test_accounting_faster_no_entries(self):
         """ The derogatory depreciation is never negative: an accounting depreciation faster than the fiscal plan
         books nothing (the excess is a tax adjustment outside the books). """

@@ -30,8 +30,9 @@ class AccountAssetCategory(models.Model):
 
     derogatory = fields.Boolean(
         string='Derogatory Depreciation', tracking=True,
-        help="The assets of this category get a fiscal depreciation plan: every fiscal year, the fiscal depreciation "
-             "above the accounting depreciation is booked as derogatory depreciation (amortissement dérogatoire).")
+        help="The assets of this depreciation model get a fiscal depreciation plan: every fiscal year, the fiscal "
+             "depreciation above the accounting depreciation is booked as derogatory depreciation "
+             "(amortissement dérogatoire).")
     fiscal_method = fields.Selection(
         FISCAL_METHODS, default='linear', tracking=True, help=FISCAL_METHOD_HELP)
     fiscal_duration = fields.Integer(default=5, tracking=True,
@@ -82,9 +83,9 @@ class AccountAssetCategory(models.Model):
         for category in self.filtered('derogatory'):
             if category.method == 'none':
                 raise ValidationError(self.env._(
-                    'Non-depreciable asset categories cannot have derogatory depreciation.'))
+                    'Non-depreciable asset models cannot have derogatory depreciation.'))
             if category.type != 'purchase':
-                raise ValidationError(self.env._('Only asset categories can have a derogatory depreciation.'))
+                raise ValidationError(self.env._('Only fixed asset models can have derogatory depreciation.'))
             _check_fiscal_plan(category, category.name)
             accounts = (category.derogatory_account_id | category.derogatory_expense_account_id
                         | category.derogatory_income_account_id)

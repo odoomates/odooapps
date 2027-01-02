@@ -1,17 +1,19 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* om_l10n_fr_asset
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 20.0\n"
+"Project-Id-Version: Odoo Server 20.0-20261229\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 17:25+0000\n"
-"PO-Revision-Date: 2026-12-04 17:25+0000\n"
+"POT-Creation-Date: 2026-12-31 11:17+0000\n"
+"PO-Revision-Date: 2026-12-31 11:17+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
-"Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"Plural-Forms: \n"
 
 #. module: om_l10n_fr_asset
 #. odoo-python
@@ -87,8 +89,8 @@ msgstr "<strong>Méthode comptable :</strong>"
 
 #. module: om_l10n_fr_asset
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.report_derogatory_schedule
-msgid "<strong>Category:</strong>"
-msgstr "<strong>Catégorie :</strong>"
+msgid "<strong>Depreciation Model:</strong>"
+msgstr "<strong>Modèle d’amortissement :</strong>"
 
 #. module: om_l10n_fr_asset
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.report_derogatory_schedule
@@ -103,17 +105,81 @@ msgstr "<strong>Méthode fiscale :</strong>"
 #. module: om_l10n_fr_asset
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.report_derogatory_schedule
 msgid "<strong>Fiscal Start Date:</strong>"
-msgstr "<strong>Date de début fiscale :</strong>"
+msgstr "<strong>Date de début de l’amortissement fiscal :</strong>"
 
 #. module: om_l10n_fr_asset
 #: model:ir.module.module,description:base.module_om_l10n_fr_asset
 msgid ""
-"Give an asset a fiscal depreciation plan next to its accounting plan (linear"
-" or degressive with the coefficients of the French tax code) and book the "
-"difference every fiscal year as an amortissement dérogatoire: allowance on "
-"6872 against 145 when the fiscal depreciation is faster, reversal on 7872 "
-"when it slows down, and the remaining balance reversed when the asset is "
-"sold or disposed of."
+"=============================================================\n"
+"France - Derogatory Depreciation (Amortissement Dérogatoire)\n"
+"=============================================================\n"
+"\n"
+"French amortissement dérogatoire on top of the Odoo Mates assets\n"
+"(``om_account_asset``): an asset keeps its accounting depreciation board and\n"
+"gets a fiscal depreciation plan next to it. Every fiscal year the difference\n"
+"between the two is booked on the regulated provision account:\n"
+"\n"
+"* **Fiscal plan**: linear (prorata temporis from the service date) or\n"
+"  degressive with the coefficients of the French tax code (art. 39 A: 1.25 for\n"
+"  3 or 4 years, 1.75 for 5 or 6 years, 2.25 above), from the first day of the\n"
+"  month of the service date, switching to linear when it gives more. Fiscal\n"
+"  base, duration, coefficient and start date per asset, defaults per asset\n"
+"  category.\n"
+"* **Allowance and reversal**: at the end of each fiscal year the derogatory\n"
+"  depreciation in the books (145) is brought to the fiscal depreciation minus\n"
+"  the accounting depreciation since the start: an allowance (dotation, 6872)\n"
+"  while the fiscal plan is ahead, a reversal (reprise, 7872) when the\n"
+"  accounting depreciation catches up, zero at the end of the life. The entries\n"
+"  are created with the depreciation board, in the asset journal, posted on\n"
+"  their date like the depreciation entries (on the first open day when the\n"
+"  period is locked).\n"
+"* **Sale and disposal**: the disposal entry first books the allowance or\n"
+"  reversal of the fiscal year up to the disposal date (fiscal minus accounting\n"
+"  depreciation, prorated as the plans), then reverses the whole derogatory\n"
+"  balance left on 7872; the later fiscal years are dropped.\n"
+"* **Reports**: the Fiscal Plan tab of the asset (fiscal depreciation,\n"
+"  accounting depreciation, allowance, reversal and balance per fiscal year),\n"
+"  the Derogatory Depreciation Schedule PDF, and Accounting > Reporting >\n"
+"  Derogatory Depreciation for all assets by fiscal year (list and pivot).\n"
+"\n"
+"* **Non-deductible depreciation** (not derogatory): a tax deduction ceiling\n"
+"  per asset, e.g. a passenger vehicle whose depreciation is deductible only up\n"
+"  to a ceiling (CGI art. 39-4). Each fiscal year the depreciation above the\n"
+"  ceiling, depreciation x (1 - ceiling / gross value), is to be added back to\n"
+"  the taxable result: 40,000 gross, 18,300 ceiling and 8,000 depreciation give\n"
+"  3,660 deductible and 4,340 to add back. Reporting > Management >\n"
+"  Non-Deductible Depreciation lists it per asset and fiscal year from the\n"
+"  posted depreciation entries. Nothing is booked; it is kept apart from the\n"
+"  fiscal plan.\n"
+"\n"
+"Accounts\n"
+"========\n"
+"\n"
+"The accounts are taken from the chart of accounts by their PCG number:\n"
+"145 (amortissements dérogatoires), 6872 (dotations aux provisions\n"
+"réglementées - immobilisations) and 7872 (reprises), e.g. 145000, 687250 and\n"
+"787250 in the French chart of Odoo. The ones a company does not have are\n"
+"created when the module is installed or a French chart is loaded. They can be\n"
+"changed per asset category.\n"
+"\n"
+"Imported assets\n"
+"===============\n"
+"\n"
+"For an asset taken over from another software with depreciation already\n"
+"booked, enter the derogatory balance at import: no entry is created for it and\n"
+"the fiscal years before the first depreciation in Odoo are left out.\n"
+"\n"
+"Not supported yet\n"
+"=================\n"
+"\n"
+"Partial sale or disposal, and a change of the book value (re-evaluation,\n"
+"value increase) of an asset with a derogatory depreciation: the duration can\n"
+"be changed. Assets in a currency other than the company's.\n"
+"\n"
+"Credits\n"
+"=======\n"
+"\n"
+"Odoo Mates, odoomates@gmail.com\n"
 msgstr ""
 "Donnez à une immobilisation un plan d'amortissement fiscal à côté de son "
 "plan comptable (linéaire ou dégressif avec les coefficients du CGI) et "
@@ -164,8 +230,8 @@ msgstr "Immobilisation"
 
 #. module: om_l10n_fr_asset
 #: model:ir.model,name:om_l10n_fr_asset.model_account_asset_category
-msgid "Asset category"
-msgstr "Catégorie d'actif"
+msgid "Asset Model"
+msgstr "Modèle d'amortissement"
 
 #. module: om_l10n_fr_asset
 #: model:ir.model.fields,help:om_l10n_fr_asset.field_account_bank_statement_line__derogatory_asset_id
@@ -177,7 +243,7 @@ msgstr ""
 #. module: om_l10n_fr_asset
 #: model:ir.model,name:om_l10n_fr_asset.model_account_asset_asset
 msgid "Asset/Revenue Recognition"
-msgstr "Reconnaissance des immobilisations/revenus"
+msgstr "Immobilisations / constatation des produits"
 
 #. module: om_l10n_fr_asset
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.report_derogatory_schedule
@@ -204,14 +270,6 @@ msgstr "Comptabilisée sur le compte de reprise (7872)."
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_asset_tax_addback_form
 msgid "Cancel"
 msgstr "Annuler"
-
-#. module: om_l10n_fr_asset
-#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_derogatory_line__category_id
-#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__category_id
-#: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_account_asset_derogatory_line_search
-#: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_asset_tax_addback_line_search
-msgid "Category"
-msgstr "Catégorie"
 
 #. module: om_l10n_fr_asset
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_derogatory_line__amount
@@ -293,16 +351,6 @@ msgid "Date"
 msgstr "Date"
 
 #. module: om_l10n_fr_asset
-#: model:ir.model.fields,help:om_l10n_fr_asset.field_account_asset_asset__fiscal_start_date
-msgid ""
-"Date the asset was put into service: the linear fiscal depreciation runs "
-"from this day, the degressive one from the first day of its month."
-msgstr ""
-"Date de mise en service de l'immobilisation : l'amortissement fiscal "
-"linéaire court à partir de ce jour, le dégressif à partir du premier jour de"
-" son mois."
-
-#. module: om_l10n_fr_asset
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__deductible
 msgid "Deductible Depreciation"
 msgstr "Amortissement déductible"
@@ -320,6 +368,14 @@ msgid "Degressive Coefficient"
 msgstr "Coefficient dégressif"
 
 #. module: om_l10n_fr_asset
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_derogatory_line__category_id
+#: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__category_id
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_account_asset_derogatory_line_search
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_asset_tax_addback_line_search
+msgid "Depreciation Model"
+msgstr "Modèle d’amortissement"
+
+#. module: om_l10n_fr_asset
 #: model:ir.model.fields,help:om_l10n_fr_asset.field_asset_tax_addback_line__addback
 msgid "Depreciation above the ceiling, to add back to the taxable result."
 msgstr "Amortissement au-delà du plafond, à réintégrer au résultat fiscal."
@@ -331,10 +387,7 @@ msgid ""
 "Depreciation allowed by the tax rules, compared every fiscal year with the accounting depreciation.\n"
 "  * Linear: the value spread evenly over the fiscal duration, prorata temporis from the fiscal start date.\n"
 "  * Degressive (French tax code, art. 39 A): linear rate times the coefficient, applied to the value left at the start of each fiscal year, from the first day of the month of the fiscal start date; it switches to linear when spreading the value left over the remaining years gives more."
-msgstr ""
-"Amortissement admis par les règles fiscales, comparé chaque exercice avec l'amortissement comptable.\n"
-"  * Linéaire : la valeur répartie également sur la durée fiscale, prorata temporis depuis la date de début fiscale.\n"
-"  * Dégressif (CGI, art. 39 A) : taux linéaire multiplié par le coefficient, appliqué à la valeur restante au début de chaque exercice, à partir du premier jour du mois de la date de début fiscale ; il passe au linéaire quand la répartition de la valeur restante sur les années restantes donne davantage."
+msgstr "Amortissement admis par les règles fiscales, comparé chaque exercice avec l'amortissement comptable.\n  * Linéaire : la valeur répartie également sur la durée fiscale, prorata temporis depuis la date de début de l’amortissement fiscal.\n  * Dégressif (CGI, art. 39 A) : taux linéaire multiplié par le coefficient, appliqué à la valeur restante au début de chaque exercice, à partir du premier jour du mois de la date de début de l’amortissement fiscal ; il passe au linéaire quand la répartition de la valeur restante sur les années restantes donne davantage."
 
 #. module: om_l10n_fr_asset
 #: model:ir.model.fields,help:om_l10n_fr_asset.field_asset_tax_addback_line__depreciation
@@ -541,7 +594,7 @@ msgstr "Taux fiscal (%)"
 #. module: om_l10n_fr_asset
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_asset__fiscal_start_date
 msgid "Fiscal Start Date"
-msgstr "Date de début fiscale"
+msgstr "Date de début de l’amortissement fiscal"
 
 #. module: om_l10n_fr_asset
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_asset_tax_addback_line__date_to
@@ -646,7 +699,7 @@ msgstr "Linéaire"
 #. module: om_l10n_fr_asset
 #: model:ir.model,name:om_l10n_fr_asset.model_asset_modify
 msgid "Modify Asset"
-msgstr "Modifier l'actif"
+msgstr "Modifier l'immobilisation"
 
 #. module: om_l10n_fr_asset
 #: model_terms:ir.actions.act_window,help:om_l10n_fr_asset.action_account_asset_derogatory_line
@@ -675,17 +728,23 @@ msgid "Non-Deductible Depreciation Line"
 msgstr "Ligne d'amortissement non déductible"
 
 #. module: om_l10n_fr_asset
-#: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_account_asset_derogatory_line_search
-msgid "Not Posted"
-msgstr "Non comptabilisé"
+#. odoo-python
+#: code:addons/om_l10n_fr_asset/models/account_asset_category.py:0
+msgid "Non-depreciable asset models cannot have derogatory depreciation."
+msgstr "Les modèles d’immobilisations non amortissables ne peuvent pas prévoir d’amortissement dérogatoire."
 
 #. module: om_l10n_fr_asset
 #. odoo-python
-#: code:addons/om_l10n_fr_asset/models/account_asset_category.py:0
-msgid "Only asset categories can have a derogatory depreciation."
+#: code:addons/om_l10n_fr_asset/models/account_asset.py:0
+msgid "Non-depreciable assets cannot have derogatory depreciation."
 msgstr ""
-"Seules les catégories d'immobilisations peuvent avoir un amortissement "
-"dérogatoire."
+"Les immobilisations non amortissables ne peuvent pas faire l'objet d'un "
+"amortissement dérogatoire."
+
+#. module: om_l10n_fr_asset
+#: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_account_asset_derogatory_line_search
+msgid "Not Posted"
+msgstr "Non comptabilisé"
 
 #. module: om_l10n_fr_asset
 #. odoo-python
@@ -694,6 +753,14 @@ msgid "Only assets can have a derogatory depreciation, not deferred revenues."
 msgstr ""
 "Seules les immobilisations peuvent avoir un amortissement dérogatoire, pas "
 "les produits constatés d'avance."
+
+#. module: om_l10n_fr_asset
+#. odoo-python
+#: code:addons/om_l10n_fr_asset/models/account_asset_category.py:0
+msgid "Only fixed asset models can have derogatory depreciation."
+msgstr ""
+"Seuls les modèles d’immobilisations peuvent prévoir un amortissement "
+"dérogatoire."
 
 #. module: om_l10n_fr_asset
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_account_asset_asset_form_derogatory
@@ -746,15 +813,16 @@ msgstr "Indiquez le coefficient dégressif de « %s »."
 #. module: om_l10n_fr_asset
 #. odoo-python
 #: code:addons/om_l10n_fr_asset/models/account_asset.py:0
-msgid "Set the derogatory depreciation accounts of the category \"%s\"."
+msgid "Set the derogatory depreciation accounts of the depreciation model \"%s\"."
 msgstr ""
-"Indiquez les comptes d'amortissement dérogatoire de la catégorie « %s »."
+"Indiquez les comptes d’amortissement dérogatoire du modèle d’amortissement «"
+" %s »."
 
 #. module: om_l10n_fr_asset
 #. odoo-python
 #: code:addons/om_l10n_fr_asset/models/account_asset.py:0
 msgid "Set the fiscal start date of \"%s\"."
-msgstr "Indiquez la date de début fiscale de « %s »."
+msgstr "Indiquez la date de début de l’amortissement fiscal de « %s »."
 
 #. module: om_l10n_fr_asset
 #. odoo-python
@@ -777,6 +845,17 @@ msgid "Start Date"
 msgstr "Date de début"
 
 #. module: om_l10n_fr_asset
+#: model:ir.model.fields,help:om_l10n_fr_asset.field_account_asset_asset__fiscal_start_date
+msgid ""
+"Start date of the fiscal plan: the service date for linear depreciation, "
+"normally the acquisition or completion date for degressive depreciation, "
+"which starts on the first day of that month."
+msgstr ""
+"Date de départ du plan fiscal : date de mise en service pour le linéaire, en"
+" principe date d’acquisition ou d’achèvement pour le dégressif, qui débute "
+"le premier jour de ce mois."
+
+#. module: om_l10n_fr_asset
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_derogatory_line__move_state
 msgid "Status"
 msgstr "Statut"
@@ -795,13 +874,13 @@ msgstr "Plafond de déduction fiscale"
 #. module: om_l10n_fr_asset
 #: model:ir.model.fields,help:om_l10n_fr_asset.field_account_asset_category__derogatory
 msgid ""
-"The assets of this category get a fiscal depreciation plan: every fiscal "
-"year, the fiscal depreciation above the accounting depreciation is booked as"
-" derogatory depreciation (amortissement dérogatoire)."
+"The assets of this depreciation model get a fiscal depreciation plan: every "
+"fiscal year, the fiscal depreciation above the accounting depreciation is "
+"booked as derogatory depreciation (amortissement dérogatoire)."
 msgstr ""
-"Les immobilisations de cette catégorie reçoivent un plan d'amortissement "
-"fiscal : chaque exercice, l'amortissement fiscal qui dépasse l'amortissement"
-" comptable est comptabilisé en amortissement dérogatoire."
+"Les immobilisations de ce modèle disposent d’un plan fiscal : chaque "
+"exercice, l’excédent d’amortissement fiscal sur l’amortissement comptable "
+"est comptabilisé en amortissement dérogatoire."
 
 #. module: om_l10n_fr_asset
 #. odoo-python
@@ -891,12 +970,9 @@ msgstr ""
 #. module: om_l10n_fr_asset
 #: model_terms:ir.actions.act_window,help:om_l10n_fr_asset.action_account_asset_derogatory_line
 msgid ""
-"Tick Derogatory Depreciation on an asset category or an asset: its fiscal plan is compared with the\n"
+"Tick Derogatory Depreciation on a depreciation model or an asset: its fiscal plan is compared with the\n"
 "                accounting depreciation every fiscal year."
-msgstr ""
-"Cochez Amortissement dérogatoire sur une catégorie d'immobilisations ou une "
-"immobilisation : son plan fiscal est comparé chaque exercice avec "
-"l'amortissement comptable."
+msgstr "Cochez Amortissement dérogatoire sur un modèle d’amortissement ou une immobilisation : le plan fiscal est comparé chaque exercice à l’amortissement comptable."
 
 #. module: om_l10n_fr_asset
 #: model:ir.model.fields,field_description:om_l10n_fr_asset.field_account_asset_derogatory_line__date
@@ -940,15 +1016,3 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:om_l10n_fr_asset.view_account_asset_category_form_derogatory
 msgid "years"
 msgstr "ans"
-
-#. module: om_l10n_fr_asset
-#: code:addons/om_l10n_fr_asset/models/account_asset_category.py:0
-#, python-format
-msgid "Non-depreciable asset categories cannot have derogatory depreciation."
-msgstr "Les catégories d'immobilisations non amortissables ne peuvent pas faire l'objet d'un amortissement dérogatoire."
-
-#. module: om_l10n_fr_asset
-#. odoo-python
-#: code:addons/om_l10n_fr_asset/models/account_asset.py:0
-msgid "Non-depreciable assets cannot have derogatory depreciation."
-msgstr "Les actifs non amortissables ne peuvent pas faire l'objet d'un amortissement dérogatoire."

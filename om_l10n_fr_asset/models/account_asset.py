@@ -33,8 +33,8 @@ class AccountAssetAsset(models.Model):
     fiscal_start_date = fields.Date(
         tracking=True,
         compute='_compute_fiscal_start_date', store=True, readonly=False,
-        help="Date the asset was put into service: the linear fiscal depreciation runs from this day, the degressive "
-             "one from the first day of its month.")
+        help="Start date of the fiscal plan: the service date for linear depreciation, normally the acquisition or "
+             "completion date for degressive depreciation, which starts on the first day of that month.")
     fiscal_value = fields.Monetary(
         string='Fiscal Base', tracking=True,
         compute='_compute_fiscal_value', store=True, readonly=False,
@@ -259,7 +259,7 @@ class AccountAssetAsset(models.Model):
         currency = self.company_id.currency_id
         return (self.fiscal_method == 'linear' and self.method == 'linear' and self.prorata
                 and not self.paused_months and not self.opening_depreciation
-                and self.fiscal_start_date == self.date
+                and self.fiscal_start_date == self._get_lifetime_start() + timedelta(days=1)
                 and currency.compare_amounts(self.fiscal_value, self.value - self.salvage_value) == 0
                 and abs(self._get_lifetime_months() - self.fiscal_duration * 12) < 1e-6)
 
@@ -321,7 +321,8 @@ class AccountAssetAsset(models.Model):
         currency = self.company_id.currency_id
         if not (category.derogatory_account_id and category.derogatory_expense_account_id
                 and category.derogatory_income_account_id):
-            raise UserError(self.env._('Set the derogatory depreciation accounts of the category "%s".', category.name))
+            raise UserError(self.env._(
+                'Set the derogatory depreciation accounts of the depreciation model "%s".', category.name))
         if amount > 0:
             label = label or self.env._('%s: Derogatory Depreciation', self.name)
             debit, credit = category.derogatory_expense_account_id, category.derogatory_account_id
@@ -332,7 +333,7 @@ class AccountAssetAsset(models.Model):
         return {
             'ref': label,
             'date': move_date,
-            'journal_id': category.journal_id.id,
+            'journal_id': self.journal_id.id,
             'move_type': 'entry',
             'derogatory_asset_id': self.id,
             'derogatory_amount': amount if debit == category.derogatory_expense_account_id else -amount,
