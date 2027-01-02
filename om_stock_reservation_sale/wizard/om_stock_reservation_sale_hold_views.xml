@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_stock_reservation_sale_hold_form" model="ir.ui.view">
+        <field name="name">om.stock.reservation.sale.hold.form</field>
+        <field name="model">om.stock.reservation.sale.hold</field>
+        <field name="arch" type="xml">
+            <form string="Hold Stock">
+                <p>Until the date, other orders cannot take this stock. It goes to this order when you confirm the quotation, and back to the others when you cancel it.</p>
+                <field name="is_held" invisible="1"/>
+                <group>
+                    <group>
+                        <field name="order_id" force_save="1"/>
+                        <field name="date_expiry"/>
+                    </group>
+                </group>
+                <field name="line_ids" nolabel="1">
+                    <list create="0" delete="0" editable="bottom" decoration-warning="quantity &lt; quantity_needed">
+                        <field name="sale_line_id" column_invisible="1" force_save="1"/>
+                        <field name="product_id"/>
+                        <field name="warehouse_id" groups="stock.group_stock_multi_warehouses"/>
+                        <field name="quantity_needed"/>
+                        <field name="quantity_free" force_save="1"/>
+                        <field name="quantity"/>
+                        <field name="uom_id" groups="uom.group_uom"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_confirm" type="object" string="Hold" class="btn-primary" data-hotkey="q"/>
+                    <button name="action_release" type="object" string="Release All" class="btn-secondary" invisible="not is_held" data-hotkey="w"/>
+                    <button string="Discard" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

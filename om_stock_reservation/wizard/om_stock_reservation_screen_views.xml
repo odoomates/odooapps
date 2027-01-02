@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_stock_reservation_screen_form" model="ir.ui.view">
+        <field name="name">om.stock.reservation.screen.form</field>
+        <field name="model">om.stock.reservation.screen</field>
+        <field name="arch" type="xml">
+            <form string="Reservations" create="0" delete="0">
+                <header>
+                    <button name="action_hold" type="object" string="Hold Stock" class="btn-primary" data-hotkey="q"/>
+                    <button name="action_share" type="object" string="Share the Stock Again" class="btn-secondary"
+                        groups="om_stock_reservation.group_reservation_manager" data-hotkey="w"/>
+                    <button name="action_refresh" type="object" string="Refresh" class="btn-secondary" data-hotkey="r"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="product_id" options="{'no_create': True}"/>
+                            <field name="warehouse_id" options="{'no_create': True}" groups="stock.group_stock_multi_warehouses"/>
+                            <field name="warehouse_id" invisible="1" groups="!stock.group_stock_multi_warehouses"/>
+                            <field name="uom_id" groups="uom.group_uom"/>
+                        </group>
+                        <group>
+                            <field name="quantity_on_hand"/>
+                            <field name="quantity_reserved"/>
+                            <field name="quantity_held"/>
+                            <field name="quantity_kept"/>
+                            <field name="quantity_free" decoration-success="quantity_free &gt; 0" decoration-bf="1"/>
+                            <field name="quantity_missing" decoration-danger="quantity_missing &gt; 0"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" nolabel="1" context="{'om_reservation_screen': True}">
+                        <list create="0" edit="0" delete="0" no_open="1" decoration-info="kind == 'hold'" decoration-muted="kind == 'keep'">
+                            <field name="kind" widget="badge" decoration-info="kind == 'hold'"/>
+                            <field name="document" width="150px"/>
+                            <field name="origin"/>
+                            <field name="partner_id"/>
+                            <field name="date"/>
+                            <field name="priority" widget="priority" optional="hide" invisible="kind != 'move'"/>
+                            <field name="points" optional="show" invisible="kind != 'move'"/>
+                            <field name="demand"/>
+                            <field name="reserved"/>
+                            <field name="missing"/>
+                            <field name="picked" optional="hide" invisible="kind != 'move'"/>
+                            <button name="action_move" type="object" string="Move" class="btn-link" icon="swap_horiz" title="Give this reservation to another order"
+                                invisible="kind == 'keep' or picked or reserved &lt;= 0" groups="om_stock_reservation.group_reservation_manager"/>
+                            <button name="action_release" type="object" string="Release" class="btn-link" icon="lock_open" invisible="kind != 'hold'"
+                                confirm="Give this stock back to the other orders?"/>
+                            <button name="action_open" type="object" string="Open" class="btn-link" icon="east"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

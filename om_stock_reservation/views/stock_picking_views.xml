@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_form_om_stock_reservation" model="ir.ui.view">
+        <field name="name">stock.picking.form.om.stock.reservation</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_assign']" position="after">
+                <field name="om_reservation_kept" invisible="1"/>
+                <button name="action_om_reservation_use_kept" type="object" string="Use Kept-back Stock"
+                    invisible="not om_reservation_kept" groups="om_stock_reservation.group_reservation_manager"/>
+            </xpath>
+            <sheet position="before">
+                <div class="alert alert-info" role="alert" invisible="not om_reservation_info">
+                    <field name="om_reservation_info"/>
+                </div>
+            </sheet>
+        </field>
+    </record>
+</odoo>

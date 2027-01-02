@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_template_form_view_om_stock_reservation" model="ir.ui.view">
+        <field name="name">product.template.form.om.stock.reservation</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_om_reservation_screen" type="object" class="oe_stat_button" icon="lock"
+                    invisible="not is_storable or product_variant_count != 1" groups="stock.group_stock_user">
+                    <div class="o_stat_info"><span class="o_stat_text">Reservations</span></div>
+                </button>
+            </div>
+        </field>
+    </record>
+
+    <record id="product_normal_form_view_om_stock_reservation" model="ir.ui.view">
+        <field name="name">product.product.form.om.stock.reservation</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_om_reservation_screen" type="object" class="oe_stat_button" icon="lock"
+                    invisible="not is_storable" groups="stock.group_stock_user">
+                    <div class="o_stat_info"><span class="o_stat_text">Reservations</span></div>
+                </button>
+            </div>
+        </field>
+    </record>
+</odoo>

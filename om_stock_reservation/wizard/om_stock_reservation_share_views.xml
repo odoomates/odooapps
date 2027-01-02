@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_stock_reservation_share_form" model="ir.ui.view">
+        <field name="name">om.stock.reservation.share.form</field>
+        <field name="model">om.stock.reservation.share</field>
+        <field name="arch" type="xml">
+            <form string="Share the Stock Again">
+                <group>
+                    <group>
+                        <field name="product_id" force_save="1"/>
+                        <field name="warehouse_id" force_save="1" groups="stock.group_stock_multi_warehouses"/>
+                        <field name="warehouse_id" force_save="1" invisible="1" groups="!stock.group_stock_multi_warehouses"/>
+                        <label for="quantity_available"/>
+                        <div class="o_row">
+                            <field name="quantity_available" class="oe_inline"/>
+                            <field name="uom_id" class="oe_inline" groups="uom.group_uom"/>
+                        </div>
+                    </group>
+                    <group>
+                        <field name="method" widget="radio"/>
+                    </group>
+                </group>
+                <field name="line_ids" nolabel="1">
+                    <list create="0" delete="0" editable="bottom" decoration-muted="not is_included"
+                        decoration-danger="is_included and quantity_new &lt; quantity_reserved"
+                        decoration-success="is_included and quantity_new &gt; quantity_reserved">
+                        <field name="move_id" column_invisible="1" force_save="1"/>
+                        <field name="is_included"/>
+                        <field name="document"/>
+                        <field name="partner_id"/>
+                        <field name="date"/>
+                        <field name="quantity_demand" sum="Demand"/>
+                        <field name="quantity_reserved" force_save="1" sum="Reserved Now"/>
+                        <field name="quantity_new" force_save="1" sum="Share"/>
+                    </list>
+                </field>
+                <p class="text-muted">Transfers already picked or packed keep their reservation and are not listed.</p>
+                <group>
+                    <field name="reason" placeholder="Why, for the reservation log"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Apply" class="btn-primary" data-hotkey="q"/>
+                    <button string="Discard" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

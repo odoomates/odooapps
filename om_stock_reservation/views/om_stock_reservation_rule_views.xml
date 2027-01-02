@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_stock_reservation_rule_list" model="ir.ui.view">
+        <field name="name">om.stock.reservation.rule.list</field>
+        <field name="model">om.stock.reservation.rule</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="points"/>
+                <field name="partner_ids" widget="many2many_tags" optional="show"/>
+                <field name="partner_category_ids" widget="many2many_tags" optional="show"/>
+                <field name="picking_type_ids" widget="many2many_tags" optional="hide"/>
+                <field name="warehouse_ids" widget="many2many_tags" optional="hide"/>
+                <field name="starred" optional="show"/>
+                <field name="use_deadline" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_om_stock_reservation_rule_form" model="ir.ui.view">
+        <field name="name">om.stock.reservation.rule.form</field>
+        <field name="model">om.stock.reservation.rule</field>
+        <field name="arch" type="xml">
+            <form string="Reservation Priority Rule">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Key customers"/></h1>
+                    </div>
+                    <p class="text-muted">An order gets the points of every rule it matches, and all the conditions of a rule must be true. The order with the most points is reserved first, in the warehouses that share short stock by priority rules.</p>
+                    <group>
+                        <group name="customer" string="Order">
+                            <field name="points"/>
+                            <field name="partner_ids" widget="many2many_tags" placeholder="All customers"/>
+                            <field name="partner_category_ids" widget="many2many_tags" placeholder="All tags"/>
+                            <field name="starred"/>
+                            <label for="use_deadline"/>
+                            <div class="o_row">
+                                <field name="use_deadline" class="oe_inline"/>
+                                <span invisible="not use_deadline"> within <field name="deadline_days" class="oe_inline"/> days, or late</span>
+                            </div>
+                        </group>
+                        <group name="stock" string="Stock">
+                            <field name="warehouse_ids" widget="many2many_tags" placeholder="All warehouses" groups="stock.group_stock_multi_warehouses"/>
+                            <field name="picking_type_ids" widget="many2many_tags" placeholder="All operations"/>
+                            <field name="product_categ_ids" widget="many2many_tags" placeholder="All products"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_om_stock_reservation_rule_search" model="ir.ui.view">
+        <field name="name">om.stock.reservation.rule.search</field>
+        <field name="model">om.stock.reservation.rule</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_ids"/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_om_stock_reservation_rule" model="ir.actions.act_window">
+        <field name="name">Reservation Priority Rules</field>
+        <field name="res_model">om.stock.reservation.rule</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Decide who gets the stock first</p>
+            <p>Give points to customers, tags, urgent or late orders. Then choose "By Priority Rules" on the warehouse.</p>
+        </field>
+    </record>
+</odoo>

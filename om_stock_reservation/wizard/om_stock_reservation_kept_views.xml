@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_om_stock_reservation_kept_form" model="ir.ui.view">
+        <field name="name">om.stock.reservation.kept.form</field>
+        <field name="model">om.stock.reservation.kept</field>
+        <field name="arch" type="xml">
+            <form string="Use Kept-back Stock">
+                <p>Reserve what this transfer is missing from the quantities kept back for others.</p>
+                <group>
+                    <field name="picking_id"/>
+                    <field name="reason" placeholder="Why, for the reservation log"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Reserve" class="btn-primary" data-hotkey="q"/>
+                    <button string="Discard" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
