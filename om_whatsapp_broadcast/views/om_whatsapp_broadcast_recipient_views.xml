@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_whatsapp_broadcast_recipient_view_list" model="ir.ui.view">
+        <field name="name">om.whatsapp.broadcast.recipient.list</field>
+        <field name="model">om.whatsapp.broadcast.recipient</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-danger="state == 'failed'"
+                  decoration-muted="state in ('skipped', 'canceled')">
+                <header>
+                    <button name="action_retry" type="object" string="Send Again"/>
+                </header>
+                <field name="broadcast_id" optional="hide"/>
+                <field name="partner_name" string="Contact"/>
+                <field name="number"/>
+                <field name="send_date"/>
+                <field name="reply_date" optional="show"/>
+                <field name="optout_date" optional="hide"/>
+                <field name="skip_reason" optional="show"/>
+                <field name="failure_reason" optional="show"/>
+                <field name="uncertain" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state in ('delivered', 'read')"
+                       decoration-info="state in ('queued', 'sending', 'sent')" decoration-danger="state == 'failed'"/>
+                <button name="action_open_conversation" type="object" string="Conversation" icon="forum"
+                        invisible="not conversation_message_id"/>
+                <field name="conversation_message_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_broadcast_recipient_view_form" model="ir.ui.view">
+        <field name="name">om.whatsapp.broadcast.recipient.form</field>
+        <field name="model">om.whatsapp.broadcast.recipient</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <header>
+                    <button name="action_retry" type="object" string="Send Again" class="btn-primary"
+                            invisible="state != 'failed' or uncertain"/>
+                    <button name="action_open_conversation" type="object" string="Conversation"
+                            invisible="not conversation_message_id"/>
+                    <field name="state" widget="statusbar" statusbar_visible="queued,sent,delivered,read"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="broadcast_id"/>
+                            <field name="partner_id" invisible="not partner_id"/>
+                            <field name="partner_name" invisible="partner_id"/>
+                            <field name="number"/>
+                            <field name="account_id"/>
+                        </group>
+                        <group>
+                            <field name="send_date"/>
+                            <field name="reply_date" invisible="not reply_date"/>
+                            <field name="optout_date" invisible="not optout_date"/>
+                            <field name="skip_reason" invisible="not skip_reason"/>
+                            <field name="attempt"/>
+                            <field name="uncertain" invisible="not uncertain"/>
+                            <field name="conversation_message_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="failure_reason" invisible="not failure_reason"/>
+                        <field name="body" invisible="not body"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_broadcast_recipient_view_graph" model="ir.ui.view">
+        <field name="name">om.whatsapp.broadcast.recipient.graph</field>
+        <field name="model">om.whatsapp.broadcast.recipient</field>
+        <field name="arch" type="xml">
+            <graph type="bar">
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_broadcast_recipient_view_pivot" model="ir.ui.view">
+        <field name="name">om.whatsapp.broadcast.recipient.pivot</field>
+        <field name="model">om.whatsapp.broadcast.recipient</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="broadcast_id" type="row"/>
+                <field name="state" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_broadcast_recipient_view_search" model="ir.ui.view">
+        <field name="name">om.whatsapp.broadcast.recipient.search</field>
+        <field name="model">om.whatsapp.broadcast.recipient</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_name" string="Contact"/>
+                <field name="number"/>
+                <field name="broadcast_id"/>
+                <filter name="queued" string="Queued" domain="[('state', 'in', ('queued', 'sending'))]"/>
+                <filter name="sent" string="Sent" domain="[('state', 'in', ('sent', 'delivered', 'read'))]"/>
+                <filter name="delivered" string="Delivered" domain="[('state', 'in', ('delivered', 'read'))]"/>
+                <filter name="read" string="Read" domain="[('state', '=', 'read')]"/>
+                <filter name="failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <filter name="skipped" string="Left Out" domain="[('state', '=', 'skipped')]"/>
+                <separator/>
+                <filter name="replied" string="Replied" domain="[('reply_date', '!=', False)]"/>
+                <filter name="optout" string="Opted Out" domain="[('optout_date', '!=', False)]"/>
+                <separator/>
+                <filter name="send_date" string="Sent On" date="send_date"/>
+                <group>
+                    <filter name="group_broadcast" string="Broadcast" context="{'group_by': 'broadcast_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_skip" string="Why Left Out" context="{'group_by': 'skip_reason'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_broadcast_recipient_action" model="ir.actions.act_window">
+        <field name="name">Recipients</field>
+        <field name="res_model">om.whatsapp.broadcast.recipient</field>
+        <field name="view_mode">list,form,graph,pivot</field>
+    </record>
+</odoo>

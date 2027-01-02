@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_social_account_view_form_inherit_broadcast" model="ir.ui.view">
+        <field name="name">om.social.account.form.inherit.broadcast</field>
+        <field name="model">om.social.account</field>
+        <field name="inherit_id" ref="om_social_base.om_social_account_view_form"/>
+        <field name="arch" type="xml">
+            <page name="users" position="after">
+                <page string="Broadcasts" name="broadcasts" invisible="channel != 'whatsapp'">
+                    <div class="alert alert-warning" role="alert" invisible="not om_broadcast_held">
+                        <field name="om_broadcast_hold_reason"/>
+                        <span invisible="not om_broadcast_hold_until">Broadcasts go on after
+                            <field name="om_broadcast_hold_until" class="oe_inline"/>.</span>
+                        <button name="action_om_broadcast_resume" type="object" string="Resume the Broadcasts"
+                                class="btn-link p-0" groups="om_whatsapp_base.group_om_whatsapp_manager"/>
+                        <field name="om_broadcast_held" invisible="1"/>
+                    </div>
+                    <group>
+                        <field name="om_broadcast_daily_limit" invisible="provider != 'meta'"/>
+                        <field name="om_broadcast_optout_words"/>
+                        <field name="om_broadcast_optout_reply"/>
+                    </group>
+                </page>
+            </page>
+        </field>
+    </record>
+</odoo>

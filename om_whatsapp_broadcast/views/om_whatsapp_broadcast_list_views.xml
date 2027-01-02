@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="om_whatsapp_broadcast_list_view_list" model="ir.ui.view">
+        <field name="name">om.whatsapp.broadcast.list.list</field>
+        <field name="model">om.whatsapp.broadcast.list</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="partner_count"/>
+                <field name="no_optin_count" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_broadcast_list_view_form" model="ir.ui.view">
+        <field name="name">om.whatsapp.broadcast.list.form</field>
+        <field name="model">om.whatsapp.broadcast.list</field>
+        <field name="arch" type="xml">
+            <form>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not no_optin_count">
+                    <field name="no_optin_count" class="oe_inline"/> contact(s) of this list have no recorded agreement
+                    to get offers on WhatsApp: set the opt-in date and its source on the contact.
+                </div>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Customers of the Shop"/></h1>
+                    </div>
+                    <group>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                        <field name="active" invisible="1"/>
+                    </group>
+                    <field name="partner_ids">
+                        <list>
+                            <field name="name"/>
+                            <field name="phone"/>
+                            <field name="phone_sanitized_blacklisted" string="Opted Out"/>
+                            <field name="om_whatsapp_optin_date"/>
+                            <field name="om_whatsapp_optin_source" optional="show"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_broadcast_list_view_search" model="ir.ui.view">
+        <field name="name">om.whatsapp.broadcast.list.search</field>
+        <field name="model">om.whatsapp.broadcast.list</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_ids" string="Contact"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_whatsapp_broadcast_list_action" model="ir.actions.act_window">
+        <field name="name">Recipient Lists</field>
+        <field name="res_model">om.whatsapp.broadcast.list</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a list of contacts</p>
+            <p>For the broadcasts you send again and again to the same people.</p>
+        </field>
+    </record>
+</odoo>
