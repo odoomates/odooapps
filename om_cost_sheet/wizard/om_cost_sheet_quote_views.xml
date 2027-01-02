@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_cost_sheet_quote_view_form" model="ir.ui.view">
+        <field name="name">om.cost.sheet.quote.form</field>
+        <field name="model">om.cost.sheet.quote</field>
+        <field name="arch" type="xml">
+            <form string="Create Quotation">
+                <field name="sheet_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <field name="has_breaks" invisible="1"/>
+                <group>
+                    <group>
+                        <field name="partner_id"/>
+                        <field name="order_id" placeholder="New quotation" options="{'no_create': True}"/>
+                        <field name="break_id" invisible="not has_breaks" placeholder="Quantity of the cost sheet"
+                               options="{'no_create': True, 'no_open': True}"/>
+                    </group>
+                    <group>
+                        <field name="quantity"/>
+                        <field name="price_unit"/>
+                        <field name="amount_price"/>
+                    </group>
+                </group>
+                <p class="text-muted">The quotation shows the title of the cost sheet and the price, never the costs.</p>
+                <footer>
+                    <button name="action_create" type="object" string="Create Quotation" class="btn-primary"
+                            data-hotkey="q"/>
+                    <button string="Discard" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_cost_sheet_actual_view_pivot" model="ir.ui.view">
+        <field name="name">om.cost.sheet.actual.pivot</field>
+        <field name="model">om.cost.sheet.actual</field>
+        <field name="arch" type="xml">
+            <pivot string="Estimate and Actual" disable_linking="0">
+                <field name="cost_type" type="row"/>
+                <field name="estimate" type="measure"/>
+                <field name="actual" type="measure"/>
+                <field name="ordered" type="measure"/>
+                <field name="difference" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="om_cost_sheet_actual_view_graph" model="ir.ui.view">
+        <field name="name">om.cost.sheet.actual.graph</field>
+        <field name="model">om.cost.sheet.actual</field>
+        <field name="arch" type="xml">
+            <graph string="Actual Cost">
+                <field name="date" interval="month"/>
+                <field name="cost_type"/>
+                <field name="actual" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="om_cost_sheet_actual_view_list" model="ir.ui.view">
+        <field name="name">om.cost.sheet.actual.list</field>
+        <field name="model">om.cost.sheet.actual</field>
+        <field name="arch" type="xml">
+            <list string="Estimate and Actual">
+                <field name="currency_id" column_invisible="True"/>
+                <field name="date"/>
+                <field name="project_id" optional="hide"/>
+                <field name="cost_type"/>
+                <field name="source"/>
+                <field name="name"/>
+                <field name="estimate" sum="Estimated"/>
+                <field name="actual" sum="Actual"/>
+                <field name="ordered" sum="Ordered"/>
+                <field name="difference" sum="Left"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_cost_sheet_actual_view_search" model="ir.ui.view">
+        <field name="name">om.cost.sheet.actual.search</field>
+        <field name="model">om.cost.sheet.actual</field>
+        <field name="arch" type="xml">
+            <search string="Estimate and Actual">
+                <field name="project_id"/>
+                <field name="name"/>
+                <filter name="estimate" string="Cost Sheets" domain="[('source', '=', 'estimate')]"/>
+                <filter name="actual" string="Actual Costs" domain="[('source', '=', 'actual')]"/>
+                <filter name="ordered" string="Purchase Orders" domain="[('source', '=', 'ordered')]"/>
+                <separator/>
+                <filter name="date" date="date"/>
+                <group>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_type" string="Kind of Cost" context="{'group_by': 'cost_type'}"/>
+                    <filter name="group_source" string="Source" context="{'group_by': 'source'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_cost_sheet_actual_action" model="ir.actions.act_window">
+        <field name="name">Estimate and Actual Cost</field>
+        <field name="res_model">om.cost.sheet.actual</field>
+        <field name="view_mode">pivot,list,graph</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to compare yet</p>
+            <p>Link a cost sheet to a project. The costs come from the bills, timesheets, expenses and purchase orders
+                of the project.</p>
+        </field>
+    </record>
+
+    <record id="om_cost_sheet_actual_action_all" model="ir.actions.act_window">
+        <field name="name">Estimate and Actual Cost</field>
+        <field name="res_model">om.cost.sheet.actual</field>
+        <field name="view_mode">pivot,list,graph</field>
+        <field name="domain">[('project_id.om_cost_sheet_ids', '!=', False)]</field>
+        <field name="context">{'pivot_row_groupby': ['project_id', 'cost_type']}</field>
+    </record>
+
+    <menuitem id="menu_cost_sheet_actual" name="Estimate and Actual Cost" parent="project.menu_project_report"
+              action="om_cost_sheet_actual_action_all" sequence="60" groups="om_cost_sheet.group_cost_sheet_user"/>
+
+</odoo>

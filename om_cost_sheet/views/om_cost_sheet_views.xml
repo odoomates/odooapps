@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_cost_sheet_view_form" model="ir.ui.view">
+        <field name="name">om.cost.sheet.form</field>
+        <field name="model">om.cost.sheet</field>
+        <field name="arch" type="xml">
+            <form string="Cost Sheet">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary"
+                            invisible="state != 'draft' or is_template" data-hotkey="q"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary"
+                            invisible="state != 'to_approve'" groups="om_cost_sheet.group_cost_sheet_manager"
+                            data-hotkey="a"/>
+                    <button name="action_refuse" type="object" string="Refuse"
+                            invisible="state != 'to_approve'" groups="om_cost_sheet.group_cost_sheet_manager"/>
+                    <button name="action_quote" type="object" string="Create Quotation" class="btn-primary"
+                            invisible="state != 'approved'" data-hotkey="w"/>
+                    <button name="action_use_template" type="object" string="Use Template" class="btn-primary"
+                            invisible="not is_template"/>
+                    <button name="action_new_revision" type="object" string="New Revision"
+                            invisible="state != 'approved'"/>
+                    <button name="action_update_costs" type="object" string="Update Costs"
+                            invisible="state != 'draft'"
+                            confirm="The unit costs of the lines with a product are replaced by the costs of the products now."/>
+                    <button name="action_excel" type="object" string="Excel"/>
+                    <button name="action_draft" type="object" string="Set to Draft"
+                            invisible="state not in ('to_approve', 'approved', 'cancel') or order_count"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="is_template or state not in ('draft', 'to_approve', 'approved')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,approved" invisible="is_template"/>
+                </header>
+                <div class="alert alert-warning mb-0" role="alert"
+                     invisible="not is_below_minimum or is_template or not amount_cost or state not in ('draft', 'to_approve')">
+                    The margin is below the minimum: an administrator of the cost sheets approves this price.
+                </div>
+                <sheet>
+                    <field name="active" invisible="1"/>
+                    <field name="is_template" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="is_below_minimum" invisible="1"/>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_orders" type="object" class="oe_stat_button" icon="request_quote"
+                                invisible="not order_count">
+                            <field name="order_count" widget="statinfo" string="Quotations"/>
+                        </button>
+                        <button name="action_view_revisions" type="object" class="oe_stat_button" icon="history"
+                                invisible="revision_count &lt; 2">
+                            <field name="revision_count" widget="statinfo" string="Revisions"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Template" invisible="not is_template"/>
+                    <div class="oe_title">
+                        <div class="text-muted" invisible="is_template or not name">
+                            <field name="name" class="oe_inline"/>
+                            <span invisible="revision &lt; 2"> rev. <field name="revision" class="oe_inline"/></span>
+                        </div>
+                        <h1><field name="title" placeholder="e.g. Oak table 180 x 90, 20 pieces"/></h1>
+                    </div>
+                    <group>
+                        <group name="job">
+                            <field name="partner_id" invisible="is_template"/>
+                            <field name="product_id" readonly="state != 'draft'"/>
+                            <label for="quantity"/>
+                            <div class="o_row">
+                                <field name="quantity" class="oe_inline" readonly="state != 'draft'"/>
+                                <field name="product_uom_id" class="oe_inline" groups="uom.group_uom"
+                                       readonly="state != 'draft'" options="{'no_create': True}"/>
+                            </div>
+                        </group>
+                        <group name="followup">
+                            <field name="template_id" invisible="is_template or state != 'draft'"
+                                   options="{'no_create': True}"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="date" invisible="is_template"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="line_ids or state != 'draft'"
+                                   options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Costs" name="costs">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom" default_order="sequence, id">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="company_id" column_invisible="True"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="product_id" optional="show"/>
+                                    <field name="name"/>
+                                    <field name="cost_type" width="78px"/>
+                                    <field name="quantity" width="64px"
+                                           options="{'digits': [16, 4], 'hide_trailing_zeros': True}"/>
+                                    <field name="basis" width="74px"/>
+                                    <field name="batch_size" string="Batch" width="50px" invisible="basis != 'batch'"
+                                           optional="show"
+                                           options="{'digits': [16, 4], 'hide_trailing_zeros': True}"/>
+                                    <field name="wastage" string="Waste %" width="66px" optional="show"
+                                           options="{'digits': [16, 4], 'hide_trailing_zeros': True}"/>
+                                    <field name="total_quantity" optional="hide"/>
+                                    <field name="product_uom_id" width="54px" options="{'no_create': True}"/>
+                                    <field name="cost_unit" width="70px"/>
+                                    <field name="subtotal" width="84px"/>
+                                </list>
+                            </field>
+                            <group string="Overheads">
+                                <field name="overhead_ids" nolabel="1" colspan="2" readonly="state != 'draft'">
+                                    <list editable="bottom" default_order="sequence, id">
+                                        <field name="sequence" widget="handle"/>
+                                        <field name="currency_id" column_invisible="True"/>
+                                        <field name="name" placeholder="e.g. Factory overhead"/>
+                                        <field name="method"/>
+                                        <field name="base" invisible="method != 'percent'"/>
+                                        <field name="rate"/>
+                                        <field name="amount"/>
+                                    </list>
+                                </field>
+                            </group>
+                            <group>
+                                <group string="Cost" name="cost_totals">
+                                    <field name="amount_material" invisible="not amount_material"/>
+                                    <field name="amount_labour" invisible="not amount_labour"/>
+                                    <field name="amount_machine" invisible="not amount_machine"/>
+                                    <field name="amount_subcontract" invisible="not amount_subcontract"/>
+                                    <field name="amount_other" invisible="not amount_other"/>
+                                    <field name="amount_direct"/>
+                                    <field name="amount_overhead" string="Overheads"/>
+                                    <field name="amount_cost" class="fw-bold"/>
+                                    <field name="unit_cost"/>
+                                </group>
+                                <group string="Price" name="price">
+                                    <field name="price_method" readonly="state != 'draft'"/>
+                                    <label for="price_rate" string="Markup (%)" invisible="price_method != 'markup'"/>
+                                    <label for="price_rate" string="Margin (%)" invisible="price_method != 'margin'"/>
+                                    <field name="price_rate" nolabel="1" invisible="price_method == 'fixed'"
+                                           readonly="state != 'draft'"/>
+                                    <field name="price_fixed" invisible="price_method != 'fixed'"
+                                           readonly="state != 'draft'"/>
+                                    <field name="price_unit" class="fw-bold" invisible="price_method == 'fixed'"/>
+                                    <field name="amount_price"/>
+                                    <field name="margin" decoration-danger="margin &lt; 0"/>
+                                    <field name="margin_percent" decoration-danger="is_below_minimum"
+                                           invisible="price_method == 'margin'"/>
+                                    <field name="markup_percent" invisible="price_method == 'markup'"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Quantity Breaks" name="breaks">
+                            <p class="text-muted">
+                                The cost and the price for other quantities. What is entered per job or per batch is
+                                shared by more units.
+                            </p>
+                            <field name="break_ids" readonly="state != 'draft'">
+                                <list editable="bottom" default_order="quantity, id">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="quantity"/>
+                                    <field name="amount_cost"/>
+                                    <field name="unit_cost"/>
+                                    <field name="price_fixed" string="Your Price"
+                                           column_invisible="parent.price_method != 'fixed'"/>
+                                    <field name="price_unit"/>
+                                    <field name="amount_price"/>
+                                    <field name="margin"/>
+                                    <field name="margin_percent"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note" placeholder="Internal notes, never on the quotation"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_cost_sheet_view_list" model="ir.ui.view">
+        <field name="name">om.cost.sheet.list</field>
+        <field name="model">om.cost.sheet</field>
+        <field name="arch" type="xml">
+            <list string="Cost Sheets" decoration-muted="state in ('cancel', 'superseded')">
+                <field name="currency_id" column_invisible="True"/>
+                <field name="name"/>
+                <field name="revision" optional="hide"/>
+                <field name="title"/>
+                <field name="partner_id" optional="show"/>
+                <field name="product_id" optional="hide"/>
+                <field name="date" optional="hide"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="quantity"/>
+                <field name="unit_cost" optional="show"/>
+                <field name="price_unit" optional="show"/>
+                <field name="amount_cost" sum="Total Cost" optional="hide"/>
+                <field name="amount_price" sum="Total Price"/>
+                <field name="margin" sum="Margin" optional="hide"/>
+                <field name="margin_percent"/>
+                <field name="activity_ids" widget="list_activity" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'"
+                       decoration-warning="state == 'to_approve'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_cost_sheet_view_list_template" model="ir.ui.view">
+        <field name="name">om.cost.sheet.list.template</field>
+        <field name="model">om.cost.sheet</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <list string="Templates">
+                <field name="title"/>
+                <field name="product_id"/>
+                <field name="quantity"/>
+                <field name="unit_cost"/>
+                <field name="price_unit"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_cost_sheet_view_kanban" model="ir.ui.view">
+        <field name="name">om.cost.sheet.kanban</field>
+        <field name="model">om.cost.sheet</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile">
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="title" class="fw-bold"/>
+                            <field name="amount_price" widget="monetary" class="fw-bold ms-2"/>
+                        </div>
+                        <field name="partner_id" class="text-muted"/>
+                        <footer>
+                            <field name="name"/>
+                            <field name="state" widget="label_selection" class="ms-auto"
+                                   options="{'classes': {'draft': 'info', 'approved': 'success', 'to_approve': 'warning', 'cancel': 'default'}}"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="om_cost_sheet_view_pivot" model="ir.ui.view">
+        <field name="name">om.cost.sheet.pivot</field>
+        <field name="model">om.cost.sheet</field>
+        <field name="arch" type="xml">
+            <pivot string="Cost Sheets">
+                <field name="partner_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="amount_cost" type="measure"/>
+                <field name="amount_price" type="measure"/>
+                <field name="margin" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="om_cost_sheet_view_graph" model="ir.ui.view">
+        <field name="name">om.cost.sheet.graph</field>
+        <field name="model">om.cost.sheet</field>
+        <field name="arch" type="xml">
+            <graph string="Cost Sheets" sample="1">
+                <field name="date" interval="month"/>
+                <field name="state"/>
+                <field name="amount_price" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="om_cost_sheet_view_search" model="ir.ui.view">
+        <field name="name">om.cost.sheet.search</field>
+        <field name="model">om.cost.sheet</field>
+        <field name="arch" type="xml">
+            <search string="Cost Sheets">
+                <field name="title" string="Cost Sheet"
+                       filter_domain="['|', ('name', 'ilike', self), ('title', 'ilike', self)]"/>
+                <field name="partner_id" operator="child_of"/>
+                <field name="product_id"/>
+                <field name="user_id"/>
+                <filter name="mine" string="My Cost Sheets" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="to_approve" string="To Approve" domain="[('state', '=', 'to_approve')]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <separator/>
+                <filter name="date" date="date"/>
+                <separator/>
+                <filter name="superseded" string="Earlier Revisions"
+                        domain="[('active', '=', False), ('state', '=', 'superseded')]"/>
+                <group>
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_user" string="Responsible" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_date" string="Date" context="{'group_by': 'date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_cost_sheet_action" model="ir.actions.act_window">
+        <field name="name">Cost Sheets</field>
+        <field name="res_model">om.cost.sheet</field>
+        <field name="view_mode">list,kanban,form,pivot,graph,activity</field>
+        <field name="domain">[('is_template', '=', False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Work out the price of a job</p>
+            <p>Enter the materials, the labour and the machines, add the overheads and your margin, then make the
+                quotation.</p>
+        </field>
+    </record>
+
+    <record id="om_cost_sheet_template_action" model="ir.actions.act_window">
+        <field name="name">Cost Sheet Templates</field>
+        <field name="res_model">om.cost.sheet</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_template', '=', True)]</field>
+        <field name="context">{'default_is_template': True}</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('om_cost_sheet_view_list_template')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('om_cost_sheet_view_form')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a template of a usual job</p>
+            <p>Its costs, overheads and margin are taken by the cost sheets based on it.</p>
+        </field>
+    </record>
+
+    <record id="action_save_template" model="ir.actions.server">
+        <field name="name">Save as Template</field>
+        <field name="model_id" ref="model_om_cost_sheet"/>
+        <field name="binding_model_id" ref="model_om_cost_sheet"/>
+        <field name="binding_view_types">form</field>
+        <field name="group_ids" eval="[(4, ref('om_cost_sheet.group_cost_sheet_manager'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = record.action_save_template()</field>
+    </record>
+
+</odoo>
