@@ -1,3 +1,4 @@
+from freezegun import freeze_time
 from lxml import etree
 
 from odoo import Command, fields
@@ -63,6 +64,7 @@ class TestIndonesiaPph(AccountTestInvoicingCommon):
         self.assertEqual(self.company.withholding_tax_base_account_id, self.chart.ref('om_id_pph_base_control'))
         self.assertGreater(self.env['om.l10n.id.kop'].search_count([]), 200)
 
+    @freeze_time('2026-03-31')
     def test_return_from_the_payments(self):
         """The payments of the month give one slip each; the return adds them up per article and is due by the
         20th, paid by the 15th."""

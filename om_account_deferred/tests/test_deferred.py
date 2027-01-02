@@ -1,3 +1,5 @@
+from freezegun import freeze_time
+
 from odoo import fields
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
@@ -202,6 +204,7 @@ class TestDeferred(TransactionCase):
         reversals = self.env['account.move'].search([('reversed_entry_id', 'in', posted.ids)])
         self.assertEqual(len(reversals), len(posted))
 
+    @freeze_time('2026-02-15')
     def test_resetting_reverses_deferrals_that_are_already_posted(self):
         """Posted deferrals are cancelled out; the ones still to come are dropped.
 
