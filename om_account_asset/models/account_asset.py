@@ -1851,7 +1851,7 @@ class AccountAssetAsset(models.Model):
         context = dict(self.env.context, mail_create_nolog=True)
         for field in inverse_fields:
             context.pop(f'default_{field}', None)
-        return super(AccountAssetAsset, self.with_context(context)).create(prepared_vals)
+        return super(AccountAssetAsset, self.with_env(self.env(context=context))).create(prepared_vals)
 
     def write(self, vals):
         account_fields = {
