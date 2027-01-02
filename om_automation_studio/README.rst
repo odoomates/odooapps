@@ -27,8 +27,9 @@ Features
 * Approval on a button: a Start on a button (Confirm, Post, Validate...) is checked when the button
   is clicked, never when the record is saved. While the approval waits the button does not go on;
   once approved, the next click goes on. An approval covers the values of the fields of the
-  condition (and of the watched fields): a change of them asks again at the next click. Only a
-  click is checked, never Odoo code calling the same method.
+  condition (and of the watched fields): a change of them asks again at the next click. A
+  script or an integration calling the method of the button asks the same approval; Odoo code
+  calling it, such as an online payment confirming an order, is never stopped.
 * Logic: Condition (Yes and No exits) and End.
 * Waiting: Wait for a time or until a date of the record, Wait Until a condition is met (with an
   optional time limit), and Approval: a user, or the user of a field, approves or rejects, with an

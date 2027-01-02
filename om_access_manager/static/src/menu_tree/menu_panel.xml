@@ -284,6 +284,8 @@
                         </button>
                         <div t-if="this.state.open[section.key]" class="ps-3 pt-1">
                             <t t-if="section.key === 'fields'">
+                                <div t-if="['product.template', 'product.product'].includes(panel.model)"
+                                     class="small text-muted mb-1 o_om_product_fields">Products and their variants share these fields: a rule set here applies to both.</div>
                                 <input t-if="panel.fields.length > 12" type="search"
                                        class="form-control form-control-sm mb-1" placeholder="Search a field..."
                                        t-on-input="this.onFieldSearch"/>

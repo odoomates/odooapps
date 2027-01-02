@@ -119,6 +119,12 @@ Fields
   condition holds, remove the external link of a relational field, stop
   creating records from its dropdown, and filter the values it offers.
 * Keep a field out of the exports while it stays on the screens.
+* **Products and their variants together**: a rule on a field of one applies to
+  the other (the sales price of both included), unless the other has a rule of its
+  own for this field in the *Fields* tab, *Keep as is* included. *Required* is not
+  shared, nor a condition or a value filter reading a field the other does not
+  have. A hidden internal reference can still show in the name of a product,
+  ``[REF] Name``.
 * **Hide Costs and Margins** and **Hide Sales Prices**: one switch each, for the
   product cost, the margins and the stock valuation, or for the sales prices,
   discounts and amounts, in every app installed now or later.
