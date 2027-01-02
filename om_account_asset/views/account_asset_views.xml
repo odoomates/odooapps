@@ -46,6 +46,8 @@
                     <field name="invoice_id" invisible="1"/>
                     <field name="disposal_move_id" invisible="1"/>
                     <field name="can_create_acquisition" invisible="1"/>
+                    <field name="acquisition_move_id" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
                     <field name="currency_id" invisible="1"/>
                     <div class="oe_button_box" name="button_box">
                         <button class="oe_stat_button" name="open_invoice" type="object" icon="article"
@@ -85,7 +87,9 @@
                                     <field name="category_id" string="Asset Category"
                                            domain="[('type', '=', 'purchase')]" context="{'default_type': 'purchase'}"
                                            readonly="state != 'draft'"/>
-                                    <field name="account_asset_id" string="Fixed Asset Account"/>
+                                    <field name="account_asset_id" string="Fixed Asset Account"
+                                           readonly="state != 'draft' or not can_create_acquisition"
+                                           domain="[('company_ids', 'in', company_id)]"/>
                                     <field name="code" readonly="state != 'draft'"/>
                                     <field name="group_id" options="{'no_quick_create': True}"/>
                                 </group>
@@ -124,22 +128,23 @@
                                     <div invisible="method == 'none'">
                                         <field name="method_period" class="oe_inline" readonly="state != 'draft'"/> months
                                     </div>
-                                    <field name="prorata" readonly="state != 'draft'" invisible="method == 'none'"/>
-                                    <field name="prorata_computation_type" readonly="state != 'draft'"
-                                           invisible="method == 'none'"/>
-                                    <field name="date_first_depreciation" string="First Depreciation" readonly="state != 'draft'" invisible="method == 'none'"/>
-                                    <field name="first_depreciation_manual_date" readonly="state != 'draft'"
-                                           invisible="date_first_depreciation != 'manual' or method == 'none'"
-                                           required="date_first_depreciation == 'manual' and method != 'none'"/>
+                                    <field name="prorata" invisible="1"/>
+                                    <field name="prorata_computation_type" invisible="1"/>
+                                    <field name="prorata_mode" readonly="state != 'draft'" invisible="method == 'none'"/>
+                                    <field name="depreciation_start_date" readonly="state != 'draft'"
+                                           placeholder="Acquisition Date"
+                                           invisible="method == 'none' or prorata_mode == 'no_prorata'"/>
                                 </group>
                                 <group string="Accounting">
                                     <field name="company_id" options="{'no_create': True}" readonly="state != 'draft'"
                                            groups="base.group_multi_company"/>
                                     <field name="currency_id" readonly="state != 'draft'" groups="base.group_multi_currency"/>
-                                    <field name="account_depreciation_id" string="Depreciation Account"
-                                           invisible="method == 'none' and not opening_depreciation"/>
-                                    <field name="account_depreciation_expense_id" string="Expense Account" invisible="method == 'none'"/>
-                                    <field name="journal_id"/>
+                                    <field name="account_depreciation_id" string="Depreciation Account" readonly="state != 'draft'"
+                                           invisible="method == 'none' and not opening_depreciation"
+                                           domain="[('company_ids', 'in', company_id)]"/>
+                                    <field name="account_depreciation_expense_id" string="Expense Account" readonly="state != 'draft'"
+                                           invisible="method == 'none'" domain="[('company_ids', 'in', company_id)]"/>
+                                    <field name="journal_id" readonly="state != 'draft' or (acquisition_move_id and not can_create_acquisition)" domain="[('company_id', '=', company_id)]"/>
                                     <field name="account_analytic_id" groups="analytic.group_analytic_accounting"/>
                                     <field name="analytic_distribution" widget="analytic_distribution"
                                            groups="analytic.group_analytic_accounting"/>
@@ -193,6 +198,15 @@
                                            context="{'res_partner_search_mode': 'supplier'}" readonly="state != 'draft'"/>
                                     <field name="invoice_id" string="Vendor Bill" options="{'no_create': True}"/>
                                     <field name="acquisition_move_id" invisible="not acquisition_move_id"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Additional Options" name="depreciation_options" invisible="method == 'none'">
+                            <group>
+                                <group>
+                                    <field name="date_first_depreciation" readonly="state != 'draft'"/>
+                                    <field name="first_depreciation_manual_date" readonly="state != 'draft'"
+                                           invisible="date_first_depreciation != 'manual'"/>
                                 </group>
                             </group>
                         </page>

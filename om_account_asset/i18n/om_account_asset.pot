@@ -4,10 +4,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 20.0\n"
+"Project-Id-Version: Odoo Server 20.0-20261229\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 12:43+0000\n"
-"PO-Revision-Date: 2026-11-29 12:43+0000\n"
+"POT-Creation-Date: 2026-12-31 02:27+0000\n"
+"PO-Revision-Date: 2026-12-31 02:27+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -33,6 +33,14 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "\"%(asset)s\" was paused on %(date)s, resume it after that day."
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
+"\"%s\" already has its entry in the books: from its bill, its journal items "
+"or an acquisition entry."
 msgstr ""
 
 #. module: om_account_asset
@@ -182,6 +190,12 @@ msgstr ""
 #. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
+msgid "%s: acquisition"
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
 msgid "%s: value increase"
 msgstr ""
 
@@ -233,6 +247,14 @@ msgid ""
 msgstr ""
 
 #. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.asset_acquisition_form
+msgid ""
+"A draft entry puts the gross value of the asset on its asset account, against the counterpart\n"
+"                    account. The depreciation entries stay those of the depreciation board; an opening\n"
+"                    depreciation keeps no entry."
+msgstr ""
+
+#. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "A partial disposal cannot be recorded in the future."
@@ -268,13 +290,11 @@ msgid "Account credited by the entry increasing the gross value of the asset."
 msgstr ""
 
 #. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__account_depreciation_id
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_category__account_depreciation_id
 msgid "Account used in the depreciation entries, to decrease the asset value."
 msgstr ""
 
 #. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__account_depreciation_expense_id
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_category__account_depreciation_expense_id
 msgid ""
 "Account used in the periodical entries to record a part of the asset as "
@@ -299,7 +319,6 @@ msgid ""
 msgstr ""
 
 #. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__account_asset_id
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_category__account_asset_id
 msgid ""
 "Account used to record the purchase of the asset at its original price."
@@ -323,20 +342,40 @@ msgid ""
 msgstr ""
 
 #. module: om_account_asset
-#: model:account.account,name:om_account_asset.1_om_asset_demo_accumulated_depreciation
-msgid "Accumulated Depreciation"
-msgstr ""
-
-#. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__account_depreciation_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_standard_categories__account_depreciation_id
 msgid "Accumulated Depreciation Account"
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__depreciation_account_override_id
+msgid "Accumulated Depreciation Account Override"
+msgstr ""
+
+#. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/wizard/asset_depreciation_schedule.py:0
 msgid "Accumulated depreciation"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__date
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
+msgid "Acquisition Date"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.actions.act_window,name:om_account_asset.action_asset_acquisition
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__acquisition_move_id
+#: model_terms:ir.ui.view,arch_db:om_account_asset.asset_acquisition_form
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
+msgid "Acquisition Entry"
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid "Acquisition entry created: %s"
 msgstr ""
 
 #. module: om_account_asset
@@ -409,6 +448,7 @@ msgid "Activity Type Icon"
 msgstr ""
 
 #. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 msgid "Additional Options"
 msgstr ""
@@ -438,6 +478,21 @@ msgstr ""
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_asset_report__installment_value
 msgid "Amount of Installment Lines"
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
+"An accumulated depreciation account is required for assets with depreciation"
+" before import."
+msgstr ""
+
+#. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
+msgid ""
+"An asset entered by hand: create the entry bringing its gross value into the"
+" books."
 msgstr ""
 
 #. module: om_account_asset
@@ -490,6 +545,7 @@ msgstr ""
 #: code:addons/om_account_asset/wizard/asset_create_from_lines.py:0
 #: model:ir.model.fields,field_description:om_account_asset.field_account_bank_statement_line__depreciation_asset_id
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move__depreciation_asset_id
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__asset_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__asset_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_asset_report__asset_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_modify__asset_id
@@ -510,22 +566,36 @@ msgid "Asset Account"
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__asset_account_override_id
+msgid "Asset Account Override"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model,name:om_account_asset.model_asset_acquisition
+msgid "Asset Acquisition Entry"
+msgstr ""
+
+#. module: om_account_asset
 #: model:ir.ui.menu,name:om_account_asset.menu_action_asset_asset_report
 msgid "Asset Analysis"
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.actions.act_window,name:om_account_asset.action_account_asset_asset_list_normal_purchase
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_depreciation_schedule__category_ids
 #: model:ir.ui.menu,name:om_account_asset.menu_action_account_asset_asset_list_normal_purchase
 msgid "Asset Categories"
 msgstr ""
 
 #. module: om_account_asset
-#: model:ir.actions.act_window,name:om_account_asset.action_account_asset_asset_list_normal_purchase
+#: model:ir.model,name:om_account_asset.model_account_asset_category
 #: model:ir.model.fields,field_description:om_account_asset.field_account_account__asset_category_id
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__category_id
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move_line__asset_category_id
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_purchase_tree
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_tree
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_search
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_asset_asset_report_search
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_invoice_asset_category
@@ -537,6 +607,20 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move__asset_currency_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__asset_currency_id
 msgid "Asset Currency"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__asset_disposal_cost_account_id
+#: model:ir.model.fields,field_description:om_account_asset.field_res_company__asset_disposal_cost_account_id
+#: model:ir.model.fields,field_description:om_account_asset.field_res_config_settings__asset_disposal_cost_account_id
+msgid "Asset Disposal Cost Account"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__asset_disposal_proceeds_account_id
+#: model:ir.model.fields,field_description:om_account_asset.field_res_company__asset_disposal_proceeds_account_id
+#: model:ir.model.fields,field_description:om_account_asset.field_res_config_settings__asset_disposal_proceeds_account_id
+msgid "Asset Disposal Proceeds Account"
 msgstr ""
 
 #. module: om_account_asset
@@ -568,6 +652,11 @@ msgstr ""
 #: model:ir.ui.menu,name:om_account_asset.menu_account_asset_group
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_group_list
 msgid "Asset Groups"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_modify__asset_method
+msgid "Asset Method"
 msgstr ""
 
 #. module: om_account_asset
@@ -605,7 +694,6 @@ msgstr ""
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_product_product__asset_category_id
 #: model:ir.model.fields,field_description:om_account_asset.field_product_template__asset_category_id
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 msgid "Asset Type"
 msgstr ""
 
@@ -620,10 +708,13 @@ msgid "Asset Values"
 msgstr ""
 
 #. module: om_account_asset
-#: model:ir.model,name:om_account_asset.model_account_asset_category
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid "Asset accounts can only be changed in draft."
+msgstr ""
+
+#. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_asset_report__asset_category_id
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_tree
 msgid "Asset category"
 msgstr ""
 
@@ -663,6 +754,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_asset.field_account_bank_statement_line__asset_ids
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move__asset_ids
 #: model:ir.ui.menu,name:om_account_asset.menu_action_account_asset_asset_form
+#: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_purchase_tree
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_search
@@ -747,14 +839,16 @@ msgstr ""
 
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__prorata_computation_type__daily_computation
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__prorata_mode__daily_computation
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__prorata_computation_type__daily_computation
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__prorata_mode__daily_computation
 msgid "Based on Days per Period"
 msgstr ""
 
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__date_first_depreciation__last_day_period
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__date_first_depreciation__last_day_period
-msgid "Based on Last Day of Purchase Period"
+msgid "End of Period"
 msgstr ""
 
 #. module: om_account_asset
@@ -765,6 +859,13 @@ msgstr ""
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 msgid "Bills"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__asset_disposal_gross
+#: model:ir.model.fields,field_description:om_account_asset.field_res_company__asset_disposal_gross
+#: model:ir.model.fields,field_description:om_account_asset.field_res_config_settings__asset_disposal_gross
+msgid "Book Asset Disposals Gross"
 msgstr ""
 
 #. module: om_account_asset
@@ -780,6 +881,21 @@ msgid "Book Value Today"
 msgstr ""
 
 #. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
+msgid "Book asset disposals gross"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_asset_sell__asset_disposal_gross
+#: model:ir.model.fields,help:om_account_asset.field_res_company__asset_disposal_gross
+#: model:ir.model.fields,help:om_account_asset.field_res_config_settings__asset_disposal_gross
+msgid ""
+"Book the sale price of a sold asset and the book value of a sold or disposed"
+" asset apart, on the disposal proceeds and the disposal cost accounts, "
+"instead of their difference as a gain or a loss."
+msgstr ""
+
+#. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
 msgid "Buildings"
@@ -791,6 +907,14 @@ msgid "Buildings (25 years)"
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__can_create_acquisition
+msgid "Can Create Acquisition"
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-javascript
+#: code:addons/om_account_asset/static/src/js/asset_delete_confirmation.js:0
+#: model_terms:ir.ui.view,arch_db:om_account_asset.asset_acquisition_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_activate_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_create_from_lines_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_depreciation_schedule_form
@@ -798,7 +922,6 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_sell_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_standard_categories_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
-#: code:addons/om_account_asset/static/src/js/asset_delete_confirmation.js:0
 msgid "Cancel"
 msgstr ""
 
@@ -826,7 +949,6 @@ msgid "Categories"
 msgstr ""
 
 #. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__category_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__category_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__category_id
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_search
@@ -880,6 +1002,7 @@ msgstr ""
 #. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__method
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_category__method
+#: model:ir.model.fields,help:om_account_asset.field_asset_modify__asset_method
 msgid ""
 "Choose the method to use to compute the amount of depreciation entries.\n"
 "  * Linear: Calculated on basis of: Gross Value / Number of Depreciations\n"
@@ -897,6 +1020,17 @@ msgid ""
 "  * Number of Entries: Fix the number of entries and the time between 2 depreciations.\n"
 "  * Ending Date: Choose the time between 2 depreciations and the date the depreciations won't go beyond.\n"
 "  * Depreciation Rate: Depreciate a fixed percentage of the depreciable value every year."
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__prorata_mode
+#: model:ir.model.fields,help:om_account_asset.field_account_asset_category__prorata_mode
+msgid ""
+"Choose whether the first period is prorated and how the periods are "
+"weighted. Without prorata, depreciation starts at the beginning of the first"
+" period. With prorata, it starts on the depreciation start date. Constant "
+"periods weigh months equally; the daily computation weighs calendar days. "
+"Existing assets without prorata keep their weighting."
 msgstr ""
 
 #. module: om_account_asset
@@ -920,6 +1054,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__company_id
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__company_id
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_group__company_id
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__company_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__company_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_asset_report__company_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__company_id
@@ -983,7 +1118,9 @@ msgstr ""
 
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__prorata_computation_type__constant_periods
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__prorata_mode__constant_periods
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__prorata_computation_type__constant_periods
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__prorata_mode__constant_periods
 msgid "Constant Periods"
 msgstr ""
 
@@ -991,7 +1128,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_account_asset/wizard/asset_depreciation_schedule.py:0
 #: model_terms:ir.ui.view,arch_db:om_account_asset.report_depreciation_schedule
+#: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
 msgid "Cost"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__counterpart_account_id
+msgid "Counterpart Account"
 msgstr ""
 
 #. module: om_account_asset
@@ -1036,6 +1179,11 @@ msgid "Create an asset group"
 msgstr ""
 
 #. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.asset_acquisition_form
+msgid "Create the Entry"
+msgstr ""
+
+#. module: om_account_asset
 #: model:ir.model,name:om_account_asset.model_asset_standard_categories
 msgid "Create the Standard Asset Categories"
 msgstr ""
@@ -1044,6 +1192,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__create_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__create_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_group__create_uid
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__create_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__create_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__create_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_depreciation_schedule__create_uid
@@ -1058,6 +1207,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__create_date
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__create_date
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_group__create_date
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__create_date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__create_date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__create_date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_depreciation_schedule__create_date
@@ -1103,7 +1253,7 @@ msgid "Customer Invoices"
 msgstr ""
 
 #. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__date
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_asset_report__date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_modify__date
@@ -1170,6 +1320,12 @@ msgstr ""
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__method__degressive_then_linear
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__method__degressive_then_linear
 msgid "Degressive then Linear"
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-javascript
+#: code:addons/om_account_asset/static/src/js/asset_delete_confirmation.js:0
+msgid "Delete Assets"
 msgstr ""
 
 #. module: om_account_asset
@@ -1243,7 +1399,7 @@ msgstr ""
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__date_first_depreciation
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__date_first_depreciation
-msgid "Depreciation Dates"
+msgid "First Depreciation Timing"
 msgstr ""
 
 #. module: om_account_asset
@@ -1257,14 +1413,14 @@ msgid "Depreciation Entries: Expense Account"
 msgstr ""
 
 #. module: om_account_asset
-#: model:account.account,name:om_account_asset.1_om_asset_demo_depreciation_expense
-msgid "Depreciation Expense"
-msgstr ""
-
-#. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__account_depreciation_expense_id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_standard_categories__account_depreciation_expense_id
 msgid "Depreciation Expense Account"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__expense_account_override_id
+msgid "Depreciation Expense Account Override"
 msgstr ""
 
 #. module: om_account_asset
@@ -1309,6 +1465,31 @@ msgstr ""
 #. module: om_account_asset
 #: model:ir.model,name:om_account_asset.model_report_om_account_asset_report_depreciation_schedule
 msgid "Depreciation Schedule Report"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__depreciation_start_date
+msgid "Depreciation Start Date"
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid "Depreciation accounts are required for depreciable asset categories."
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid "Depreciation accounts are required for depreciable assets."
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
+"Depreciation accounts cannot be removed from a category used by depreciable "
+"assets."
 msgstr ""
 
 #. module: om_account_asset
@@ -1360,6 +1541,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_asset.field_account_chart_template__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move_line__display_name
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_asset_report__display_name
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__display_name
@@ -1529,11 +1711,6 @@ msgid "Expense Account"
 msgstr ""
 
 #. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
-msgid "First Depreciation"
-msgstr ""
-
-#. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__first_depreciation_manual_date
 msgid "First Depreciation Date"
 msgstr ""
@@ -1546,6 +1723,7 @@ msgstr ""
 
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__account_asset_id
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__asset_account_id
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 msgid "Fixed Asset Account"
 msgstr ""
@@ -1621,6 +1799,12 @@ msgid ""
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_bank_statement_line__has_assets_to_cancel
+#: model:ir.model.fields,field_description:om_account_asset.field_account_move__has_assets_to_cancel
+msgid "Has Assets To Cancel"
+msgstr ""
+
+#. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__has_message
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__has_message
 msgid "Has Message"
@@ -1643,6 +1827,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_asset.field_account_chart_template__id
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move__id
 #: model:ir.model.fields,field_description:om_account_asset.field_account_move_line__id
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_asset_report__id
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__id
@@ -1776,6 +1961,20 @@ msgid "Journal Items"
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__journal_override_id
+msgid "Journal Override"
+msgstr ""
+
+#. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
+msgid ""
+"Journal entries related to this asset and to its value increases will be "
+"deleted or reversed. If the asset is linked to a posted invoice, cancelling "
+"it may create a discrepancy between the accounting records and the asset "
+"register. Continue?"
+msgstr ""
+
+#. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 msgid "Label"
 msgstr ""
@@ -1795,6 +1994,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__write_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__write_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_group__write_uid
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__write_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__write_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__write_uid
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_depreciation_schedule__write_uid
@@ -1809,6 +2009,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__write_date
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__write_date
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_group__write_date
+#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__write_date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_activate__write_date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_create_from_lines__write_date
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_depreciation_schedule__write_date
@@ -1885,12 +2086,12 @@ msgstr ""
 
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__date_first_depreciation__manual
-msgid "Manual"
+msgid "Custom Date"
 msgstr ""
 
 #. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__date_first_depreciation__manual
-msgid "Manual (Defaulted on Purchase Date)"
+msgid "Custom Date (Defaults to Start Date)"
 msgstr ""
 
 #. module: om_account_asset
@@ -2006,6 +2207,12 @@ msgid "No Depreciation"
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_asset__prorata_mode__no_prorata
+#: model:ir.model.fields.selection,name:om_account_asset.selection__account_asset_category__prorata_mode__no_prorata
+msgid "No Prorata"
+msgstr ""
+
+#. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.report_depreciation_schedule
 msgid "No asset for this period."
 msgstr ""
@@ -2029,9 +2236,9 @@ msgstr ""
 #. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__first_depreciation_manual_date
 msgid ""
-"Note that this date does not alter the computation of the first journal "
-"entry in case of prorata temporis assets. It simply changes its accounting "
-"date"
+"Date of the first depreciation entry, which also anchors subsequent periods."
+" Leave empty to use the depreciation start date when prorata is enabled, "
+"otherwise the acquisition date."
 msgstr ""
 
 #. module: om_account_asset
@@ -2302,6 +2509,11 @@ msgid "Print Excel"
 msgstr ""
 
 #. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
+msgid "Proceeds"
+msgstr ""
+
+#. module: om_account_asset
 #: model:ir.model,name:om_account_asset.model_product_template
 msgid "Product"
 msgstr ""
@@ -2309,6 +2521,12 @@ msgstr ""
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__asset_properties
 msgid "Properties"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__prorata_mode
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__prorata_mode
+msgid "Prorata Calculation"
 msgstr ""
 
 #. module: om_account_asset
@@ -2333,6 +2551,12 @@ msgid "Purchase: Asset"
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__rating_ids
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_category__rating_ids
+msgid "Ratings"
+msgstr ""
+
+#. module: om_account_asset
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_move__asset_entry_type__revaluation
 msgid "Re-evaluation"
 msgstr ""
@@ -2343,6 +2567,24 @@ msgstr ""
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_pause__note
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__note
 msgid "Reason"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_asset_sell__asset_disposal_cost_account_id
+#: model:ir.model.fields,help:om_account_asset.field_res_company__asset_disposal_cost_account_id
+#: model:ir.model.fields,help:om_account_asset.field_res_config_settings__asset_disposal_cost_account_id
+msgid ""
+"Receives the book value of a sold or disposed asset, when the disposals are "
+"booked gross."
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_asset_sell__asset_disposal_proceeds_account_id
+#: model:ir.model.fields,help:om_account_asset.field_res_company__asset_disposal_proceeds_account_id
+#: model:ir.model.fields,help:om_account_asset.field_res_config_settings__asset_disposal_proceeds_account_id
+msgid ""
+"Receives the sale price of a sold asset, when the disposals are booked "
+"gross."
 msgstr ""
 
 #. module: om_account_asset
@@ -2492,7 +2734,7 @@ msgstr ""
 
 #. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_search
-msgid "Search Asset Category"
+msgid "Search Asset Categories"
 msgstr ""
 
 #. module: om_account_asset
@@ -2567,6 +2809,22 @@ msgstr ""
 
 #. module: om_account_asset
 #. odoo-python
+#: code:addons/om_account_asset/wizard/asset_modify.py:0
+msgid ""
+"Set the depreciation accounts on the category \"%s\" to write down the value"
+" of its assets."
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
+"Set the disposal proceeds and cost accounts for assets in the Accounting "
+"settings."
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "Set the ending date of \"%s\"."
 msgstr ""
@@ -2629,6 +2887,14 @@ msgid "Start Depreciating On"
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__depreciation_start_date
+msgid ""
+"Start of depreciation when prorata is enabled. Leave empty to use the "
+"acquisition date. The first entry is scheduled automatically unless a custom"
+" date is selected in Additional Options."
+msgstr ""
+
+#. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_category__method_period
 msgid "State here the time between 2 depreciations, in months"
 msgstr ""
@@ -2667,8 +2933,31 @@ msgid "Technical field: months the asset was on hold, added to its life."
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_asset_acquisition__counterpart_account_id
+msgid ""
+"The account the gross value of the asset comes from: the supplier, a capital"
+" contribution, a suspense account..."
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
+"The accumulated depreciation account cannot be removed from a category used "
+"by assets already depreciated or written down."
+msgstr ""
+
+#. module: om_account_asset
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__method_period
 msgid "The amount of time between two depreciations, in months"
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
+"The asset account cannot be changed after an acquisition entry has been "
+"created."
 msgstr ""
 
 #. module: om_account_asset
@@ -2753,6 +3042,14 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid ""
+"The depreciation expense account must differ from the asset and accumulated "
+"depreciation accounts."
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
 "The depreciation expense account of the asset category \"%(category)s\" must"
 " differ from its asset account and its accumulated depreciation account: "
 "booked on the same account, the depreciation would cancel itself and never "
@@ -2763,6 +3060,18 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "The depreciation rate of \"%s\" must be greater than 0."
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid "The depreciation start date cannot precede the acquisition date."
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid "The ending date cannot precede the depreciation start date."
 msgstr ""
 
 #. module: om_account_asset
@@ -2792,6 +3101,27 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_account_asset/models/account.py:0
 msgid "The entry %s does not have the two journal items of a depreciation."
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__acquisition_move_id
+msgid ""
+"The entry bringing an asset entered by hand into the books, created on "
+"request."
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
+"The first depreciation entry cannot precede the depreciation start date."
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
+msgid ""
+"The journal cannot be changed after an acquisition entry has been created."
 msgstr ""
 
 #. module: om_account_asset
@@ -2860,6 +3190,12 @@ msgstr ""
 #. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
+msgid "The period length of \"%s\" must be at least one month."
+msgstr ""
+
+#. module: om_account_asset
+#. odoo-python
+#: code:addons/om_account_asset/models/account_asset.py:0
 msgid "The period length of \"%s\" must be greater than 0."
 msgstr ""
 
@@ -2890,6 +3226,13 @@ msgid ""
 msgstr ""
 
 #. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
+msgid ""
+"The sale price and the book value of a sold or disposed asset on accounts of"
+" their own, instead of their difference as a gain or a loss."
+msgstr ""
+
+#. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/models/account_asset.py:0
 msgid "The salvage value of \"%s\" must be between 0 and 100%%."
@@ -2908,6 +3251,12 @@ msgid "The start date must be before the end date."
 msgstr ""
 
 #. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
+msgid ""
+"The unposted depreciation entries of this asset will be deleted. Continue?"
+msgstr ""
+
+#. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_standard_categories_form
 msgid ""
 "The usual asset categories, with a linear depreciation over their usual life, Land without\n"
@@ -2921,25 +3270,27 @@ msgid "The value is moved to the new account by %s"
 msgstr ""
 
 #. module: om_account_asset
+#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__date_first_depreciation
 #: model:ir.model.fields,help:om_account_asset.field_account_asset_category__date_first_depreciation
 msgid ""
-"The way to compute the date of the first depreciation.\n"
-"  * Based on last day of purchase period: The depreciation dates will be based on the last day of the purchase month or the purchase year (depending on the periodicity of the depreciations).\n"
-"  * Based on purchase date: The depreciation dates will be based on the purchase date."
-msgstr ""
-
-#. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__date_first_depreciation
-msgid ""
-"The way to compute the date of the first depreciation.\n"
-"  * Based on last day of purchase period: The depreciation dates will be based on the last day of the purchase month or the purchase year (depending on the periodicity of the depreciations).\n"
-"  * Based on purchase date: The depreciation dates will be based on the purchase date.\n"
+"Use the end of the month containing the depreciation start date (or the "
+"acquisition date without prorata), or the fiscal year end for annual "
+"depreciation. A custom date sets the first entry date and the calendar of "
+"subsequent entries."
 msgstr ""
 
 #. module: om_account_asset
 #. odoo-python
 #: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
 msgid "These categories exist already."
+msgstr ""
+
+#. module: om_account_asset
+#: model_terms:ir.ui.view,arch_db:om_account_asset.view_invoice_asset_category
+msgid ""
+"This entry is linked to assets. Draft assets will be deleted. Running or "
+"paused assets will be cancelled. Related journal entries will be deleted or "
+"reversed. Continue?"
 msgstr ""
 
 #. module: om_account_asset
@@ -2981,6 +3332,15 @@ msgid "Unposted Amount"
 msgstr ""
 
 #. module: om_account_asset
+#. odoo-javascript
+#: code:addons/om_account_asset/static/src/js/asset_delete_confirmation.js:0
+msgid ""
+"Unposted depreciation entries will also be deleted. Deleting an asset linked"
+" to a posted invoice may create a discrepancy between the accounting records"
+" and the asset register. Continue?"
+msgstr ""
+
+#. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__increase_value
 #: model:ir.model.fields.selection,name:om_account_asset.selection__account_move__asset_entry_type__value_increase
 msgid "Value Increase"
@@ -2989,6 +3349,11 @@ msgstr ""
 #. module: om_account_asset
 #: model:ir.model.fields,field_description:om_account_asset.field_asset_modify__increase_counterpart_account_id
 msgid "Value Increase Counterpart"
+msgstr ""
+
+#. module: om_account_asset
+#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__value_increase_move_ids
+msgid "Value Increase Entries"
 msgstr ""
 
 #. module: om_account_asset
@@ -3163,12 +3528,6 @@ msgid ""
 msgstr ""
 
 #. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
-msgid "computers"
-msgstr ""
-
-#. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 msgid "depreciable)"
 msgstr ""
@@ -3194,30 +3553,6 @@ msgid "entry of the asset"
 msgstr ""
 
 #. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
-msgid "furniture"
-msgstr ""
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/models/account_asset.py:0
-msgid "id"
-msgstr ""
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
-msgid "land"
-msgstr ""
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
-msgid "machinery"
-msgstr ""
-
-#. module: om_account_asset
 #: model_terms:ir.ui.view,arch_db:om_account_asset.asset_modify_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
 #: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_category_form
@@ -3228,236 +3563,4 @@ msgstr ""
 #. odoo-python
 #: code:addons/om_account_asset/wizard/asset_depreciation_schedule.py:0
 msgid "until %s"
-msgstr ""
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/wizard/asset_standard_categories.py:0
-msgid "vehicles"
-msgstr ""
-
-#. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__asset_disposal_cost_account_id
-#: model:ir.model.fields,field_description:om_account_asset.field_res_company__asset_disposal_cost_account_id
-#: model:ir.model.fields,field_description:om_account_asset.field_res_config_settings__asset_disposal_cost_account_id
-msgid "Asset Disposal Cost Account"
-msgstr ""
-
-#. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__asset_disposal_proceeds_account_id
-#: model:ir.model.fields,field_description:om_account_asset.field_res_company__asset_disposal_proceeds_account_id
-#: model:ir.model.fields,field_description:om_account_asset.field_res_config_settings__asset_disposal_proceeds_account_id
-msgid "Asset Disposal Proceeds Account"
-msgstr ""
-
-#. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_asset_sell__asset_disposal_gross
-#: model:ir.model.fields,field_description:om_account_asset.field_res_company__asset_disposal_gross
-#: model:ir.model.fields,field_description:om_account_asset.field_res_config_settings__asset_disposal_gross
-msgid "Book Asset Disposals Gross"
-msgstr ""
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
-msgid "Book asset disposals gross"
-msgstr ""
-
-#. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_asset_sell__asset_disposal_gross
-#: model:ir.model.fields,help:om_account_asset.field_res_company__asset_disposal_gross
-#: model:ir.model.fields,help:om_account_asset.field_res_config_settings__asset_disposal_gross
-msgid ""
-"Book the sale price of a sold asset and the book value of a sold or disposed"
-" asset apart, on the disposal proceeds and the disposal cost accounts, "
-"instead of their difference as a gain or a loss."
-msgstr ""
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
-msgid "Proceeds"
-msgstr ""
-
-#. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_asset_sell__asset_disposal_cost_account_id
-#: model:ir.model.fields,help:om_account_asset.field_res_company__asset_disposal_cost_account_id
-#: model:ir.model.fields,help:om_account_asset.field_res_config_settings__asset_disposal_cost_account_id
-msgid ""
-"Receives the book value of a sold or disposed asset, when the disposals are "
-"booked gross."
-msgstr ""
-
-#. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_asset_sell__asset_disposal_proceeds_account_id
-#: model:ir.model.fields,help:om_account_asset.field_res_company__asset_disposal_proceeds_account_id
-#: model:ir.model.fields,help:om_account_asset.field_res_config_settings__asset_disposal_proceeds_account_id
-msgid ""
-"Receives the sale price of a sold asset, when the disposals are booked "
-"gross."
-msgstr ""
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/models/account_asset.py:0
-msgid ""
-"Set the disposal proceeds and cost accounts for assets in the Accounting "
-"settings."
-msgstr ""
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.res_config_settings_view_form
-msgid ""
-"The sale price and the book value of a sold or disposed asset on accounts of"
-" their own, instead of their difference as a gain or a loss."
-msgstr ""
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/models/account_asset.py:0
-msgid ""
-"\"%s\" already has its entry in the books: from its bill, its journal items "
-"or an acquisition entry."
-msgstr ""
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/models/account_asset.py:0
-msgid "%s: acquisition"
-msgstr ""
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.asset_acquisition_form
-msgid ""
-"A draft entry puts the gross value of the asset on its asset account, against the counterpart\n"
-"                    account. The depreciation entries stay those of the depreciation board; an opening\n"
-"                    depreciation keeps no entry."
-msgstr ""
-
-#. module: om_account_asset
-#: model:ir.actions.act_window,name:om_account_asset.action_asset_acquisition
-#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__acquisition_move_id
-#: model_terms:ir.ui.view,arch_db:om_account_asset.asset_acquisition_form
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
-msgid "Acquisition Entry"
-msgstr ""
-
-#. module: om_account_asset
-#. odoo-python
-#: code:addons/om_account_asset/models/account_asset.py:0
-msgid "Acquisition entry created: %s"
-msgstr ""
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
-msgid ""
-"An asset entered by hand: create the entry bringing its gross value into the"
-" books."
-msgstr ""
-
-#. module: om_account_asset
-#: model:ir.model,name:om_account_asset.model_asset_acquisition
-msgid "Asset Acquisition Entry"
-msgstr ""
-
-#. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_account_asset_asset__can_create_acquisition
-msgid "Can Create Acquisition"
-msgstr ""
-
-#. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_asset_acquisition__counterpart_account_id
-msgid "Counterpart Account"
-msgstr ""
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.asset_acquisition_form
-msgid "Create the Entry"
-msgstr ""
-
-#. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_asset_acquisition__counterpart_account_id
-msgid ""
-"The account the gross value of the asset comes from: the supplier, a capital"
-" contribution, a suspense account..."
-msgstr ""
-
-#. module: om_account_asset
-#: model:ir.model.fields,help:om_account_asset.field_account_asset_asset__acquisition_move_id
-msgid ""
-"The entry bringing an asset entered by hand into the books, created on "
-"request."
-msgstr ""
-
-#. module: om_account_asset
-#. odoo-javascript
-#: code:addons/om_account_asset/static/src/js/asset_delete_confirmation.js:0
-msgid "Unposted depreciation entries will also be deleted. Deleting an asset linked to a posted invoice may create a discrepancy between the accounting records and the asset register. Continue?"
-msgstr ""
-
-#. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_account_bank_statement_line__has_assets_to_cancel
-#: model:ir.model.fields,field_description:om_account_asset.field_account_move__has_assets_to_cancel
-msgid "Has Assets To Cancel"
-msgstr ""
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
-msgid "Journal entries related to this asset and to its value increases will be deleted or reversed. If the asset is linked to a posted invoice, cancelling it may create a discrepancy between the accounting records and the asset register. Continue?"
-msgstr ""
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_account_asset_asset_form
-msgid ""
-"The unposted depreciation entries of this asset will be deleted. Continue?"
-msgstr ""
-
-#. module: om_account_asset
-#: model_terms:ir.ui.view,arch_db:om_account_asset.view_invoice_asset_category
-msgid "This entry is linked to assets. Draft assets will be deleted. Running or paused assets will be cancelled. Related journal entries will be deleted or reversed. Continue?"
-msgstr ""
-
-#. module: om_account_asset
-#. odoo-javascript
-#: code:addons/om_account_asset/static/src/js/asset_delete_confirmation.js:0
-msgid "Delete Assets"
-msgstr ""
-
-#. module: om_account_asset
-#: code:addons/om_account_asset/models/account_asset.py:0
-#, python-format
-msgid "Depreciation accounts are required for depreciable asset categories."
-msgstr ""
-
-#. module: om_account_asset
-#: code:addons/om_account_asset/models/account_asset.py:0
-#, python-format
-msgid "Depreciation accounts cannot be removed from a category used by depreciable assets."
-msgstr ""
-
-#. module: om_account_asset
-#: code:addons/om_account_asset/models/account_asset.py:0
-#, python-format
-msgid "Depreciation accounts are required for depreciable assets."
-msgstr ""
-
-#. module: om_account_asset
-#: code:addons/om_account_asset/models/account_asset.py:0
-#, python-format
-msgid "An accumulated depreciation account is required for assets with depreciation before import."
-msgstr ""
-
-#. module: om_account_asset
-#: code:addons/om_account_asset/models/account_asset.py:0
-#, python-format
-msgid "The accumulated depreciation account cannot be removed from a category used by assets already depreciated or written down."
-msgstr ""
-
-#. module: om_account_asset
-#: code:addons/om_account_asset/wizard/asset_modify.py:0
-#, python-format
-msgid "Set the depreciation accounts on the category \"%s\" to write down the value of its assets."
-msgstr ""
-
-#. module: om_account_asset
-#: model:ir.model.fields,field_description:om_account_asset.field_asset_modify__asset_method
-msgid "Asset Method"
 msgstr ""
