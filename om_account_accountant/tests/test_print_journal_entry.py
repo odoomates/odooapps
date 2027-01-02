@@ -1,3 +1,5 @@
+from lxml import html
+
 from odoo.tests import tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
@@ -26,9 +28,9 @@ class TestPrintJournalEntry(AccountTestInvoicingCommon):
         cls.plain.action_post()
 
     def _page(self, move):
-        html, __ = self.env['ir.actions.report']._render_qweb_html(
+        content, __ = self.env['ir.actions.report']._render_qweb_html(
             'om_print_journal_entry.report_journal_entries', move.ids)
-        return html.decode() if isinstance(html, bytes) else str(html)
+        return content.decode() if isinstance(content, bytes) else str(content)
 
     def test_the_entry_prints_its_details(self):
         page = self._page(self.invoice)
@@ -40,10 +42,10 @@ class TestPrintJournalEntry(AccountTestInvoicingCommon):
         self.assertIn('>Taxes</th>', page)
         self.assertIn('Tax Summary', page)
         self.assertIn(self.tax_sale_a.name, page)
-        summary = self.invoice.om_print_tax_summary()
-        self.assertEqual(len(summary), 1)
-        self.assertAlmostEqual(summary[0]['base'], 1000.0)
-        self.assertAlmostEqual(summary[0]['amount'], self.invoice.amount_tax)
+        summary = html.fromstring(page.split('Tax Summary')[1].split('</table>')[0] + '</table>')
+        values = summary.iterfind('.//tbody//span[@class="oe_currency_value"]')
+        figures = [float(value.text.replace(',', '')) for value in values]
+        self.assertEqual(figures, [1000.0, self.invoice.amount_tax])
 
     def test_no_taxes_no_tax_column(self):
         page = self._page(self.plain)

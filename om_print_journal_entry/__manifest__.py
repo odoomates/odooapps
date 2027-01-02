@@ -12,11 +12,11 @@
     'license': 'LGPL-3',
     'depends': ['account'],
     'data': [
+        'data/ir_model_data.xml',
         'report/report_style.xml',
         'report/report.xml',
         'report/report_journal_entries.xml',
     ],
-    'pre_init_hook': 'pre_init_hook',
     'images': ['static/description/banner.gif'],
     'installable': True,
     'application': False,
