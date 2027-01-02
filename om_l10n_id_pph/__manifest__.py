@@ -1,6 +1,6 @@
 {
     'name': 'Indonesia - PPh Withholding and e-Bupot',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Accounting/Localizations',
     'summary': 'Income tax withholding of Indonesia: PPh 4(2), 22, 23 and 26 taxes, tax object codes (KOP), '
                'SKB / DTP / PP 23 / SKD facilities, bukti potong register, Coretax BPPU and BPNR XML, monthly '
