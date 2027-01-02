@@ -30,11 +30,11 @@ class IrUiMenu(models.Model):
     _inherit = 'ir.ui.menu'
 
     @api.model
-    @api.ormcache('frozenset(self.env.user._get_group_ids())', 'debug')
     def _visible_menu_ids(self, debug=False):
         """ Without "Show Classic PDF Reports", the PDF report menus that have a dynamic report are hidden, and
-        a folder left without a menu goes too. Only the menus: the reports and their actions stay. The setting
-        is a config parameter: writing it clears the cache of this method. """
+        a folder left without a menu goes too. Only the menus: the reports and their actions stay.
+        Not cached again here: Odoo caches its own result per group set, and a cache at this level would also
+        keep, per group set, what the overrides below this one return for a single user. """
         visible = super()._visible_menu_ids(debug)
         if self.env['ir.config_parameter'].sudo().get_bool(SHOW_PDF_REPORTS_PARAM):
             return visible
