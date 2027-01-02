@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_hipa" model="ir.actions.report">
+        <field name="name">Local Business Tax</field>
+        <field name="model">om.l10n.hu.hipa</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_hu_hipa.report_hipa</field>
+        <field name="print_report_name">'%s - %s' % (object.name, object.company_id.name)</field>
+        <field name="binding_model_id" ref="model_om_l10n_hu_hipa"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_hipa_document">
+        <t t-call="web.external_layout">
+            <t t-call="accounting_pdf_reports.report_style"/>
+            <div class="page o_om_report">
+                <h2 t-field="o.name"/>
+                <div class="row" id="informations">
+                    <div class="col"><strong>Company</strong> <span t-field="o.company_id.name"/></div>
+                    <div class="col"><strong>Tax Number</strong> <span t-out="o.company_id.vat or ''"/></div>
+                    <div class="col"><strong>Due Date</strong> <span t-field="o.date_due"/></div>
+                    <div class="col"><strong>Status</strong> <span t-field="o.state"/></div>
+                </div>
+                <table class="table table-sm">
+                    <thead><tr><th>Item</th><th class="text-end">HUF</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="o.item_ids" t-as="line">
+                            <td><span t-field="line.item"/></td>
+                            <td class="text-end" t-out="o._hu_amount(line.amount)"/>
+                        </tr>
+                        <tr class="o_om_total"><td>Net Sales</td><td class="text-end" t-out="o._hu_amount(o.net_sales)"/></tr>
+                        <t t-if="o.method == 'normal'">
+                            <tr class="o_om_total"><td>Deductible Cost of Goods and Services Sold</td><td class="text-end" t-out="o._hu_amount(o.cost_of_sales)"/></tr>
+                            <tr class="o_om_total"><td>Tax Base</td><td class="text-end" t-out="o._hu_amount(o.tax_base)"/></tr>
+                        </t>
+                    </tbody>
+                </table>
+                <h3>Municipalities</h3>
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Municipality</th>
+                            <th class="text-end">Share (%)</th>
+                            <th class="text-end">Base (HUF)</th>
+                            <th class="text-end">Rate (%)</th>
+                            <th class="text-end">Reductions (HUF)</th>
+                            <th class="text-end">Tax (HUF)</th>
+                            <th class="text-end">Advances Paid (HUF)</th>
+                            <th class="text-end">Balance (HUF)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="o.line_ids" t-as="line">
+                            <td t-out="line.name"/>
+                            <td class="text-end"><span t-field="line.share"/></td>
+                            <td class="text-end" t-out="o._hu_amount(line.base)"/>
+                            <td class="text-end"><span t-field="line.rate"/></td>
+                            <td class="text-end" t-out="o._hu_amount(line.toll_deduction + line.reduction)"/>
+                            <td class="text-end" t-out="o._hu_amount(line.tax)"/>
+                            <td class="text-end" t-out="o._hu_amount(line.advance_paid)"/>
+                            <td class="text-end" t-out="o._hu_amount(line.balance)"/>
+                        </tr>
+                        <tr class="o_om_total">
+                            <td>Total</td><td/><td/><td/><td/>
+                            <td class="text-end" t-out="o._hu_amount(o.tax_total)"/>
+                            <td class="text-end" t-out="o._hu_amount(o.advance_total)"/>
+                            <td class="text-end" t-out="o._hu_amount(o.balance_total)"/>
+                        </tr>
+                    </tbody>
+                </table>
+                <t t-set="dates" t-value="o._hu_advance_dates()"/>
+                <h3>Next advances</h3>
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Municipality</th>
+                            <th class="text-end" t-out="dates[0]"/>
+                            <th class="text-end" t-out="dates[1]"/>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="o.line_ids" t-as="line">
+                            <td t-out="line.name"/>
+                            <td class="text-end" t-out="o._hu_amount(line.advance_september)"/>
+                            <td class="text-end" t-out="o._hu_amount(line.advance_next_march)"/>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="text-muted">A working paper for the local business tax return: nothing is sent from Odoo.</p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_hipa">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="om_l10n_hu_hipa.report_hipa_document" t-lang="o.env.lang"/>
+            </t>
+        </t>
+    </template>
+
+</odoo>

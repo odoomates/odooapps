@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_asset_class_list" model="ir.ui.view">
+        <field name="name">om.l10n.hu.asset.class.list</field>
+        <field name="model">om.l10n.hu.asset.class</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="method"/>
+                <field name="rate" invisible="method == 'book'"/>
+                <field name="reference"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_asset_class" model="ir.actions.act_window">
+        <field name="name">Tax Depreciation Classes</field>
+        <field name="res_model">om.l10n.hu.asset.class</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="view_tax_depreciation_list" model="ir.ui.view">
+        <field name="name">om.l10n.hu.tax.depreciation.list</field>
+        <field name="model">om.l10n.hu.tax.depreciation</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="total_book_increase"/>
+                <field name="total_tax_decrease"/>
+                <field name="total_difference"/>
+                <field name="state" widget="badge" decoration-success="state == 'locked'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_tax_depreciation_form" model="ir.ui.view">
+        <field name="name">om.l10n.hu.tax.depreciation.form</field>
+        <field name="model">om.l10n.hu.tax.depreciation</field>
+        <field name="arch" type="xml">
+            <form string="Tax Depreciation">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft'" groups="account.group_account_manager"/>
+                    <button name="action_lock" type="object" string="Lock" invisible="state != 'draft' or not computed_on"
+                            groups="account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'locked'"
+                            groups="account.group_account_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="computed_on"/>
+                            <field name="company_id" invisible="1"/>
+                            <label for="date_from"/>
+                            <div class="o_row">
+                                <field name="date_from" readonly="computed_on"/>
+                                <span>-</span>
+                                <field name="date_to"/>
+                            </div>
+                            <field name="computed_on"/>
+                        </group>
+                        <group>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="total_book_increase"/>
+                            <field name="total_tax_decrease"/>
+                            <field name="total_difference" class="fw-bold"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Assets" name="assets">
+                            <field name="line_ids" readonly="1">
+                                <list>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="asset_id"/>
+                                    <field name="class_id" optional="show"/>
+                                    <field name="use_date" optional="hide"/>
+                                    <field name="rate" optional="hide"/>
+                                    <field name="cost" sum="Total"/>
+                                    <field name="accumulated_start" sum="Total" optional="show"/>
+                                    <field name="depreciation" sum="Total"/>
+                                    <field name="accumulated_end" sum="Total" optional="hide"/>
+                                    <field name="disposal_date" optional="hide"/>
+                                    <field name="tax_value_disposed" sum="Total" optional="hide"/>
+                                    <field name="book_depreciation" sum="Total"/>
+                                    <field name="book_value_disposed" sum="Total" optional="hide"/>
+                                    <field name="book_increase" sum="Total" optional="show"/>
+                                    <field name="tax_decrease" sum="Total" optional="show"/>
+                                    <field name="difference" sum="Total"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">
+                                The profit before tax is increased by the book depreciation and by the book value of the
+                                assets disposed of, and decreased by the tax depreciation and by their cost less the tax
+                                depreciation taken. Nothing is booked in the ledger.
+                            </p>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_tax_depreciation" model="ir.actions.act_window">
+        <field name="name">Tax Depreciation</field>
+        <field name="res_model">om.l10n.hu.tax.depreciation</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Compute the tax depreciation of a year</p>
+            <p>Give each asset category its class of the corporate tax act, then create the register of the year and compute
+                it: the tax depreciation asset by asset next to the book depreciation.</p>
+        </field>
+    </record>
+
+    <record id="view_account_asset_category_form_hu" model="ir.ui.view">
+        <field name="name">account.asset.category.form.hu</field>
+        <field name="model">account.asset.category</field>
+        <field name="inherit_id" ref="om_account_asset.view_account_asset_category_form"/>
+        <field name="arch" type="xml">
+            <field name="open_asset" position="before">
+                <field name="om_hu_class_id" string="Tax Depreciation Class" invisible="type != 'purchase'"
+                       options="{'no_create': True}"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_account_asset_asset_form_hu" model="ir.ui.view">
+        <field name="name">account.asset.asset.form.hu</field>
+        <field name="model">account.asset.asset</field>
+        <field name="inherit_id" ref="om_account_asset.view_account_asset_asset_form"/>
+        <field name="arch" type="xml">
+            <page name="bills" position="before">
+                <page string="Tax Depreciation" name="om_hu_tax_depreciation" invisible="type != 'purchase'">
+                    <group>
+                        <group>
+                            <field name="om_hu_class_id" string="Tax Depreciation Class" options="{'no_create': True}"/>
+                            <field name="om_hu_use_date" string="Commissioned On" required="om_hu_class_id"/>
+                            <field name="om_hu_prior_depreciation" string="Tax Depreciation Already Taken"/>
+                        </group>
+                    </group>
+                </page>
+            </page>
+        </field>
+    </record>
+
+</odoo>

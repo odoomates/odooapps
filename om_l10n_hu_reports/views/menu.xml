@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- under Accounting > Reporting > Hungary, the folder of the VAT return -->
+    <record id="action_balance_sheet" model="ir.actions.client">
+        <field name="name">Balance Sheet (Hungary)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.hu.balance.sheet', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_balance_sheet" name="Balance Sheet (Hungary)" parent="om_l10n_hu_vat.menu_hungary"
+              action="action_balance_sheet" sequence="1"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+    <record id="action_income_statement" model="ir.actions.client">
+        <field name="name">Income Statement (Hungary)</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.l10n.hu.income.statement', 'om_report_app': 'accounting'}</field>
+    </record>
+    <menuitem id="menu_income_statement" name="Income Statement (Hungary)" parent="om_l10n_hu_vat.menu_hungary"
+              action="action_income_statement" sequence="2"
+              groups="account.group_account_readonly,account.group_account_manager"/>
+
+</odoo>

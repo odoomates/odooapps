@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_account_form" model="ir.ui.view">
+        <field name="name">account.account.form.om.hu.hipa</field>
+        <field name="model">account.account</field>
+        <field name="inherit_id" ref="account.view_account_form"/>
+        <field name="arch" type="xml">
+            <field name="tag_ids" position="after">
+                <field name="om_hu_hipa_item" placeholder="From the account code"
+                       invisible="internal_group not in ('income', 'expense')"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_hipa_list" model="ir.ui.view">
+        <field name="name">om.l10n.hu.hipa.list</field>
+        <field name="model">om.l10n.hu.hipa</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="tax_base"/>
+                <field name="tax_total"/>
+                <field name="advance_total"/>
+                <field name="balance_total"/>
+                <field name="date_due"/>
+                <field name="state" widget="badge" decoration-success="state == 'filed'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hipa_form" model="ir.ui.view">
+        <field name="name">om.l10n.hu.hipa.form</field>
+        <field name="model">om.l10n.hu.hipa</field>
+        <field name="arch" type="xml">
+            <form string="Local Business Tax">
+                <header>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"
+                            invisible="state != 'draft' or compute_date" groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_compute" type="object" string="Compute Again"
+                            invisible="state != 'draft' or not compute_date" groups="account.group_account_user,account.group_account_manager"
+                            help="The books are read again; the amounts changed by hand stay."/>
+                    <button name="action_print_pdf" type="object" string="Print" invisible="not compute_date"/>
+                    <button name="action_export_xlsx" type="object" string="Excel" invisible="not compute_date" groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_file" type="object" string="Mark as Filed"
+                            invisible="state != 'draft' or not compute_date" groups="account.group_account_user,account.group_account_manager"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'filed'"
+                            groups="account.group_account_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-warning" role="alert" invisible="not note_text or state == 'filed'">
+                        <field name="note_text" nolabel="1"/>
+                    </div>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="compute_date"/>
+                            <field name="company_id" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="year" options="{'enable_formatting': false}" readonly="compute_date"/>
+                            <field name="method" readonly="state == 'filed'"/>
+                            <field name="toll" readonly="state == 'filed'" invisible="method == 'simplified'"/>
+                            <field name="date_due"/>
+                            <field name="compute_date"/>
+                        </group>
+                        <group>
+                            <field name="net_sales"/>
+                            <field name="cost_of_sales" invisible="method == 'simplified'"/>
+                            <field name="tax_base" invisible="method == 'simplified'"/>
+                            <field name="tax_total" class="fw-bold"/>
+                            <field name="advance_total"/>
+                            <field name="balance_total" class="fw-bold"/>
+                            <field name="xlsx_filename" invisible="1"/>
+                            <field name="xlsx_file" filename="xlsx_filename" invisible="not xlsx_file"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Tax Base" name="items">
+                            <field name="item_ids" readonly="state == 'filed'">
+                                <list editable="bottom" create="false" delete="false" decoration-warning="is_manual">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="item"/>
+                                    <field name="computed_amount" optional="show"/>
+                                    <field name="amount"/>
+                                    <field name="is_manual" optional="hide"/>
+                                    <field name="note"/>
+                                    <button name="action_open_items" type="object" icon="list" title="Journal Items"/>
+                                    <button name="action_reset" type="object" icon="undo"
+                                            title="Back to the amount of the books" invisible="not is_manual"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">The accounts of each item follow the Hungarian chart of accounts; change
+                                them with the Local Business Tax Item of the account.</p>
+                        </page>
+                        <page string="Municipalities" name="municipalities">
+                            <field name="line_ids" readonly="state == 'filed'">
+                                <list editable="bottom">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="name"/>
+                                    <field name="is_seat"/>
+                                    <field name="share" sum="Total"/>
+                                    <field name="rate"/>
+                                    <field name="base" sum="Total"/>
+                                    <field name="toll_deduction" optional="hide"/>
+                                    <field name="reduction" optional="hide"/>
+                                    <field name="tax" sum="Total"/>
+                                    <field name="advance_paid" sum="Total"/>
+                                    <field name="balance" sum="Total"/>
+                                    <field name="advance_march" optional="show"/>
+                                    <field name="advance_september" optional="show" sum="Total"/>
+                                    <field name="advance_next_march" optional="show" sum="Total"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_hipa" model="ir.actions.act_window">
+        <field name="name">Local Business Tax</field>
+        <field name="res_model">om.l10n.hu.hipa</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Prepare your first local business tax paper</p>
+            <p>Compute the tax base of a year from the books, then share it between the municipalities of the seat and of
+                the sites with the rate of each one.</p>
+        </field>
+    </record>
+
+</odoo>

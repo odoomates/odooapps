@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_a60" model="ir.actions.report">
+        <field name="name">Recapitulative Statement (A60)</field>
+        <field name="model">om.l10n.hu.a60</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_l10n_hu_a60.report_a60</field>
+        <field name="print_report_name">'%s - %s' % (object.name, object.company_id.name)</field>
+        <field name="binding_model_id" ref="model_om_l10n_hu_a60"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_a60_document">
+        <t t-call="web.external_layout">
+            <t t-call="accounting_pdf_reports.report_style"/>
+            <div class="page o_om_report">
+                <h2>Recapitulative Statement <span t-field="o.name"/></h2>
+                <div class="row" id="informations">
+                    <div class="col"><strong>Company</strong> <span t-field="o.company_id.name"/></div>
+                    <div class="col"><strong>Tax Number</strong> <span t-out="o.vat or ''"/></div>
+                    <div class="col"><strong>Period</strong> <span t-field="o.date_from"/> - <span t-field="o.date_to"/></div>
+                    <div class="col"><strong>Due Date</strong> <span t-field="o.date_due"/></div>
+                    <div class="col"><strong>Status</strong> <span t-field="o.state"/></div>
+                </div>
+                <t t-set="rows" t-value="o._hu_rows()"/>
+                <t t-foreach="o._hu_sheets()" t-as="sheet">
+                    <t t-set="sheet_rows" t-value="[row for row in rows if row['sheet'] == sheet[0]]"/>
+                    <t t-if="sheet_rows">
+                        <h3 t-out="sheet[1]"/>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Country Code (a)</th>
+                                    <th>EU VAT Number (b)</th>
+                                    <th>Partner</th>
+                                    <th>Mark</th>
+                                    <th t-if="o.origin_id">T/U</th>
+                                    <th t-if="o.origin_id">Reason of the Correction</th>
+                                    <th class="text-end">Amount (c), thousand HUF</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="sheet_rows" t-as="row">
+                                    <td t-out="row['code']"/>
+                                    <td t-out="row['number']"/>
+                                    <td t-out="row['name']"/>
+                                    <td t-out="row['mark']"/>
+                                    <td t-if="o.origin_id" t-out="row['change']"/>
+                                    <td t-if="o.origin_id" t-out="row['reasons']"/>
+                                    <td class="text-end" t-out="o._hu_amount(row['base'])"/>
+                                </tr>
+                                <tr class="o_om_total">
+                                    <td/>
+                                    <td/>
+                                    <td>Total</td>
+                                    <td/>
+                                    <td t-if="o.origin_id"/>
+                                    <td t-if="o.origin_id"/>
+                                    <td class="text-end" t-out="o._hu_amount(sum(row['base'] for row in sheet_rows if row['change'] != 'T'))"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </t>
+                </t>
+                <p t-if="not rows">No line in this period.</p>
+                <p class="text-muted">
+                    Sheets of form 26A60 of 2026. A working paper to fill in the form of NAV: nothing is sent from Odoo.
+                </p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_a60">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="om_l10n_hu_a60.report_a60_document" t-lang="o.env.lang"/>
+            </t>
+        </t>
+    </template>
+
+</odoo>
