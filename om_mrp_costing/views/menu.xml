@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <menuitem id="menu_production_costs" name="Production Costs" parent="mrp.menu_mrp_reporting"
+              sequence="30" groups="mrp.group_mrp_manager"/>
+
+    <record id="action_report_overview" model="ir.actions.client">
+        <field name="name">Overview</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'overview', 'om_report_app': 'mrp_cost'}</field>
+    </record>
+    <menuitem id="menu_report_overview" name="Overview" parent="menu_production_costs"
+              action="action_report_overview" sequence="1"/>
+
+    <record id="action_report_orders" model="ir.actions.client">
+        <field name="name">Cost Analysis</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.mrp.cost.report.orders', 'om_report_app': 'mrp_cost'}</field>
+    </record>
+    <menuitem id="menu_report_orders" name="Cost Analysis" parent="menu_production_costs"
+              action="action_report_orders" sequence="10"/>
+
+    <record id="action_report_materials" model="ir.actions.client">
+        <field name="name">Material Variance</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.mrp.cost.report.materials', 'om_report_app': 'mrp_cost'}</field>
+    </record>
+    <menuitem id="menu_report_materials" name="Material Variance" parent="menu_production_costs"
+              action="action_report_materials" sequence="20"/>
+
+    <record id="action_report_time" model="ir.actions.client">
+        <field name="name">Work Center Time</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.mrp.cost.report.time', 'om_report_app': 'mrp_cost'}</field>
+    </record>
+    <menuitem id="menu_report_time" name="Work Center Time" parent="menu_production_costs"
+              action="action_report_time" sequence="30"/>
+
+    <record id="action_report_byproducts" model="ir.actions.client">
+        <field name="name">By-products</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.mrp.cost.report.byproducts', 'om_report_app': 'mrp_cost'}</field>
+    </record>
+    <menuitem id="menu_report_byproducts" name="By-products" parent="menu_production_costs"
+              action="action_report_byproducts" sequence="40"/>
+
+    <record id="action_report_scrap" model="ir.actions.client">
+        <field name="name">Scrap Cost</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.mrp.cost.report.scrap', 'om_report_app': 'mrp_cost'}</field>
+    </record>
+    <menuitem id="menu_report_scrap" name="Scrap Cost" parent="menu_production_costs"
+              action="action_report_scrap" sequence="50"/>
+
+    <record id="action_report_trend" model="ir.actions.client">
+        <field name="name">Unit Cost Trend</field>
+        <field name="tag">om_report</field>
+        <field name="context">{'om_report_model': 'om.mrp.cost.report.trend', 'om_report_app': 'mrp_cost'}</field>
+    </record>
+    <menuitem id="menu_report_trend" name="Unit Cost Trend" parent="menu_production_costs"
+              action="action_report_trend" sequence="60"/>
+
+</odoo>
