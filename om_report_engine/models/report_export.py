@@ -197,6 +197,8 @@ class ReportOmReportEngineDynamic(models.AbstractModel):
         # commercial letterhead. Statements addressed to a partner keep it.
         if app != 'accounting' or export.get('recipient'):
             return 'web.external_layout'
+        if not self.env['ir.config_parameter'].sudo().get_bool('om_report_engine.compact_accounting_pdf'):
+            return 'web.external_layout'
         # Respect an explicitly configured optional report layout, when present.
         if 'om.report.layout' in self.env:
             action = action or self.env.ref('om_report_engine.action_report_dynamic')
@@ -240,7 +242,8 @@ class ReportOmReportEngineDynamic(models.AbstractModel):
         if registry:
             return self.env._("Registration number: %s", registry)
         if company.vat:
-            return self.env._("VAT: %s", company.vat)
+            label = company.country_id.vat_label or self.env._("VAT")
+            return f"{label}: {company.vat}"
         return ''
 
     @api.model
