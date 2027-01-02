@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_maintenance_counter_view_form" model="ir.ui.view">
+        <field name="name">om.maintenance.counter.form.mrp</field>
+        <field name="model">om.maintenance.counter</field>
+        <field name="inherit_id" ref="om_maintenance_plan.om_maintenance_counter_view_form"/>
+        <field name="arch" type="xml">
+            <field name="type_id" position="after">
+                <field name="feed" placeholder="Typed by a person"/>
+                <field name="feed_factor" invisible="not feed"/>
+                <field name="workcenter_id" invisible="not feed" groups="mrp.group_mrp_user"/>
+                <div class="text-warning" colspan="2" invisible="not feed or workcenter_id" groups="mrp.group_mrp_user">
+                    The equipment has no work center: the counter is not fed.
+                </div>
+            </field>
+        </field>
+    </record>
+
+    <record id="om_maintenance_counter_view_list" model="ir.ui.view">
+        <field name="name">om.maintenance.counter.list.mrp</field>
+        <field name="model">om.maintenance.counter</field>
+        <field name="inherit_id" ref="om_maintenance_plan.om_maintenance_counter_view_list"/>
+        <field name="arch" type="xml">
+            <field name="type_id" position="after">
+                <field name="feed" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_maintenance_plan_view_search" model="ir.ui.view">
+        <field name="name">om.maintenance.plan.search</field>
+        <field name="model">om.maintenance.plan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="equipment_id"/>
+                <field name="category_id"/>
+                <field name="user_id"/>
+                <filter string="My Plans" name="my_plans" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Equipment Category" name="group_category" context="{'group_by': 'category_id'}"/>
+                    <filter string="Responsible" name="group_user" context="{'group_by': 'user_id'}"/>
+                    <filter string="Due" name="group_trigger" context="{'group_by': 'trigger_mode'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_maintenance_plan_view_list" model="ir.ui.view">
+        <field name="name">om.maintenance.plan.list</field>
+        <field name="model">om.maintenance.plan</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="apply_on" optional="hide"/>
+                <field name="equipment_id" optional="show"/>
+                <field name="category_id" optional="show"/>
+                <field name="trigger_mode"/>
+                <field name="equipment_count"/>
+                <field name="request_count"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_maintenance_plan_view_form" model="ir.ui.view">
+        <field name="name">om.maintenance.plan.form</field>
+        <field name="model">om.maintenance.plan</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_create_due_requests" type="object" string="Create Due Requests" class="btn-primary"
+                        groups="maintenance.group_equipment_manager" invisible="not id or not active"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_equipment" type="object" class="oe_stat_button" icon="schedule" invisible="not id">
+                            <field name="equipment_count" widget="statinfo" string="Equipment"/>
+                        </button>
+                        <button name="action_view_requests" type="object" class="oe_stat_button" icon="build" invisible="not id">
+                            <field name="request_count" widget="statinfo" string="Requests"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. Quarterly Lubrication"/></h1>
+                    </div>
+                    <group>
+                        <group name="target">
+                            <field name="apply_on" widget="radio"/>
+                            <field name="equipment_id" invisible="apply_on != 'equipment'" required="apply_on == 'equipment'"/>
+                            <field name="category_id" invisible="apply_on != 'category'" required="apply_on == 'category'"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}" placeholder="Visible to all"/>
+                        </group>
+                        <group name="due">
+                            <field name="trigger_mode" widget="radio"/>
+                            <label for="interval" invisible="trigger_mode == 'counter'"/>
+                            <div class="o_row" invisible="trigger_mode == 'counter'">
+                                <field name="interval" class="oe_inline"/>
+                                <field name="interval_unit" class="oe_inline"/>
+                            </div>
+                            <field name="start_date" invisible="trigger_mode == 'counter'"/>
+                            <field name="counter_type_id" invisible="trigger_mode == 'date'" required="trigger_mode != 'date'"/>
+                            <label for="counter_interval" string="Every" invisible="trigger_mode == 'date'"/>
+                            <div class="o_row" invisible="trigger_mode == 'date'">
+                                <field name="counter_interval" class="oe_inline"/>
+                                <field name="counter_unit" class="oe_inline"/>
+                            </div>
+                            <field name="schedule_mode"/>
+                        </group>
+                        <group string="Before the Due Date" name="before">
+                            <label for="warning_days"/>
+                            <div class="o_row"><field name="warning_days" class="oe_inline"/> days</div>
+                            <label for="warning_counter" invisible="trigger_mode == 'date'"/>
+                            <div class="o_row" invisible="trigger_mode == 'date'">
+                                <field name="warning_counter" class="oe_inline"/>
+                                <field name="counter_unit" class="oe_inline"/>
+                            </div>
+                            <label for="lead_days"/>
+                            <div class="o_row"><field name="lead_days" class="oe_inline"/> days</div>
+                        </group>
+                        <group string="Request" name="request">
+                            <field name="maintenance_team_id" placeholder="Team of the equipment"/>
+                            <field name="technician_ids" widget="many2many_avatar_user" placeholder="Technician of the equipment"/>
+                            <field name="start_hour" widget="float_time" options="{'numeric': True}"/>
+                            <field name="duration" widget="float_time"/>
+                            <field name="priority" widget="priority"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Checklist" name="checklist">
+                            <field name="check_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name" placeholder="e.g. Check the oil level"/>
+                                    <field name="kind"/>
+                                    <field name="value_min" invisible="kind != 'value'"/>
+                                    <field name="value_max" invisible="kind != 'value'"/>
+                                    <field name="unit" invisible="kind != 'value'"/>
+                                    <field name="required"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">A step with both limits at 0 has no limits.</p>
+                        </page>
+                        <page string="Spare Parts" name="parts">
+                            <field name="part_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name" placeholder="e.g. Oil filter"/>
+                                    <field name="quantity"/>
+                                    <field name="unit"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Instructions" name="instructions">
+                            <field name="instructions" placeholder="Instructions copied to each request"/>
+                        </page>
+                        <page string="Equipment Schedule" name="lines">
+                            <field name="line_ids" readonly="1">
+                                <list>
+                                    <field name="equipment_id"/>
+                                    <field name="last_date"/>
+                                    <field name="due_date"/>
+                                    <field name="next_counter" column_invisible="parent.trigger_mode == 'date'"/>
+                                    <field name="status" widget="badge" decoration-danger="status == 'overdue'"
+                                        decoration-warning="status == 'soon'" decoration-success="status == 'ok'"/>
+                                    <field name="open_request_id"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_maintenance_plan_action" model="ir.actions.act_window">
+        <field name="name">Maintenance Plans</field>
+        <field name="res_model">om.maintenance.plan</field>
+        <field name="path">maintenance-plans</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a preventive maintenance plan</p>
+            <p>Every few weeks, every few hundred hours, or whichever comes first: the request is created in time,
+                with its checklist and spare parts.</p>
+        </field>
+    </record>
+
+</odoo>

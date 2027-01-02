@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="mrp_workcenter_view" model="ir.ui.view">
+        <field name="name">mrp.workcenter.form.om_maintenance_mrp</field>
+        <field name="model">mrp.workcenter</field>
+        <field name="inherit_id" ref="mrp.mrp_workcenter_view"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_maintenance" type="object" class="oe_stat_button" icon="build" invisible="not id">
+                    <field name="maintenance_open_count" widget="statinfo" string="Maintenance"/>
+                </button>
+            </div>
+            <notebook position="inside">
+                <page string="Equipment" name="equipment">
+                    <field name="equipment_ids" readonly="1">
+                        <list>
+                            <field name="name"/>
+                            <field name="serial_no"/>
+                            <field name="category_id"/>
+                            <field name="maintenance_open_count"/>
+                        </list>
+                    </field>
+                    <p class="text-muted">Equipment is linked to the work center on the equipment form.</p>
+                </page>
+            </notebook>
+        </field>
+    </record>
+
+    <record id="mrp_workcenter_kanban" model="ir.ui.view">
+        <field name="name">mrp.workcenter.kanban.om_maintenance_mrp</field>
+        <field name="model">mrp.workcenter</field>
+        <field name="inherit_id" ref="mrp.mrp_workcenter_kanban"/>
+        <field name="arch" type="xml">
+            <div name="planning" position="after">
+                <div role="menuitem" name="request_maintenance">
+                    <a name="action_request_maintenance" type="object">Request Maintenance</a>
+                </div>
+            </div>
+            <div name="o_wo" position="after">
+                <div class="p-1" t-if="record.working_state.raw_value == 'blocked'">
+                    <a name="action_request_maintenance" type="object">Request Maintenance</a>
+                </div>
+            </div>
+            <field name="name" position="after">
+                <a t-if="record.maintenance_open_count.raw_value" name="action_view_maintenance" type="object" class="ms-2 small">
+                    <field name="maintenance_open_count"/> maintenance
+                </a>
+            </field>
+        </field>
+    </record>
+
+    <record id="mrp_workcenter_block_wizard_form" model="ir.ui.view">
+        <field name="name">mrp.workcenter.productivity.form.om_maintenance_mrp</field>
+        <field name="model">mrp.workcenter.productivity</field>
+        <field name="inherit_id" ref="mrp.mrp_workcenter_block_wizard_form"/>
+        <field name="arch" type="xml">
+            <button name="button_block" position="after">
+                <button name="button_block_and_request" string="Block and Request Maintenance" type="object" class="btn-secondary"/>
+            </button>
+        </field>
+    </record>
+
+</odoo>

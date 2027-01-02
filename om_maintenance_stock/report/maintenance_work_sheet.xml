@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="report_maintenance_work_sheet_document" inherit_id="om_maintenance_plan.report_maintenance_work_sheet_document">
+        <xpath expr="//td[@name='td_used']" position="replace">
+            <td name="td_used" class="text-end">
+                <t t-if="part.consumed_qty"><span t-field="part.consumed_qty"/></t>
+                <t t-else="">..............</t>
+            </td>
+        </xpath>
+    </template>
+
+</odoo>

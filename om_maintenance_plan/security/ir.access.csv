@@ -1,0 +1,27 @@
+id,name,model_id,group_id/id,operation,domain
+access_counter_type_user,Counter types: employees,om.maintenance.counter.type,base.group_user,r,
+access_counter_type_manager,Counter types: equipment manager,om.maintenance.counter.type,maintenance.group_equipment_manager,crud,
+access_counter_user,Counters: employees,om.maintenance.counter,base.group_user,r,
+access_counter_manager,Counters: equipment manager,om.maintenance.counter,maintenance.group_equipment_manager,crud,
+counter_company_rule,Counters: multi-company,om.maintenance.counter,,crud,"[('company_id', 'in', company_ids + [False])]"
+access_reading_user,Counter readings: employees,om.maintenance.counter.reading,base.group_user,cr,
+access_reading_manager,Counter readings: equipment manager,om.maintenance.counter.reading,maintenance.group_equipment_manager,crud,
+reading_company_rule,Counter readings: multi-company,om.maintenance.counter.reading,,crud,"[('company_id', 'in', company_ids + [False])]"
+access_plan_user,Maintenance plans: employees,om.maintenance.plan,base.group_user,r,
+access_plan_manager,Maintenance plans: equipment manager,om.maintenance.plan,maintenance.group_equipment_manager,crud,
+plan_company_rule,Maintenance plans: multi-company,om.maintenance.plan,,crud,"[('company_id', 'in', company_ids + [False])]"
+access_plan_check_user,Plan steps: employees,om.maintenance.plan.check,base.group_user,r,
+access_plan_check_manager,Plan steps: equipment manager,om.maintenance.plan.check,maintenance.group_equipment_manager,crud,
+plan_check_company_rule,Plan steps: multi-company,om.maintenance.plan.check,,crud,"[('plan_id.company_id', 'in', company_ids + [False])]"
+access_plan_part_user,Plan spare parts: employees,om.maintenance.plan.part,base.group_user,r,
+access_plan_part_manager,Plan spare parts: equipment manager,om.maintenance.plan.part,maintenance.group_equipment_manager,crud,
+plan_part_company_rule,Plan spare parts: multi-company,om.maintenance.plan.part,,crud,"[('plan_id.company_id', 'in', company_ids + [False])]"
+access_plan_line_user,Maintenance schedule: employees,om.maintenance.plan.line,base.group_user,r,
+access_plan_line_manager,Maintenance schedule: equipment manager,om.maintenance.plan.line,maintenance.group_equipment_manager,crud,
+plan_line_company_rule,Maintenance schedule: multi-company,om.maintenance.plan.line,,crud,"[('company_id', 'in', company_ids + [False])]"
+access_request_check_user,Request steps: own requests,om.maintenance.request.check,base.group_user,crud,"['|', '|', ('request_id.owner_user_id', '=', user.id), ('request_id.message_partner_ids', 'in', [user.partner_id.id]), ('request_id.user_ids', 'in', user.id)]"
+access_request_check_manager,Request steps: equipment manager,om.maintenance.request.check,maintenance.group_equipment_manager,crud,
+request_check_company_rule,Request steps: multi-company,om.maintenance.request.check,,crud,"[('company_id', 'in', company_ids + [False])]"
+access_request_part_user,Request spare parts: own requests,om.maintenance.request.part,base.group_user,crud,"['|', '|', ('request_id.owner_user_id', '=', user.id), ('request_id.message_partner_ids', 'in', [user.partner_id.id]), ('request_id.user_ids', 'in', user.id)]"
+access_request_part_manager,Request spare parts: equipment manager,om.maintenance.request.part,maintenance.group_equipment_manager,crud,
+request_part_company_rule,Request spare parts: multi-company,om.maintenance.request.part,,crud,"[('company_id', 'in', company_ids + [False])]"

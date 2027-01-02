@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+<data noupdate="1">
+
+    <record id="plan_printer" model="om.maintenance.plan">
+        <field name="name">Printer Service</field>
+        <field name="apply_on">category</field>
+        <field name="category_id" ref="maintenance.equipment_printer"/>
+        <field name="user_id" ref="base.user_admin"/>
+        <field name="trigger_mode">date</field>
+        <field name="interval">3</field>
+        <field name="interval_unit">month</field>
+        <field name="start_date" eval="DateTime.today() + relativedelta(days=10)"/>
+        <field name="check_ids" eval="[
+            Command.create({'sequence': 1, 'name': 'Clean the rollers', 'required': True}),
+            Command.create({'sequence': 2, 'name': 'Print a test page', 'kind': 'photo'}),
+            Command.create({'sequence': 3, 'name': 'Power use while printing', 'kind': 'value', 'unit': 'W',
+                            'value_min': 10, 'value_max': 45}),
+        ]"/>
+        <field name="part_ids" eval="[Command.create({'name': 'Cleaning kit', 'quantity': 1})]"/>
+    </record>
+
+    <record id="plan_laptop_hours" model="om.maintenance.plan">
+        <field name="name">Fan Cleaning</field>
+        <field name="apply_on">equipment</field>
+        <field name="equipment_id" ref="maintenance.equipment_computer3"/>
+        <field name="user_id" ref="base.user_admin"/>
+        <field name="trigger_mode">first</field>
+        <field name="interval">1</field>
+        <field name="interval_unit">year</field>
+        <field name="start_date" eval="DateTime.today() + relativedelta(months=6)"/>
+        <field name="counter_type_id" ref="counter_type_hours"/>
+        <field name="counter_interval">500</field>
+        <field name="check_ids" eval="[Command.create({'name': 'Blow the dust out of the fan', 'required': True})]"/>
+    </record>
+
+    <record id="reading_laptop_1" model="om.maintenance.counter.reading">
+        <field name="counter_id" search="[('equipment_id', '=', ref('maintenance.equipment_computer3')),
+                                          ('type_id', '=', ref('counter_type_hours'))]"/>
+        <field name="date" eval="DateTime.now() - relativedelta(days=30)"/>
+        <field name="value">1200</field>
+    </record>
+    <record id="reading_laptop_2" model="om.maintenance.counter.reading">
+        <field name="counter_id" search="[('equipment_id', '=', ref('maintenance.equipment_computer3')),
+                                          ('type_id', '=', ref('counter_type_hours'))]"/>
+        <field name="date" eval="DateTime.now() - relativedelta(days=1)"/>
+        <field name="value">1432</field>
+    </record>
+
+</data>
+</odoo>

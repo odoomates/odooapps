@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_maintenance_work_sheet" model="ir.actions.report">
+        <field name="name">Maintenance Work Sheet</field>
+        <field name="model">maintenance.request</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">om_maintenance_plan.report_maintenance_work_sheet</field>
+        <field name="print_report_name">'Work Sheet - %s' % object.name</field>
+        <field name="binding_model_id" ref="maintenance.model_maintenance_request"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_maintenance_work_sheet_document">
+        <t t-call="web.external_layout">
+            <t t-set="o" t-value="doc"/>
+            <div class="page">
+                <h2>Maintenance Work Sheet</h2>
+                <h4><span t-field="doc.name"/></h4>
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <div t-if="doc.equipment_id"><strong>Equipment:</strong> <span t-field="doc.equipment_id"/></div>
+                        <div t-if="doc.category_id"><strong>Category:</strong> <span t-field="doc.category_id"/></div>
+                        <div t-if="doc.plan_id"><strong>Plan:</strong> <span t-field="doc.plan_id"/></div>
+                        <div t-if="doc.plan_counter_id">
+                            <strong>Counter:</strong> <span t-field="doc.plan_counter_id.value"/>
+                            <span t-field="doc.plan_counter_id.unit"/>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div t-if="doc.schedule_date"><strong>Planned:</strong> <span t-field="doc.schedule_date"/></div>
+                        <div t-if="doc.plan_due_date"><strong>Due:</strong> <span t-field="doc.plan_due_date"/></div>
+                        <div><strong>Team:</strong> <span t-field="doc.maintenance_team_id"/></div>
+                        <div t-if="doc.user_ids"><strong>Technicians:</strong>
+                            <span t-out="', '.join(doc.user_ids.mapped('name'))"/></div>
+                    </div>
+                </div>
+                <div t-if="not is_html_empty(doc.instruction_text)" class="mb-3">
+                    <h5>Instructions</h5>
+                    <div t-field="doc.instruction_text"/>
+                </div>
+                <div t-if="doc.check_ids" class="mb-3">
+                    <h5>Checklist</h5>
+                    <table class="table table-sm o_main_table">
+                        <thead>
+                            <tr>
+                                <th>Step</th>
+                                <th>Limits</th>
+                                <th>Result</th>
+                                <th>Done</th>
+                                <th>Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="doc.check_ids" t-as="check">
+                                <td>
+                                    <span t-field="check.name"/>
+                                    <strong t-if="check.required"> *</strong>
+                                </td>
+                                <td><span t-field="check.limits"/></td>
+                                <td>
+                                    <t t-if="check.kind == 'value'">
+                                        <t t-if="check.is_done">
+                                            <span t-field="check.value"/> <span t-field="check.unit"/>
+                                            <strong t-if="check.result == 'out'"> (out of limits)</strong>
+                                        </t>
+                                        <t t-else="">.............. <span t-field="check.unit"/></t>
+                                    </t>
+                                    <t t-elif="check.kind == 'photo'">
+                                        <img t-if="check.photo" t-att-src="image_data_uri(check.photo)" style="max-height: 120px; max-width: 160px;"/>
+                                        <span t-else="">Photo</span>
+                                    </t>
+                                </td>
+                                <td>
+                                    <span t-if="check.is_done">Yes</span>
+                                    <span t-else="" style="display: inline-block; width: 14px; height: 14px; border: 1px solid black;"/>
+                                </td>
+                                <td><span t-field="check.note"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="text-muted">* Required step</p>
+                </div>
+                <div t-if="doc.part_ids" name="parts" class="mb-3">
+                    <h5>Spare Parts</h5>
+                    <table class="table table-sm o_main_table">
+                        <thead>
+                            <tr>
+                                <th>Part</th>
+                                <th class="text-end">Quantity</th>
+                                <th name="th_used" class="text-end">Used</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="doc.part_ids" t-as="part">
+                                <td><span t-field="part.name"/></td>
+                                <td class="text-end"><span t-field="part.quantity"/> <span t-field="part.unit"/></td>
+                                <td name="td_used" class="text-end">..............</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="row mt-5">
+                    <div class="col-6">Start: ........................ End: ........................</div>
+                    <div class="col-6">Signature: ........................................</div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_maintenance_work_sheet">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="om_maintenance_plan.report_maintenance_work_sheet_document"/>
+            </t>
+        </t>
+    </template>
+
+</odoo>

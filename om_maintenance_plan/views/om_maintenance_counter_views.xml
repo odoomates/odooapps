@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="om_maintenance_counter_type_view_list" model="ir.ui.view">
+        <field name="name">om.maintenance.counter.type.list</field>
+        <field name="model">om.maintenance.counter.type</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name" placeholder="e.g. Running Hours"/>
+                <field name="unit" placeholder="e.g. h"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_maintenance_counter_type_action" model="ir.actions.act_window">
+        <field name="name">Counter Types</field>
+        <field name="res_model">om.maintenance.counter.type</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="om_maintenance_counter_view_search" model="ir.ui.view">
+        <field name="name">om.maintenance.counter.search</field>
+        <field name="model">om.maintenance.counter</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="equipment_id"/>
+                <field name="type_id"/>
+                <filter string="Never Read" name="never_read" domain="[('last_date', '=', False)]"/>
+                <filter string="Not Read for 30 Days" name="not_read" domain="[('last_date', '&lt;', '-30d')]"/>
+                <group>
+                    <filter string="Equipment" name="group_equipment" context="{'group_by': 'equipment_id'}"/>
+                    <filter string="Counter" name="group_type" context="{'group_by': 'type_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_maintenance_counter_view_list" model="ir.ui.view">
+        <field name="name">om.maintenance.counter.list</field>
+        <field name="model">om.maintenance.counter</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="equipment_id"/>
+                <field name="type_id"/>
+                <field name="value"/>
+                <field name="unit" nolabel="1"/>
+                <field name="last_date"/>
+                <field name="total" optional="show"/>
+                <field name="average_daily" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <button name="action_add_reading" type="object" string="Add Reading" icon="add"/>
+                <button name="action_view_readings" type="object" string="Readings" icon="bar_chart"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_maintenance_counter_view_form" model="ir.ui.view">
+        <field name="name">om.maintenance.counter.form</field>
+        <field name="model">om.maintenance.counter</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_add_reading" type="object" string="Add Reading" class="btn-primary" invisible="not id"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_readings" type="object" class="oe_stat_button" icon="bar_chart" string="Readings"
+                            invisible="not id"/>
+                    </div>
+                    <group>
+                        <group name="main">
+                            <field name="equipment_id" readonly="id"/>
+                            <field name="type_id" readonly="id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group name="use">
+                            <label for="value"/>
+                            <div class="o_row"><field name="value" class="oe_inline"/> <field name="unit" class="oe_inline"/></div>
+                            <label for="total"/>
+                            <div class="o_row"><field name="total" class="oe_inline"/> <field name="unit" class="oe_inline"/></div>
+                            <field name="last_date"/>
+                            <field name="average_daily"/>
+                            <field name="expected_daily"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Readings" name="readings">
+                            <field name="reading_ids" readonly="1">
+                                <list limit="40">
+                                    <field name="date"/>
+                                    <field name="kind"/>
+                                    <field name="value"/>
+                                    <field name="new_value" invisible="kind != 'replacement'"/>
+                                    <field name="total"/>
+                                    <field name="user_id" widget="many2one_avatar_user"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Plans" name="plans">
+                            <field name="line_ids" readonly="1">
+                                <list>
+                                    <field name="plan_id"/>
+                                    <field name="last_counter"/>
+                                    <field name="next_counter"/>
+                                    <field name="due_date"/>
+                                    <field name="status" widget="badge" decoration-danger="status == 'overdue'"
+                                        decoration-warning="status == 'soon'" decoration-success="status == 'ok'"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_maintenance_counter_action" model="ir.actions.act_window">
+        <field name="name">Equipment Counters</field>
+        <field name="res_model">om.maintenance.counter</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a counter to an equipment</p>
+            <p>Hours, cycles or kilometers: plans by counter follow the readings.</p>
+        </field>
+    </record>
+
+    <record id="om_maintenance_counter_reading_view_search" model="ir.ui.view">
+        <field name="name">om.maintenance.counter.reading.search</field>
+        <field name="model">om.maintenance.counter.reading</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="equipment_id"/>
+                <field name="type_id"/>
+                <field name="user_id"/>
+                <filter string="Replaced or Reset" name="replacement" domain="[('kind', '=', 'replacement')]"/>
+                <filter string="Typed by a Person" name="manual" domain="[('is_auto', '=', False)]"/>
+                <separator/>
+                <filter string="Date" name="date" date="date"/>
+                <group>
+                    <filter string="Equipment" name="group_equipment" context="{'group_by': 'equipment_id'}"/>
+                    <filter string="Counter" name="group_type" context="{'group_by': 'type_id'}"/>
+                    <filter string="Month" name="group_month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="om_maintenance_counter_reading_view_list" model="ir.ui.view">
+        <field name="name">om.maintenance.counter.reading.list</field>
+        <field name="model">om.maintenance.counter.reading</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="date"/>
+                <field name="equipment_id"/>
+                <field name="type_id"/>
+                <field name="kind" optional="show"/>
+                <field name="value"/>
+                <field name="unit" nolabel="1"/>
+                <field name="total" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="is_auto" optional="hide"/>
+                <field name="note" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="om_maintenance_counter_reading_view_form" model="ir.ui.view">
+        <field name="name">om.maintenance.counter.reading.form</field>
+        <field name="model">om.maintenance.counter.reading</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="counter_id" readonly="id" options="{'no_create': True}"/>
+                            <field name="last_value" invisible="id or not counter_id"/>
+                            <field name="kind" widget="radio"/>
+                        </group>
+                        <group>
+                            <label for="value"/>
+                            <div class="o_row"><field name="value" class="oe_inline"/> <field name="unit" class="oe_inline"/></div>
+                            <field name="new_value" invisible="kind != 'replacement'"/>
+                            <field name="date"/>
+                            <field name="user_id" widget="many2one_avatar_user" invisible="not id"/>
+                            <field name="note"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="om_maintenance_counter_reading_view_graph" model="ir.ui.view">
+        <field name="name">om.maintenance.counter.reading.graph</field>
+        <field name="model">om.maintenance.counter.reading</field>
+        <field name="arch" type="xml">
+            <graph type="bar" stacked="0">
+                <field name="date" interval="day"/>
+                <field name="equipment_id"/>
+                <field name="total" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="om_maintenance_counter_reading_action" model="ir.actions.act_window">
+        <field name="name">Counter Readings</field>
+        <field name="res_model">om.maintenance.counter.reading</field>
+        <field name="view_mode">list,graph,form</field>
+        <field name="context">{'fill_temporal': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Register a counter reading</p>
+        </field>
+    </record>
+
+</odoo>

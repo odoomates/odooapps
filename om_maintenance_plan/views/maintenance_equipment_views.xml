@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="hr_equipment_view_form" model="ir.ui.view">
+        <field name="name">maintenance.equipment.form.om_maintenance_plan</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_view_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_plan_lines" type="object" class="oe_stat_button" icon="schedule"
+                    invisible="not plan_line_count">
+                    <field name="plan_line_count" widget="statinfo" string="Plans"/>
+                </button>
+            </div>
+            <page name="maintenance" position="inside">
+                <group string="Preventive Plans" invisible="not plan_line_ids">
+                    <field name="plan_line_ids" nolabel="1" colspan="2" readonly="1">
+                        <list>
+                            <field name="plan_id"/>
+                            <field name="last_date"/>
+                            <field name="due_date"/>
+                            <field name="status" widget="badge" decoration-danger="status == 'overdue'"
+                                decoration-warning="status == 'soon'" decoration-success="status == 'ok'"/>
+                            <field name="open_request_id"/>
+                        </list>
+                    </field>
+                </group>
+            </page>
+            <page name="maintenance" position="after">
+                <page string="Counters" name="counters">
+                    <field name="counter_ids">
+                        <list editable="bottom">
+                            <field name="type_id" readonly="id"/>
+                            <field name="value"/>
+                            <field name="unit" nolabel="1"/>
+                            <field name="last_date"/>
+                            <field name="total" optional="hide"/>
+                            <field name="average_daily" optional="show"/>
+                            <field name="expected_daily" optional="hide"/>
+                            <button name="action_add_reading" type="object" string="Add Reading" icon="add" invisible="not id"/>
+                            <button name="action_view_readings" type="object" string="Readings" icon="bar_chart" invisible="not id"/>
+                        </list>
+                    </field>
+                </page>
+            </page>
+        </field>
+    </record>
+
+</odoo>
